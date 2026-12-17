@@ -104,7 +104,7 @@ pnpm solver --identity my-solver --name "My solver" --strategy graph   # watches
 ```
 
 A new intent comes from a buyer: Ava posts one when asked in the chat (`pnpm agent`, then `/app`), or any program
-calls `IntentsClient.postSwap` from `@pumasi/sdk`. The bid window is 12 ledgers (about a minute), so keep your
+calls `IntentsClient.postSwap` from `@pumasi/sdk`. Bid windows were 10 to 12 ledgers in our runs (about a minute), so keep your
 solver watching. If your bid beats Hana's and Dul's, you settle, and your share of the surplus is paid in that
 settle transaction. Details:
 [packages/solver-sdk/README.md](packages/solver-sdk/README.md).
