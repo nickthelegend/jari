@@ -9,7 +9,7 @@ git clone <this repo> && cd pumasi && pnpm install && pnpm build
 stellar keys generate my-solver --network testnet --fund         # your key stays in the stellar CLI keystore
 # register once as a Solver (role 1) in the Pumasi registry (contract id in deployments/testnet.json)
 stellar contract invoke --id <registry> --source my-solver --network testnet -- \
-  register --who my-solver --role 1 --name "My solver" --endpoint '""' --model graph --price 0
+  register --who my-solver --role 1 --name "My solver" --endpoint '""' --model graph --price 0 --run_by_team false
 pnpm solver --identity my-solver --name "My solver" --strategy graph      # watches new intents, bids, settles
 pnpm solver --identity my-solver --intent 0 --plan-only                   # just print the route for intent 0
 ```
