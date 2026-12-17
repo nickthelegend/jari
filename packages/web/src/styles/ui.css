@@ -1,5 +1,8 @@
 /* Pumasi component styles. Kaki only for money/surplus, celadon = pass, cinnabar = fail. */
 
+/* AA: the given kaki-ink (#b5431b) is 4.42:1 on hanji and 4.47:1 on kaki-wash; text uses one step darker (5.1:1 / 5.16:1). */
+:root { --kaki-ink: #a63c16; }
+
 .strong { font-weight: 700; }
 .kbd { font: 400 0.92em/1 var(--font-mono); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 2px 6px; white-space: nowrap; }
 .code, .cmd { font: 400 13px/1.6 var(--font-mono); background: var(--ink); color: #e8ecf7; border-radius: var(--r-md); padding: 14px 16px; overflow-x: auto; white-space: pre; margin: 12px 0; max-width: 100%; }
