@@ -1,0 +1,200 @@
+# Security notes
+
+Pumasi is hackathon code on Stellar **testnet**. **It has not been audited.** Do not put mainnet funds in it. This
+file is the threat model we built against, contract by contract, and the limits we know about. Error names refer to
+[`packages/contracts/ERRORS.md`](packages/contracts/ERRORS.md); tests named here are in `packages/contracts/*/src/test*.rs`
+(counts in [TESTING.md](TESTING.md)).
+
+General properties of all five contracts:
+
+- **Immutable.** No contract has an upgrade function. Fixing a bug means a new deployment (budget v1 → v2 is the
+  example).
+- **No re-entrancy.** The Soroban host refuses a call into a contract that is already on the call stack, so a
+  hostile pair, target or token cannot call back into the contract that called it.
+- **Checked arithmetic.** The release profile keeps `overflow-checks = true`.
+- **Explicit auth.** Every state change names who must sign (`require_auth`), and the tests check each of those
+  (`auth_is_required_where_it_should_be`, `settle_needs_only_the_solvers_signature`, and others).
+
+## intents: swap and yield intents
+
+What the contract trusts: the Soroswap router for the quote, and nothing the solver says.
+
+- **A hostile hop.** The winner's legs are lists of pair addresses the solver chooses, and a "pair" can be any
+  contract. The contract checks that the hop's `token_0` / `token_1` include the token it holds, transfers exactly
+  what it holds for that leg, calls `swap`, and carries forward only what actually arrived (its own balance delta),
+  never what the hop claims. A hop that keeps the tokens or returns less only lowers `delivered`, and then the whole
+  settle reverts (`BelowReference` / `BelowBid`). The contract never authorises any other transfer, so a hop cannot
+  reach the escrow of other intents. Test: `a_fake_pair_hop_only_makes_settle_revert`.
+- **Measuring by balance delta.** `delivered` is the contract's own `token_out` balance after the legs minus before,
+  inside the same invocation. A hop that sends extra `token_out` in from elsewhere only pays the user with its own
+  money.
+- **Quote before execution.** `router_get_amounts_out` on the reference path is read **before** any pool moves in
+  the settle. Within one Soroban transaction there is only one host invocation, so the solver cannot move the
+  reference pool inside the settle itself.
+- **Reference manipulation across transactions.** A solver could push the reference pool's price down in an earlier
+  transaction to make `quote` small and its surplus share large. That is why `reference = max(quote, signed_min)`:
+  the user-signed floor bounds how low the reference can go. Test: `signed_min_binds_the_reference`.
+- **What the signed floor means.** `signed_min` is the Horizon `strict-send` quote the user took when posting, and
+  `quote_hash` is the sha256 of that raw JSON (kept in `runs/quotes/`). It is a floor the user agreed to, **not proof
+  of the best price**. Horizon routes through classic SDEX/AMM liquidity that a Soroban contract cannot reach, so the
+  floor can only be beaten by Soroban routes. The user always receives at least `reference + (1 − bps) × surplus`.
+- **Bid and fill windows.** Bids are accepted only while `ledger ≤ posted + bid_ledgers`, must be ≥ `signed_min` and
+  strictly above the best bid. Only the current winner may settle, only after the bid window and before
+  `bid + fill` ledgers (`NotWinner`, `TooEarly`, `FillWindowClosed`). Test:
+  `only_the_winner_settles_and_only_inside_the_fill_window`. The winner must also deliver at least its own bid
+  (`BelowBid`), so a high bid cannot be used to win and then deliver the floor. Test:
+  `delivering_less_than_the_bid_is_refused`.
+- **Defaults.** If the winner does not settle, anyone calls `expire` after the fill window: the user is refunded in
+  full and the registry records a default against the winner. Test:
+  `expire_refunds_the_user_and_records_the_winners_default`.
+- **Known limit: no solver bond.** A registered solver can win with a bid it never settles and hold an intent for the
+  fill window (60 ledgers in the demo, about 5 minutes). The cost to it is a recorded default, not money.
+- **Yield: look-alike pools.** Both the benchmark pool and the pool a solver picks must satisfy `is_pool` on the Blend
+  pool factory the admin set (`NotBlendPool` otherwise), so a contract that merely looks like a Blend pool is
+  refused. Test: `yield_refusals`.
+- **Known limit: risky real pools.** The factory check proves a pool is a genuine Blend v2 pool, not that it is a
+  safe one. Anyone can create a Blend pool with its own oracle and collateral settings, and the solver chooses the
+  pool, so the user's principal carries that pool's risk until `close_yield`. A withdrawal can also wait if the
+  pool is fully utilised. On testnet, Blend's pools use `oraclemock`.
+- **Yield benchmark.** `benchmark = principal × b_rate_end / b_rate_start` of the benchmark pool, read by the
+  contract at take and at close. The solver is paid only from `got − benchmark`; up to one bToken of rounding dust
+  stays in the position (in the recorded run the user got 12.0000192 vs a benchmark of 12.0000193, and the solver 0).
+
+## escrow: jobs, tasks, purchases
+
+What the contract trusts: the verifiers the buyer named, and the arbiter the task owner named.
+
+- **Verifier trust.** The buyer names each milestone's verifiers and threshold when opening the job. The contract
+  does not judge work; it counts attestations. A dishonest or colluding verifier set can release a bad milestone, or
+  fail a good one. The buyer chooses whom to trust; `pnpm verify:job <id>` lets anyone re-run TestHash and Schema
+  checks from the content-addressed files and compare with the verdicts on chain.
+- **Fees do not depend on the verdict.** Each verifier is paid `fee_per_check` per attestation from the job, pass or
+  fail, so a verifier earns nothing extra by passing.
+- **The provider cannot verify its own milestone.** Opening a job with the provider among the verifiers, duplicate
+  verifiers, a threshold of 0 or above the count, or more than 7 verifiers is refused (`BadVerifiers`).
+- **Nothing is released on the provider's word.** Verifier milestones are released only when `threshold` passes
+  arrive; BuyerReview milestones only when the buyer accepts, or 600 s after delivery if the buyer stays silent.
+  Milestones are delivered in order (`OutOfOrder`).
+- **Freeze and refund.** The moment a pass becomes impossible (fails > verifiers − threshold), the milestone fails,
+  the job freezes, and that milestone, every later one and all their unused fees go back to the buyer in the same
+  transaction. Undelivered milestones, and delivered ones nobody decided by the deadline plus a 600 s grace, are
+  refundable by anyone after the deadline. Tests: `a_failing_first_milestone_refunds_every_later_one_in_the_same_tx`,
+  `quorum_fails_as_soon_as_a_pass_is_impossible`, `refund_expired_returns_undelivered_and_stale_milestones`.
+- **Tasks: the cancel race.** Without a guard, an owner could reject a good submission and then cancel the task (or
+  accept another one) before the worker can dispute, taking the work and the reward back. `cancel_task` and
+  `accept_submission` are refused while any rejection is inside its 600 s dispute window or disputed
+  (`RejectionPending`). Test: `cancel_is_refused_while_a_rejection_can_still_be_disputed`. Only the named arbiter
+  resolves a dispute; only the rejected worker can raise it.
+- **Tasks: reputation gate.** `min_passed` reads the worker's passed-milestone count from the registry; see the
+  registry section for why that number is gameable.
+- **Purchases.** The buyer locks payment against `key_hash = sha256(key)` and a ciphertext hash. The provider is paid
+  only by revealing a `key` that hashes to `key_hash` (`BadKey` otherwise), before expiry; the buyer is refunded
+  after expiry. The contract does not check that the ciphertext decrypts to anything useful; the buyer should only
+  buy results whose content was verified (the demo buys job #11's quorum-verified result and checks the decryption).
+
+## market: plans, subscriptions, wholesale, channels
+
+What the contract trusts: the payer's ed25519 commit key.
+
+- **Commitment layout binds contract and channel.** The payer signs
+  `"pumasi-ch1" || market contract Address (XDR) || channel id (u64 BE) || cumulative (i128 BE) || calls (u32 BE)`,
+  so a signature cannot be replayed on another market deployment or another channel. Fixed vectors in
+  `market/test-vectors.json` are asserted by the Rust tests and the TS SDK.
+- **Replay and monotonic amounts.** Commitments are cumulative: `cumulative` and `calls` may only go up (`Stale`),
+  `cumulative ≤ deposit` (`OverDeposit`) and `cumulative ≤ calls × price_per_call` (`OverPrice`). Re-submitting an
+  old commitment pays nothing; a settle pays only `cumulative − settled`.
+- **Resale allocation.** On a resale channel each settle consumes `calls − settled calls` from the reseller's
+  wholesale allocation (`AllocationExhausted` when it runs out) and pays `royalty = delta × royalty_bps / 10,000` to
+  the provider in the same transaction. A channel for a plan whose provider did not opt in to resale is refused
+  (`NotResellable`), and only a registered reseller can buy wholesale.
+- **Refund wait vs revoke.** `close_start` (payer only) starts a refund wait; the payee may settle until someone
+  calls `finalize` after the wait, which refunds the rest to the payer. The contract cannot know **when** a
+  commitment was signed. So after a budget revoke, the payee can still settle any commitment the agent's commit key
+  signed, up to the deposit. If the agent's key is compromised, the most a channel can lose is its unsettled
+  deposit, and only to the channel's own payee. Relay accepts only "exactly one more call at the channel price,
+  continuing from what is settled on chain" (off-chain policy, tested in `packages/agent/test/unit/relay.test.ts`).
+- **Refund wait bounds.** A channel's refund wait is capped at 30 days (`MAX_REFUND_WAIT`).
+- **Subscriptions.** A provider claims a period only after it began, once, with a delivery receipt hash; cancelling
+  refunds only periods not yet begun. A begun but unclaimed period stays claimable after cancel.
+
+## budget: caps and one revoke
+
+What the contract trusts: the owner fully; the agent only up to the caps.
+
+- **Exactly one pre-authorised transfer.** `spend` authorises exactly one `token.transfer(budget → target, amount)`
+  with `authorize_as_current_contract`, invokes the target, and then requires that the budget's balance dropped by
+  exactly `amount` (`NotPulled`). A target cannot pull more, or a second time.
+- **BadTarget.** `spend` refuses the budget token itself and the budget as targets, so the agent cannot transfer the
+  token directly or call the budget through itself. `collect` refuses the budget token (it moves only through
+  `spend`, `revoke` and `sweep`).
+- **Caps.** Per UTC day, per provider per day, and per kind per day; a kind missing from the map is refused
+  (`KindNotAllowed`). Tests: `caps_are_refused_on_chain_and_reset_the_next_utc_day`, the recorded `CapPerKind`
+  refusal.
+- **Known limit: the target is the agent's choice.** `spend` does not allow-list targets, and the `provider` field
+  is a label the agent supplies. A compromised agent key can send up to the daily caps to a contract of its
+  choosing. The caps are the bound and revoke is the kill switch. The agent server also refuses, whatever the
+  model asks, more than 3 USDC per job or swap, 1 USDC per channel, 0.1 USDC per paid call and 10 USDC a day.
+- **Revoke.** Owner only, one transaction: sets `revoked`, sends the whole balance to the owner, and calls
+  `close_start` on every channel the budget opened. Each call is a `try_invoke`, so a channel that is already closed
+  or closing is skipped instead of failing the revoke. Test: `revoke_skips_a_channel_that_was_already_closed`.
+  After revoke, `spend` and `fund` are refused (`Revoked`); refunds that arrive later (channel `finalize`, escrow
+  refunds) are sent to the owner by `sweep`, which anyone may call.
+- **Channel tracking.** The budget records at most 20 channels (`TooManyChannels`), so revoke's loop stays bounded.
+- **collect.** Owner only, any asset except the budget token: swap output and yield paid to the budget belong to the
+  owner. Budget v1 lacked it, which stranded 283.6193437 XLM; v2 fixed it.
+
+## registry: agents and reputation
+
+- **Reporter allow-list.** Reputation counters are written only by contracts the admin allowed with `set_reporter`
+  (escrow, intents, market); anyone else gets `NotReporter`. Test: `only_reporters_write_reputation`.
+- **Known limit: reputation is counted, not proven.** Registration is open, and the reporter contracts accept
+  anyone's jobs, so an agent can raise its own `passed` count by hiring itself with verifiers it controls. Read the
+  counters as on-chain history; for trust, look at who the verifiers were. `run_by_team` is the registrant's own
+  label.
+- **Bounded lists.** At most 200 agents per role and 200-byte text fields, so `list(role)` stays cheap to read.
+
+## Admin powers
+
+The deployer account is the admin of all four shared contracts. It can:
+
+- `registry.set_reporter`: allow or remove a contract that writes reputation (a rogue reporter could write fake
+  counters);
+- `intents.set_blend_factory`: change which factory's pools yield intents accept.
+
+It cannot move anyone's escrow, intent, channel or budget funds, change a job, or upgrade code. The escrow and market
+contracts store an admin but expose no admin-only function.
+
+## Off-chain components
+
+- **Verifiers are team-run.** Schema check, Test runner and Quorum 1–3 run in the agent server under team keys. The
+  Haiku rubric is never the only check: the quorum's rubric runs only after the deterministic schema and quote checks
+  pass, and a failed deterministic check always means FAIL on chain.
+- **Test runner sandbox.** Delivered code runs in a child process with an empty environment, a 20 s timeout and
+  Node's permission model (read-only to its temp dir, no writes, no child processes, no network); the unit tests
+  check that writes and network are refused. Node documents its permission model as a safeguard, not a sandbox
+  for hostile code; run untrusted providers' code on an isolated machine.
+- **Page fetches.** The Schema check fetches the page fresh; a page that changes between the provider's read and the
+  check can fail an honest provider. The page text it used is stored by sha256 so the verdict can be re-run.
+- **Solvers, providers and Relay are team-run** and say so on chain. No outside solver exists yet.
+- **Testnet prices are not arbitraged.** The recorded surplus came from mispriced testnet pools; it demonstrates the
+  mechanism, not a market edge.
+
+## Keys
+
+- Every key lives in the stellar CLI keystore (`pnpm identities` creates `pumasi-*` identities). `pnpm run env`
+  writes them into `.env` with mode 600; `.env` and `*.secret` are gitignored and only `.env.example` (empty values)
+  is committed. Scripts print public keys and variable names only.
+- The Anthropic key is read from `ANTHROPIC_API_KEY` or a file named by `ANTHROPIC_ENV_FILE`, and is never logged.
+- The MCP server acts with `PUMASI_BUYER_SECRET`, which must be the budget's agent key, never the owner's. The owner
+  tool `revoke_budget` appears only with `PUMASI_MCP_ROLE=owner` and `PUMASI_OWNER_SECRET`.
+- The agent server's owner route (`POST /api/owner/revoke`) needs the `PUMASI_OWNER_TOKEN` or a request from the same
+  machine, plus a confirmation equal to the budget id.
+
+## Not audited
+
+No third party has reviewed these contracts or the agent server. The tests (64 contract tests against Soroswap's
+and Blend's real wasm, 109 unit tests, 26 live tests) and `pnpm verify` are our own.
+
+## Reporting
+
+Open an issue on the repository once it is public, or contact Nivesh Gajengi (GitHub `nickthelegend`).
