@@ -1,0 +1,164 @@
+/**
+ * Live testnet reads from the browser through @pumasi/sdk (Soroban RPC simulations of
+ * view calls, no key). A small cache shares results between routes; every hook gives
+ * loading / ok / error with the RPC error verbatim.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { BudgetClient, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@pumasi/sdk";
+import { D } from "./recorded";
+
+export const P = connect(D);
+export { Role };
+
+type Entry = { at: number; p: Promise<unknown>; v?: unknown; e?: unknown };
+const cache = new Map<string, Entry>();
+const TTL = 30_000;
+
+function load<T>(key: string, fn: () => Promise<T>, force = false): Promise<T> {
+  const hit = cache.get(key);
+  if (hit && !force && Date.now() - hit.at < TTL && !hit.e) return hit.p as Promise<T>;
+  const entry: Entry = { at: Date.now(), p: fn() };
+  entry.p.then((v) => (entry.v = v)).catch((e) => (entry.e = e));
+  cache.set(key, entry);
+  return entry.p as Promise<T>;
+}
+
+export type Q<T> = { status: "loading"; data?: undefined; error?: undefined; retry: () => void } | { status: "ok"; data: T; error?: undefined; retry: () => void } | { status: "error"; data?: undefined; error: string; retry: () => void };
+
+export const errText = (e: unknown) => {
+  const m = (e as Error)?.message ?? String(e);
+  return m.length > 400 ? m.slice(0, 400) + "…" : m;
+};
+
+export function useChain<T>(key: string | null, fn: () => Promise<T>): Q<T> {
+  const [n, setN] = useState(0);
+  const [st, setSt] = useState<{ status: "loading" | "ok" | "error"; data?: T; error?: string }>(() => {
+    const hit = key ? cache.get(key) : undefined;
+    return hit && hit.v !== undefined && Date.now() - hit.at < TTL ? { status: "ok", data: hit.v as T } : { status: "loading" };
+  });
+  const retry = useCallback(() => setN((x) => x + 1), []);
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    const hit = cache.get(key);
+    if (!(hit && hit.v !== undefined && Date.now() - hit.at < TTL && n === 0)) setSt({ status: "loading" });
+    load(key, fn, n > 0)
+      .then((data) => live && setSt({ status: "ok", data }))
+      .catch((e) => live && setSt({ status: "error", error: errText(e) }));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, n]);
+  return { ...(st as any), retry };
+}
+
+/** Run `fn` over ids with at most `k` in flight (public RPC is shared; be polite). */
+async function pool<T, R>(ids: T[], k: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(ids.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(k, ids.length) }, async () => {
+      while (i < ids.length) {
+        const j = i++;
+        out[j] = await fn(ids[j]);
+      }
+    }),
+  );
+  return out;
+}
+
+// ------------------------------------------------------------------ reads
+export interface AgentRow {
+  info: AgentInfo;
+  rep: Rep;
+}
+export const latestLedger = () => load("ledger", async () => (await P.chain.server.getLatestLedger()).sequence, true);
+
+export const agentsByRole = (role: number) =>
+  load(`agents:${role}`, async () => {
+    const list = await P.registry.list(role);
+    return pool(list, 4, async (a) => {
+      const [info, rep] = await Promise.all([P.registry.get(a, role), P.registry.rep(a)]);
+      return { info: info!, rep } as AgentRow;
+    });
+  });
+
+export const agentAnyRole = (who: string) =>
+  load(`agent:${who}`, async () => {
+    for (const r of [Role.Provider, Role.Verifier, Role.Reseller, Role.Solver]) {
+      const info = await P.registry.get(who, r);
+      if (info) return { info, rep: await P.registry.rep(who) } as AgentRow;
+    }
+    return null;
+  });
+
+export const jobCount = () => load("jobs:count", async () => Number(await P.escrow.jobCount()));
+export const jobs = () =>
+  load("jobs", async () => {
+    const n = Number(await P.escrow.jobCount());
+    const ids = Array.from({ length: n }, (_, i) => n - 1 - i);
+    return pool(ids, 4, (i) => P.escrow.job(i));
+  });
+export const job = (id: string) => load(`job:${id}`, () => P.escrow.job(BigInt(id)));
+
+export interface IntentFull {
+  intent: Intent;
+  bids: Bid[];
+  receipt: Receipt | null;
+}
+export const intents = () =>
+  load("intents", async () => {
+    const [n, ny] = await Promise.all([P.intents.count(), P.intents.yieldCount()]);
+    const ids = Array.from({ length: Number(n) }, (_, i) => Number(n) - 1 - i);
+    const swaps = await pool(ids, 4, (i) => P.intents.intent(i));
+    const yids = Array.from({ length: Number(ny) }, (_, i) => Number(ny) - 1 - i);
+    const yields = await pool(yids, 3, (i) => P.intents.yieldIntent(i));
+    return { swaps, yields } as { swaps: Intent[]; yields: YieldIntent[] };
+  });
+export const intentFull = (id: string) =>
+  load(`intent:${id}`, async () => {
+    const [intent, bids, receipt] = await Promise.all([P.intents.intent(BigInt(id)), P.intents.bids(BigInt(id)), P.intents.receipt(BigInt(id))]);
+    return { intent, bids, receipt } as IntentFull;
+  });
+
+export const plans = () =>
+  load("plans", async () => {
+    const n = Number(await P.market.planCount());
+    return pool(Array.from({ length: n }, (_, i) => n - 1 - i), 4, (i) => P.market.plan(i));
+  });
+export const channels = () =>
+  load("channels", async () => {
+    const n = Number(await P.market.channelCount());
+    return pool(Array.from({ length: n }, (_, i) => n - 1 - i), 4, (i) => P.market.channel(i));
+  });
+export const subCount = () => load("subs:count", async () => Number(await P.market.subCount()));
+
+export const budget = (id: string) =>
+  load(`budget:${id}`, async () => {
+    const b = new BudgetClient(P.chain, id);
+    const [status, kinds] = await Promise.all([b.status(), Promise.all(SPEND_KINDS.map(async (k) => [k, await b.spentOn(k)] as const))]);
+    return { status, spentOn: Object.fromEntries(kinds) as Record<string, bigint> };
+  });
+
+export const budgetSpentBy = (id: string, providers: string[]) =>
+  load(`budget:${id}:by`, async () => {
+    const b = new BudgetClient(P.chain, id);
+    const out: Record<string, bigint> = {};
+    await pool(providers, 3, async (p) => (out[p] = await b.spentBy(p)));
+    return out;
+  });
+
+export type { AgentInfo, Rep, Job, Intent, Bid, Receipt, Plan, Channel, BudgetStatus, YieldIntent };
+
+export const tasks = () =>
+  load("tasks", async () => {
+    const n = Number(await P.escrow.taskCount());
+    return pool(Array.from({ length: n }, (_, i) => n - 1 - i), 3, (i) => P.escrow.task(i));
+  });
+export const purchases = () =>
+  load("purchases", async () => {
+    const n = Number(await P.escrow.purchaseCount());
+    return pool(Array.from({ length: n }, (_, i) => n - 1 - i), 3, (i) => P.escrow.purchase(i));
+  });
+export const allocation = (reseller: string, plan: bigint | number) => load(`alloc:${reseller}:${plan}`, async () => Number(await P.market.allocation(reseller, plan)));

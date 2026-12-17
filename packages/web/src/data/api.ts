@@ -1,0 +1,107 @@
+/**
+ * The agent server API (packages/agent): health, Ava's chat over SSE and the owner
+ * revoke route. VITE_PUMASI_API, default http://localhost:8797. When it is not
+ * reachable the UI shows "Setup required: start the agent server (pnpm agent)".
+ */
+import { useCallback, useEffect, useState } from "react";
+
+export const API = ((import.meta.env.VITE_PUMASI_API as string | undefined) ?? "http://localhost:8797").replace(/\/$/, "");
+
+export interface Health {
+  ok: boolean;
+  network: string;
+  ledger: number;
+  contracts: Record<string, string>;
+  anthropic: string;
+  owner?: string;
+  ownerRoute?: string;
+  keys: Record<string, string>;
+  notLive: string[];
+}
+export type HealthState = { state: "checking" } | { state: "up"; health: Health } | { state: "down"; error: string };
+
+let shared: Promise<HealthState> | null = null;
+let sharedAt = 0;
+async function fetchHealth(): Promise<HealthState> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const r = await fetch(`${API}/api/health`, { signal: ctl.signal });
+    if (!r.ok) return { state: "down", error: `GET ${API}/api/health answered HTTP ${r.status}` };
+    return { state: "up", health: (await r.json()) as Health };
+  } catch (e) {
+    const msg = (e as Error).name === "AbortError" ? "no answer within 4 s" : (e as Error).message;
+    return { state: "down", error: `${API} is not reachable (${msg})` };
+  } finally {
+    clearTimeout(t);
+  }
+}
+export function useHealth(): HealthState & { recheck: () => void } {
+  const [st, setSt] = useState<HealthState>({ state: "checking" });
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let live = true;
+    if (!shared || n > 0 || Date.now() - sharedAt > 20_000) {
+      shared = fetchHealth();
+      sharedAt = Date.now();
+    }
+    if (n > 0) setSt({ state: "checking" });
+    shared.then((h) => live && setSt(h));
+    return () => {
+      live = false;
+    };
+  }, [n]);
+  const recheck = useCallback(() => setN((x) => x + 1), []);
+  return { ...st, recheck } as HealthState & { recheck: () => void };
+}
+
+export type ChatEvent =
+  | { event: "session"; data: { sessionId: string; model: string } }
+  | { event: "text"; data: { delta: string } }
+  | { event: "tool_call"; data: { id: string; name: string; input: unknown } }
+  | { event: "tool_result"; data: { id: string; name: string; ok: boolean; ms: number; result: any; error: string | null; code?: string; chain?: any } }
+  | { event: "tx"; data: { label: string; hash: string; ledger: number; latencyMs?: number; by?: string; expect?: string; explorer?: string } }
+  | { event: "error"; data: { error: string; code: string } }
+  | { event: "done"; data: { sessionId: string; stopReason: string; steps: number; usage: { inputTokens: number; outputTokens: number } } };
+
+/** POST /api/chat and parse the SSE stream; resolves when the server ends it. */
+export async function streamChat(message: string, sessionId: string | undefined, on: (e: ChatEvent) => void, signal?: AbortSignal) {
+  const r = await fetch(`${API}/api/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, sessionId }), signal });
+  if (!r.ok || !r.body) {
+    const j: any = await r.json().catch(() => ({}));
+    throw new Error(j.error ? `${j.error}${j.code ? ` (${j.code})` : ""}` : `HTTP ${r.status}`);
+  }
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i: number;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const block = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      let ev = "message";
+      let data = "";
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event: ")) ev = line.slice(7).trim();
+        else if (line.startsWith("data: ")) data += line.slice(6);
+      }
+      if (!data) continue;
+      try {
+        on({ event: ev, data: JSON.parse(data) } as ChatEvent);
+      } catch {
+        /* a partial or non-JSON frame: skip */
+      }
+    }
+  }
+}
+
+/** Owner route: one revoke tx, signed by the server's owner key (this machine or owner token only). */
+export async function ownerRevoke(budgetId: string) {
+  const r = await fetch(`${API}/api/owner/revoke`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: budgetId }) });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`${j.error ?? `HTTP ${r.status}`}${j.code ? ` (${j.code})` : ""}`);
+  return j as { revoked: boolean; returned: string; channelsClosing: string[]; tx: { hash: string; ledger: number; latencyMs: number; explorer: string } };
+}

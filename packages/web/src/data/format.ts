@@ -1,0 +1,44 @@
+/** Units and short forms. Amounts on chain are 7-decimal integers (USDC and XLM alike); never shown raw. */
+export const UNIT = 10_000_000n;
+
+export const toBig = (v: bigint | string | number | null | undefined): bigint => {
+  if (v === null || v === undefined || v === "") return 0n;
+  if (typeof v === "bigint") return v;
+  if (typeof v === "number") return BigInt(Math.trunc(v));
+  return BigInt(v);
+};
+
+/** 7-decimal units -> "1,234.5678" (cut to dp, trailing zeros trimmed). */
+export function units(v: bigint | string | number, dp = 4): string {
+  const x = toBig(v);
+  const neg = x < 0n;
+  const a = neg ? -x : x;
+  const w = a / UNIT;
+  let f = (a % UNIT).toString().padStart(7, "0").slice(0, dp).replace(/0+$/, "");
+  if (dp > 0 && w === 0n && !f && a > 0n) f = (a % UNIT).toString().padStart(7, "0").replace(/0+$/, "");
+  return `${neg ? "−" : ""}${w.toLocaleString("en-US")}${f ? "." + f : ""}`;
+}
+/** Full precision, for titles and copy. */
+export const exact = (v: bigint | string | number) => units(v, 7);
+export const money = (v: bigint | string | number, unit: string, dp = 4) => `${units(v, dp)} ${unit}`;
+
+export const short = (s: string | null | undefined, a = 4, b = 4) => (!s ? "—" : s.length <= a + b + 1 ? s : `${s.slice(0, a)}…${s.slice(-b)}`);
+export const hash8 = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+
+export const pct = (part: bigint, whole: bigint, dp = 1) => (whole === 0n ? "—" : `${(Number((part * 100000n) / whole) / 1000).toFixed(dp)}%`);
+export const bps = (b: number) => `${(b / 100).toFixed(b % 100 ? 1 : 0)}%`;
+
+export const unixDate = (secs: bigint | number | string) => {
+  const n = Number(secs);
+  if (!n) return "—";
+  return new Date(n * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+};
+export const isoShort = (iso: string) => (iso ? iso.replace("T", " ").slice(0, 16) + " UTC" : "—");
+export const dayLabel = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Parse "0.42 USDC" -> {value, unit} */
+export function parseAmount(s: string | undefined | null): { value: string; unit: string } | null {
+  const m = /(\d+(?:\.\d+)?)\s?(USDC|XLM|Blend USDC)\b/.exec(s ?? "");
+  return m ? { value: m[1], unit: m[2] } : null;
+}
