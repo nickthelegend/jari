@@ -61,7 +61,10 @@ describe("deployed contracts answer with typed records", () => {
   it("budget status decodes caps for every kind", async () => {
     const s = await p.budget().status();
     expect(s.agent).toBe(dep.accounts.ava);
-    expect(s.caps.perKind).toMatchObject({ swap: toUnits("10"), buy: toUnits("5"), job: toUnits("20") });
+    // budget v2 (deployments/testnet.json budgets.ava) was deployed with scripts/budgets.ts demoCaps()
+    expect(s.caps.perKind).toMatchObject({ job: toUnits("4"), swap: toUnits("5"), channel: toUnits("2"), sub: toUnits("1"), task: toUnits("1"), buy: toUnits("1") });
+    expect(s.caps.perDay).toBe(toUnits("20"));
+    expect(s.caps.perProviderDay).toBe(toUnits("8"));
   });
   it("market builds the same commitment bytes as the SDK", async () => {
     const onChain = await p.market.commitmentMessage(7n, 1_234_567n, 3);
@@ -74,7 +77,8 @@ describe("errors come back named", () => {
     const call = spendCalls.postSwap(p.budget().id, p.intents, {
       tokenIn: dep.tokens.usdc,
       tokenOut: dep.tokens.xlm,
-      amountIn: toUnits("11"),
+      // over the swap cap (5) but under the per-day (20) and per-counterparty (8) caps, so CapPerKind is the check that fires
+      amountIn: toUnits("6"),
       signedMin: 1n,
       quoteHash: "00".repeat(32),
       refPath: [dep.tokens.usdc, dep.tokens.xlm],
@@ -106,7 +110,8 @@ describe("Horizon and events", () => {
     const evs = await readEvents(p.chain, [p.intents.id], dep.contracts.intents.deployLedger, { names: ["swap.post", "swap.bid", "swap.settled"] });
     const zero = evs.filter((e) => e.fields.id === 0n);
     expect(zero.map((e) => e.name)).toEqual(["swap.post", "swap.bid", "swap.bid", "swap.settled"]);
-    expect(zero[0].fields.user).toBe(p.budget().id);
+    // the hero swap was posted through budget v1, retired since (see deployments/testnet.json retired[0])
+    expect(zero[0].fields.user).toBe((dep as any).retired[0].contract);
   });
 });
 
