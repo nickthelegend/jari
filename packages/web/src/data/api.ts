@@ -1,11 +1,11 @@
 /**
  * The agent server API (packages/agent): health, Ava's chat over SSE and the owner
- * revoke route. VITE_PUMASI_API, default http://localhost:8797. When it is not
+ * revoke route. VITE_PUMASI_API, default http://localhost:8787 (the port `pnpm agent` listens on). When it is not
  * reachable the UI shows "Setup required: start the agent server (pnpm agent)".
  */
 import { useCallback, useEffect, useState } from "react";
 
-export const API = ((import.meta.env.VITE_PUMASI_API as string | undefined) ?? "http://localhost:8797").replace(/\/$/, "");
+export const API = ((import.meta.env.VITE_PUMASI_API as string | undefined) ?? "http://localhost:8787").replace(/\/$/, "");
 
 export interface Health {
   ok: boolean;
