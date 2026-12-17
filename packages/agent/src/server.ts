@@ -8,6 +8,7 @@
  *   Reseller           POST /relay/call, POST /relay/settle
  *   Content            POST /content, GET /content/:sha256
  *   Ava                POST /api/chat (SSE)
+ *   Owner              POST /api/owner/revoke  {confirm: <budget id>}  (owner token, or this machine only)
  *   Read API           GET /api/{health,providers,jobs,jobs/:id,intents,intents/:id,
  *                          plans,channels,budget,solvers,proof,events(SSE)}
  *
@@ -159,6 +160,8 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         ledger: latest.sequence,
         contracts: { registry: c.p.registry.id, escrow: c.p.escrow.id, intents: c.p.intents.id, market: c.p.market.id, budget: c.budgetId },
         anthropic: anthropicReady() ? "ready" : "Setup required: ANTHROPIC_API_KEY",
+        owner: hasKey("owner") ? "ready" : `Setup required: ${envName("owner")}`,
+        ownerRoute: process.env.PUMASI_OWNER_TOKEN ? "owner token" : "this machine only",
         keys: Object.fromEntries(CATALOG.map((x) => [x.id, hasKey(x.id) ? "ready" : `Setup required: ${envName(x.id)}`])),
         notLive: [...SETUP_REQUIRED.map((x) => `${x.name}: Setup required (${x.env})`), `x402 rail: Setup required (${X402.env})`],
       };
@@ -243,15 +246,27 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         return json(res, 200, { hash: c.content.put(b) });
       }
 
+      // -------------------------------------------------- owner
+      const ownerOk = () => {
+        const tok = process.env.PUMASI_OWNER_TOKEN;
+        const ok = tok ? req.headers["x-pumasi-owner-token"] === tok : isLocal(req);
+        if (!ok) throw new Refused("owner_only", tok ? "the owner role needs the owner token" : "the owner role is only accepted from this machine (set PUMASI_OWNER_TOKEN to allow it remotely)", 403);
+      };
+      if (parts[0] === "api" && parts[1] === "owner" && parts[2] === "revoke") {
+        ownerOk();
+        if (!hasKey("owner")) throw new SetupRequired(envName("owner"), "the owner key");
+        const body = parseJson(await readBody(req, 4 * 1024));
+        if (body.confirm !== c.budgetId) throw new Refused("confirm_mismatch", `confirm must be this server's budget id (${c.budgetId})`, 400);
+        return json(res, 200, await tools.run("revoke_budget", {}, "owner"));
+      }
+
       // -------------------------------------------------- Ava
       if (parts[0] === "api" && parts[1] === "chat") {
         const body = parseJson(await readBody(req, 16 * 1024));
         if (typeof body.message !== "string" || !body.message.trim()) throw new Refused("bad_input", "message is required", 400);
         let role: "agent" | "owner" = "agent";
         if (body.role === "owner" || req.headers["x-pumasi-role"] === "owner") {
-          const tok = process.env.PUMASI_OWNER_TOKEN;
-          const ok = tok ? req.headers["x-pumasi-owner-token"] === tok : isLocal(req);
-          if (!ok) throw new Refused("owner_only", tok ? "the owner role needs the owner token" : "the owner role is only accepted from this machine (set PUMASI_OWNER_TOKEN to allow it remotely)", 403);
+          ownerOk();
           role = "owner";
         }
         if (!anthropicReady()) throw new SetupRequired("ANTHROPIC_API_KEY", "Ava (Claude Haiku)");

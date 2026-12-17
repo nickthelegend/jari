@@ -104,6 +104,15 @@ describe("agent server against the deployed contracts", () => {
     }
   }, 30_000);
 
+  it("the owner revoke route refuses a confirm that is not this server's budget id, before any tx", async () => {
+    const r = await fetch(`${s.url}/api/owner/revoke`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: retiredBudget }) });
+    expect(r.status).toBe(400);
+    expect((await r.json()).code).toBe("confirm_mismatch");
+    expect((await s.ctx.budget.status()).revoked).toBe(false);
+    const h = (await get("/api/health")).body;
+    expect(h.owner).toMatch(/^(ready|Setup required: PUMASI_OWNER_SECRET)$/);
+  }, 30_000);
+
   it("a paid call naming a revoked budget is refused before any 402", async () => {
     const r = await fetch(`${s.url}/providers/scout/call`, { method: "POST", headers: { "content-type": "application/json", "x-pumasi-budget": retiredBudget }, body: JSON.stringify({ url: "https://example.com" }) });
     expect(r.status).toBe(403);
