@@ -1,0 +1,133 @@
+/**
+ * Live testnet tests: real RPC, Horizon and the deployed contracts. One test
+ * sends a real transaction (a 1-stroop budget top-up signed through a V2 auth
+ * entry) and needs the pumasi-deployer and pumasi-owner CLI identities.
+ */
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { Keypair, rpc } from "@stellar/stellar-sdk";
+import {
+  PumasiError,
+  Role,
+  TESTNET,
+  commitmentMessage,
+  connect,
+  horizonTx,
+  readEvents,
+  spendCalls,
+  strictSendQuote,
+  toUnits,
+  tokenBalance,
+  sv,
+  type Deployment,
+} from "../../src/index.js";
+
+const dep: Deployment = JSON.parse(readFileSync(new URL("../../../../deployments/testnet.json", import.meta.url), "utf8"));
+const p = connect(dep);
+const identity = (name: string) =>
+  Keypair.fromSecret(
+    execFileSync("stellar", ["keys", "show", name], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, STELLAR_NO_UPDATE_CHECK: "1" } })
+      .trim()
+      .split("\n")
+      .pop()!
+      .trim(),
+  );
+
+describe("deployed contracts answer with typed records", () => {
+  it("registry lists Hana and Dul as team-run solvers", async () => {
+    const list = await p.registry.list(Role.Solver);
+    expect(list).toEqual(expect.arrayContaining([dep.accounts.hana, dep.accounts.dul]));
+    const hana = await p.registry.get(dep.accounts.hana, Role.Solver);
+    expect(hana).toMatchObject({ name: "Hana", runByTeam: true, role: 1 });
+    for (const c of [dep.contracts.escrow, dep.contracts.intents, dep.contracts.market]) expect(await p.registry.isReporter(c.contract)).toBe(true);
+  });
+  it("intents is wired to Soroswap's router and Blend's pool factory", async () => {
+    expect(await p.intents.router()).toBe(TESTNET.soroswap.router);
+    expect(await p.intents.blendFactory()).toBe(TESTNET.blend.poolFactory);
+    expect(await p.intents.registry()).toBe(dep.contracts.registry.contract);
+  });
+  it("the hero intent #0 is settled and its receipt adds up", async () => {
+    const i = await p.intents.intent(0);
+    const r = (await p.intents.receipt(0))!;
+    expect(i.status).toBe("Settled");
+    expect(r.reference).toBe(r.quote > r.signedMin ? r.quote : r.signedMin);
+    expect(r.solverOut).toBe(((r.delivered - r.reference) * BigInt(i.solverBps)) / 10_000n);
+    expect(r.userOut + r.solverOut).toBe(r.delivered);
+    const bids = await p.intents.bids(0);
+    expect(bids.length).toBe(2);
+    expect(bids[1].promisedOut).toBe(i.bestOut);
+  });
+  it("budget status decodes caps for every kind", async () => {
+    const s = await p.budget().status();
+    expect(s.agent).toBe(dep.accounts.ava);
+    expect(s.caps.perKind).toMatchObject({ swap: toUnits("10"), buy: toUnits("5"), job: toUnits("20") });
+  });
+  it("market builds the same commitment bytes as the SDK", async () => {
+    const onChain = await p.market.commitmentMessage(7n, 1_234_567n, 3);
+    expect(onChain.toString("hex")).toBe(commitmentMessage(p.market.id, 7n, 1_234_567n, 3).toString("hex"));
+  });
+});
+
+describe("errors come back named", () => {
+  it("an over-cap swap spend is refused in simulation as budget.CapPerKind", async () => {
+    const call = spendCalls.postSwap(p.budget().id, p.intents, {
+      tokenIn: dep.tokens.usdc,
+      tokenOut: dep.tokens.xlm,
+      amountIn: toUnits("11"),
+      signedMin: 1n,
+      quoteHash: "00".repeat(32),
+      refPath: [dep.tokens.usdc, dep.tokens.xlm],
+      solverBps: 3000,
+      bidLedgers: 10,
+      fillLedgers: 10,
+    });
+    const sim = await p.chain.simulate(dep.accounts.ava, p.budget().spendOp(call));
+    expect(rpc.Api.isSimulationError(sim)).toBe(true);
+    const e = p.chain.simError(sim as rpc.Api.SimulateTransactionErrorResponse, "spend", p.budget().id);
+    expect(e).toBeInstanceOf(PumasiError);
+    expect(e.detail).toMatchObject({ kind: "budget", name: "CapPerKind", code: 4 });
+  });
+  it("a bid on the settled hero intent is refused as intents.NotOpen", async () => {
+    const sim = await p.chain.simulate(dep.accounts.user2, p.intents.bidOp(dep.accounts.user2, 0n, 1n));
+    const e = p.chain.simError(sim as rpc.Api.SimulateTransactionErrorResponse, "bid", p.intents.id);
+    expect(e.detail.name).toBe("NotOpen");
+  });
+});
+
+describe("Horizon and events", () => {
+  it("strict-send quote: best path, raw body and its sha256", async () => {
+    const q = await strictSendQuote({ code: TESTNET.usdc.code, issuer: TESTNET.usdc.issuer }, toUnits("1"), "native");
+    expect(q.destAmount).toBeGreaterThan(0n);
+    expect(q.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.parse(q.raw)._embedded.records.length).toBe(q.paths);
+  });
+  it("readEvents decodes the intents contract's swap events", async () => {
+    const evs = await readEvents(p.chain, [p.intents.id], dep.contracts.intents.deployLedger, { names: ["swap.post", "swap.bid", "swap.settled"] });
+    const zero = evs.filter((e) => e.fields.id === 0n);
+    expect(zero.map((e) => e.name)).toEqual(["swap.post", "swap.bid", "swap.bid", "swap.settled"]);
+    expect(zero[0].fields.user).toBe(p.budget().id);
+  });
+});
+
+describe("a real transaction signed through a V2 auth entry", () => {
+  it("deployer sends budget.fund(from = owner, 1 stroop); the owner signs only the auth entry", async () => {
+    const deployer = identity("pumasi-deployer");
+    const owner = identity("pumasi-owner");
+    const before = await tokenBalance(p.chain, dep.tokens.usdc, p.budget().id);
+    const r = await p.chain.submit(deployer, p.budget().op("fund", [ownerAddr(owner), amount(1n)]), { signers: [owner], label: "fund" });
+    expect(r.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(await tokenBalance(p.chain, dep.tokens.usdc, p.budget().id)).toBe(before + 1n);
+    const h = await horizonTx(r.hash);
+    expect(h?.successful).toBe(true);
+    expect(h?.ledger).toBe(r.ledger);
+  }, 90_000);
+  it("without the owner's signature it fails loudly before sending", async () => {
+    const deployer = identity("pumasi-deployer");
+    const owner = identity("pumasi-owner");
+    await expect(p.chain.submit(deployer, p.budget().op("fund", [ownerAddr(owner), amount(1n)]), { label: "fund" })).rejects.toThrow(/needs a signature from GAU6/);
+  });
+});
+
+const ownerAddr = (k: Keypair) => sv.address(k.publicKey());
+const amount = (n: bigint) => sv.i128(n);
