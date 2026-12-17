@@ -3,6 +3,7 @@
  * pumasi-solver --identity <stellar-cli-name> --name <label> [--strategy direct|split|graph]
  *               [--deployment deployments/testnet.json] [--intent <id>] [--from <id>] [--once]
  *               [--margin-bps 100] [--delay-ms 0] [--no-settle] [--plan-only] [--force-bid <units>]
+ * pumasi-solver --identity <name> --yield <id> --pools <C...,C...>   take a yield intent into the best Blend pool
  *
  * The key comes from the stellar CLI keystore (`stellar keys show`, never
  * printed) or, without --identity, from PUMASI_SOLVER_SECRET. Every step is
@@ -14,6 +15,7 @@ import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { connect, type Deployment } from "@pumasi/sdk";
 import { Solver } from "./solver.js";
+import { takeYield } from "./yield.js";
 import type { Strategy } from "./route.js";
 
 function arg(name: string): string | undefined {
@@ -69,6 +71,19 @@ const solver = new Solver({
 if (!(await p.registry.is(keypair.publicKey(), 1))) {
   solver.log("error", { message: `${keypair.publicKey()} is not registered as a Solver in ${p.registry.id}; register first (registry.register role 1)` });
   process.exit(1);
+}
+
+const yieldId = arg("yield");
+if (yieldId !== undefined) {
+  const pools = (arg("pools") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!pools.length) fail("--yield needs --pools <comma-separated Blend pool ids>");
+  try {
+    await takeYield({ chain: p.chain, intents: p.intents, keypair, id: BigInt(yieldId), pools, log: (event, f) => solver.log(event as any, f) });
+    process.exit(0);
+  } catch (e) {
+    solver.log("error", { intent: yieldId, message: (e as Error).message });
+    process.exit(1);
+  }
 }
 
 const intent = arg("intent");
