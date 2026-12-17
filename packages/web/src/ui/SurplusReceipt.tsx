@@ -163,12 +163,15 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
 
           <div className="receipt-split">
             <span className="split-chip split-user">
-              User +{units(userSurplus, 2)} {r.tokenOut} <span className="split-pct">({userPct}%)</span>
+              User +{units(userSurplus, 2)} {r.tokenOut} <span className="split-pct">({userPct}% of surplus)</span>
             </span>
             <span className="split-chip split-solver">
-              Solver +{units(r.solverOut, 2)} {r.tokenOut} <span className="split-pct">({bps(r.solverBps)})</span>
+              Solver +{units(r.solverOut, 2)} {r.tokenOut} <span className="split-pct">({bps(r.solverBps)} of surplus)</span>
             </span>
           </div>
+          <p className="small muted receipt-total">
+            User received {units(r.userOut, 2)} {r.tokenOut} in total: the reference plus {userPct}% of the surplus.
+          </p>
         </>
       ) : reverted ? (
         <p className="small muted">The contract measured less than the reference, so the whole settle reverted: no pool state, no payout. The user's escrow is untouched.</p>
