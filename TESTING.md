@@ -1,23 +1,71 @@
 # Testing
 
-Real counts from Dec 17–18 2026 (phase 3 re-run Dec 18). Nothing here talks to a mock: tests that touch a chain use Stellar testnet, and unit tests run on fixtures captured from testnet (each fixture file says how and at which ledger).
+Real counts. Nothing here talks to a mock: tests that touch a chain use Stellar testnet, contract tests run Soroswap's
+and Blend's real wasm inside the Soroban host, and unit tests run on fixtures captured from testnet (each fixture
+file says how and at which ledger). "Re-run Dec 18 (phase 5)" means it was run again while these docs were written,
+after the last code change.
 
-| Suite | Command | Needs | Result |
-|---|---|---|---|
-| Contracts (Soroban host, Soroswap and Blend real wasm) | `pnpm test:contracts` | Rust, stellar CLI | **64/64** (phase 2, budget v2 with `collect`). Not re-run in phase 3: no contract changed. |
-| `@pumasi/sdk` unit | `pnpm --filter @pumasi/sdk test` | nothing | **36/36** (7 files) |
-| `@pumasi/solver-sdk` unit | `pnpm --filter @pumasi/solver-sdk test` | nothing | **47/47** (3 files) |
-| `@pumasi/agent` unit | `pnpm --filter @pumasi/agent test` | nothing (no network, no LLM) | **26/26** (4 files) |
-| `@pumasi/sdk` live | `pnpm --filter @pumasi/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that sends a tx | **11/11** |
-| `@pumasi/solver-sdk` live | `pnpm --filter @pumasi/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
-| `@pumasi/agent` live | `pnpm --filter @pumasi/agent test:testnet` | testnet; `PUMASI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **8/8** |
-| `@pumasi/mcp` live | `pnpm --filter @pumasi/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
-| Live end to end | `pnpm e2e` | all `PUMASI_*_SECRET` keys, `ANTHROPIC_API_KEY` (or `ANTHROPIC_ENV_FILE`), testnet USDC | steps a to o, see `runs/e2e-2026-12-17T20-54-38-010Z.json`; step b's intended m1-pass / m2-fail case in `runs/e2e-2026-12-17T21-11-19-566Z.json` |
-| Proof check | `pnpm verify` | nothing (no keys) | **133/133** transactions match their labels (7 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, **20/20** e2e checks |
+| Suite | Command | Needs | Result | Last run |
+|---|---|---|---|---|
+| Contracts (Soroban host, Soroswap and Blend real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **64/64**: budget 10, escrow 18, intents 19 (15 swap + 4 yield), market 11, registry 6 | re-run Dec 18 (phase 5), low-memory profile (below) |
+| `@pumasi/sdk` unit | `pnpm --filter @pumasi/sdk test` | nothing | **36/36** (7 files) | re-run Dec 18 (phase 5) |
+| `@pumasi/solver-sdk` unit | `pnpm --filter @pumasi/solver-sdk test` | nothing | **47/47** (3 files) | re-run Dec 18 (phase 5) |
+| `@pumasi/agent` unit | `pnpm --filter @pumasi/agent test` | nothing (no network, no LLM) | **26/26** (4 files) | re-run Dec 18 (phase 5) |
+| `@pumasi/sdk` live | `pnpm --filter @pumasi/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that sends a tx | **11/11** | Dec 18 (phase 3); not re-run (it sends a tx) |
+| `@pumasi/solver-sdk` live | `pnpm --filter @pumasi/solver-sdk test:testnet` | testnet (read-only) | **3/3** | re-run Dec 18 (phase 5) |
+| `@pumasi/agent` live | `pnpm --filter @pumasi/agent test:testnet` | testnet; `PUMASI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **8/8** | Dec 18 (phase 3); not re-run (it spends USDC) |
+| `@pumasi/mcp` live | `pnpm --filter @pumasi/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** | re-run Dec 18 (phase 5) |
+| Live end to end | `pnpm e2e` | all `PUMASI_*_SECRET` keys (`pnpm run env`), `ANTHROPIC_API_KEY` (or `ANTHROPIC_ENV_FILE`), testnet USDC | steps a to o, see `runs/e2e-2026-12-17T20-54-38-010Z.json`; step b's intended m1-pass / m2-fail case in `runs/e2e-2026-12-17T21-11-19-566Z.json` | Dec 17 20:54 and 21:11 UTC |
+| Hero run | `pnpm hero` | `pumasi-*` CLI identities, testnet USDC | intent #0 settled, NotWinner and BelowReference refused, intent #1 settled by the split route: `runs/hero-2026-12-17T19-42-24-079Z.json` | Dec 17 19:42 UTC |
+| Proof check | `pnpm verify` | nothing (no keys) | **133/133** transactions match their labels (7 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, **20/20** e2e checks; exit 0 | re-run Dec 18 (phase 5) |
+| Job re-check | `pnpm verify:job 12`, `pnpm verify:job 17` | nothing (no keys, no LLM) | job #12: test re-run PASS = chain; job #17: m1 PASS and m2 FAIL (quotes not on the page) = chain | re-run Dec 18 (phase 5) |
+| Build | `pnpm build` | nothing | every package and the web app build (`tsc` + `vite build`) | re-run Dec 18 (phase 5) |
 
-`pnpm test` runs the three unit suites (109 tests); `pnpm test:testnet` runs the four live suites (26 tests).
+`pnpm test` runs the three unit suites (**109** tests); `pnpm test:testnet` runs the four live suites (**26** tests).
+
+**Low-memory profile.** `pnpm test:contracts` is `cargo test --release -j 2` with the workspace's release profile
+(`opt-level = "z"`, LTO, one codegen unit). With little free memory on the build machine, the phase 5 re-run used a lighter release
+profile with the same tests and the same `overflow-checks = true`:
+
+```bash
+cd packages/contracts
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=256 CARGO_PROFILE_RELEASE_OPT_LEVEL=0 \
+  cargo test --release -j 1
+```
 
 ## What the suites cover
+
+**contracts** (`packages/contracts/*/src/test*.rs`; Soroswap factory, router and pairs and Blend v2 pool, factory,
+backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash-checked; nothing is mocked)
+- `intents` (19): a split route beats the router quote and splits the surplus; a direct route with zero surplus; the
+  signed floor binds the reference; delivering less than the bid is refused; a fake pair hop only makes settle
+  revert; two legs through the same pair see the moved reserves; the per-hop formula never trips the pair's K check;
+  malformed routes, bid and post/cancel refusals; only the winner settles and only inside the fill window; expire
+  refunds the user and records the winner's default; the user's signature for the escrow and only the solver's
+  for settle; long TTLs.
+  Yield (4): the solver is paid only from yield above the benchmark pool's `b_rate`; picking the benchmark pool
+  itself earns nothing; only the solver's signature is needed to take; refusals (including pools the Blend factory
+  did not deploy).
+- `escrow` (18): a schema milestone passes then a weak milestone fails and is refunded; a failing first milestone
+  refunds every later one in the same tx; quorum 2-of-3 releases and refunds the unused fee; quorum fails as soon
+  as a pass is impossible; an earlier delivered milestone can still be decided after a later one fails;
+  BuyerReview accept and claim after review; refund of undelivered and stale milestones; open/attest signatures;
+  tasks (reputation gate, reward and deposits, rejection, dispute and arbiter rulings, undisputed rejection forfeits
+  the deposit, cancel refused while a rejection can still be disputed); purchases (pay only on a matching key,
+  refund after expiry); refusal tables; long TTLs.
+- `market` (11): commitment bytes equal the published test vectors; commitments are checked (signature, channel,
+  monotonic, deposit and price bounds); resale settles consume wholesale calls and pay the royalty; reselling a plan
+  whose provider did not opt in is refused; wholesale needs an opted-in plan and a registered reseller;
+  `close_start` lets the payee settle during the wait, then `finalize` refunds; settle needs only the payee and
+  `close_start` only the payer; subscriptions claim only begun periods and cancel refunds the rest (a begun but
+  unclaimed period stays claimable); refusal tables.
+- `budget` (10): the agent opens a job, a swap intent and a channel through `spend`; caps are refused on chain and
+  reset the next UTC day; only the agent spends and only the owner revokes; revoke closes channels, returns funds
+  and `sweep` collects the rest; revoke skips a channel that was already closed; the budget tracks at most
+  `MAX_CHANNELS`; the owner collects other assets but never the budget token, and only the owner can collect;
+  negative caps refused at construction; spend refusals (including `BadTarget`).
+- `registry` (6): register, get, list and update in place; only allowed reporters write reputation; role cap;
+  register refusals; auth is required where it should be; long TTLs.
 
 **sdk unit**
 - `errors`: the SDK's error table equals `packages/contracts/ERRORS.md` code for code for all five contracts; a real on-chain failure (the BelowReference refusal's diagnostic events) decodes to `intents.BelowReference (#17)`; an error from a contract that is not ours (Soroswap router #515) is not given a Pumasi name.
