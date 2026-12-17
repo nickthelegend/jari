@@ -1350,6 +1350,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pumasi-budget"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "pumasi-common",
+ "pumasi-escrow",
+ "pumasi-intents",
+ "pumasi-market",
+ "pumasi-registry",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "pumasi-common"
 version = "0.1.0"
 dependencies = [

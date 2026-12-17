@@ -1,0 +1,24 @@
+[package]
+name = "pumasi-budget"
+description = "Pumasi budget: one owner + agent wallet with daily, per-provider and per-kind caps and a one-tx revoke"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+pumasi-common = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+pumasi-registry = { path = "../registry" }
+pumasi-escrow = { path = "../escrow" }
+pumasi-intents = { path = "../intents" }
+pumasi-market = { path = "../market" }
+ed25519-dalek = "2"
