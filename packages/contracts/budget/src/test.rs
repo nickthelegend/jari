@@ -371,3 +371,18 @@ fn negative_caps_are_refused_at_construction() {
     let a = Address::generate(&env);
     env.register(Budget, (a.clone(), a.clone(), a, c));
 }
+
+#[test]
+fn the_budget_tracks_at_most_max_channels() {
+    let w = w();
+    for _ in 0..MAX_CHANNELS {
+        w.open_channel(U / 10);
+    }
+    assert_eq!(w.b.status().channels.len(), MAX_CHANNELS);
+    assert_eq!(
+        err(w.b.try_spend(&w.sym("channel"), &w.provider, &(U / 10), &w.m.address, &w.sym("open_channel"), &w.channel_args(U / 10))),
+        Some(Error::TooManyChannels)
+    );
+    // the refused spend moved nothing
+    assert_eq!(w.bal(&w.b.address), 100 * U - MAX_CHANNELS as i128 * U / 10);
+}
