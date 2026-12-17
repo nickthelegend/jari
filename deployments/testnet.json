@@ -24,16 +24,24 @@
   "contracts": {
     "budgets": {
       "ava": {
-        "contract": "CCPDAQNUNKUES42MUZQHLQ2IJELQ7XRQDZZ2OGGYFZD3IKFKESMEHSN5",
-        "wasmHash": "e999f5836b0c6c8bd1fa5c968ce2990cc1920f006bcb9b4e3887b1046a20ae5d",
-        "uploadTx": "2f19aa90621132e87a4b5f3c9ab1b399e9b0eb27c4327af23b341b64b616b39c",
-        "uploadLedger": 6302505,
-        "deployTx": "c2b815f08a6fee762c0dc2a68bfb9b412ff194c8fde30096df1882fbf8016ca1",
-        "deployLedger": 6302506,
-        "deployedAt": "2026-12-17T19:36:25.374Z",
+        "contract": "CCKWC36KJJ2EGIATN6XVT5YOBEHRPY66XMKZ7HLD5Q2B3KSZTWQIF4TT",
+        "wasmHash": "2e0f9a439680a0e4829502392bdf0cd25885bed1dde6539c5d06e45929688c47",
+        "uploadTx": "428fffc39e1015c7a5d599f50fd038647a7bcd2413ff07a4585a99fe857ce686",
+        "uploadLedger": 6302912,
+        "deployTx": "ac3ec8b218a3777c8b04d00a5a0c068cc54b12796eef402514cfe619db8aadf8",
+        "deployLedger": 6302913,
+        "deployedAt": "2026-12-17T20:10:20.630Z",
         "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
         "agent": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
-        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "fundTx": {
+          "label": "budget.fund(owner -> CCKWC3…, 80000000 units)",
+          "hash": "2e7271402a65596024b763bedff3a9f6dde1990d3c9697e6000b57291e7fe928",
+          "ledger": 6302914
+        },
+        "funded": "80000000",
+        "collect": true,
+        "version": 2
       }
     },
     "registry": {
@@ -128,6 +136,35 @@
       "label": "budget.fund(owner -> Ava's budget, 300000000 units)",
       "hash": "453d5e710ddbf47b16d3b050dc469991a5340dfa9a2451078a29235d6bfef503",
       "ledger": 6302517
+    },
+    {
+      "label": "budget v2 fund (owner -> Ava's budget v2, 80000000 units)",
+      "hash": "2e7271402a65596024b763bedff3a9f6dde1990d3c9697e6000b57291e7fe928",
+      "ledger": 6302914
+    }
+  ],
+  "retired": [
+    {
+      "name": "ava (budget v1)",
+      "contract": "CCPDAQNUNKUES42MUZQHLQ2IJELQ7XRQDZZ2OGGYFZD3IKFKESMEHSN5",
+      "wasmHash": "e999f5836b0c6c8bd1fa5c968ce2990cc1920f006bcb9b4e3887b1046a20ae5d",
+      "uploadTx": "2f19aa90621132e87a4b5f3c9ab1b399e9b0eb27c4327af23b341b64b616b39c",
+      "uploadLedger": 6302505,
+      "deployTx": "c2b815f08a6fee762c0dc2a68bfb9b412ff194c8fde30096df1882fbf8016ca1",
+      "deployLedger": 6302506,
+      "deployedAt": "2026-12-17T19:36:25.374Z",
+      "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
+      "agent": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+      "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "retiredAt": "2026-12-17T20:10:03.589Z",
+      "reason": "Budget v1 could only move its own token (USDC). The hero swap paid its XLM output to the budget, and v1 has no way to send that XLM anywhere, so it is stuck there for good. Budget v2 adds owner-only collect(asset) for any asset other than the budget token. v1 is revoked: its USDC went back to the owner.",
+      "strandedXlm": "2836193437",
+      "revoke": {
+        "label": "budget v1 revoke by the owner (returned 25.0000001 USDC)",
+        "hash": "e2cabd8cd49dffa02655a2e22e28822629f2f425afa2b002e4ebda5bc21d27dd",
+        "ledger": 6302911,
+        "returned": "250000001"
+      }
     }
   ]
 }

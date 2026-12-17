@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "build": "pnpm --filter @pumasi/sdk run build && pnpm --filter @pumasi/solver-sdk run build",
     "typecheck": "pnpm --filter @pumasi/sdk run build && pnpm -r run typecheck && tsc -p scripts/tsconfig.json --noEmit",
@@ -16,7 +18,8 @@
     "deploy:testnet": "tsx scripts/deploy-testnet.ts",
     "hero": "tsx scripts/hero-swap.ts",
     "verify": "tsx scripts/verify.ts",
-    "solver": "pnpm run build >/dev/null && node packages/solver-sdk/dist/cli.js"
+    "solver": "pnpm run build >/dev/null && node packages/solver-sdk/dist/cli.js",
+    "budget:new": "tsx scripts/new-budget.ts"
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
