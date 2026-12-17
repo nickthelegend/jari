@@ -9,7 +9,16 @@
     "ava": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
     "hana": "GDNG6RONDHNPM72NF47DI3YNUTGYJVRXEIXJIZM435OUSFM2K7ODY5OJ",
     "dul": "GC7QXAQYGT46YI2E52QFMZS6S6RYMYS52WYNV33JUU3SZVZU4ARQCVUH",
-    "user2": "GB5I6BPZQNQSRJVLT3B7PLMGWZEJO3YVJLGOJZ4NYGOFGRZLHVB6RVMG"
+    "user2": "GB5I6BPZQNQSRJVLT3B7PLMGWZEJO3YVJLGOJZ4NYGOFGRZLHVB6RVMG",
+    "scout": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+    "coda": "GA2WOXSLZGX2UHD75JFGNGLOUCA5EPP7FPODPVDHT6W6UJMGW527V6W6",
+    "hazy": "GD5AO65I6RITW2EBW4UHGO6KTGH4LBMTMDAJPDR7AL6YSMN5FYAA7NOX",
+    "relay": "GDMPT3K2NSCR3A6A5CVLXLQPT2MURWV2WOPSTI4TNTUMJMVOOBM6KA66",
+    "verSchema": "GDGGMOHNOMNVMQUR3RJ6MM6LCBNOMHCOFDVAQABRZZGOBW2XTDU22HV2",
+    "verTests": "GATZPTL66ACPUK5FGYJMXTE5YRCGNIPIMASG7YJJK245NXLWD6CI77ED",
+    "ver1": "GDA7EOAEJ3WXNU7PVNWSSPKK5XWTDB7K5KTFHW6HKEPAK64EGYWA25T5",
+    "ver2": "GC6NW6QOMXX7YQM375M2TDJYVRBQUWB3WZOU6SXCHYCEDHDDMMG2BJI6",
+    "ver3": "GBV6AGMAFHB7ZYFEHLXFZ2RYKAP5EUAMXWAIFHDU7II3GRZ6QPLIA6JJ"
   },
   "tokens": {
     "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
@@ -141,6 +150,111 @@
       "label": "budget v2 fund (owner -> Ava's budget v2, 80000000 units)",
       "hash": "2e7271402a65596024b763bedff3a9f6dde1990d3c9697e6000b57291e7fe928",
       "ledger": 6302914
+    },
+    {
+      "label": "Scout: USDC trustline",
+      "hash": "3338d22637ffecae62c6efbcf05b3d2e1efca40bb07f8924707aa607e88371eb",
+      "ledger": 6302943
+    },
+    {
+      "label": "registry.register(Scout, role 0, run_by_team=true)",
+      "hash": "27e289448c544cc8b3774edd4dbe1832d5334c0ed2a0f4b9a4384c3de485716f",
+      "ledger": 6302944
+    },
+    {
+      "label": "Coda: USDC trustline",
+      "hash": "28296032c30158e7b9210cd28bc386c8bea67f4f9751ed87e7abfdda4c9a724f",
+      "ledger": 6302945
+    },
+    {
+      "label": "registry.register(Coda, role 0, run_by_team=true)",
+      "hash": "70a713965d4e1fcfe944b325e73f257a04d249df458b48a8022b29127dba10af",
+      "ledger": 6302946
+    },
+    {
+      "label": "Hazy: USDC trustline",
+      "hash": "34c282bf886c1b152ee0dc1fa4cdc9a728b04361122208504da8c94271111975",
+      "ledger": 6302947
+    },
+    {
+      "label": "registry.register(Hazy, role 0, run_by_team=true)",
+      "hash": "2288d00cc977713bedf092c327fabea018d1d02edd69aae4e39272ed1975b483",
+      "ledger": 6302948
+    },
+    {
+      "label": "Relay: USDC trustline",
+      "hash": "752058e0ab9dcd711d690f794d1a87829fc7a2c139c8381ffb024a39b07a7621",
+      "ledger": 6302949
+    },
+    {
+      "label": "registry.register(Relay, role 3, run_by_team=true)",
+      "hash": "46611d036b90a7bc791c0a51656210272516e57643d9e7d0c0a8f9b998545d70",
+      "ledger": 6302950
+    },
+    {
+      "label": "Schema check: USDC trustline",
+      "hash": "777e7ea739de08640fa63f5779d4abce2dfffe9874782b7937150fff2987f478",
+      "ledger": 6302951
+    },
+    {
+      "label": "registry.register(Schema check, role 2, run_by_team=true)",
+      "hash": "cad24e4dbba3c8353389423ae655a3d1775967825c61e6da45dead88211a03b3",
+      "ledger": 6302952
+    },
+    {
+      "label": "Test runner: USDC trustline",
+      "hash": "c598660f91fe5f1b398726cec982f82d5e30941637a59dd8a9cb580e20b1dffa",
+      "ledger": 6302953
+    },
+    {
+      "label": "registry.register(Test runner, role 2, run_by_team=true)",
+      "hash": "979768d431223fab4bd3fc86e26eacc82d5e18f528ab64098e2f4b897bc8a5f2",
+      "ledger": 6302954
+    },
+    {
+      "label": "Quorum 1: USDC trustline",
+      "hash": "29a7faeaaabd687a9836f4052e4fd0e6a2fa0d837d8528e6555d0aa45a87bc6f",
+      "ledger": 6302955
+    },
+    {
+      "label": "registry.register(Quorum 1, role 2, run_by_team=true)",
+      "hash": "cd5fb93a7e974d9ea66677c4e2f9c7e1aa55f2616c353e0a60ea7e5d18a4401b",
+      "ledger": 6302956
+    },
+    {
+      "label": "Quorum 2: USDC trustline",
+      "hash": "c92e662f4a71972e6fa6a31d1cea59b49bdfbd041a5f7322490b127b99b63a16",
+      "ledger": 6302957
+    },
+    {
+      "label": "registry.register(Quorum 2, role 2, run_by_team=true)",
+      "hash": "b84b2f3b5ab7089ebb728868e6ae9bcc1b5246377501f4f681cb9e716c821099",
+      "ledger": 6302958
+    },
+    {
+      "label": "Quorum 3: USDC trustline",
+      "hash": "e0571c75711d27fc26fed93cc7f2aba9bb88dac1784275052120ebe94d4e2ff9",
+      "ledger": 6302959
+    },
+    {
+      "label": "registry.register(Quorum 3, role 2, run_by_team=true)",
+      "hash": "401700468f7ad82c8240ced742b47a60f1535575a320ffbe7cec4e2f9f393a91",
+      "ledger": 6302960
+    },
+    {
+      "label": "relay: buy 3 USDC for <= 1.3619946 XLM",
+      "hash": "3672f5de813b857b10b5bb01febf931722e62d76e8ad5fd0b7f0495524ef02d7",
+      "ledger": 6302961
+    },
+    {
+      "label": "ava: USDC trustline",
+      "hash": "7626da992bcd58ef3a556016af69a6709ee8c01683cae92146c45e7cd5aa6b9e",
+      "ledger": 6302962
+    },
+    {
+      "label": "ava: buy 6 USDC for <= 2.7239893 XLM",
+      "hash": "258c61c190756d939ad9692ad0e6e3501b9a8ba51a9e61a5b361d20ccfe45e74",
+      "ledger": 6302963
     }
   ],
   "retired": [
@@ -166,5 +280,133 @@
         "returned": "250000001"
       }
     }
-  ]
+  ],
+  "agents": {
+    "scout": {
+      "address": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+      "identity": "pumasi-scout",
+      "role": 0,
+      "name": "Scout",
+      "endpoint": "http://localhost:8787/providers/scout",
+      "model": "claude-haiku-5-5",
+      "price": "100000",
+      "register": {
+        "label": "registry.register(Scout, role 0, run_by_team=true)",
+        "hash": "27e289448c544cc8b3774edd4dbe1832d5334c0ed2a0f4b9a4384c3de485716f",
+        "ledger": 6302944
+      }
+    },
+    "coda": {
+      "address": "GA2WOXSLZGX2UHD75JFGNGLOUCA5EPP7FPODPVDHT6W6UJMGW527V6W6",
+      "identity": "pumasi-coda",
+      "role": 0,
+      "name": "Coda",
+      "endpoint": "http://localhost:8787/providers/coda",
+      "model": "claude-haiku-5-5",
+      "price": "200000",
+      "register": {
+        "label": "registry.register(Coda, role 0, run_by_team=true)",
+        "hash": "70a713965d4e1fcfe944b325e73f257a04d249df458b48a8022b29127dba10af",
+        "ledger": 6302946
+      }
+    },
+    "hazy": {
+      "address": "GD5AO65I6RITW2EBW4UHGO6KTGH4LBMTMDAJPDR7AL6YSMN5FYAA7NOX",
+      "identity": "pumasi-hazy",
+      "role": 0,
+      "name": "Hazy",
+      "endpoint": "http://localhost:8787/providers/hazy",
+      "model": "claude-haiku-5-5 (weak prompt, disclosed)",
+      "price": "20000",
+      "register": {
+        "label": "registry.register(Hazy, role 0, run_by_team=true)",
+        "hash": "2288d00cc977713bedf092c327fabea018d1d02edd69aae4e39272ed1975b483",
+        "ledger": 6302948
+      }
+    },
+    "relay": {
+      "address": "GDMPT3K2NSCR3A6A5CVLXLQPT2MURWV2WOPSTI4TNTUMJMVOOBM6KA66",
+      "identity": "pumasi-relay",
+      "role": 3,
+      "name": "Relay",
+      "endpoint": "http://localhost:8787/relay",
+      "model": "reseller: metered calls of Scout's plan over a channel",
+      "price": "200000",
+      "register": {
+        "label": "registry.register(Relay, role 3, run_by_team=true)",
+        "hash": "46611d036b90a7bc791c0a51656210272516e57643d9e7d0c0a8f9b998545d70",
+        "ledger": 6302950
+      }
+    },
+    "verSchema": {
+      "address": "GDGGMOHNOMNVMQUR3RJ6MM6LCBNOMHCOFDVAQABRZZGOBW2XTDU22HV2",
+      "identity": "pumasi-ver-schema",
+      "role": 2,
+      "name": "Schema check",
+      "endpoint": "http://localhost:8787/verifiers/verSchema",
+      "model": "deterministic: Ajv + exact quotes on a fresh fetch + bounds (no LLM)",
+      "price": "100000",
+      "register": {
+        "label": "registry.register(Schema check, role 2, run_by_team=true)",
+        "hash": "cad24e4dbba3c8353389423ae655a3d1775967825c61e6da45dead88211a03b3",
+        "ledger": 6302952
+      }
+    },
+    "verTests": {
+      "address": "GATZPTL66ACPUK5FGYJMXTE5YRCGNIPIMASG7YJJK245NXLWD6CI77ED",
+      "identity": "pumasi-ver-tests",
+      "role": 2,
+      "name": "Test runner",
+      "endpoint": "http://localhost:8787/verifiers/verTests",
+      "model": "deterministic: node --test on the committed test file, 20 s, no network env",
+      "price": "100000",
+      "register": {
+        "label": "registry.register(Test runner, role 2, run_by_team=true)",
+        "hash": "979768d431223fab4bd3fc86e26eacc82d5e18f528ab64098e2f4b897bc8a5f2",
+        "ledger": 6302954
+      }
+    },
+    "ver1": {
+      "address": "GDA7EOAEJ3WXNU7PVNWSSPKK5XWTDB7K5KTFHW6HKEPAK64EGYWA25T5",
+      "identity": "pumasi-ver-1",
+      "role": 2,
+      "name": "Quorum 1",
+      "endpoint": "http://localhost:8787/verifiers/ver1",
+      "model": "schema check + claude-haiku-5-5 rubric (pass >= 6/10)",
+      "price": "100000",
+      "register": {
+        "label": "registry.register(Quorum 1, role 2, run_by_team=true)",
+        "hash": "cd5fb93a7e974d9ea66677c4e2f9c7e1aa55f2616c353e0a60ea7e5d18a4401b",
+        "ledger": 6302956
+      }
+    },
+    "ver2": {
+      "address": "GC6NW6QOMXX7YQM375M2TDJYVRBQUWB3WZOU6SXCHYCEDHDDMMG2BJI6",
+      "identity": "pumasi-ver-2",
+      "role": 2,
+      "name": "Quorum 2",
+      "endpoint": "http://localhost:8787/verifiers/ver2",
+      "model": "schema check + claude-haiku-5-5 rubric (pass >= 6/10)",
+      "price": "100000",
+      "register": {
+        "label": "registry.register(Quorum 2, role 2, run_by_team=true)",
+        "hash": "b84b2f3b5ab7089ebb728868e6ae9bcc1b5246377501f4f681cb9e716c821099",
+        "ledger": 6302958
+      }
+    },
+    "ver3": {
+      "address": "GBV6AGMAFHB7ZYFEHLXFZ2RYKAP5EUAMXWAIFHDU7II3GRZ6QPLIA6JJ",
+      "identity": "pumasi-ver-3",
+      "role": 2,
+      "name": "Quorum 3",
+      "endpoint": "http://localhost:8787/verifiers/ver3",
+      "model": "schema check + claude-haiku-5-5 rubric (pass >= 6/10)",
+      "price": "100000",
+      "register": {
+        "label": "registry.register(Quorum 3, role 2, run_by_team=true)",
+        "hash": "401700468f7ad82c8240ced742b47a60f1535575a320ffbe7cec4e2f9f393a91",
+        "ledger": 6302960
+      }
+    }
+  }
 }

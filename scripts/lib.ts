@@ -20,6 +20,16 @@ export const IDENTITIES = {
   hana: "pumasi-hana",
   dul: "pumasi-dul",
   user2: "pumasi-user2",
+  // phase 3: team-run providers, verifiers and the reseller
+  scout: "pumasi-scout",
+  coda: "pumasi-coda",
+  hazy: "pumasi-hazy",
+  relay: "pumasi-relay",
+  verSchema: "pumasi-ver-schema",
+  verTests: "pumasi-ver-tests",
+  ver1: "pumasi-ver-1",
+  ver2: "pumasi-ver-2",
+  ver3: "pumasi-ver-3",
 } as const;
 export type Who = keyof typeof IDENTITIES;
 

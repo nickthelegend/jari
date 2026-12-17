@@ -19,7 +19,8 @@
     "hero": "tsx scripts/hero-swap.ts",
     "verify": "tsx scripts/verify.ts",
     "solver": "pnpm run build >/dev/null && node packages/solver-sdk/dist/cli.js",
-    "budget:new": "tsx scripts/new-budget.ts"
+    "budget:new": "tsx scripts/new-budget.ts",
+    "agents:setup": "tsx scripts/agents-setup.ts"
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

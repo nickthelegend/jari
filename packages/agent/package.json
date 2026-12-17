@@ -1,0 +1,44 @@
+{
+  "name": "@pumasi/agent",
+  "version": "0.1.0",
+  "description": "Pumasi agent server: team-run providers paid per call with MPP Charge, verifiers that attest on chain, the Relay reseller, and Ava the buyer agent (Claude Haiku) with an SSE chat and read API.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "pumasi-agent": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "specs"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js",
+    "test": "vitest run test/unit",
+    "test:testnet": "vitest run test/testnet --no-file-parallelism"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@pumasi/sdk": "workspace:*",
+    "@pumasi/solver-sdk": "workspace:*",
+    "@stellar/mpp": "^0.7.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "ajv": "^8.20.0",
+    "mppx": "^0.6.31"
+  }
+}
