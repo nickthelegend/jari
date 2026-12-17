@@ -1,0 +1,16 @@
+node_modules/
+dist/
+target/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+*.tsbuildinfo
+.vite/
+*.secret
+test_snapshots/
+test-results/
+playwright-report/
+.pumasi/
+packages/agent/data/

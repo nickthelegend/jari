@@ -1,0 +1,11 @@
+{
+  "name": "pumasi",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "test:contracts": "cd packages/contracts && cargo test --release -j 2",
+    "build:contracts": "cd packages/contracts && stellar contract build"
+  }
+}
