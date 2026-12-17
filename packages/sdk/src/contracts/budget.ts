@@ -51,4 +51,8 @@ export class BudgetClient extends BaseClient {
   sweep(caller: Keypair, opts?: SubmitOptions<bigint>) {
     return this.send(caller, "sweep", [], big, opts);
   }
+  /** Owner only: send the budget's whole balance of `asset` (not the budget token) to the owner. */
+  collect(owner: Keypair, asset: string, opts?: SubmitOptions<bigint>) {
+    return this.send(owner, "collect", [sv.address(asset)], big, opts);
+  }
 }

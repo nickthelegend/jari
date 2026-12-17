@@ -62,6 +62,7 @@ export const TOPIC_FIELDS: Record<string, string[]> = {
   "budget.caps": [],
   "budget.revoke": [],
   "budget.sweep": [],
+  "budget.collect": [],
 };
 
 export interface PumasiEvent {
