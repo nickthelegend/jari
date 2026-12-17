@@ -7,9 +7,11 @@
  *  - each of our accounts and contracts holds 0 of its LP token (`balance` on the pair).
  * No keys needed.
  *
- *   tsx scripts/pools-not-ours.ts
+ *   tsx scripts/pools-not-ours.ts [--out runs/pools-<iso>.json]
+ *
+ * --out records the result (the web app reads it for the receipt's pair rows).
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tokenBalance } from "../packages/sdk/src/index.ts";
@@ -61,6 +63,12 @@ export async function checkPools(log = console.log): Promise<{ ok: boolean; rows
 
 if (fileURLToPath(import.meta.url) === resolve(process.argv[1] ?? "")) {
   const r = await checkPools();
+  const i = process.argv.indexOf("--out");
+  if (i > 0 && process.argv[i + 1]) {
+    const out = { kind: "pumasi-pools-check", network: "testnet", checkedAt: new Date().toISOString(), source: "stellar.expert public API (creator, created, wasm) + Soroban RPC (LP balances)", ok: r.ok, rows: r.rows };
+    writeFileSync(resolve(ROOT, process.argv[i + 1]), JSON.stringify(out, null, 2) + "\n");
+    console.log(`recorded ${process.argv[i + 1]}`);
+  }
   console.log(`\n${r.rows.filter((x) => x.ok).length}/${r.rows.length} pairs are not ours and hold none of our LP shares`);
   process.exit(r.ok ? 0 : 1);
 }
