@@ -1,0 +1,66 @@
+/**
+ * Contract error names, copied from packages/contracts/ERRORS.md (codes are
+ * stable and never reused). A unit test re-reads ERRORS.md and checks this
+ * table against it, so the two cannot drift.
+ */
+export type ContractKind = "registry" | "escrow" | "intents" | "market" | "budget";
+
+export const ERRORS: Record<ContractKind, Record<number, string>> = {
+  registry: { 1: "BadRole", 2: "NotReporter", 3: "BadField", 4: "NegativeAmount", 5: "RoleFull", 6: "BadText" },
+  escrow: {
+    1: "NotFound", 2: "BadAmount", 3: "BadDeadline",
+    10: "BadMilestones", 11: "BadKind", 12: "BadVerifiers", 13: "BadIndex", 14: "NotBuyer", 15: "NotProvider",
+    16: "JobNotOpen", 17: "OutOfOrder", 18: "PastDeadline", 19: "NotDelivered", 20: "WrongKind", 21: "NotVerifier",
+    22: "AlreadyAttested", 23: "ReviewOpen", 24: "NotExpired", 25: "NothingToRefund",
+    30: "TaskNotOpen", 31: "NotOwner", 32: "RepTooLow", 33: "AlreadyClaimed", 34: "NotClaimed", 35: "TooManyWorkers",
+    36: "TooManySubmissions", 37: "SubNotPending", 38: "NotRejected", 39: "WindowClosed", 40: "WindowOpen",
+    41: "NotDisputed", 42: "NotArbiter", 43: "NotWorker", 44: "RejectionPending",
+    50: "NotLocked", 51: "BadKey", 52: "PurchaseExpired",
+  },
+  intents: {
+    1: "NotFound", 2: "BadAmount", 3: "BadPath", 4: "BadBps", 5: "BadWindow", 6: "NotOpen", 7: "NotSolver",
+    8: "BidWindowClosed", 9: "BelowSignedMin", 10: "BidTooLow", 11: "TooManyBids", 12: "NotWinner", 13: "TooEarly",
+    14: "FillWindowClosed", 15: "LegsMismatch", 16: "BadRoute", 17: "BelowReference", 18: "BelowBid", 19: "HasBids",
+    20: "NotUser", 21: "NotParty", 22: "BadState", 23: "NoBlendFactory", 24: "NotBlendPool",
+  },
+  market: {
+    1: "NotFound", 2: "BadAmount", 3: "BadPlan", 4: "BadPeriods", 5: "NotProvider", 6: "NotSubscriber", 7: "BadPeriod",
+    8: "PeriodNotStarted", 9: "AlreadyClaimed", 10: "NotActive", 11: "NotResellable", 12: "NotReseller",
+    13: "TokenMismatch", 14: "NotPayee", 15: "NotPayer", 16: "ChannelClosed", 17: "Stale", 18: "OverDeposit",
+    19: "OverPrice", 20: "AllocationExhausted", 21: "Closing", 22: "NotClosing", 23: "TooEarly", 24: "BadWait",
+  },
+  budget: {
+    1: "Revoked", 2: "CapPerDay", 3: "CapPerProvider", 4: "CapPerKind", 5: "KindNotAllowed", 6: "BadAmount",
+    7: "BadCaps", 8: "BadTarget", 9: "NotPulled", 10: "NotRevoked", 11: "TooManyChannels", 12: "BadReturn",
+  },
+};
+
+export function errorName(kind: ContractKind, code: number): string | undefined {
+  return ERRORS[kind][code];
+}
+
+/** A contract call that failed, with the decoded error when one is known. */
+export class PumasiError extends Error {
+  constructor(
+    message: string,
+    readonly detail: {
+      /** Contract that raised the error (from the diagnostic events), if known. */
+      contract?: string;
+      /** Pumasi contract kind of `contract`, if it is one of ours. */
+      kind?: ContractKind;
+      /** Contract error code (Error(Contract, #code)). */
+      code?: number;
+      /** Name from ERRORS.md, when the contract is a Pumasi contract. */
+      name?: string;
+      /** Raw host error text. */
+      raw?: string;
+      /** "simulation" or "chain". */
+      stage?: "simulation" | "send" | "chain";
+      hash?: string;
+      ledger?: number;
+    } = {},
+  ) {
+    super(message);
+    this.name = "PumasiError";
+  }
+}

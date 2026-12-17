@@ -1,0 +1,76 @@
+/** The shape of deployments/testnet.json and a loader for it. */
+import { Chain } from "./tx.js";
+import { RegistryClient } from "./contracts/registry.js";
+import { EscrowClient } from "./contracts/escrow.js";
+import { IntentsClient } from "./contracts/intents.js";
+import { MarketClient } from "./contracts/market.js";
+import { BudgetClient } from "./contracts/budget.js";
+import type { NetworkConfig } from "./network.js";
+
+export interface DeployedContract {
+  contract: string;
+  wasmHash: string;
+  uploadTx: string;
+  uploadLedger: number;
+  deployTx: string;
+  deployLedger: number;
+  deployedAt: string;
+}
+
+export interface Deployment {
+  network: "testnet";
+  rpc: string;
+  horizon: string;
+  passphrase: string;
+  /** Our accounts, public keys only. */
+  accounts: Record<string, string>;
+  tokens: { usdc: string; xlm: string; usdcClassic: string };
+  external: { soroswapRouter: string; soroswapFactory: string; blendPoolFactory: string };
+  contracts: {
+    registry: DeployedContract;
+    escrow: DeployedContract;
+    intents: DeployedContract;
+    market: DeployedContract;
+    /** owner -> agent budgets; `ava` is the demo budget. */
+    budgets: Record<string, DeployedContract & { owner: string; agent: string; token: string }>;
+  };
+  /** Setup transactions after deploy (reporters, solver registrations, trustlines, funding). */
+  setup: { label: string; hash: string; ledger: number }[];
+  retired?: unknown[];
+}
+
+export async function loadDeployment(file: string): Promise<Deployment> {
+  const { readFile } = await import("node:fs/promises");
+  return JSON.parse(await readFile(file, "utf8")) as Deployment;
+}
+
+export interface Pumasi {
+  chain: Chain;
+  deployment: Deployment;
+  registry: RegistryClient;
+  escrow: EscrowClient;
+  intents: IntentsClient;
+  market: MarketClient;
+  budget: (name?: string) => BudgetClient;
+}
+
+/** Typed clients for every contract in a deployment. */
+export function connect(deployment: Deployment, net: Partial<NetworkConfig> & { readAccount?: string } = {}): Pumasi {
+  const chain = new Chain({ rpcUrl: deployment.rpc, horizonUrl: deployment.horizon, passphrase: deployment.passphrase, readAccount: deployment.accounts.deployer, ...net });
+  const c = deployment.contracts;
+  const budgets = new Map<string, BudgetClient>();
+  return {
+    chain,
+    deployment,
+    registry: new RegistryClient(chain, c.registry.contract),
+    escrow: new EscrowClient(chain, c.escrow.contract),
+    intents: new IntentsClient(chain, c.intents.contract),
+    market: new MarketClient(chain, c.market.contract),
+    budget: (name = "ava") => {
+      const b = c.budgets[name];
+      if (!b) throw new Error(`no budget named ${name} in the deployment`);
+      if (!budgets.has(name)) budgets.set(name, new BudgetClient(chain, b.contract));
+      return budgets.get(name)!;
+    },
+  };
+}

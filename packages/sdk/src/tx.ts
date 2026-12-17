@@ -1,0 +1,336 @@
+/**
+ * Build, simulate, sign, send and poll Soroban calls.
+ *
+ * - `read` simulates a view call from a read-only source account.
+ * - `submit` simulates, signs every auth entry that belongs to an address
+ *   other than the source with the matching extra signer (`authorizeEntry`,
+ *   which handles the v1, V2 and with-delegates address credentials current
+ *   testnet returns), re-simulates with the signed entries so resources
+ *   include signature checks, assembles, signs, sends and polls.
+ * - Every failure throws a `PumasiError` naming the contract error from
+ *   ERRORS.md (when the failing contract is a Pumasi contract).
+ */
+import {
+  Account,
+  Address,
+  BASE_FEE,
+  Contract,
+  Keypair,
+  Operation,
+  TransactionBuilder,
+  authorizeEntry,
+  rpc,
+  xdr,
+  type Transaction,
+} from "@stellar/stellar-sdk";
+import { TESTNET, type NetworkConfig } from "./network.js";
+import { ERRORS, PumasiError, type ContractKind } from "./errors.js";
+
+export interface Submitted<T = unknown> {
+  hash: string;
+  ledger: number;
+  returnValue: T;
+  latencyMs: number;
+  /** Fee charged, in stroops (from the tx result). */
+  feeCharged?: string;
+}
+
+export interface SubmitOptions<T> {
+  /** Signers for auth entries of addresses other than the source. */
+  signers?: Keypair[];
+  /** Decode the return value; defaults to the raw ScVal. */
+  decode?: (v: xdr.ScVal) => T;
+  /** Label used in error messages. */
+  label?: string;
+  /** Ledgers the signed auth entries stay valid (default 100). */
+  authLedgers?: number;
+  /** Poll attempts (1 s apart, default 60). */
+  attempts?: number;
+}
+
+/** Address an auth entry authorises for, across every address-credential variant. */
+export function credentialAddress(a: xdr.SorobanAuthorizationEntry): string | null {
+  const c: any = a.credentials;
+  switch (c.type) {
+    case "sorobanCredentialsAddress":
+      return Address.fromScAddress(c.address.address).toString();
+    case "sorobanCredentialsAddressV2":
+      return Address.fromScAddress(c.addressV2.address).toString();
+    case "sorobanCredentialsAddressWithDelegates":
+      return Address.fromScAddress(c.addressWithDelegates.addressCredentials.address).toString();
+    default:
+      return null;
+  }
+}
+
+function isForeign(a: xdr.SorobanAuthorizationEntry, source: string): boolean {
+  const who = credentialAddress(a);
+  return who !== null && who !== source;
+}
+
+/**
+ * Sign every auth entry whose address is not `source` with the matching
+ * signer. Source-account entries and entries for the source pass through.
+ * Throws a readable error naming the address when no signer matches.
+ */
+export async function signAuthEntries(
+  entries: xdr.SorobanAuthorizationEntry[],
+  o: { source: string; signers: Keypair[]; validUntilLedger: number; passphrase: string; label?: string },
+): Promise<xdr.SorobanAuthorizationEntry[]> {
+  const out: xdr.SorobanAuthorizationEntry[] = [];
+  for (const a of entries) {
+    if (!isForeign(a, o.source)) {
+      out.push(a);
+      continue;
+    }
+    const who = credentialAddress(a)!;
+    const kp = o.signers.find((k) => k.publicKey() === who);
+    if (!kp) throw new PumasiError(`${o.label ?? "call"}: needs a signature from ${who}, which is not the source and no signer was given`, { stage: "simulation" });
+    out.push(await authorizeEntry(a, kp, o.validUntilLedger, o.passphrase));
+  }
+  return out;
+}
+
+export class Chain {
+  readonly server: rpc.Server;
+  readonly net: NetworkConfig;
+  /** contract id -> Pumasi contract kind, for naming errors. */
+  readonly kinds = new Map<string, ContractKind>();
+  /** An existing account used as the source of read-only simulations. */
+  readAccount: string;
+
+  constructor(opts: Partial<NetworkConfig> & { readAccount?: string; kinds?: Record<string, ContractKind> } = {}) {
+    this.net = {
+      rpcUrl: opts.rpcUrl ?? TESTNET.rpcUrl,
+      horizonUrl: opts.horizonUrl ?? TESTNET.horizonUrl,
+      passphrase: opts.passphrase ?? TESTNET.passphrase,
+      explorer: opts.explorer ?? TESTNET.explorer,
+      explorerApi: opts.explorerApi ?? TESTNET.explorerApi,
+    };
+    this.server = new rpc.Server(this.net.rpcUrl, { allowHttp: this.net.rpcUrl.startsWith("http://") });
+    // Any funded account works as a simulation source; reads never send.
+    this.readAccount = opts.readAccount ?? "GAURBHL4NWIORDYGNHYLXOUIRHRQDJUY7KF27TVYBPGNBH7WKIE2SYTU";
+    for (const [id, k] of Object.entries(opts.kinds ?? {})) this.kinds.set(id, k);
+  }
+
+  call(contractId: string, fn: string, args: xdr.ScVal[]): xdr.Operation {
+    return new Contract(contractId).call(fn, ...args);
+  }
+
+  /** Simulate a view call and decode its return value. */
+  async read<T = xdr.ScVal>(contractId: string, fn: string, args: xdr.ScVal[], decode?: (v: xdr.ScVal) => T): Promise<T> {
+    const tx = new TransactionBuilder(new Account(this.readAccount, "0"), { fee: BASE_FEE, networkPassphrase: this.net.passphrase })
+      .addOperation(this.call(contractId, fn, args))
+      .setTimeout(30)
+      .build();
+    const sim = await this.server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, `${fn} (read)`, contractId);
+    const rv = sim.result?.retval ?? xdr.ScVal.scvVoid();
+    return decode ? decode(rv) : (rv as unknown as T);
+  }
+
+  /** Simulate an op as `source` would send it (no signing). */
+  async simulate(source: string, op: xdr.Operation): Promise<rpc.Api.SimulateTransactionResponse> {
+    const account = await this.server.getAccount(source);
+    const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.net.passphrase })
+      .addOperation(op)
+      .setTimeout(120)
+      .build();
+    return this.server.simulateTransaction(tx);
+  }
+
+  /** Build, simulate, sign auth, send and poll one contract call. */
+  async submit<T = xdr.ScVal>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
+    const label = opts.label ?? opOrFn(op);
+    const target = opContract(op);
+    const t0 = Date.now();
+    const account = await this.server.getAccount(source.publicKey());
+    const build = (o: xdr.Operation, seq: Account) =>
+      new TransactionBuilder(seq, { fee: BASE_FEE, networkPassphrase: this.net.passphrase }).addOperation(o).setTimeout(120).build();
+
+    let tx = build(op, new Account(account.accountId(), account.sequenceNumber()));
+    let sim = await this.server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, target);
+
+    const auth = sim.result?.auth ?? [];
+    if (auth.some((a) => isForeign(a, source.publicKey()))) {
+      const latest = await this.server.getLatestLedger();
+      const signed = await signAuthEntries(auth, {
+        source: source.publicKey(),
+        signers: opts.signers ?? [],
+        validUntilLedger: latest.sequence + (opts.authLedgers ?? 100),
+        passphrase: this.net.passphrase,
+        label,
+      });
+      const hostFn = (op as any).body.invokeHostFunctionOp.hostFunction as xdr.HostFunction;
+      tx = build(Operation.invokeHostFunction({ func: hostFn, auth: signed }), new Account(account.accountId(), account.sequenceNumber()));
+      sim = await this.server.simulateTransaction(tx);
+      if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, target);
+    }
+    const ready = rpc.assembleTransaction(tx, sim).build();
+    ready.sign(source);
+    return this.send(ready, label, target, t0, opts);
+  }
+
+  /** Send a fully built, signed tx and poll it. */
+  async send<T>(tx: Transaction, label: string, target: string | undefined, t0: number, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
+    const sent = await this.server.sendTransaction(tx);
+    if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
+      const code = (sent as any).errorResult?.result?.type ?? sent.status;
+      throw new PumasiError(`${label}: send refused (${code})`, { stage: "send", hash: sent.hash });
+    }
+    const res = await this.server.pollTransaction(sent.hash, { attempts: opts.attempts ?? 60, sleepStrategy: () => 1000 });
+    if (res.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
+      throw new PumasiError(`${label}: not found after polling (${sent.hash})`, { stage: "chain", hash: sent.hash });
+    }
+    if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+      const err = this.chainError(res as rpc.Api.GetFailedTransactionResponse, label, target);
+      throw err;
+    }
+    const ok = res as rpc.Api.GetSuccessfulTransactionResponse;
+    const rv = ok.returnValue ?? xdr.ScVal.scvVoid();
+    return {
+      hash: sent.hash,
+      ledger: ok.ledger,
+      returnValue: (opts.decode ? opts.decode(rv) : rv) as T,
+      latencyMs: Date.now() - t0,
+      feeCharged: String((ok.resultXdr as any).feeCharged ?? ""),
+    };
+  }
+
+  /** A readable PumasiError from a failed simulation. */
+  simError(sim: rpc.Api.SimulateTransactionErrorResponse, label: string, target?: string): PumasiError {
+    return this.describe(rpc.inspectDiagnosticEvents(sim), sim.error, label, target, { stage: "simulation", ledger: sim.latestLedger });
+  }
+
+  chainError(res: rpc.Api.GetFailedTransactionResponse, label: string, target?: string): PumasiError {
+    let events: rpc.DiagnosticEventInfo[] = [];
+    try {
+      events = rpc.inspectDiagnosticEvents(res);
+    } catch {
+      events = [];
+    }
+    return this.describe(events, `transaction failed on chain`, label, target, { stage: "chain", hash: res.txHash, ledger: res.ledger });
+  }
+
+  describe(
+    events: rpc.DiagnosticEventInfo[],
+    raw: string,
+    label: string,
+    target: string | undefined,
+    extra: { stage: "simulation" | "chain"; hash?: string; ledger?: number },
+  ): PumasiError {
+    // The first error event names the contract the error started in.
+    let contract: string | undefined;
+    let code: number | undefined;
+    for (const e of events) {
+      const t = e.topics as unknown[];
+      const err = t?.[1] as { type?: string; code?: number } | undefined;
+      if (t?.[0] === "error" && err?.type === "contract" && typeof err.code === "number") {
+        contract = e.contractId;
+        code = err.code;
+        break;
+      }
+    }
+    if (code === undefined) {
+      const m = /Error\(Contract, #(\d+)\)/.exec(raw);
+      if (m) {
+        code = Number(m[1]);
+        contract = target;
+      }
+    }
+    const kind = contract ? this.kinds.get(contract) : undefined;
+    const name = kind && code !== undefined ? ERRORS[kind][code] : undefined;
+    let msg: string;
+    if (code !== undefined && name) msg = `${label}: ${kind}.${name} (Error(Contract, #${code}))`;
+    else if (code !== undefined) msg = `${label}: Error(Contract, #${code}) from ${contract ?? "an unknown contract"} (not a Pumasi contract)`;
+    else {
+      const first = raw.split("\n")[0];
+      msg = `${label}: ${first}`;
+    }
+    if (extra.hash) msg += ` [tx ${extra.hash}]`;
+    return new PumasiError(msg, { contract, kind, code, name, raw, ...extra });
+  }
+}
+
+function opOrFn(op: xdr.Operation): string {
+  try {
+    const hf: any = (op as any).body.invokeHostFunctionOp.hostFunction;
+    if (hf.type === "hostFunctionTypeInvokeContract") return String(Buffer.from(hf.invokeContract.functionName.bytes ?? hf.invokeContract.functionName).toString());
+  } catch {
+    /* not a contract call */
+  }
+  return "transaction";
+}
+
+function opContract(op: xdr.Operation): string | undefined {
+  try {
+    const hf: any = (op as any).body.invokeHostFunctionOp.hostFunction;
+    if (hf.type === "hostFunctionTypeInvokeContract") return Address.fromScAddress(hf.invokeContract.contractAddress).toString();
+  } catch {
+    /* not a contract call */
+  }
+  return undefined;
+}
+
+export interface RawSendResult {
+  hash: string;
+  ledger: number;
+  successful: boolean;
+  /** Decoded failure (from the tx's diagnostic events when RPC returns them). */
+  error?: PumasiError;
+}
+
+/**
+ * The source-account auth entry for `contract.fn(args)` invoked directly by
+ * the tx source (what simulation returns for a call whose only signer is the
+ * source). Needed when a tx is built without simulation.
+ */
+export function sourceAuthEntry(contract: string, fn: string, args: xdr.ScVal[]): xdr.SorobanAuthorizationEntry {
+  return new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: fn, args }),
+      ),
+      subInvocations: [],
+    }),
+  });
+}
+
+/**
+ * Send `contract.fn(args)` with Soroban data (footprint, resources, fee)
+ * given by the caller instead of a simulation of this exact call. Used only
+ * to put deliberately refused calls on chain as labelled failed transactions:
+ * simulation refuses to produce a footprint for a call that fails.
+ */
+export async function sendUnsimulated(
+  chain: Chain,
+  source: Keypair,
+  contract: string,
+  fn: string,
+  args: xdr.ScVal[],
+  data: xdr.SorobanTransactionData,
+  label: string,
+): Promise<RawSendResult> {
+  const account = await chain.server.getAccount(source.publicKey());
+  const resourceFee = BigInt((data as any).resourceFee.toString());
+  const op = Operation.invokeHostFunction({
+    func: xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: fn, args })),
+    auth: [sourceAuthEntry(contract, fn, args)],
+  });
+  const tx = new TransactionBuilder(account, { fee: (BigInt(BASE_FEE) + resourceFee).toString(), networkPassphrase: chain.net.passphrase })
+    .addOperation(op)
+    .setSorobanData(data)
+    .setTimeout(120)
+    .build();
+  tx.sign(source);
+  const sent = await chain.server.sendTransaction(tx);
+  if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
+    throw new PumasiError(`${label}: send refused (${(sent as any).errorResult?.result?.type ?? sent.status}); nothing reached the ledger`, { stage: "send", hash: sent.hash });
+  }
+  const res = await chain.server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 });
+  if (res.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, ledger: res.ledger, successful: true };
+  if (res.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new PumasiError(`${label}: not found after polling (${sent.hash})`, { hash: sent.hash });
+  return { hash: sent.hash, ledger: res.ledger, successful: false, error: chain.chainError(res as rpc.Api.GetFailedTransactionResponse, label, contract) };
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@pumasi/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for Pumasi on Stellar: typed clients for the registry, escrow, intents, market and budget contracts, Horizon quotes, channel commitments, event readers.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run test/unit",
+    "test:testnet": "vitest run test/testnet --no-file-parallelism",
+    "fixtures": "tsx test/make-fixtures.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0",
+    "tsx": "^4.21.0"
+  }
+}
