@@ -1,0 +1,18 @@
+[package]
+name = "pumasi-common"
+description = "Shared types, registry client and TTL helpers for the Pumasi contracts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[features]
+testutils = ["soroban-sdk/testutils"]

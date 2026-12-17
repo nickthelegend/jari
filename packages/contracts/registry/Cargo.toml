@@ -1,0 +1,19 @@
+[package]
+name = "pumasi-registry"
+description = "Pumasi registry: providers, solvers, verifiers and resellers, plus reputation written only by Pumasi contracts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+pumasi-common = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
