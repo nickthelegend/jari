@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["common", "registry"]
+members = ["common", "registry", "escrow"]
 
 [workspace.package]
 version = "0.1.0"

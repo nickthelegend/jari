@@ -1357,6 +1357,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pumasi-escrow"
+version = "0.1.0"
+dependencies = [
+ "pumasi-common",
+ "pumasi-registry",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "pumasi-registry"
 version = "0.1.0"
 dependencies = [
