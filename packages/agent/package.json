@@ -34,11 +34,10 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
+    "@pumasi/pay": "workspace:*",
     "@pumasi/sdk": "workspace:*",
     "@pumasi/solver-sdk": "workspace:*",
-    "@stellar/mpp": "^0.7.1",
     "@stellar/stellar-sdk": "^17.5.0",
-    "ajv": "^8.20.0",
-    "mppx": "^0.6.31"
+    "ajv": "^8.20.0"
   }
 }

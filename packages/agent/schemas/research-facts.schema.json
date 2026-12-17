@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pumasi research result: facts with exact quotes (v1)",
+  "description": "What a research provider delivers for a URL. Every quote must also appear verbatim on a fresh fetch of the page; the schema verifier checks that after this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "summary", "facts", "links"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "facts": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fact", "quote"],
+        "properties": {
+          "fact": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "quote": { "type": "string", "minLength": 40, "maxLength": 300 }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "url"],
+        "properties": {
+          "text": { "type": "string", "maxLength": 200 },
+          "url": { "type": "string", "pattern": "^https?://", "maxLength": 500 }
+        }
+      }
+    }
+  }
+}

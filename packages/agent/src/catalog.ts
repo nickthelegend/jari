@@ -57,7 +57,7 @@ export const CATALOG: CatalogEntry[] = [
     price: 20_000n,
     service: "research, cheap: reads only the start of the page",
     disclosure:
-      "Hazy runs on a deliberately weak prompt: it reads only the first part of the page and paraphrases its quotes. It exists so a verifier can be seen failing real output. Its output is real Claude Haiku output, not scripted.",
+      "Hazy runs on a deliberately weak prompt: it reads only the first 1,500 characters of the page, sees only the schema's field shape (not its verification rules) and writes its \"quotes\" as casual one-line takeaways in its own words (\"Basically, ...\") instead of copying the page. It exists so a verifier can be seen failing real output. Its output is real Claude Haiku output, not scripted.",
   },
   {
     id: "relay",

@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pumasi research result: page outline (v1)",
+  "description": "A first milestone for a research job: the page's title, a short summary and its main topics. No quotes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "summary", "topics"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "summary": { "type": "string", "minLength": 40, "maxLength": 600 },
+    "topics": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+    }
+  }
+}
