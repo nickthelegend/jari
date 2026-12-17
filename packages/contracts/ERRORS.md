@@ -128,7 +128,7 @@ Codes 1–3 are shared; 10–25 are jobs, 30–44 tasks and 50–52 purchases. G
 | 5 | `KindNotAllowed` | The kind is not in caps.per_kind. |
 | 6 | `BadAmount` | amount must be > 0. |
 | 7 | `BadCaps` | A cap is negative. |
-| 8 | `BadTarget` | The target is the token itself or the budget. |
+| 8 | `BadTarget` | The target is the token itself or the budget; or `collect` was asked for the budget token. |
 | 9 | `NotPulled` | The target did not pull exactly `amount` from the budget. |
 | 10 | `NotRevoked` | sweep() before revoke(). |
 | 11 | `TooManyChannels` | The budget already tracks MAX_CHANNELS open channels. |

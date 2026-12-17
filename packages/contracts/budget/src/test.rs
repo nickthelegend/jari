@@ -386,3 +386,29 @@ fn the_budget_tracks_at_most_max_channels() {
     // the refused spend moved nothing
     assert_eq!(w.bal(&w.b.address), 100 * U - MAX_CHANNELS as i128 * U / 10);
 }
+
+#[test]
+fn owner_collects_other_assets_but_never_the_budget_token() {
+    let w = w();
+    let sac = StellarAssetClient::new(&w.env, &w.xlm);
+    sac.mint(&w.b.address, &(7 * U));
+    assert_eq!(w.b.collect(&w.xlm), 7 * U);
+    assert_eq!(TokenClient::new(&w.env, &w.xlm).balance(&w.b.address), 0);
+    assert_eq!(TokenClient::new(&w.env, &w.xlm).balance(&w.owner) >= 7 * U, true);
+    assert_eq!(w.b.try_collect(&w.usdc), Err(Ok(Error::BadTarget)));
+    // works after revoke too: late swap output still belongs to the owner
+    w.b.revoke();
+    sac.mint(&w.b.address, &U);
+    assert_eq!(w.b.collect(&w.xlm), U);
+}
+
+#[test]
+fn only_the_owner_can_collect() {
+    let w = w();
+    let stranger = Address::generate(&w.env);
+    w.env.mock_auths(&[MockAuth {
+        address: &stranger,
+        invoke: &MockAuthInvoke { contract: &w.b.address, fn_name: "collect", args: (w.xlm.clone(),).into_val(&w.env), sub_invokes: &[] },
+    }]);
+    assert!(w.b.try_collect(&w.xlm).is_err());
+}

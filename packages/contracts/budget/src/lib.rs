@@ -152,6 +152,13 @@ pub struct Swept {
     pub amount: i128,
 }
 
+#[contractevent(topics = ["budget", "collect"])]
+pub struct Collected {
+    pub owner: Address,
+    pub asset: Address,
+    pub amount: i128,
+}
+
 fn this(env: &Env) -> Address {
     env.current_contract_address()
 }
@@ -368,6 +375,26 @@ impl Budget {
         }
         bump_instance(&env);
         Swept { owner, amount }.publish(&env);
+        Ok(amount)
+    }
+
+    /// The owner takes out any asset other than the budget token, at any time:
+    /// swap output and yield paid back to the budget belong to the owner. The
+    /// budget token itself only moves through `spend`, `revoke` and `sweep`.
+    pub fn collect(env: Env, asset: Address) -> Result<i128, Error> {
+        let owner: Address = inst(&env, &Key::Owner);
+        owner.require_auth();
+        let token: Address = inst(&env, &Key::Token);
+        if asset == token || asset == this(&env) {
+            return Err(Error::BadTarget);
+        }
+        let client = token::Client::new(&env, &asset);
+        let amount = client.balance(&this(&env));
+        if amount > 0 {
+            client.transfer(&this(&env), &owner, &amount);
+        }
+        bump_instance(&env);
+        Collected { owner, asset, amount }.publish(&env);
         Ok(amount)
     }
 
