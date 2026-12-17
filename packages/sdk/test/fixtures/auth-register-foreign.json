@@ -1,0 +1,11 @@
+{
+  "note": "Auth entries testnet's simulateTransaction returned for registry.register(who = a throwaway key) with pumasi-deployer as the tx source. The throwaway key is derived from seedText; it holds nothing and was never used on chain.",
+  "seedText": "pumasi sdk test fixture key (never funded)",
+  "who": "GAORAY3LGRQJITY7OMYMXNFXKIL3BMGVGXSKDRFULOSUA2NJHQ3RBRTR",
+  "source": "GAURBHL4NWIORDYGNHYLXOUIRHRQDJUY7KF27TVYBPGNBH7WKIE2SYTU",
+  "registry": "CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL",
+  "latestLedger": 6302662,
+  "auth": [
+    "AAAAAgAAAAAAAAAAHRBjazRglE8fczDLtLdSF7Cw1TXkocS0W6VAaak8NxBBdUjBDEOHNwAAAAAAAAABAAAAAAAAAAHAKPwmEheTwE7KWgsNAgFfQetHHxK5Fk4MU+ouLdcEeAAAAAhyZWdpc3RlcgAAAAcAAAASAAAAAAAAAAAdEGNrNGCUTx9zMMu0t1IXsLDVNeShxLRbpUBpqTw3EAAAAAMAAAACAAAADgAAAAdmaXh0dXJlAAAAAA4AAAAAAAAADgAAAAAAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  ]
+}

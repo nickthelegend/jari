@@ -1,0 +1,81 @@
+{
+  "_embedded": {
+    "records": [
+      {
+        "source_asset_type": "credit_alphanum4",
+        "source_asset_code": "USDC",
+        "source_asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+        "source_amount": "5.0000000",
+        "destination_asset_type": "native",
+        "destination_amount": "45.2364113",
+        "path": [
+          {
+            "asset_type": "credit_alphanum4",
+            "asset_code": "mZAR",
+            "asset_issuer": "GDTXE7HG467QQTCJ3HMZ4LQNZ5S4TXSMRHWLR5XB5YH7PS3TO5FWMT5H"
+          }
+        ]
+      },
+      {
+        "source_asset_type": "credit_alphanum4",
+        "source_asset_code": "USDC",
+        "source_asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+        "source_amount": "5.0000000",
+        "destination_asset_type": "native",
+        "destination_amount": "45.0067849",
+        "path": [
+          {
+            "asset_type": "credit_alphanum4",
+            "asset_code": "mZAR",
+            "asset_issuer": "GCVGYSGBAVI5DLPSND3VVRANLAT22D356GCIIZDF2JEI4X6OJQIUVKMU"
+          }
+        ]
+      },
+      {
+        "source_asset_type": "credit_alphanum4",
+        "source_asset_code": "USDC",
+        "source_asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+        "source_amount": "5.0000000",
+        "destination_asset_type": "native",
+        "destination_amount": "44.3316831",
+        "path": [
+          {
+            "asset_type": "credit_alphanum4",
+            "asset_code": "mZAR",
+            "asset_issuer": "GBH27ZJ3PZC6RG2SJAPT5RJMSVYAOBE4JLQDXXVP4KNDZD2LXD27TG26"
+          }
+        ]
+      },
+      {
+        "source_asset_type": "credit_alphanum4",
+        "source_asset_code": "USDC",
+        "source_asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+        "source_amount": "5.0000000",
+        "destination_asset_type": "native",
+        "destination_amount": "43.6765351",
+        "path": [
+          {
+            "asset_type": "credit_alphanum4",
+            "asset_code": "mZAR",
+            "asset_issuer": "GAJWPFNXTQKN2PUCW6EWRUKI54TDJVYMS7O3JWH4YQW6UZK5WLJIUZYJ"
+          }
+        ]
+      },
+      {
+        "source_asset_type": "credit_alphanum4",
+        "source_asset_code": "USDC",
+        "source_asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+        "source_amount": "5.0000000",
+        "destination_asset_type": "native",
+        "destination_amount": "42.5672848",
+        "path": [
+          {
+            "asset_type": "credit_alphanum4",
+            "asset_code": "mZAR",
+            "asset_issuer": "GACO56URHVHNG5EYMLZIA27Q6WPKBBKR53M6XBULUFL625HO4DNG2RSN"
+          }
+        ]
+      }
+    ]
+  }
+}

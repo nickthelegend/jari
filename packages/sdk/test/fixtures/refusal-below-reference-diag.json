@@ -1,0 +1,21 @@
+{
+  "note": "Diagnostic error events (rpc.inspectDiagnosticEvents) of the failed BelowReference settle on testnet.",
+  "tx": "e6d0923c429a059028bf1811c9e71fe232848e5baf99ae2e1c951c2647ef520b",
+  "ledger": 6302617,
+  "intents": "CBFLLBYZFMCBB6ZZJK7ANHLPRGUWZTBJD3MU43MQLEQXNB73DUMZL45F",
+  "events": [
+    {
+      "contractId": "CBFLLBYZFMCBB6ZZJK7ANHLPRGUWZTBJD3MU43MQLEQXNB73DUMZL45F",
+      "type": "diagnostic",
+      "topics": [
+        "error",
+        {
+          "type": "contract",
+          "code": 17
+        }
+      ],
+      "data": "escalating Ok(ScErrorType::Contract) frame-exit to Err",
+      "inSuccessfulContractCall": false
+    }
+  ]
+}
