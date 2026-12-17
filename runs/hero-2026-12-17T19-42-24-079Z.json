@@ -1,0 +1,787 @@
+{
+  "kind": "pumasi-hero-swap",
+  "network": "testnet",
+  "startedAt": "2026-12-17T19:42:24.080Z",
+  "contracts": {
+    "registry": "CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL",
+    "intents": "CBFLLBYZFMCBB6ZZJK7ANHLPRGUWZTBJD3MU43MQLEQXNB73DUMZL45F",
+    "budget": "CCPDAQNUNKUES42MUZQHLQ2IJELQ7XRQDZZ2OGGYFZD3IKFKESMEHSN5"
+  },
+  "soroswap": {
+    "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "factory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY"
+  },
+  "notes": [
+    "Dul was started with --delay-ms 15000 so Hana's bid lands first and both bids reach the chain; the contract keeps the best bid.",
+    "Hana's bid on #1 was forced to the signed floor with --force-bid so the direct-strategy refusal can be shown; a direct solver would not bid on its own (its route gives less than the floor)."
+  ],
+  "txs": [
+    {
+      "label": "budget.spend(swap) -> intents.post_swap #0 (Ava, 5 USDC)",
+      "hash": "b3306b85aac5d391508ae81d6bb9aea7150fe08b4b2ddefa4e0bf35ff7d54a1b",
+      "ledger": 6302580,
+      "expect": "success"
+    },
+    {
+      "label": "Hana bid 379.9967056 XLM on #0",
+      "hash": "9fae35842019be477202b5c95f669b15af0df2337213ee4cdc50488a499bbcb7",
+      "ledger": 6302583,
+      "expect": "success"
+    },
+    {
+      "label": "Dul bid 383.8545402 XLM on #0",
+      "hash": "63ed6d68a250909432bbd9160dcc17659ec28f0aa0b2aebdca365fbd06894f3a",
+      "ledger": 6302586,
+      "expect": "success"
+    },
+    {
+      "label": "Dul settle #0",
+      "hash": "0cffff1d52ff99357ddae47b5914798064b59fdb09f943fcb4b19391689d12dc",
+      "ledger": 6302595,
+      "expect": "success"
+    },
+    {
+      "label": "intents.post_swap #1 (user2, 1 USDC, direct)",
+      "hash": "c0c88081154fa20978285885761a00589707793793ea129e22f8cafdb5b1b9e9",
+      "ledger": 6302603,
+      "expect": "success"
+    },
+    {
+      "label": "Hana forced bid 9.0472822 XLM on #1 (direct strategy, labelled)",
+      "hash": "fc8760f26f5f6d2a4636a9861c6012eee6ac18b3f4fe45348b4fb8995d0772b7",
+      "ledger": 6302607,
+      "expect": "success"
+    },
+    {
+      "label": "Dul settle #1 while Hana is the winner",
+      "hash": "73ccbf55715fe129ae80c9c032a7d5b8c5aa8e92c55940e1e2e32894efa632c0",
+      "ledger": 6302616,
+      "expect": "failed",
+      "reason": "intents.NotWinner (#12) expected"
+    },
+    {
+      "label": "Hana settle #1 through the direct pair only",
+      "hash": "e6d0923c429a059028bf1811c9e71fe232848e5baf99ae2e1c951c2647ef520b",
+      "ledger": 6302617,
+      "expect": "failed",
+      "reason": "intents.BelowReference (#17) expected"
+    },
+    {
+      "label": "Hana settle #1 (split strategy)",
+      "hash": "52ada372bb648ca371c42f2dc8717ec58eb8dac6e855ff40b81650acc85b1042",
+      "ledger": 6302621,
+      "expect": "success"
+    }
+  ],
+  "budgetBefore": {
+    "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
+    "agent": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "balance": "300000000",
+    "revoked": false,
+    "day": "20804",
+    "spentToday": "0",
+    "caps": {
+      "perDay": "500000000",
+      "perProviderDay": "200000000",
+      "perKind": {
+        "buy": "50000000",
+        "channel": "100000000",
+        "job": "200000000",
+        "sub": "100000000",
+        "swap": "100000000",
+        "task": "100000000"
+      }
+    },
+    "channels": []
+  },
+  "budgetXlmBefore": "0",
+  "partA": {
+    "amountIn": "50000000",
+    "horizonQuote": {
+      "destAmount": "452364113",
+      "path": [
+        "mZAR:GDTXE7HG467QQTCJ3HMZ4LQNZ5S4TXSMRHWLR5XB5YH7PS3TO5FWMT5H"
+      ],
+      "sha256": "43785e469ce23b32c76afc6f578f1788389ede116f4954c7f5ebe3d37092b7b8",
+      "file": "runs/quotes/43785e469ce23b32c76afc6f578f1788389ede116f4954c7f5ebe3d37092b7b8.json",
+      "url": "https://horizon-testnet.stellar.org/paths/strict-send?source_asset_type=credit_alphanum4&source_asset_code=USDC&source_asset_issuer=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5&source_amount=5.0000000&destination_assets=native",
+      "fetchedAt": "2026-12-17T19:42:25.561Z",
+      "paths": 5
+    },
+    "soroswapRouterQuoteAtPost": "84597844",
+    "solverProcesses": {
+      "Hana": {
+        "pid": 58661,
+        "args": "--strategy split --margin-bps 150"
+      },
+      "Dul": {
+        "pid": 58662,
+        "args": "--strategy graph --margin-bps 50 --delay-ms 15000"
+      }
+    },
+    "intentId": "0",
+    "postLatencyMs": 6615,
+    "solvers": {
+      "Hana": {
+        "code": 0,
+        "lines": [
+          {
+            "at": "2026-12-17T19:42:26.732Z",
+            "solver": "Hana",
+            "event": "start",
+            "strategy": "split",
+            "address": "GDNG6RONDHNPM72NF47DI3YNUTGYJVRXEIXJIZM435OUSFM2K7ODY5OJ",
+            "fromId": "0"
+          },
+          {
+            "at": "2026-12-17T19:42:36.397Z",
+            "solver": "Hana",
+            "event": "seen",
+            "intent": "0",
+            "status": "Open",
+            "amountIn": "50000000",
+            "signedMin": "452364113",
+            "bidUntil": 6302592,
+            "fillUntil": 6302652
+          },
+          {
+            "at": "2026-12-17T19:42:43.429Z",
+            "solver": "Hana",
+            "event": "plan",
+            "intent": "0",
+            "strategy": "split",
+            "expectedOut": "3857834575",
+            "routerQuote": "84597844",
+            "reference": "452364113",
+            "promise": "3799967056",
+            "reserveLedger": 6302581,
+            "legs": [
+              {
+                "amountIn": "50000000",
+                "pairs": [
+                  "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                  "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+                ],
+                "tokens": [
+                  "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                  "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                  "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                ],
+                "expectedOut": "3857834575"
+              }
+            ]
+          },
+          {
+            "at": "2026-12-17T19:42:50.855Z",
+            "solver": "Hana",
+            "event": "bid",
+            "intent": "0",
+            "promisedOut": "3799967056",
+            "forced": false,
+            "hash": "9fae35842019be477202b5c95f669b15af0df2337213ee4cdc50488a499bbcb7",
+            "ledger": 6302583,
+            "latencyMs": 6131
+          },
+          {
+            "at": "2026-12-17T19:42:50.855Z",
+            "solver": "Hana",
+            "event": "wait",
+            "intent": "0",
+            "until": 6302593
+          },
+          {
+            "at": "2026-12-17T19:43:42.409Z",
+            "solver": "Hana",
+            "event": "lost",
+            "intent": "0",
+            "winner": "GC7QXAQYGT46YI2E52QFMZS6S6RYMYS52WYNV33JUU3SZVZU4ARQCVUH",
+            "bestOut": "3838545402"
+          }
+        ],
+        "stderr": ""
+      },
+      "Dul": {
+        "code": 0,
+        "lines": [
+          {
+            "at": "2026-12-17T19:42:26.721Z",
+            "solver": "Dul",
+            "event": "start",
+            "strategy": "graph",
+            "address": "GC7QXAQYGT46YI2E52QFMZS6S6RYMYS52WYNV33JUU3SZVZU4ARQCVUH",
+            "fromId": "0"
+          },
+          {
+            "at": "2026-12-17T19:42:36.376Z",
+            "solver": "Dul",
+            "event": "seen",
+            "intent": "0",
+            "status": "Open",
+            "amountIn": "50000000",
+            "signedMin": "452364113",
+            "bidUntil": 6302592,
+            "fillUntil": 6302652
+          },
+          {
+            "at": "2026-12-17T19:42:36.376Z",
+            "solver": "Dul",
+            "event": "wait",
+            "intent": "0",
+            "delayMs": 15000,
+            "reason": "configured bid delay"
+          },
+          {
+            "at": "2026-12-17T19:42:58.297Z",
+            "solver": "Dul",
+            "event": "plan",
+            "intent": "0",
+            "strategy": "graph",
+            "expectedOut": "3857834575",
+            "routerQuote": "84597844",
+            "reference": "452364113",
+            "promise": "3838545402",
+            "reserveLedger": 6302584,
+            "legs": [
+              {
+                "amountIn": "50000000",
+                "pairs": [
+                  "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                  "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+                ],
+                "tokens": [
+                  "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                  "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                  "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                ],
+                "expectedOut": "3857834575"
+              }
+            ]
+          },
+          {
+            "at": "2026-12-17T19:43:05.680Z",
+            "solver": "Dul",
+            "event": "bid",
+            "intent": "0",
+            "promisedOut": "3838545402",
+            "forced": false,
+            "hash": "63ed6d68a250909432bbd9160dcc17659ec28f0aa0b2aebdca365fbd06894f3a",
+            "ledger": 6302586,
+            "latencyMs": 6110
+          },
+          {
+            "at": "2026-12-17T19:43:05.680Z",
+            "solver": "Dul",
+            "event": "wait",
+            "intent": "0",
+            "until": 6302593
+          },
+          {
+            "at": "2026-12-17T19:43:43.292Z",
+            "solver": "Dul",
+            "event": "plan",
+            "intent": "0",
+            "strategy": "graph",
+            "phase": "settle",
+            "expectedOut": "3857834575",
+            "routerQuote": "84597844",
+            "reference": "452364113",
+            "promise": "3838545402",
+            "reserveLedger": 6302593,
+            "legs": [
+              {
+                "amountIn": "50000000",
+                "pairs": [
+                  "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                  "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+                ],
+                "tokens": [
+                  "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                  "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                  "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                ],
+                "expectedOut": "3857834575"
+              }
+            ]
+          },
+          {
+            "at": "2026-12-17T19:43:50.735Z",
+            "solver": "Dul",
+            "event": "settle",
+            "intent": "0",
+            "hash": "0cffff1d52ff99357ddae47b5914798064b59fdb09f943fcb4b19391689d12dc",
+            "ledger": 6302595,
+            "latencyMs": 7442,
+            "receipt": {
+              "id": "0",
+              "quote": "84597844",
+              "signedMin": "452364113",
+              "reference": "452364113",
+              "delivered": "3857834575",
+              "userOut": "2836193437",
+              "solverOut": "1021641138",
+              "ledger": 6302595
+            },
+            "legs": [
+              {
+                "amountIn": "50000000",
+                "pairs": [
+                  "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                  "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+                ],
+                "tokens": [
+                  "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                  "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                  "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                ],
+                "expectedOut": "3857834575"
+              }
+            ]
+          }
+        ],
+        "stderr": ""
+      }
+    },
+    "intent": {
+      "id": "0",
+      "user": "CCPDAQNUNKUES42MUZQHLQ2IJELQ7XRQDZZ2OGGYFZD3IKFKESMEHSN5",
+      "tokenIn": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "tokenOut": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amountIn": "50000000",
+      "signedMin": "452364113",
+      "quoteHash": "43785e469ce23b32c76afc6f578f1788389ede116f4954c7f5ebe3d37092b7b8",
+      "refPath": [
+        "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      ],
+      "solverBps": 3000,
+      "postedLedger": 6302580,
+      "bidLedgers": 12,
+      "fillLedgers": 60,
+      "status": "Settled",
+      "winner": "GC7QXAQYGT46YI2E52QFMZS6S6RYMYS52WYNV33JUU3SZVZU4ARQCVUH",
+      "bestOut": "3838545402",
+      "bidCount": 2,
+      "quote": "84597844",
+      "reference": "452364113",
+      "delivered": "3857834575",
+      "userOut": "2836193437",
+      "solverOut": "1021641138",
+      "settledLedger": 6302595,
+      "createdAt": "1797536554",
+      "bidUntil": 6302592,
+      "fillUntil": 6302652
+    },
+    "bids": [
+      {
+        "solver": "GDNG6RONDHNPM72NF47DI3YNUTGYJVRXEIXJIZM435OUSFM2K7ODY5OJ",
+        "promisedOut": "3799967056",
+        "ledger": 6302583
+      },
+      {
+        "solver": "GC7QXAQYGT46YI2E52QFMZS6S6RYMYS52WYNV33JUU3SZVZU4ARQCVUH",
+        "promisedOut": "3838545402",
+        "ledger": 6302586
+      }
+    ],
+    "receipt": {
+      "id": "0",
+      "quote": "84597844",
+      "signedMin": "452364113",
+      "reference": "452364113",
+      "delivered": "3857834575",
+      "userOut": "2836193437",
+      "solverOut": "1021641138",
+      "ledger": 6302595
+    },
+    "settledEvent": {
+      "id": "0",
+      "user": "CCPDAQNUNKUES42MUZQHLQ2IJELQ7XRQDZZ2OGGYFZD3IKFKESMEHSN5",
+      "solver": "GC7QXAQYGT46YI2E52QFMZS6S6RYMYS52WYNV33JUU3SZVZU4ARQCVUH",
+      "tokenIn": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "tokenOut": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amountIn": "50000000",
+      "quote": "84597844",
+      "signedMin": "452364113",
+      "reference": "452364113",
+      "promisedOut": "3838545402",
+      "delivered": "3857834575",
+      "surplus": "3405470462",
+      "userOut": "2836193437",
+      "solverOut": "1021641138",
+      "solverBps": 3000,
+      "legs": 1,
+      "hops": 2,
+      "ledger": 6302595,
+      "txHash": "0cffff1d52ff99357ddae47b5914798064b59fdb09f943fcb4b19391689d12dc"
+    },
+    "settleTx": "0cffff1d52ff99357ddae47b5914798064b59fdb09f943fcb4b19391689d12dc",
+    "legs": [
+      {
+        "amountIn": "50000000",
+        "pairs": [
+          "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+          "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+        ],
+        "tokens": [
+          "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+          "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+        ],
+        "expectedOut": "3857834575"
+      }
+    ],
+    "pairsUsed": [
+      "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+      "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+    ],
+    "winner": "Dul"
+  },
+  "budgetAfter": {
+    "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
+    "agent": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "balance": "250000000",
+    "revoked": false,
+    "day": "20804",
+    "spentToday": "50000000",
+    "caps": {
+      "perDay": "500000000",
+      "perProviderDay": "200000000",
+      "perKind": {
+        "buy": "50000000",
+        "channel": "100000000",
+        "job": "200000000",
+        "sub": "100000000",
+        "swap": "100000000",
+        "task": "100000000"
+      }
+    },
+    "channels": []
+  },
+  "budgetXlmAfter": "2836193437",
+  "partB": {
+    "intentId": "1",
+    "amountIn": "10000000",
+    "horizonQuote": {
+      "destAmount": "90472822",
+      "path": [
+        "mZAR:GDTXE7HG467QQTCJ3HMZ4LQNZ5S4TXSMRHWLR5XB5YH7PS3TO5FWMT5H"
+      ],
+      "sha256": "b370ec2eca18aad4135f50ab3d1311bc3f4fb6be76471923fa5d7066c96a88f4",
+      "file": "runs/quotes/b370ec2eca18aad4135f50ab3d1311bc3f4fb6be76471923fa5d7066c96a88f4.json",
+      "url": "https://horizon-testnet.stellar.org/paths/strict-send?source_asset_type=credit_alphanum4&source_asset_code=USDC&source_asset_issuer=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5&source_amount=1.0000000&destination_assets=native",
+      "fetchedAt": "2026-12-17T19:44:23.806Z"
+    },
+    "refusals": [
+      {
+        "label": "NotWinner",
+        "who": "Dul",
+        "hash": "73ccbf55715fe129ae80c9c032a7d5b8c5aa8e92c55940e1e2e32894efa632c0",
+        "ledger": 6302616,
+        "successful": false,
+        "decoded": "Dul settle (not the winner): intents.NotWinner (Error(Contract, #12)) [tx 73ccbf55715fe129ae80c9c032a7d5b8c5aa8e92c55940e1e2e32894efa632c0]",
+        "code": 12,
+        "simulation": {
+          "ledger": 6302617,
+          "error": "settle: intents.NotWinner (Error(Contract, #12))"
+        }
+      },
+      {
+        "label": "BelowReference",
+        "who": "Hana (direct strategy)",
+        "legs": [
+          {
+            "amountIn": "10000000",
+            "pairs": [
+              "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS"
+            ]
+          }
+        ],
+        "hash": "e6d0923c429a059028bf1811c9e71fe232848e5baf99ae2e1c951c2647ef520b",
+        "ledger": 6302617,
+        "successful": false,
+        "decoded": "Hana direct settle: intents.BelowReference (Error(Contract, #17)) [tx e6d0923c429a059028bf1811c9e71fe232848e5baf99ae2e1c951c2647ef520b]",
+        "code": 17,
+        "simulation": {
+          "ledger": 6302617,
+          "error": "settle: intents.BelowReference (Error(Contract, #17))"
+        }
+      }
+    ],
+    "forcedBid": {
+      "code": 0,
+      "lines": [
+        {
+          "at": "2026-12-17T19:44:32.355Z",
+          "solver": "Hana",
+          "event": "seen",
+          "intent": "1",
+          "status": "Open",
+          "amountIn": "10000000",
+          "signedMin": "90472822",
+          "bidUntil": 6302611,
+          "fillUntil": 6302671
+        },
+        {
+          "at": "2026-12-17T19:44:42.263Z",
+          "solver": "Hana",
+          "event": "plan",
+          "intent": "1",
+          "strategy": "direct",
+          "expectedOut": "16919637",
+          "routerQuote": "16919637",
+          "reference": "90472822",
+          "promise": "16750440",
+          "reserveLedger": 6302605,
+          "legs": [
+            {
+              "amountIn": "10000000",
+              "pairs": [
+                "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS"
+              ],
+              "tokens": [
+                "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+              ],
+              "expectedOut": "16919637"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-17T19:44:51.312Z",
+          "solver": "Hana",
+          "event": "bid",
+          "intent": "1",
+          "promisedOut": "90472822",
+          "forced": true,
+          "hash": "fc8760f26f5f6d2a4636a9861c6012eee6ac18b3f4fe45348b4fb8995d0772b7",
+          "ledger": 6302607,
+          "latencyMs": 7593
+        }
+      ],
+      "stderr": ""
+    },
+    "footprintSource": "simulation of Hana's split settle of #1 at ledger 6302615, plus the direct pair CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS instance and the USDC/XLM balance entries of it and of the intents contract",
+    "settle": {
+      "code": 0,
+      "lines": [
+        {
+          "at": "2026-12-17T19:45:44.522Z",
+          "solver": "Hana",
+          "event": "seen",
+          "intent": "1",
+          "status": "Open",
+          "amountIn": "10000000",
+          "signedMin": "90472822",
+          "bidUntil": 6302611,
+          "fillUntil": 6302671
+        },
+        {
+          "at": "2026-12-17T19:45:54.139Z",
+          "solver": "Hana",
+          "event": "plan",
+          "intent": "1",
+          "strategy": "split",
+          "expectedOut": "712096210",
+          "routerQuote": "16919637",
+          "reference": "90472822",
+          "promise": "704975247",
+          "reserveLedger": 6302619,
+          "legs": [
+            {
+              "amountIn": "10000000",
+              "pairs": [
+                "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+              ],
+              "tokens": [
+                "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+              ],
+              "expectedOut": "712096210"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-17T19:45:55.195Z",
+          "solver": "Hana",
+          "event": "skip",
+          "intent": "1",
+          "reason": "bid window closed at ledger 6302611"
+        },
+        {
+          "at": "2026-12-17T19:45:55.195Z",
+          "solver": "Hana",
+          "event": "wait",
+          "intent": "1",
+          "until": 6302612
+        },
+        {
+          "at": "2026-12-17T19:45:57.576Z",
+          "solver": "Hana",
+          "event": "plan",
+          "intent": "1",
+          "strategy": "split",
+          "phase": "settle",
+          "expectedOut": "712096210",
+          "routerQuote": "16919637",
+          "reference": "90472822",
+          "promise": "704975247",
+          "reserveLedger": 6302620,
+          "legs": [
+            {
+              "amountIn": "10000000",
+              "pairs": [
+                "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+              ],
+              "tokens": [
+                "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+              ],
+              "expectedOut": "712096210"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-17T19:46:00.255Z",
+          "solver": "Hana",
+          "event": "settle",
+          "intent": "1",
+          "hash": "52ada372bb648ca371c42f2dc8717ec58eb8dac6e855ff40b81650acc85b1042",
+          "ledger": 6302621,
+          "latencyMs": 2679,
+          "receipt": {
+            "id": "1",
+            "quote": "16919637",
+            "signedMin": "90472822",
+            "reference": "90472822",
+            "delivered": "712096210",
+            "userOut": "525609194",
+            "solverOut": "186487016",
+            "ledger": 6302621
+          },
+          "legs": [
+            {
+              "amountIn": "10000000",
+              "pairs": [
+                "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+              ],
+              "tokens": [
+                "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+              ],
+              "expectedOut": "712096210"
+            }
+          ]
+        }
+      ],
+      "stderr": ""
+    },
+    "intent": {
+      "id": "1",
+      "user": "GB5I6BPZQNQSRJVLT3B7PLMGWZEJO3YVJLGOJZ4NYGOFGRZLHVB6RVMG",
+      "tokenIn": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "tokenOut": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amountIn": "10000000",
+      "signedMin": "90472822",
+      "quoteHash": "b370ec2eca18aad4135f50ab3d1311bc3f4fb6be76471923fa5d7066c96a88f4",
+      "refPath": [
+        "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      ],
+      "solverBps": 3000,
+      "postedLedger": 6302603,
+      "bidLedgers": 8,
+      "fillLedgers": 60,
+      "status": "Settled",
+      "winner": "GDNG6RONDHNPM72NF47DI3YNUTGYJVRXEIXJIZM435OUSFM2K7ODY5OJ",
+      "bestOut": "90472822",
+      "bidCount": 1,
+      "quote": "16919637",
+      "reference": "90472822",
+      "delivered": "712096210",
+      "userOut": "525609194",
+      "solverOut": "186487016",
+      "settledLedger": 6302621,
+      "createdAt": "1797536669",
+      "bidUntil": 6302611,
+      "fillUntil": 6302671
+    },
+    "receipt": {
+      "id": "1",
+      "quote": "16919637",
+      "signedMin": "90472822",
+      "reference": "90472822",
+      "delivered": "712096210",
+      "userOut": "525609194",
+      "solverOut": "186487016",
+      "ledger": 6302621
+    },
+    "settleTx": "52ada372bb648ca371c42f2dc8717ec58eb8dac6e855ff40b81650acc85b1042",
+    "legs": [
+      {
+        "amountIn": "10000000",
+        "pairs": [
+          "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+          "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+        ],
+        "tokens": [
+          "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+          "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+        ],
+        "expectedOut": "712096210"
+      }
+    ],
+    "pairsUsed": [
+      "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+      "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+    ],
+    "settledEvent": {
+      "id": "1",
+      "user": "GB5I6BPZQNQSRJVLT3B7PLMGWZEJO3YVJLGOJZ4NYGOFGRZLHVB6RVMG",
+      "solver": "GDNG6RONDHNPM72NF47DI3YNUTGYJVRXEIXJIZM435OUSFM2K7ODY5OJ",
+      "tokenIn": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "tokenOut": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amountIn": "10000000",
+      "quote": "16919637",
+      "signedMin": "90472822",
+      "reference": "90472822",
+      "promisedOut": "90472822",
+      "delivered": "712096210",
+      "surplus": "621623388",
+      "userOut": "525609194",
+      "solverOut": "186487016",
+      "solverBps": 3000,
+      "legs": 1,
+      "hops": 2,
+      "ledger": 6302621,
+      "txHash": "52ada372bb648ca371c42f2dc8717ec58eb8dac6e855ff40b81650acc85b1042"
+    }
+  },
+  "rep": {
+    "Hana": {
+      "passed": 0,
+      "failed": 0,
+      "wins": 1,
+      "defaults": 0,
+      "surplusPaid": "435136372",
+      "royalties": "0"
+    },
+    "Dul": {
+      "passed": 0,
+      "failed": 0,
+      "wins": 1,
+      "defaults": 0,
+      "surplusPaid": "2383829324",
+      "royalties": "0"
+    }
+  },
+  "finishedAt": "2026-12-17T19:46:02.371Z"
+}
