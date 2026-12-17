@@ -1,0 +1,40 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Schema check",
+    "address": "GDGGMOHNOMNVMQUR3RJ6MM6LCBNOMHCOFDVAQABRZZGOBW2XTDU22HV2",
+    "model": "deterministic: Ajv + exact quotes on a fresh fetch + bounds (no LLM)"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "9",
+  "milestone": 0,
+  "milestoneKind": "Schema",
+  "specHash": "638720cb48130b2e51eeedca1f83466a54c54b53380f7c0dfa3f0fee11bc3334",
+  "checkHash": "674c373d209652e40edd699bb07ef8fbd6de8a0ae5aaab21ee4e1e12b3046399",
+  "resultHash": "017f0f6f965e461bbc01b9da7e3fb4940e14eee7cba120ba51bfe06dc9c82d0e",
+  "url": "https://en.wikipedia.org/wiki/Byzantine_fault",
+  "check": {
+    "kind": "schema",
+    "pass": true,
+    "checks": [
+      {
+        "name": "schema",
+        "pass": true,
+        "detail": "valid against the published schema"
+      },
+      {
+        "name": "quotes_on_page",
+        "pass": true,
+        "detail": "this schema has no quotes"
+      },
+      {
+        "name": "bounds",
+        "pass": true,
+        "detail": "562 bytes (<= 20000), quotes 40-300 chars, summary 386 chars (<= 600)"
+      }
+    ],
+    "page": null
+  },
+  "pass": true,
+  "at": "2026-12-17T20:56:06.761Z"
+}

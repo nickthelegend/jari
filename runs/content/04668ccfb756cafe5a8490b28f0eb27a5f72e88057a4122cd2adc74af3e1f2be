@@ -1,0 +1,60 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar (XLM) is an open-source cryptocurrency protocol for transferring money or tokens between currency pairs, released July 31, 2014. It is supported by the nonprofit Stellar Development Foundation, founded in 2014, with Lightyear.io as its for-profit arm from 2017.",
+  "facts": [
+    {
+      "fact": "Stellar, also called Stellar Lumens with symbol XLM, is described as a cryptocurrency protocol allowing transactions between any pair of currencies.",
+      "quote": "Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The protocol is supported by the nonprofit Stellar Development Foundation, which was founded in 2014.",
+      "quote": "The Stellar protocol is supported by the nonprofit Stellar Development Foundation (though this organization does not have 501(c)(3) tax-exempt status) [ 2 ] [ 3 ] which was founded in 2014."
+    },
+    {
+      "fact": "The for-profit arm, Lightyear.io, was founded in 2017.",
+      "quote": "The for profit arm, Lightyear.io, was founded in 2017."
+    },
+    {
+      "fact": "Stellar was originally created by Jed McCaleb and Joyce Kim, and launched in 2014.",
+      "quote": "In 2014, Jed McCaleb , founder of Mt. Gox and co-founder of Ripple , launched the network system Stellar with former lawyer Joyce Kim."
+    },
+    {
+      "fact": "Stellar received $3 million in seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe. [ 7 ] [ 8 ]"
+    },
+    {
+      "fact": "At launch the network had 100 billion stellars, and the supply limit is listed as 50 billion.",
+      "quote": "At its launch, the network had 100 billion stellars. 25 percent of those would be given to other non-profits working toward financial inclusion."
+    },
+    {
+      "fact": "The network's initial release date is July 31, 2014, and its development status is Active.",
+      "quote": "Initial release July   31, 2014 ; 12 years ago   ( 2014-07-31 ) "
+    },
+    {
+      "fact": "Three nodes are operated by the Stellar Development Foundation alongside 22 other organizations, for a total of 77 validator nodes.",
+      "quote": "3 nodes are operated by the Stellar Development Foundation, in conjunction with 22 other organizations, providing for a total of 77 validator nodes."
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    },
+    {
+      "text": "github .com /stellar /stellar-core",
+      "url": "https://github.com/stellar/stellar-core"
+    },
+    {
+      "text": "Jed McCaleb",
+      "url": "https://en.wikipedia.org/wiki/Jed_McCaleb"
+    },
+    {
+      "text": "Stripe",
+      "url": "https://en.wikipedia.org/wiki/Stripe_(company)"
+    },
+    {
+      "text": "Patrick Collison",
+      "url": "https://en.wikipedia.org/wiki/Patrick_Collison"
+    }
+  ]
+}

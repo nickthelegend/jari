@@ -1,0 +1,29 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Test runner",
+    "address": "GATZPTL66ACPUK5FGYJMXTE5YRCGNIPIMASG7YJJK245NXLWD6CI77ED",
+    "model": "deterministic: node --test on the committed test file, 20 s, no network env"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "12",
+  "milestone": 0,
+  "milestoneKind": "TestHash",
+  "specHash": "596e20eb5d39b031d5028859e66330b05be92dd89236ac702f62919cd4ea61fd",
+  "checkHash": "fea8fd03d119c8cf997268b3d6db2f216237597f7c51946f2cc929311b57b769",
+  "resultHash": "d2f7a258779baf5fdecb1bb393015e18fca55be31563c3ffa9d341a2d8026fb7",
+  "check": {
+    "kind": "tests",
+    "pass": true,
+    "exitCode": 0,
+    "timedOut": false,
+    "ms": 57,
+    "command": "node --permission --allow-fs-read=<tmp> --test-isolation=none --test check.test.mjs",
+    "stdout": "✔ single units (0.3915ms)\n✔ combined parts, with and without spaces (0.081375ms)\n✔ refuses bad input with RangeError (0.230625ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 6.183292\n",
+    "stderr": "",
+    "testFileSha256": "fea8fd03d119c8cf997268b3d6db2f216237597f7c51946f2cc929311b57b769",
+    "codeSha256": "d2f7a258779baf5fdecb1bb393015e18fca55be31563c3ffa9d341a2d8026fb7"
+  },
+  "pass": true,
+  "at": "2026-12-17T20:57:52.288Z"
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "research",
+  "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+  "instructions": "Three facts about how Stellar reaches consensus.",
+  "milestones": [
+    {
+      "title": "facts, reviewed by the buyer"
+    }
+  ]
+}

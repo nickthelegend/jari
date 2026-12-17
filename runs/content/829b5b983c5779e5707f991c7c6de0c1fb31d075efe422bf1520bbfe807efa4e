@@ -1,0 +1,40 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Schema check",
+    "address": "GDGGMOHNOMNVMQUR3RJ6MM6LCBNOMHCOFDVAQABRZZGOBW2XTDU22HV2",
+    "model": "deterministic: Ajv + exact quotes on a fresh fetch + bounds (no LLM)"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "10",
+  "milestone": 0,
+  "milestoneKind": "Schema",
+  "specHash": "71766d1f1006b8020f62a4d8bc091ad2b67172e7e50ebe3f99f190ceaef3b738",
+  "checkHash": "674c373d209652e40edd699bb07ef8fbd6de8a0ae5aaab21ee4e1e12b3046399",
+  "resultHash": "c226cf44b985110cc01306eb95a489f27e4666025aeb1309ae684b9a55804df8",
+  "url": "https://en.wikipedia.org/wiki/Ledger",
+  "check": {
+    "kind": "schema",
+    "pass": true,
+    "checks": [
+      {
+        "name": "schema",
+        "pass": true,
+        "detail": "valid against the published schema"
+      },
+      {
+        "name": "quotes_on_page",
+        "pass": true,
+        "detail": "this schema has no quotes"
+      },
+      {
+        "name": "bounds",
+        "pass": true,
+        "detail": "486 bytes (<= 20000), quotes 40-300 chars, summary 291 chars (<= 600)"
+      }
+    ],
+    "page": null
+  },
+  "pass": true,
+  "at": "2026-12-17T20:56:41.938Z"
+}

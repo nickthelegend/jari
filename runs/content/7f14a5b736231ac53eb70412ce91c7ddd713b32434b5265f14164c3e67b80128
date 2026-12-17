@@ -1,0 +1,32 @@
+{
+  "title": "Byzantine fault - Wikipedia",
+  "summary": "Wikipedia article defining the Byzantine fault, a failure where different observers see different symptoms, and the fault tolerance that guards against it.",
+  "facts": [
+    {
+      "fact": "A Byzantine fault is any fault that presents different symptoms to different observers.",
+      "quote": "A Byzantine fault is any fault presenting different symptoms to different observers."
+    },
+    {
+      "fact": "Byzantine fault tolerance (BFT) is a system's resilience to these conditions.",
+      "quote": "Byzantine fault tolerance ( BFT ) is the resilience of a fault-tolerant computer system or similar system to such conditions."
+    },
+    {
+      "fact": "Byzantine faults are also called the Byzantine generals problem, Byzantine agreement problem, or Byzantine failure.",
+      "quote": "A Byzantine fault is also known as a Byzantine generals problem , a Byzantine agreement problem , or a Byzantine failure ."
+    }
+  ],
+  "links": [
+    {
+      "text": "Search",
+      "url": "https://en.wikipedia.org/wiki/Special:Search"
+    },
+    {
+      "text": "Donate",
+      "url": "https://donate.wikimedia.org/?wmf_source=donate&wmf_medium=sidebar&wmf_campaign=en.wikipedia.org&uselang=en"
+    },
+    {
+      "text": "Log in",
+      "url": "https://en.wikipedia.org/w/index.php?title=Special:UserLogin&returnto=Byzantine+fault"
+    }
+  ]
+}

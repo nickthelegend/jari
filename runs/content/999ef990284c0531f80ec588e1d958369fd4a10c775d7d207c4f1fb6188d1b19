@@ -1,0 +1,7 @@
+{
+  "kind": "code",
+  "name": "slugify",
+  "spec": "# slugify\n\nWrite an ES module (`solution.mjs`) that exports a function `slugify(text)`.\n\n- Lowercase the text and replace every run of characters that are not `a-z` or `0-9` with a single `-`.\n- Accented Latin letters lose their accents first (`\"Crème Brûlée\"` -> `\"creme-brulee\"`; use `normalize(\"NFKD\")` and drop combining marks).\n- No leading or trailing `-`.\n- Return `\"\"` when nothing is left. Throw a `TypeError` if `text` is not a string.\n",
+  "testFile": "slugify.test.mjs",
+  "testSha256": "0632a6e325d8080f2540aedb9d7f2a6c621ebdc679d3fefee37adc1b857a22d0"
+}

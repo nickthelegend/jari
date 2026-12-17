@@ -1,0 +1,36 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar, also called Stellar Lumens (XLM), is a cryptocurrency protocol for transfers between currencies. The Stellar Development Foundation supports it, and it was launched in 2014 by Jed McCaleb and Joyce Kim. The page also covers its consensus model, validator count, funding and partnerships.",
+  "facts": [
+    {
+      "fact": "Stellar, also called Stellar Lumens with symbol XLM, is described as a cryptocurrency protocol that allows transactions between any pair of currencies.",
+      "quote": "Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The network was launched in 2014 by Jed McCaleb, founder of Mt. Gox, together with Joyce Kim.",
+      "quote": "In 2014, Jed McCaleb , founder of Mt. Gox and co-founder of Ripple , launched the network system Stellar with former lawyer Joyce Kim."
+    },
+    {
+      "fact": "Stellar received $3 million in seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe."
+    },
+    {
+      "fact": "The Lightyear.io for-profit arm was founded in 2017.",
+      "quote": "The for profit arm, Lightyear.io, was founded in 2017."
+    },
+    {
+      "fact": "The network had 77 validator nodes, with 3 operated by the Stellar Development Foundation and 22 other organizations involved.",
+      "quote": "3 nodes are operated by the Stellar Development Foundation, in conjunction with 22 other organizations, providing for a total of 77 validator nodes."
+    },
+    {
+      "fact": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar."
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    }
+  ]
+}

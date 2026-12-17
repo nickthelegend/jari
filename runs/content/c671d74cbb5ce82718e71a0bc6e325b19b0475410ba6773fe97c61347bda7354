@@ -1,0 +1,46 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Schema check",
+    "address": "GDGGMOHNOMNVMQUR3RJ6MM6LCBNOMHCOFDVAQABRZZGOBW2XTDU22HV2",
+    "model": "deterministic: Ajv + exact quotes on a fresh fetch + bounds (no LLM)"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "8",
+  "milestone": 1,
+  "milestoneKind": "Schema",
+  "specHash": "9374ece85da20c4418477308030b4d1bf63f0ce659652d6ca7c1aef48ea7446e",
+  "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+  "resultHash": "8d01e789360fae5c0900f711d30f3722e78ab83567456b77082a2a23d1fcd4e7",
+  "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+  "check": {
+    "kind": "schema",
+    "pass": true,
+    "checks": [
+      {
+        "name": "schema",
+        "pass": true,
+        "detail": "valid against the published schema"
+      },
+      {
+        "name": "quotes_on_page",
+        "pass": true,
+        "detail": "all 3 quotes found verbatim in a fresh fetch of the page"
+      },
+      {
+        "name": "bounds",
+        "pass": true,
+        "detail": "1195 bytes (<= 20000), quotes 40-300 chars, summary 256 chars (<= 600)"
+      }
+    ],
+    "page": {
+      "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+      "finalUrl": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+      "textSha256": "f02b69c67c36a267d7f4a910f06306e336c806ef7b440cbecaeef55513698007",
+      "chars": 13214,
+      "fetchedAt": "2026-12-17T20:55:46.837Z"
+    }
+  },
+  "pass": true,
+  "at": "2026-12-17T20:55:46.847Z"
+}

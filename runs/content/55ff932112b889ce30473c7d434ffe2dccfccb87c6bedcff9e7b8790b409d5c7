@@ -1,0 +1,52 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Wikipedia's article describes Stellar, an open-source cryptocurrency protocol for transactions between currencies, backed by the nonprofit Stellar Development Foundation. It covers the network's 2014 launch by Jed McCaleb and Joyce Kim, its Stripe seed funding, its 2015 consensus upgrade, and its later partnerships.",
+  "facts": [
+    {
+      "fact": "Stellar, also called Stellar Lumens with symbol XLM, is described as a cryptocurrency protocol that allows transactions between any pair of currencies.",
+      "quote": "Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The nonprofit Stellar Development Foundation supports the protocol and was founded in 2014.",
+      "quote": "The Stellar protocol is supported by the nonprofit Stellar Development Foundation (though this organization does not have 501(c)(3) tax-exempt status) [ 2 ] [ 3 ] which was founded in 2014."
+    },
+    {
+      "fact": "Jed McCaleb and Joyce Kim launched the Stellar network system in 2014.",
+      "quote": "In 2014, Jed McCaleb , founder of Mt. Gox and co-founder of Ripple , launched the network system Stellar with former lawyer Joyce Kim."
+    },
+    {
+      "fact": "Stellar received $3 million in seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe."
+    },
+    {
+      "fact": "The Stellar Development Foundation released an upgraded protocol with a new consensus algorithm that went live in November 2015.",
+      "quote": "The Stellar Development Foundation released an upgraded protocol with a new consensus algorithm in April 2015 which went live in November 2015."
+    },
+    {
+      "fact": "The for-profit arm Lightyear.io was launched in May 2017 as the commercial arm of the company.",
+      "quote": "Lightyear.io, a for-profit entity of Stellar, was launched in May 2017 as the commercial arm of the company."
+    },
+    {
+      "fact": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar."
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    },
+    {
+      "text": "Jed McCaleb",
+      "url": "https://en.wikipedia.org/wiki/Jed_McCaleb"
+    },
+    {
+      "text": "Stripe",
+      "url": "https://en.wikipedia.org/wiki/Stripe_(company)"
+    },
+    {
+      "text": "Franklin Templeton",
+      "url": "https://en.wikipedia.org/wiki/Franklin_Templeton_Investments"
+    }
+  ]
+}

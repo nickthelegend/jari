@@ -1,0 +1,40 @@
+const UNITS = { d: 86400, h: 3600, m: 60, s: 1 };
+const ORDER = ['d', 'h', 'm', 's'];
+
+export function parseDuration(text) {
+  if (typeof text !== 'string') {
+    throw new RangeError('parseDuration: input must be a string');
+  }
+  const trimmed = text.trim();
+  if (trimmed.length === 0) {
+    throw new RangeError('parseDuration: empty duration');
+  }
+  const re = /(\d+)([a-z]?)/y;
+  let pos = 0;
+  let total = 0;
+  let lastIndex = -1;
+  const seen = new Set();
+  while (pos < trimmed.length) {
+    // skip spaces between parts
+    while (pos < trimmed.length && trimmed[pos] === ' ') pos++;
+    if (pos >= trimmed.length) break;
+    re.lastIndex = pos;
+    const m = re.exec(trimmed);
+    if (!m || m[2] === '' || !(m[2] in UNITS)) {
+      throw new RangeError(`parseDuration: invalid duration ${JSON.stringify(text)}`);
+    }
+    const unit = m[2];
+    const idx = ORDER.indexOf(unit);
+    if (seen.has(unit) || idx <= lastIndex) {
+      throw new RangeError(`parseDuration: unit out of order or repeated in ${JSON.stringify(text)}`);
+    }
+    seen.add(unit);
+    lastIndex = idx;
+    total += Number(m[1]) * UNITS[unit];
+    pos = re.lastIndex;
+  }
+  if (seen.size === 0) {
+    throw new RangeError('parseDuration: no parts found');
+  }
+  return total;
+}

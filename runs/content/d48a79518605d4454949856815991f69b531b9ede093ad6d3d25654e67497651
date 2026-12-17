@@ -1,0 +1,10 @@
+{
+  "kind": "research",
+  "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+  "instructions": "Return facts with exact quotes from the page.",
+  "milestones": [
+    {
+      "title": "facts with exact quotes"
+    }
+  ]
+}

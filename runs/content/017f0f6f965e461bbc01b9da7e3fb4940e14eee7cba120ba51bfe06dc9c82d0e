@@ -1,0 +1,11 @@
+{
+  "title": "Byzantine fault - Wikipedia",
+  "summary": "A Byzantine fault is a condition in a distributed computing system where a component shows different symptoms to different observers, making it hard to know whether it has failed. The name comes from the Byzantine generals problem, an allegory about actors needing to agree on a strategy despite unreliable members. Byzantine fault tolerance is a system's resilience to such conditions.",
+  "topics": [
+    "Byzantine generals problem",
+    "Distributed computing",
+    "Fault tolerance",
+    "Byzantine failure",
+    "Byzantine agreement"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Wikipedia article describing Stellar, an open-source cryptocurrency protocol for exchanging money or tokens, launched July 31, 2014 by the Stellar Development Foundation. It covers its consensus model, history, funding, and early usage partnerships.",
+  "facts": [
+    {
+      "fact": "The article identifies Stellar, or Stellar Lumens, as a cryptocurrency protocol with symbol XLM.",
+      "quote": "Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The Stellar Development Foundation is described as a nonprofit that was founded in 2014.",
+      "quote": "The Stellar protocol is supported by the nonprofit Stellar Development Foundation (though this organization does not have 501(c)(3) tax-exempt status) [ 2 ] [ 3 ] which was founded in 2014."
+    },
+    {
+      "fact": "The article states that Stripe provided seed funding to Stellar.",
+      "quote": "Stellar received $3 million in seed funding from Stripe. [ 7 ] [ 8 ]"
+    },
+    {
+      "fact": "Stellar's network launched with 100 billion stellars at its start.",
+      "quote": "At its launch, the network had 100 billion stellars. 25 percent of those would be given to other non-profits working toward financial inclusion."
+    },
+    {
+      "fact": "The article says that in 2015 Stellar announced an integration into Vumi, a messaging platform of the Praekelt Foundation in South Africa.",
+      "quote": "In 2015, it was announced that Stellar was releasing an integration into Vumi, the open-sourced messaging platform of the Praekelt Foundation in South Africa ."
+    },
+    {
+      "fact": "The article reports that in 2021 Franklin Templeton launched the first tokenised US mutual fund using Stellar.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar. [ 19 ]"
+    },
+    {
+      "fact": "The article states that Stellar's consensus process operates through quorum slices rather than mining.",
+      "quote": "Transactions among accounts occur not through mining but rather through a consensus process among accounts in a quorum slice. [ 5 ]"
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    },
+    {
+      "text": "github .com /stellar /stellar-core",
+      "url": "https://github.com/stellar/stellar-core"
+    },
+    {
+      "text": "Jed McCaleb",
+      "url": "https://en.wikipedia.org/wiki/Jed_McCaleb"
+    },
+    {
+      "text": "Stripe",
+      "url": "https://en.wikipedia.org/wiki/Stripe_(company)"
+    },
+    {
+      "text": "Franklin Templeton",
+      "url": "https://en.wikipedia.org/wiki/Franklin_Templeton_Investments"
+    }
+  ]
+}

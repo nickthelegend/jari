@@ -1,0 +1,46 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Schema check",
+    "address": "GDGGMOHNOMNVMQUR3RJ6MM6LCBNOMHCOFDVAQABRZZGOBW2XTDU22HV2",
+    "model": "deterministic: Ajv + exact quotes on a fresh fetch + bounds (no LLM)"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "10",
+  "milestone": 1,
+  "milestoneKind": "Schema",
+  "specHash": "71766d1f1006b8020f62a4d8bc091ad2b67172e7e50ebe3f99f190ceaef3b738",
+  "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+  "resultHash": "4754a9fac512fbde6c44d09a978b2015d289ff22f7e0ce09bbeb735ef0ce76ff",
+  "url": "https://en.wikipedia.org/wiki/Ledger",
+  "check": {
+    "kind": "schema",
+    "pass": true,
+    "checks": [
+      {
+        "name": "schema",
+        "pass": true,
+        "detail": "valid against the published schema"
+      },
+      {
+        "name": "quotes_on_page",
+        "pass": true,
+        "detail": "all 4 quotes found verbatim in a fresh fetch of the page"
+      },
+      {
+        "name": "bounds",
+        "pass": true,
+        "detail": "1566 bytes (<= 20000), quotes 40-300 chars, summary 178 chars (<= 600)"
+      }
+    ],
+    "page": {
+      "url": "https://en.wikipedia.org/wiki/Ledger",
+      "finalUrl": "https://en.wikipedia.org/wiki/Ledger",
+      "textSha256": "5431b59b0836ab7af3982a6957f251dbaf51736be66c84c10b81de03666ee578",
+      "chars": 5441,
+      "fetchedAt": "2026-12-17T20:56:57.086Z"
+    }
+  },
+  "pass": true,
+  "at": "2026-12-17T20:56:57.096Z"
+}

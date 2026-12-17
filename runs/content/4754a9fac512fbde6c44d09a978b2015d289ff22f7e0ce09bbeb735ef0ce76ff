@@ -1,0 +1,40 @@
+{
+  "title": "Ledger - Wikipedia",
+  "summary": "Wikipedia article describing a ledger as a book or collection of accounts where accounting transactions are recorded, and how ledgers relate to journals and financial statements.",
+  "facts": [
+    {
+      "fact": "A ledger is a book or collection of accounts where accounting transactions are recorded.",
+      "quote": "A ledger [ a ] is a book or collection of accounts in which accounting transactions are recorded."
+    },
+    {
+      "fact": "The ledger is a permanent summary of amounts entered in supporting journals (day books).",
+      "quote": "The ledger is a permanent summary of all amounts entered in supporting journals (day books) which list individual transactions by date."
+    },
+    {
+      "fact": "Transactions usually flow from a journal to one or more ledgers.",
+      "quote": "Usually every transaction, or a total of a series of transactions, flows from a journal to one or more ledgers."
+    },
+    {
+      "fact": "Financial statements are generated from summary totals in the ledgers at the end of the accounting period.",
+      "quote": "At the end of the accounting period, the company's financial statements are generated from summary totals in the ledgers."
+    }
+  ],
+  "links": [
+    {
+      "text": "Search",
+      "url": "https://en.wikipedia.org/wiki/Special:Search"
+    },
+    {
+      "text": "Donate",
+      "url": "https://donate.wikimedia.org/?wmf_source=donate&wmf_medium=sidebar&wmf_campaign=en.wikipedia.org&uselang=en"
+    },
+    {
+      "text": "Create account",
+      "url": "https://en.wikipedia.org/w/index.php?title=Special:CreateAccount&returnto=Ledger"
+    },
+    {
+      "text": "Log in",
+      "url": "https://en.wikipedia.org/w/index.php?title=Special:UserLogin&returnto=Ledger"
+    }
+  ]
+}

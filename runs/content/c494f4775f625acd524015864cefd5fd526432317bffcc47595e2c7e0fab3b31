@@ -1,0 +1,48 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar, also called Stellar Lumens (XLM), is a cryptocurrency protocol for transactions between currencies, launched in 2014 and supported by the nonprofit Stellar Development Foundation. Its history includes a 2015 consensus upgrade using SCP and partnerships with payment firms in several regions.",
+  "facts": [
+    {
+      "fact": "The page states that Stellar, or Stellar Lumens (symbol XLM), is a cryptocurrency protocol allowing transactions between any pair of currencies.",
+      "quote": "Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The nonprofit Stellar Development Foundation was founded in 2014 and supports the protocol.",
+      "quote": "The Stellar protocol is supported by the nonprofit Stellar Development Foundation (though this organization does not have 501(c)(3) tax-exempt status) [ 2 ] [ 3 ] which was founded in 2014."
+    },
+    {
+      "fact": "The network launched in 2014 by Jed McCaleb and Joyce Kim, with the project officially launching in July.",
+      "quote": "In 2014, Jed McCaleb , founder of Mt. Gox and co-founder of Ripple , launched the network system Stellar with former lawyer Joyce Kim."
+    },
+    {
+      "fact": "Stellar received $3 million in seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe. [ 7 ] [ 8 ]"
+    },
+    {
+      "fact": "The Lightyear.io for-profit arm was launched in May 2017 as the commercial arm of the company.",
+      "quote": "Lightyear.io, a for-profit entity of Stellar, was launched in May 2017 as the commercial arm of the company."
+    },
+    {
+      "fact": "An upgraded protocol with a new consensus algorithm went live in November 2015, using SCP created by David Mazières.",
+      "quote": "The new algorithm used SCP, a cryptocurrency protocol created by Stanford professor David Mazières."
+    },
+    {
+      "fact": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar. [ 19 ]"
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    },
+    {
+      "text": "github .com /stellar /stellar-core",
+      "url": "https://github.com/stellar/stellar-core"
+    },
+    {
+      "text": "Jed McCaleb",
+      "url": "https://en.wikipedia.org/wiki/Jed_McCaleb"
+    }
+  ]
+}

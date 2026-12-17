@@ -1,0 +1,40 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar is an open-source blockchain payment network created by Jed McCaleb and Joyce Kim, released in July 2014 and developed by the Stellar Development Foundation. Its native token is XLM (lumens).",
+  "facts": [
+    {
+      "fact": "Stellar was originally created by Jed McCaleb and Joyce Kim.",
+      "quote": "Basically, it was started by Jed McCaleb and Joyce Kim, and it's a blockchain-based payment network that people use to move money around."
+    },
+    {
+      "fact": "The network was first released on July 31, 2014.",
+      "quote": "Basically, the network went live in late July 2014, so it has been around for over a decade now and is still active."
+    },
+    {
+      "fact": "Stellar is maintained by the Stellar Development Foundation.",
+      "quote": "Basically, the Stellar Development Foundation is the group that builds and maintains the software behind the network."
+    },
+    {
+      "fact": "The native cryptocurrency is called lumens, with ticker XLM.",
+      "quote": "Basically, the coin you'll see on exchanges is lumens, shortened to XLM, and it's used to pay small network fees."
+    },
+    {
+      "fact": "Stellar is released under the Apache License 2.0 and written in several languages including C++, Rust, and Go.",
+      "quote": "Basically, the code is open source under Apache 2.0, so anyone can read it, use it, or build on it."
+    }
+  ],
+  "links": [
+    {
+      "text": "Stellar official website",
+      "url": "https://stellar.org"
+    },
+    {
+      "text": "Stellar core repository",
+      "url": "https://github.com/stellar/stellar-core"
+    },
+    {
+      "text": "Deutsch version of the article",
+      "url": "https://de.wikipedia.org/wiki/Stellar_(Bezahlsystem)"
+    }
+  ]
+}

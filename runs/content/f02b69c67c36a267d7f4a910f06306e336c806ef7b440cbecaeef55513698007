@@ -1,0 +1,302 @@
+Jump to content 
+Search 
+Search 
+Donate 
+Create account 
+Log in 
+Personal tools 
+Donate 
+Create account 
+Log in 
+Stellar (payment network) 
+14 languages 
+Deutsch 
+فارسی 
+Français 
+Magyar 
+Հայերեն 
+Bahasa Indonesia 
+Italiano 
+日本語 
+한국어 
+Português 
+Русский 
+Simple English 
+Türkçe 
+Українська 
+Edit links 
+From Wikipedia, the free encyclopedia
+Stellar 
+Original   authors Jed McCaleb 
+Joyce Kim
+Developer Stellar Development Foundation 
+Release July   31, 2014 ; 12 years ago   ( 2014-07-31 ) 
+Written   in C++ , Rust , Go , Java , JavaScript , Python , Ruby 
+Operating   system Cross-platform 
+Type Blockchain 
+License Apache License 2.0 
+Website stellar .org 
+Repository github .com /stellar /stellar-core 
+−7</sup>"},"subunit_ratio_1":{"wt":"{{frac|10000000}}"},"subunit_name_1":{"wt":"stroop"},"plural":{"wt":"lumens"},"symbol":{"wt":"[[Asterisk|*]]"},"ticker_symbol":{"wt":"XLM"},"white_paper":{"wt":"The Stellar Consensus Protocol: A Federated Model for Internet-level Consensus<ref name=\"SCP\">{{cite web|url=https://www.stellar.org/papers/stellar-consensus-protocol.pdf|title=The Stellar Consensus Protocol: A Federated Model for Internet-level Consensus|date=25 February 2016|first1=David|last1=Mazieres|access-date=18 May 2021}}</ref>"},"initial_release_date":{"wt":"{{start date and age|2014|7|31}}"},"status":{"wt":"Active"},"latest_release_date":{"wt":""},"developer":{"wt":""},"source_model":{"wt":""},"license":{"wt":""},"website":{"wt":"{{url|https://stellar.org}}"},"circulating_supply":{"wt":""},"supply_limit":{"wt":"50 billion"},"exchange_rate":{"wt":""},"market_cap":{"wt":""},"footnotes":{"wt":""}},"i":0}}]}'>Cryptocurrency
+Lumen Denominations 
+Plural lumens 
+Symbol * 
+Code XLM 
+Precision 10 −7 
+Subunits 
+1 ⁄ 10000000 stroop 
+Development 
+White paper The Stellar Consensus Protocol: A Federated Model for Internet-level Consensus [ 1 ] 
+Initial release July   31, 2014 ; 12 years ago   ( 2014-07-31 ) 
+Development status Active 
+Ledger 
+Supply limit 50 billion 
+Website 
+Website stellar .org 
+Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies. 
+The Stellar protocol is supported by the nonprofit Stellar Development Foundation (though this organization does not have 501(c)(3) tax-exempt status) [ 2 ] [ 3 ] which was founded in 2014. The for profit arm, Lightyear.io, was founded in 2017. 
+Overview
+[ edit ] 
+Stellar is an open-source protocol for exchanging money or tokens using the Stellar Consensus Protocol. [ 1 ] The platform's source code is hosted on GitHub .
+Servers run a software implementation of the protocol, and use the Internet to connect to and communicate with other Stellar servers. Each server stores a ledger of all the accounts in the network. 3 nodes are operated by the Stellar Development Foundation, in conjunction with 22 other organizations, providing for a total of 77 validator nodes. [ 4 ] Transactions among accounts occur not through mining but rather through a consensus process among accounts in a quorum slice. [ 5 ] 
+Cryptoasset would like to use a Nodes asset as validator
+History
+[ edit ] 
+In 2014, Jed McCaleb , founder of Mt. Gox and co-founder of Ripple , launched the network system Stellar with former lawyer Joyce Kim. Before the official launch, McCaleb formed a website called "Secret Bitcoin Project" seeking alpha testers. [ 6 ] The nonprofit Stellar Development Foundation was created in collaboration with Stripe CEO Patrick Collison and the project officially launched that July. Stellar received $3 million in seed funding from Stripe. [ 7 ] [ 8 ] Stellar was released as a decentralized payment network and protocol with a native currency, stellar. At its launch, the network had 100 billion stellars. 25 percent of those would be given to other non-profits working toward financial inclusion. [ 9 ] [ 10 ] Stripe received 2 percent or 2 billion of the initial stellar in return for its seed investment. [ 11 ] The cryptocurrency , originally known as stellar, was later called Lumens or XLM. [ 12 ] In August 2014, Mercado Bitcoin, the first Brazilian bitcoin exchange, announced it would be using the Stellar network. [ 13 ] By January 2015, Stellar had approximately 3 million registered user accounts on its platform and its market cap was almost $15 million. [ 14 ] 
+The Stellar Development Foundation released an upgraded protocol with a new consensus algorithm in April 2015 which went live in November 2015. [ 15 ] The new algorithm used SCP, a cryptocurrency protocol created by Stanford professor David Mazières. [ 16 ] 
+Lightyear.io, a for-profit entity of Stellar, was launched in May 2017 as the commercial arm of the company. [ 17 ] In September 2017, Stellar announced a benefits program, part of its Stellar Partnership Grant Program, which would award partners up to $2 million worth of Lumens for project development. In September 2018, Lightyear Corporation acquired Chain, Inc and the combined company was named Interstellar. [ 18 ] 
+In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar. [ 19 ] 
+Usage
+[ edit ] 
+In 2015, it was announced that Stellar was releasing an integration into Vumi, the open-sourced messaging platform of the Praekelt Foundation in South Africa . [ 20 ] Vumi uses cellphone talk time as currency using the Stellar protocol. [ 21 ] Stellar partnered with cloud-based banking software company Oradian in April 2015 to integrate Stellar into Oradian's banking platform to add microfinance institutions (MFIs) in Nigeria . [ 22 ] [ 23 ] 
+In December 2016, it was announced that Stellar's payment network had expanded to include Coins.ph, a mobile payments startup in the Philippines, ICICI Bank in India, African mobile payments firm Flutterwave , and French remittances company Tempo Money Transfer. [ 24 ] 
+In October 2017, Stellar partnered with IBM and KlickEx to facilitate cross-border transactions in the South Pacific region. The cross-border payment system developed by IBM includes partnerships with banks in the area. [ 25 ] [ 26 ] The Lumens digital currency was ranked 13th in market capitalization at the time of the IBM partnership. [ 27 ] 
+In December 2017, TechCrunch announced Stellar's partnership with SureRemit, a Nigerian-based remittances platform. [ 28 ] 
+See also
+[ edit ] 
+Remittance 
+LBC Express 
+Bank of America 
+Palawan Express 
+References
+[ edit ] 
+1 2 Mazieres, David (25 February 2016). "The Stellar Consensus Protocol: A Federated Model for Internet-level Consensus" (PDF) . Retrieved 18 May 2021 . 
+↑ "Stellar FAQ" . Archived from the original on 14 January 2021 . Retrieved 15 January 2021 . 
+↑ Jillian D’onfro (31 July 2014). "PayPal's Cofounder Is Supporting A New Non-Profit That Will Tackle The Vision PayPal 'Never Accomplished' " . Business Insider . Retrieved 23 April 2015 . 
+↑ "Stellarbeat.io - Stellar network visibility" . stellarbeat.io . Retrieved 2024-09-25 . 
+↑ Tom Simonite (15 April 2015). "A New Competitor for Bitcoin Aims to Be Faster and Safer" . MIT Technology Review. Archived from the original on 2020-05-08 . Retrieved 2021-01-01 . 
+↑ "Mt. Gox, Ripple Founder Unveils Stellar, a New Digital Currency Project" . Wall Street Journal . 31 July 2014. 
+↑ "New Bitcoin challenger launches" . Fortune . 
+↑ Michael del Castillo (5 August 2014). "Stripe takes on bitcoin with rival digital currency Stellar" . The Irish Times . Retrieved 20 November 2015 . 
+↑ "Payment processor Stripe helps launch a new currency, the Stellar" . 31 July 2014. 
+↑ "PayPal's Cofounder Is Supporting A New Non-Profit That Will Tackle The Vision PayPal 'Never Accomplished' " . Business Insider . 
+↑ "Stripe Backs Non-Profit Decentralized Payment Network Stellar, From Mt. Gox's Original Creator" . 31 July 2014. 
+↑ "2 Game-Changing New Cryptocurrencies With Serious Backing" . 
+↑ Metz, Cade. "New Digital Currency Aims to Unite Every Money System on Earth" . Wired . 
+↑ "Tech in Asia - Connecting Asia's startup ecosystem" . www.techinasia.com . 
+↑ Cade Metz (8 April 2015). "An Algorithm to Make Online Currency as Trustworthy as Cash" . WIRED . Condé Nast . Retrieved 23 April 2015 . 
+↑ Tom Simonite (April 15, 2015). "A New Competitor for Bitcoin Aims to Be Faster and Safer" . Archived from the original on 2016-03-21. 
+↑ Jeff John Roberts (May 11, 2017). "Stripe-Backed Stellar Places a New Bet on Blockchain in the Developing World" . Fortune . Retrieved August 26, 2018 . 
+↑ "Blockchain Startup Chain Merges With Stellar to Accelerate Use" . Bloomberg.com . 10 September 2018. 
+↑ Noonan, Laura (2021-12-10). "Blockchain-powered breakthrough on mutual fund" . Financial Times . Retrieved 2023-08-15 . 
+↑ Biz Carson (5 February 2015). "Stellar, South African nonprofit to bring digital savings to young girls" . GigaOm. Archived from the original on 28 February 2015 . Retrieved 23 April 2015 . 
+↑ Tom Simonite (20 February 2015). "Bitcoin-Inspired Digital Currency to Power Mobile Savings App" . MIT Technology Review. Archived from the original on 20 May 2015 . Retrieved 23 April 2015 . 
+↑ Karen Webster (2 March 2015). "Stellar and Solving the Unexpected Tragedy of the Financial System" . PYMENTS.com . Retrieved 23 April 2015 . 
+↑ Paul Vigna (28 February 2015). "Stellar Takes a Step Into the Microfinance World" . Wall Street Journal . Retrieved 23 April 2015 . 
+↑ "Stripe-Backed Stellar Kicks Off Worldwide Money Transfers" . Fortune . Retrieved 2017-01-03 . 
+↑ "Stellar jumps 20% after Stripe says it may add support for the digital coin" . CNBC . 24 January 2018. 
+↑ "IBM and Stellar Launch Blockchain Banking Across Multiple Countries" . Fortune . 
+↑ Browne, Ryan " IBM has a new blockchain for banks to speed up cross-border payments " CNBC , 18 October 2017 
+↑ Jake, Bright. "Africa's SureRemit joins the tokenized race to win the global remittance market" . TechCrunch . Archived from the original on February 24, 2011 . Retrieved August 28, 2018 . {{ cite web }} : CS1 maint: bot: original URL status unknown ( link ) 
+External links
+[ edit ] 
+Official Website 
+v 
+t 
+e 
+Cryptocurrencies 
+Technology 
+Blockchain 
+Cryptocurrency tumbler 
+Cryptocurrency wallet 
+Cryptographic hash function 
+Decentralized exchange 
+Decentralized finance 
+Distributed ledger 
+Fork 
+Lightning Network 
+MetaMask 
+Smart contract 
+Web3 
+Consensus mechanisms 
+Proof of authority 
+Proof of space 
+Proof of stake 
+Proof of work 
+Proof of work currencies 
+SHA-256 
+Bitcoin 
+Bitcoin Cash 
+Counterparty 
+LBRY 
+MazaCoin 
+Namecoin 
+Peercoin 
+Titcoin 
+Ethash 
+Ethereum (1.0)
+Ethereum Classic 
+Scrypt 
+Auroracoin 
+Bitconnect 
+Coinye 
+Dogecoin 
+Litecoin 
+Equihash 
+Bitcoin Gold 
+Zcash 
+RandomX 
+Monero 
+X11 
+Dash 
+Petro 
+Other 
+AmbaCoin 
+Firo 
+IOTA 
+Primecoin 
+Verge 
+Vertcoin 
+Proof of stake currencies 
+Algorand 
+Avalanche 
+Cardano 
+EOS.IO 
+Ethereum (2.0)
+Gridcoin 
+ICON 
+Injective 
+Kin 
+Nxt 
+Peercoin 
+Polkadot 
+Solana 
+Steem 
+Tezos 
+TON 
+ERC-20 tokens 
+Augur 
+Aventus 
+Basic Attention Token 
+Chainlink 
+Kin 
+KodakCoin 
+Minds 
+Polygon 
+Shiba Inu 
+The DAO 
+TRON 
+Stablecoins 
+Dai 
+Diem 
+Pax 
+Terra 
+Tether 
+USD Coin 
+Meme coins 
+CAR 
+Chill Guy 
+Coinye 
+Dogecoin 
+LGBcoin 
+Libra 
+Melania 
+Pawthereum 
+Trump 
+Other currencies 
+Chia 
+Filecoin 
+HBAR (Hashgraph) 
+Helium 
+Luna 
+MobileCoin 
+Nano 
+NEO 
+SafeMoon 
+Stellar 
+WhopperCoin 
+XRP Ledger 
+Inactive currencies 
+BitConnect 
+Coinye 
+KodakCoin 
+OneCoin 
+Petro 
+Crypto service companies 
+Hyperledger 
+IQ.Wiki 
+Initiative Q 
+Cryptocurrency and crime 
+Bankruptcy of FTX 
+Trial of Sam Bankman-Fried 
+Binance hack 
+Pig butchering scam 
+Scam center 
+Related topics 
+$Libra cryptocurrency scandal 
+2023 United States banking crisis 
+Airdrop 
+Bitcoin in El Salvador 
+BitLicense 
+Blockchain game 
+Complementary currency 
+Crypto-anarchy 
+Cryptocurrencies in Europe 
+Cryptocurrencies in Puerto Rico 
+Cryptocurrency bubble 
+Cryptocurrency in Australia 
+Cryptocurrency in Nigeria 
+Cryptocurrency scams 
+Digital currency 
+Decentralized autonomous organization 
+Decentralized application 
+Distributed ledger technology law 
+Double-spending 
+Environmental impact 
+Initial coin offering 
+Initial exchange offering 
+List of cryptocurrencies 
+Non-fungible token 
+Token money 
+United States Strategic Bitcoin Reserve 
+Virtual currency 
+Voiceverse NFT plagiarism scandal 
+Category 
+Commons 
+List 
+Retrieved from " https://en.wikipedia.org/w/index.php?title=Stellar_(payment_network)&oldid=1391275301 "
+Categories : Currencies without ISO 4217 code 
+Internet protocols 
+Cryptocurrencies 
+Hidden categories: Articles with short description 
+Short description is different from Wikidata 
+CS1 maint: bot: original URL status unknown 
+This page was last edited on 13 December 2026, at 09:47  (UTC) .
+Page was rendered with Parsoid .
+Text is available under the Creative Commons Attribution-ShareAlike 4.0 License ;
+additional terms may apply. By using this site, you agree to the Terms of Use and Privacy Policy . Wikipedia® is a registered trademark of the Wikimedia Foundation, Inc. , a non-profit organization.
+Privacy policy 
+About Wikipedia 
+Disclaimers 
+Contact Wikipedia 
+Legal & safety contacts 
+Code of Conduct 
+Developers 
+Statistics 
+Cookie statement 
+Mobile view 
+Search 
+Search 
+Stellar (payment network) 
+14 languages 
+Add topic

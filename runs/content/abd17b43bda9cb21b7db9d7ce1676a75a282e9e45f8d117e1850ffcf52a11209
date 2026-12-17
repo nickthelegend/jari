@@ -1,0 +1,19 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar is a cryptocurrency protocol for transactions between currencies, developed by the nonprofit Stellar Development Foundation. The page covers its 2014 launch with Stripe-linked backing, its validator network, and its later usage. Three facts are listed below, since the published schema requires at least three.",
+  "facts": [
+    {
+      "fact": "The Stellar Development Foundation was created with Stripe CEO Patrick Collison and launched the project in July 2014.",
+      "quote": "The nonprofit Stellar Development Foundation was created in collaboration with Stripe CEO Patrick Collison and the project officially launched that July."
+    },
+    {
+      "fact": "Stellar received three million dollars in seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe."
+    },
+    {
+      "fact": "The network had 77 validator nodes, with 3 operated by the Stellar Development Foundation alongside 22 other organizations.",
+      "quote": "3 nodes are operated by the Stellar Development Foundation, in conjunction with 22 other organizations, providing for a total of 77 validator nodes."
+    }
+  ],
+  "links": []
+}

@@ -1,0 +1,1255 @@
+{
+  "kind": "pumasi-chat",
+  "startedAt": "2026-12-17T21:03:16.473Z",
+  "endpoint": "http://localhost:8797/api/chat",
+  "model": "claude-haiku-5-5",
+  "budget": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+  "message": "Hi Ava. Please do this in order:\n1. List the providers.\n2. Get facts with exact quotes about https://en.wikipedia.org/wiki/Stellar_(payment_network), schema-verified, one milestone of 0.2 USDC. Quote first and hire the cheapest provider that fits; if its work fails verification, re-hire a better one.\n3. Swap 0.5 USDC to XLM with a swap intent and wait for it to settle.\n4. Finish with my budget status.",
+  "events": [
+    {
+      "t": 1797541396481,
+      "event": "session",
+      "data": {
+        "sessionId": "s_cb3b9394cdfd",
+        "model": "claude-haiku-5-5"
+      }
+    },
+    {
+      "t": 1797541397272,
+      "event": "tool_call",
+      "data": {
+        "id": "toolu_01LpLWLsXa6JnezBPZJ3QyLL",
+        "name": "list_providers",
+        "input": {}
+      }
+    },
+    {
+      "t": 1797541401231,
+      "event": "tool_result",
+      "data": {
+        "id": "toolu_01LpLWLsXa6JnezBPZJ3QyLL",
+        "name": "list_providers",
+        "ok": true,
+        "ms": 3958,
+        "result": {
+          "providers": [
+            {
+              "id": "scout",
+              "name": "Scout",
+              "address": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+              "endpoint": "http://localhost:8787/providers/scout",
+              "model": "claude-haiku-5-5",
+              "pricePerCall": "0.01 USDC",
+              "runByTeam": true,
+              "service": "research: reads a public URL, returns JSON to the published schema with exact quotes from the page",
+              "disclosure": null,
+              "status": "live",
+              "reputation": {
+                "passed": 5,
+                "failed": 0,
+                "royaltiesEarned": "0.054 USDC"
+              }
+            },
+            {
+              "id": "coda",
+              "name": "Coda",
+              "address": "GA2WOXSLZGX2UHD75JFGNGLOUCA5EPP7FPODPVDHT6W6UJMGW527V6W6",
+              "endpoint": "http://localhost:8787/providers/coda",
+              "model": "claude-haiku-5-5",
+              "pricePerCall": "0.02 USDC",
+              "runByTeam": true,
+              "service": "code: writes a small JavaScript ES module to a spec and a committed node:test file",
+              "disclosure": null,
+              "status": "live",
+              "reputation": {
+                "passed": 2,
+                "failed": 1,
+                "royaltiesEarned": "0 USDC"
+              }
+            },
+            {
+              "id": "hazy",
+              "name": "Hazy",
+              "address": "GD5AO65I6RITW2EBW4UHGO6KTGH4LBMTMDAJPDR7AL6YSMN5FYAA7NOX",
+              "endpoint": "http://localhost:8787/providers/hazy",
+              "model": "claude-haiku-5-5 (weak prompt, disclosed)",
+              "pricePerCall": "0.002 USDC",
+              "runByTeam": true,
+              "service": "research, cheap: reads only the start of the page",
+              "disclosure": "Hazy runs on a deliberately weak prompt: it reads only the first part of the page and paraphrases its quotes. It exists so a verifier can be seen failing real output. Its output is real Claude Haiku output, not scripted.",
+              "status": "live",
+              "reputation": {
+                "passed": 13,
+                "failed": 1,
+                "royaltiesEarned": "0 USDC"
+              }
+            }
+          ],
+          "setupRequired": [
+            {
+              "name": "GPT provider",
+              "model": "OpenAI GPT",
+              "status": "Setup required: OPENAI_API_KEY",
+              "env": "OPENAI_API_KEY"
+            },
+            {
+              "name": "Open-model provider",
+              "model": "OpenRouter open models",
+              "status": "Setup required: OPENROUTER_API_KEY",
+              "env": "OPENROUTER_API_KEY"
+            }
+          ],
+          "x402": {
+            "status": "Setup required: OZ_API_KEY",
+            "note": "MPP Charge is the live per-call rail"
+          }
+        },
+        "error": null
+      }
+    },
+    {
+      "t": 1797541402819,
+      "event": "text",
+      "data": {
+        "delta": "Hazy is cheapest"
+      }
+    },
+    {
+      "t": 1797541402837,
+      "event": "text",
+      "data": {
+        "delta": ", but it pa"
+      }
+    },
+    {
+      "t": 1797541402859,
+      "event": "text",
+      "data": {
+        "delta": "raphrases and"
+      }
+    },
+    {
+      "t": 1797541402879,
+      "event": "text",
+      "data": {
+        "delta": " reads only the start of the page"
+      }
+    },
+    {
+      "t": 1797541402900,
+      "event": "text",
+      "data": {
+        "delta": ", so it doesn't f"
+      }
+    },
+    {
+      "t": 1797541402921,
+      "event": "text",
+      "data": {
+        "delta": "it an"
+      }
+    },
+    {
+      "t": 1797541402942,
+      "event": "text",
+      "data": {
+        "delta": " exact-quote job"
+      }
+    },
+    {
+      "t": 1797541402962,
+      "event": "text",
+      "data": {
+        "delta": ". I'll quote Sc"
+      }
+    },
+    {
+      "t": 1797541402984,
+      "event": "text",
+      "data": {
+        "delta": "out, which"
+      }
+    },
+    {
+      "t": 1797541403005,
+      "event": "text",
+      "data": {
+        "delta": " returns exact quotes."
+      }
+    },
+    {
+      "t": 1797541403341,
+      "event": "tool_call",
+      "data": {
+        "id": "toolu_01WhJoo6vkRHwTsYogiLHRdv",
+        "name": "quote_provider",
+        "input": {
+          "provider": "scout",
+          "verification": "schema",
+          "milestones": 1,
+          "amount_usdc": 0.2
+        }
+      }
+    },
+    {
+      "t": 1797541404465,
+      "event": "tool_result",
+      "data": {
+        "id": "toolu_01WhJoo6vkRHwTsYogiLHRdv",
+        "name": "quote_provider",
+        "ok": true,
+        "ms": 1124,
+        "result": {
+          "provider": "Scout",
+          "pricePerDirectCall": "0.01 USDC",
+          "milestones": [
+            {
+              "n": 1,
+              "title": "facts with exact quotes",
+              "amount": "0.2 USDC",
+              "verifiers": [
+                "Schema check"
+              ],
+              "threshold": 1,
+              "feePerCheck": "0.01 USDC"
+            }
+          ],
+          "total": "0.21 USDC",
+          "budgetLeftToday": {
+            "perDay": "16.75 USDC",
+            "withThisProvider": "7.62 USDC",
+            "jobs": "2.1 USDC",
+            "balance": "2.76 USDC"
+          },
+          "serverCapPerJob": "3 USDC",
+          "fits": true
+        },
+        "error": null
+      }
+    },
+    {
+      "t": 1797541405702,
+      "event": "tool_call",
+      "data": {
+        "id": "toolu_01HJ7konVkDk26kXikWWcA89",
+        "name": "open_job",
+        "input": {
+          "provider": "scout",
+          "verification": "schema",
+          "milestones": 1,
+          "amount_usdc": 0.2,
+          "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+          "instructions": "Return facts with exact quotes from the page."
+        }
+      }
+    },
+    {
+      "t": 1797541410810,
+      "event": "tx",
+      "data": {
+        "expect": "success",
+        "label": "Ava opens job #14 with Scout through the budget (0.21 USDC in escrow)",
+        "hash": "6d9f14f2f53a07c9d748de57631c1d7016164d55622b88de79ce9a642f9a5419",
+        "ledger": 6303551,
+        "latencyMs": 5090,
+        "by": "Ava",
+        "at": "2026-12-17T21:03:30.804Z",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/6d9f14f2f53a07c9d748de57631c1d7016164d55622b88de79ce9a642f9a5419"
+      }
+    },
+    {
+      "t": 1797541410810,
+      "event": "tool_result",
+      "data": {
+        "id": "toolu_01HJ7konVkDk26kXikWWcA89",
+        "name": "open_job",
+        "ok": true,
+        "ms": 5107,
+        "result": {
+          "job": "14",
+          "provider": "Scout",
+          "total": "0.21 USDC",
+          "specHash": "d48a79518605d4454949856815991f69b531b9ede093ad6d3d25654e67497651",
+          "milestones": [
+            {
+              "n": 1,
+              "title": "facts with exact quotes",
+              "kind": "Schema",
+              "amount": "0.2 USDC",
+              "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+              "verifiers": [
+                "Schema check"
+              ],
+              "threshold": 1
+            }
+          ],
+          "tx": {
+            "hash": "6d9f14f2f53a07c9d748de57631c1d7016164d55622b88de79ce9a642f9a5419",
+            "ledger": 6303551,
+            "latencyMs": 5090,
+            "explorer": "https://stellar.expert/explorer/testnet/tx/6d9f14f2f53a07c9d748de57631c1d7016164d55622b88de79ce9a642f9a5419"
+          }
+        },
+        "error": null
+      }
+    },
+    {
+      "t": 1797541411827,
+      "event": "tool_call",
+      "data": {
+        "id": "toolu_01HeZvHL1tUqqCwAAaVYaAPZ",
+        "name": "deliver_and_verify",
+        "input": {
+          "job": "14",
+          "milestone": 1
+        }
+      }
+    },
+    {
+      "t": 1797541425362,
+      "event": "tx",
+      "data": {
+        "expect": "success",
+        "label": "Scout delivers job #14 milestone 1 (result 400557fe2d…)",
+        "hash": "10f5c1fc904107f91248176fb3ba90e7f8964d0591e26c0cae677bacaa54ab14",
+        "ledger": 6303554,
+        "latencyMs": 6388,
+        "by": "Scout",
+        "at": "2026-12-17T21:03:45.354Z",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/10f5c1fc904107f91248176fb3ba90e7f8964d0591e26c0cae677bacaa54ab14"
+      }
+    },
+    {
+      "t": 1797541430175,
+      "event": "tx",
+      "data": {
+        "expect": "success",
+        "label": "Schema check attests job #14 milestone 1: PASS (report 899c004683…)",
+        "hash": "62cc9cfff1fc294dad4bd63994d52b2ff8162680f7e37cc600096184bd94e1fb",
+        "ledger": 6303555,
+        "latencyMs": 3702,
+        "by": "Schema check",
+        "at": "2026-12-17T21:03:50.168Z",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/62cc9cfff1fc294dad4bd63994d52b2ff8162680f7e37cc600096184bd94e1fb"
+      }
+    },
+    {
+      "t": 1797541430450,
+      "event": "tool_result",
+      "data": {
+        "id": "toolu_01HeZvHL1tUqqCwAAaVYaAPZ",
+        "name": "deliver_and_verify",
+        "ok": true,
+        "ms": 18621,
+        "result": {
+          "job": "14",
+          "milestone": 1,
+          "provider": "Scout",
+          "resultHash": "400557fe2da550037c0dc7af0af11c81207b13d0a91c1e5bf4e6f612838ee073",
+          "resultPreview": {
+            "title": "Stellar (payment network) - Wikipedia",
+            "summary": "This Wikipedia article describes Stellar, a cryptocurrency payment protocol launched in 2014 with the XLM token. It covers the nonprofit Stellar Development Foundation, the Lightyear.io for-profit arm, and the network's usage history with banks and remittance partners.",
+            "facts": [
+              {
+                "fact": "The nonprofit Stellar Development Foundation supports the protocol and was founded in 2014.",
+                "quote": "The Stellar protocol is supported by the nonprofit Stellar Development Foundation (though this organization does not have 501(c)(3) tax-exempt status) [ 2 ] [ 3 ] which was founded in 2014."
+              },
+              {
+                "fact": "Jed McCaleb and Joyce Kim launched the Stellar network system in 2014.",
+                "quote": "In 2014, Jed McCaleb , founder of Mt. Gox and co-founder of Ripple , launched the network system Stellar with former lawyer Joyce Kim."
+              },
+              {
+                "fact": "Stellar received seed funding of 3 million dollars from Stripe.",
+                "quote": "Stellar received $3 million in seed funding from Stripe. [ 7 ] [ 8 ]"
+              },
+              {
+                "fact": "Franklin Templeton launched the first tokenised US mutual fund using Stellar in 2021.",
+                "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar."
+              }
+            ],
+            "factCount": 7
+          },
+          "deliverTx": {
+            "hash": "10f5c1fc904107f91248176fb3ba90e7f8964d0591e26c0cae677bacaa54ab14",
+            "ledger": 6303554,
+            "latencyMs": 6388,
+            "explorer": "https://stellar.expert/explorer/testnet/tx/10f5c1fc904107f91248176fb3ba90e7f8964d0591e26c0cae677bacaa54ab14"
+          },
+          "verdicts": [
+            {
+              "verifier": "Schema check",
+              "pass": true,
+              "reportHash": "899c0046838c07f6d8edd8902df1419d95a81194ae7fd758028fa2a95e754431",
+              "why": "valid against the published schema; all 7 quotes found verbatim in a fresh fetch of the page; 2332 bytes (<= 20000), quotes 40-300 chars, summary 269 chars (<= 600)",
+              "tx": {
+                "hash": "62cc9cfff1fc294dad4bd63994d52b2ff8162680f7e37cc600096184bd94e1fb",
+                "ledger": 6303555,
+                "latencyMs": 3702,
+                "explorer": "https://stellar.expert/explorer/testnet/tx/62cc9cfff1fc294dad4bd63994d52b2ff8162680f7e37cc600096184bd94e1fb"
+              }
+            }
+          ],
+          "milestoneStatus": "Released",
+          "jobStatus": "Completed",
+          "released": "0.2 USDC",
+          "refunded": "0 USDC",
+          "verifierFeesPaid": "0.01 USDC"
+        },
+        "error": null
+      }
+    },
+    {
+      "t": 1797541431356,
+      "event": "text",
+      "data": {
+        "delta": "Scout passed ver"
+      }
+    },
+    {
+      "t": 1797541431380,
+      "event": "text",
+      "data": {
+        "delta": "ification: 7 quotes"
+      }
+    },
+    {
+      "t": 1797541431390,
+      "event": "text",
+      "data": {
+        "delta": " found"
+      }
+    },
+    {
+      "t": 1797541431413,
+      "event": "text",
+      "data": {
+        "delta": " verbatim, "
+      }
+    },
+    {
+      "t": 1797541431435,
+      "event": "text",
+      "data": {
+        "delta": "0.2 USDC released"
+      }
+    },
+    {
+      "t": 1797541431452,
+      "event": "text",
+      "data": {
+        "delta": ","
+      }
+    },
+    {
+      "t": 1797541431470,
+      "event": "text",
+      "data": {
+        "delta": " job"
+      }
+    },
+    {
+      "t": 1797541431497,
+      "event": "text",
+      "data": {
+        "delta": " 14 completed. Ver"
+      }
+    },
+    {
+      "t": 1797541431511,
+      "event": "text",
+      "data": {
+        "delta": "d"
+      }
+    },
+    {
+      "t": 1797541431530,
+      "event": "text",
+      "data": {
+        "delta": "ict t"
+      }
+    },
+    {
+      "t": 1797541431552,
+      "event": "text",
+      "data": {
+        "delta": "x 62cc9cf"
+      }
+    },
+    {
+      "t": 1797541431571,
+      "event": "text",
+      "data": {
+        "delta": "f"
+      }
+    },
+    {
+      "t": 1797541431592,
+      "event": "text",
+      "data": {
+        "delta": "…\n\nNext, the swap"
+      }
+    },
+    {
+      "t": 1797541431616,
+      "event": "text",
+      "data": {
+        "delta": "."
+      }
+    },
+    {
+      "t": 1797541431765,
+      "event": "tool_call",
+      "data": {
+        "id": "toolu_011mdx9TQc1SCHc5dwjR19GY",
+        "name": "post_swap_intent",
+        "input": {
+          "amount_usdc": 0.5
+        }
+      }
+    },
+    {
+      "t": 1797541436242,
+      "event": "tx",
+      "data": {
+        "expect": "success",
+        "label": "Ava posts swap intent #5: 0.5 USDC -> XLM through the budget (floor 6.1519783 XLM)",
+        "hash": "a3c527e11792ca1512d2df6ccb234f47bfaa01179dcbeacbe770cea5e5e834ee",
+        "ledger": 6303556,
+        "latencyMs": 3672,
+        "by": "Ava",
+        "at": "2026-12-17T21:03:56.236Z",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a3c527e11792ca1512d2df6ccb234f47bfaa01179dcbeacbe770cea5e5e834ee"
+      }
+    },
+    {
+      "t": 1797541436567,
+      "event": "tool_result",
+      "data": {
+        "id": "toolu_011mdx9TQc1SCHc5dwjR19GY",
+        "name": "post_swap_intent",
+        "ok": true,
+        "ms": 4802,
+        "result": {
+          "intent": "5",
+          "amountIn": "0.5 USDC",
+          "signedMin": "6.1519783 XLM",
+          "horizonPath": [
+            "USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56"
+          ],
+          "quoteSha256": "80b857cf6a0caf0f773164d1ea3c84d378357c1e39045e8d5de860b07062ce04",
+          "quoteUrl": "https://horizon-testnet.stellar.org/paths/strict-send?source_asset_type=credit_alphanum4&source_asset_code=USDC&source_asset_issuer=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5&source_amount=0.5000000&destination_assets=native",
+          "solverShareOfSurplus": "30%",
+          "bidUntilLedger": 6303568,
+          "fillUntilLedger": 6303628,
+          "tx": {
+            "hash": "a3c527e11792ca1512d2df6ccb234f47bfaa01179dcbeacbe770cea5e5e834ee",
+            "ledger": 6303556,
+            "latencyMs": 3672,
+            "explorer": "https://stellar.expert/explorer/testnet/tx/a3c527e11792ca1512d2df6ccb234f47bfaa01179dcbeacbe770cea5e5e834ee"
+          }
+        },
+        "error": null
+      }
+    },
+    {
+      "t": 1797541437538,
+      "event": "tool_call",
+      "data": {
+        "id": "toolu_01SgALZJgc93YcjKfaNQEykH",
+        "name": "settle_status",
+        "input": {
+          "intent": "5",
+          "wait_seconds": 120
+        }
+      }
+    },
+    {
+      "t": 1797541508413,
+      "event": "tool_result",
+      "data": {
+        "id": "toolu_01SgALZJgc93YcjKfaNQEykH",
+        "name": "settle_status",
+        "ok": true,
+        "ms": 70868,
+        "result": {
+          "intent": "5",
+          "status": "Settled",
+          "ledgerNow": 6303570,
+          "bidUntil": 6303568,
+          "fillUntil": 6303628,
+          "bids": 1,
+          "winner": "Dul",
+          "bestPromise": "32.4650041 XLM",
+          "receipt": {
+            "soroswapQuote": "0.8459822 XLM",
+            "signedFloor": "6.1519783 XLM",
+            "reference": "6.1519783 XLM",
+            "delivered": "32.7929335 XLM",
+            "toBudget": "24.800647 XLM",
+            "toSolver": "7.9922865 XLM",
+            "ledger": 6303570
+          }
+        },
+        "error": null
+      }
+    },
+    {
+      "t": 1797541509396,
+      "event": "tool_call",
+      "data": {
+        "id": "toolu_01FN8bnapuR5mbf3ydqhyj5A",
+        "name": "budget_status",
+        "input": {}
+      }
+    },
+    {
+      "t": 1797541512249,
+      "event": "tool_result",
+      "data": {
+        "id": "toolu_01FN8bnapuR5mbf3ydqhyj5A",
+        "name": "budget_status",
+        "ok": true,
+        "ms": 2854,
+        "result": {
+          "budget": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+          "owner": "Owner",
+          "agent": "Ava",
+          "balance": "2.05 USDC",
+          "revoked": false,
+          "spentToday": "3.96 of 20 USDC",
+          "perKindToday": {
+            "job": "2.11 of 4 USDC",
+            "swap": "1.5 of 5 USDC",
+            "channel": "0.3 of 2 USDC",
+            "sub": "0 of 1 USDC",
+            "task": "0 of 1 USDC",
+            "buy": "0.05 of 1 USDC"
+          },
+          "perProviderToday": {
+            "Scout": "0.59 of 8 USDC",
+            "Coda": "0.31 of 8 USDC",
+            "Hazy": "1.26 of 8 USDC"
+          },
+          "channels": [
+            "2"
+          ],
+          "serverDailyCap": "8.574 of 10 USDC used today",
+          "explorer": "https://stellar.expert/explorer/testnet/contract/CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M"
+        },
+        "error": null
+      }
+    },
+    {
+      "t": 1797541513539,
+      "event": "text",
+      "data": {
+        "delta": "1."
+      }
+    },
+    {
+      "t": 1797541513558,
+      "event": "text",
+      "data": {
+        "delta": " **"
+      }
+    },
+    {
+      "t": 1797541513579,
+      "event": "text",
+      "data": {
+        "delta": "Providers:** Scout"
+      }
+    },
+    {
+      "t": 1797541513600,
+      "event": "text",
+      "data": {
+        "delta": " ("
+      }
+    },
+    {
+      "t": 1797541513622,
+      "event": "text",
+      "data": {
+        "delta": "0.01 USDC/"
+      }
+    },
+    {
+      "t": 1797541513644,
+      "event": "text",
+      "data": {
+        "delta": "call, "
+      }
+    },
+    {
+      "t": 1797541513662,
+      "event": "text",
+      "data": {
+        "delta": "5 passed"
+      }
+    },
+    {
+      "t": 1797541513681,
+      "event": "text",
+      "data": {
+        "delta": ", 0 failed),"
+      }
+    },
+    {
+      "t": 1797541513702,
+      "event": "text",
+      "data": {
+        "delta": " Coda (0.02 US"
+      }
+    },
+    {
+      "t": 1797541513722,
+      "event": "text",
+      "data": {
+        "delta": "DC, 2 passed"
+      }
+    },
+    {
+      "t": 1797541513743,
+      "event": "text",
+      "data": {
+        "delta": ", 1 failed),"
+      }
+    },
+    {
+      "t": 1797541513763,
+      "event": "text",
+      "data": {
+        "delta": " Hazy (0.002 "
+      }
+    },
+    {
+      "t": 1797541513785,
+      "event": "text",
+      "data": {
+        "delta": "USDC, 13"
+      }
+    },
+    {
+      "t": 1797541513806,
+      "event": "text",
+      "data": {
+        "delta": " passed, 1 fail"
+      }
+    },
+    {
+      "t": 1797541513826,
+      "event": "text",
+      "data": {
+        "delta": "ed). Hazy is c"
+      }
+    },
+    {
+      "t": 1797541513846,
+      "event": "text",
+      "data": {
+        "delta": "heapest, but it para"
+      }
+    },
+    {
+      "t": 1797541513867,
+      "event": "text",
+      "data": {
+        "delta": "phrases and reads only the"
+      }
+    },
+    {
+      "t": 1797541513887,
+      "event": "text",
+      "data": {
+        "delta": " start of the page, so I sk"
+      }
+    },
+    {
+      "t": 1797541513907,
+      "event": "text",
+      "data": {
+        "delta": "ipped it for"
+      }
+    },
+    {
+      "t": 1797541513929,
+      "event": "text",
+      "data": {
+        "delta": " an exact-quote job."
+      }
+    },
+    {
+      "t": 1797541513949,
+      "event": "text",
+      "data": {
+        "delta": "\n\n2. **Facts job"
+      }
+    },
+    {
+      "t": 1797541513969,
+      "event": "text",
+      "data": {
+        "delta": ":** Scout quoted"
+      }
+    },
+    {
+      "t": 1797541513990,
+      "event": "text",
+      "data": {
+        "delta": " 0.21 USDC"
+      }
+    },
+    {
+      "t": 1797541514009,
+      "event": "text",
+      "data": {
+        "delta": " total and"
+      }
+    },
+    {
+      "t": 1797541514030,
+      "event": "text",
+      "data": {
+        "delta": " passed on"
+      }
+    },
+    {
+      "t": 1797541514055,
+      "event": "text",
+      "data": {
+        "delta": " the first try"
+      }
+    },
+    {
+      "t": 1797541514072,
+      "event": "text",
+      "data": {
+        "delta": ","
+      }
+    },
+    {
+      "t": 1797541514092,
+      "event": "text",
+      "data": {
+        "delta": " so no"
+      }
+    },
+    {
+      "t": 1797541514113,
+      "event": "text",
+      "data": {
+        "delta": " re-hire"
+      }
+    },
+    {
+      "t": 1797541514135,
+      "event": "text",
+      "data": {
+        "delta": " was needed.\n   -"
+      }
+    },
+    {
+      "t": 1797541514152,
+      "event": "text",
+      "data": {
+        "delta": " Job 14 "
+      }
+    },
+    {
+      "t": 1797541514173,
+      "event": "text",
+      "data": {
+        "delta": "completed. 0.2 "
+      }
+    },
+    {
+      "t": 1797541514192,
+      "event": "text",
+      "data": {
+        "delta": "USDC released, 0."
+      }
+    },
+    {
+      "t": 1797541514213,
+      "event": "text",
+      "data": {
+        "delta": "01 US"
+      }
+    },
+    {
+      "t": 1797541514235,
+      "event": "text",
+      "data": {
+        "delta": "DC verifier fee."
+      }
+    },
+    {
+      "t": 1797541514256,
+      "event": "text",
+      "data": {
+        "delta": "\n   - All"
+      }
+    },
+    {
+      "t": 1797541514274,
+      "event": "text",
+      "data": {
+        "delta": " 7 quotes were found"
+      }
+    },
+    {
+      "t": 1797541514295,
+      "event": "text",
+      "data": {
+        "delta": " verbatim on"
+      }
+    },
+    {
+      "t": 1797541514317,
+      "event": "text",
+      "data": {
+        "delta": " the page.\n   - Ver"
+      }
+    },
+    {
+      "t": 1797541514338,
+      "event": "text",
+      "data": {
+        "delta": "dict tx: 62c"
+      }
+    },
+    {
+      "t": 1797541514356,
+      "event": "text",
+      "data": {
+        "delta": "c9cff…\n\n3."
+      }
+    },
+    {
+      "t": 1797541514376,
+      "event": "text",
+      "data": {
+        "delta": " **Swap:** 0"
+      }
+    },
+    {
+      "t": 1797541514397,
+      "event": "text",
+      "data": {
+        "delta": ".5 USDC to X"
+      }
+    },
+    {
+      "t": 1797541514418,
+      "event": "text",
+      "data": {
+        "delta": "LM sett"
+      }
+    },
+    {
+      "t": 1797541514439,
+      "event": "text",
+      "data": {
+        "delta": "led through"
+      }
+    },
+    {
+      "t": 1797541514459,
+      "event": "text",
+      "data": {
+        "delta": " sol"
+      }
+    },
+    {
+      "t": 1797541514479,
+      "event": "text",
+      "data": {
+        "delta": "ver Dul.\n   -"
+      }
+    },
+    {
+      "t": 1797541514499,
+      "event": "text",
+      "data": {
+        "delta": " Signed floor: 6"
+      }
+    },
+    {
+      "t": 1797541514519,
+      "event": "text",
+      "data": {
+        "delta": ".1"
+      }
+    },
+    {
+      "t": 1797541514540,
+      "event": "text",
+      "data": {
+        "delta": "519783 XLM."
+      }
+    },
+    {
+      "t": 1797541514561,
+      "event": "text",
+      "data": {
+        "delta": " Delivered: 32."
+      }
+    },
+    {
+      "t": 1797541514583,
+      "event": "text",
+      "data": {
+        "delta": "7929335 XLM."
+      }
+    },
+    {
+      "t": 1797541514601,
+      "event": "text",
+      "data": {
+        "delta": "\n   - "
+      }
+    },
+    {
+      "t": 1797541514621,
+      "event": "text",
+      "data": {
+        "delta": "24.80"
+      }
+    },
+    {
+      "t": 1797541514645,
+      "event": "text",
+      "data": {
+        "delta": " XLM went"
+      }
+    },
+    {
+      "t": 1797541514663,
+      "event": "text",
+      "data": {
+        "delta": " to the bud"
+      }
+    },
+    {
+      "t": 1797541514683,
+      "event": "text",
+      "data": {
+        "delta": "get and"
+      }
+    },
+    {
+      "t": 1797541514703,
+      "event": "text",
+      "data": {
+        "delta": " 7.99 XLM"
+      }
+    },
+    {
+      "t": 1797541514724,
+      "event": "text",
+      "data": {
+        "delta": " went to the solver as its"
+      }
+    },
+    {
+      "t": 1797541514744,
+      "event": "text",
+      "data": {
+        "delta": " sur"
+      }
+    },
+    {
+      "t": 1797541514778,
+      "event": "text",
+      "data": {
+        "delta": "plus share.\n   -"
+      }
+    },
+    {
+      "t": 1797541514788,
+      "event": "text",
+      "data": {
+        "delta": " Int"
+      }
+    },
+    {
+      "t": 1797541514807,
+      "event": "text",
+      "data": {
+        "delta": "ent tx: a3c527"
+      }
+    },
+    {
+      "t": 1797541514827,
+      "event": "text",
+      "data": {
+        "delta": "e1…\n\n4. **"
+      }
+    },
+    {
+      "t": 1797541514846,
+      "event": "text",
+      "data": {
+        "delta": "Budget:"
+      }
+    },
+    {
+      "t": 1797541514870,
+      "event": "text",
+      "data": {
+        "delta": "** Balance is"
+      }
+    },
+    {
+      "t": 1797541514888,
+      "event": "text",
+      "data": {
+        "delta": " 2.05 USDC"
+      }
+    },
+    {
+      "t": 1797541514907,
+      "event": "text",
+      "data": {
+        "delta": ". Spent today is 3"
+      }
+    },
+    {
+      "t": 1797541514927,
+      "event": "text",
+      "data": {
+        "delta": ".96 of 20 US"
+      }
+    },
+    {
+      "t": 1797541514948,
+      "event": "text",
+      "data": {
+        "delta": "DC. Per k"
+      }
+    },
+    {
+      "t": 1797541514970,
+      "event": "text",
+      "data": {
+        "delta": "ind: j"
+      }
+    },
+    {
+      "t": 1797541514992,
+      "event": "text",
+      "data": {
+        "delta": "obs 2.11 of"
+      }
+    },
+    {
+      "t": 1797541515010,
+      "event": "text",
+      "data": {
+        "delta": " 4, swaps 1"
+      }
+    },
+    {
+      "t": 1797541515029,
+      "event": "text",
+      "data": {
+        "delta": ".5"
+      }
+    },
+    {
+      "t": 1797541515050,
+      "event": "text",
+      "data": {
+        "delta": " of 5, channels "
+      }
+    },
+    {
+      "t": 1797541515071,
+      "event": "text",
+      "data": {
+        "delta": "0.3 of 2."
+      }
+    },
+    {
+      "t": 1797541515090,
+      "event": "text",
+      "data": {
+        "delta": " Not"
+      }
+    },
+    {
+      "t": 1797541515112,
+      "event": "text",
+      "data": {
+        "delta": " revoked."
+      }
+    },
+    {
+      "t": 1797541515135,
+      "event": "done",
+      "data": {
+        "sessionId": "s_cb3b9394cdfd",
+        "stopReason": "end_turn",
+        "steps": 8,
+        "usage": {
+          "inputTokens": 44958,
+          "outputTokens": 1459
+        }
+      }
+    }
+  ],
+  "finishedAt": "2026-12-17T21:05:15.135Z",
+  "assistantText": "Hazy is cheapest, but it paraphrases and reads only the start of the page, so it doesn't fit an exact-quote job. I'll quote Scout, which returns exact quotes.Scout passed verification: 7 quotes found verbatim, 0.2 USDC released, job 14 completed. Verdict tx 62cc9cff…\n\nNext, the swap.1. **Providers:** Scout (0.01 USDC/call, 5 passed, 0 failed), Coda (0.02 USDC, 2 passed, 1 failed), Hazy (0.002 USDC, 13 passed, 1 failed). Hazy is cheapest, but it paraphrases and reads only the start of the page, so I skipped it for an exact-quote job.\n\n2. **Facts job:** Scout quoted 0.21 USDC total and passed on the first try, so no re-hire was needed.\n   - Job 14 completed. 0.2 USDC released, 0.01 USDC verifier fee.\n   - All 7 quotes were found verbatim on the page.\n   - Verdict tx: 62cc9cff…\n\n3. **Swap:** 0.5 USDC to XLM settled through solver Dul.\n   - Signed floor: 6.1519783 XLM. Delivered: 32.7929335 XLM.\n   - 24.80 XLM went to the budget and 7.99 XLM went to the solver as its surplus share.\n   - Intent tx: a3c527e1…\n\n4. **Budget:** Balance is 2.05 USDC. Spent today is 3.96 of 20 USDC. Per kind: jobs 2.11 of 4, swaps 1.5 of 5, channels 0.3 of 2. Not revoked.",
+  "toolCalls": [
+    "list_providers",
+    "quote_provider",
+    "open_job",
+    "deliver_and_verify",
+    "post_swap_intent",
+    "settle_status",
+    "budget_status"
+  ],
+  "txs": [
+    {
+      "expect": "success",
+      "label": "Ava opens job #14 with Scout through the budget (0.21 USDC in escrow)",
+      "hash": "6d9f14f2f53a07c9d748de57631c1d7016164d55622b88de79ce9a642f9a5419",
+      "ledger": 6303551,
+      "latencyMs": 5090,
+      "by": "Ava",
+      "at": "2026-12-17T21:03:30.804Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6d9f14f2f53a07c9d748de57631c1d7016164d55622b88de79ce9a642f9a5419"
+    },
+    {
+      "expect": "success",
+      "label": "Scout delivers job #14 milestone 1 (result 400557fe2d…)",
+      "hash": "10f5c1fc904107f91248176fb3ba90e7f8964d0591e26c0cae677bacaa54ab14",
+      "ledger": 6303554,
+      "latencyMs": 6388,
+      "by": "Scout",
+      "at": "2026-12-17T21:03:45.354Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/10f5c1fc904107f91248176fb3ba90e7f8964d0591e26c0cae677bacaa54ab14"
+    },
+    {
+      "expect": "success",
+      "label": "Schema check attests job #14 milestone 1: PASS (report 899c004683…)",
+      "hash": "62cc9cfff1fc294dad4bd63994d52b2ff8162680f7e37cc600096184bd94e1fb",
+      "ledger": 6303555,
+      "latencyMs": 3702,
+      "by": "Schema check",
+      "at": "2026-12-17T21:03:50.168Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/62cc9cfff1fc294dad4bd63994d52b2ff8162680f7e37cc600096184bd94e1fb"
+    },
+    {
+      "expect": "success",
+      "label": "Ava posts swap intent #5: 0.5 USDC -> XLM through the budget (floor 6.1519783 XLM)",
+      "hash": "a3c527e11792ca1512d2df6ccb234f47bfaa01179dcbeacbe770cea5e5e834ee",
+      "ledger": 6303556,
+      "latencyMs": 3672,
+      "by": "Ava",
+      "at": "2026-12-17T21:03:56.236Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a3c527e11792ca1512d2df6ccb234f47bfaa01179dcbeacbe770cea5e5e834ee"
+    }
+  ]
+}

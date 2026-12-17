@@ -1,0 +1,13 @@
+{
+  "kind": "research",
+  "url": "https://en.wikipedia.org/wiki/Byzantine_fault",
+  "instructions": "Key facts from this page.",
+  "milestones": [
+    {
+      "title": "page outline"
+    },
+    {
+      "title": "facts with exact quotes"
+    }
+  ]
+}

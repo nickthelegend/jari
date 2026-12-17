@@ -1,0 +1,46 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Schema check",
+    "address": "GDGGMOHNOMNVMQUR3RJ6MM6LCBNOMHCOFDVAQABRZZGOBW2XTDU22HV2",
+    "model": "deterministic: Ajv + exact quotes on a fresh fetch + bounds (no LLM)"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "9",
+  "milestone": 1,
+  "milestoneKind": "Schema",
+  "specHash": "638720cb48130b2e51eeedca1f83466a54c54b53380f7c0dfa3f0fee11bc3334",
+  "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+  "resultHash": "7f14a5b736231ac53eb70412ce91c7ddd713b32434b5265f14164c3e67b80128",
+  "url": "https://en.wikipedia.org/wiki/Byzantine_fault",
+  "check": {
+    "kind": "schema",
+    "pass": true,
+    "checks": [
+      {
+        "name": "schema",
+        "pass": true,
+        "detail": "valid against the published schema"
+      },
+      {
+        "name": "quotes_on_page",
+        "pass": true,
+        "detail": "all 3 quotes found verbatim in a fresh fetch of the page"
+      },
+      {
+        "name": "bounds",
+        "pass": true,
+        "detail": "1223 bytes (<= 20000), quotes 40-300 chars, summary 155 chars (<= 600)"
+      }
+    ],
+    "page": {
+      "url": "https://en.wikipedia.org/wiki/Byzantine_fault",
+      "finalUrl": "https://en.wikipedia.org/wiki/Byzantine_fault",
+      "textSha256": "0b55a5f1f30de46ac510291e2515043c14f2e114c66c923353ec7fea31028066",
+      "chars": 30451,
+      "fetchedAt": "2026-12-17T20:56:21.627Z"
+    }
+  },
+  "pass": true,
+  "at": "2026-12-17T20:56:21.634Z"
+}

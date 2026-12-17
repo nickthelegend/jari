@@ -1,0 +1,40 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar, also called Stellar Lumens (XLM), is a cryptocurrency protocol for transactions between currencies. The nonprofit Stellar Development Foundation supports it, and its for-profit arm Lightyear.io was founded in 2017. The page also lists partnerships in payments, microfinance, and tokenized funds.",
+  "facts": [
+    {
+      "fact": "The page describes Stellar (XLM) as a cryptocurrency protocol that allows transactions between any pair of currencies.",
+      "quote": "is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The Stellar Development Foundation was founded in 2014, and the for-profit arm Lightyear.io was founded in 2017.",
+      "quote": "which was founded in 2014. The for profit arm, Lightyear.io, was founded in 2017."
+    },
+    {
+      "fact": "Stellar received $3 million in seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe."
+    },
+    {
+      "fact": "A protocol upgrade with a new consensus algorithm went live in November 2015 after its April 2015 release.",
+      "quote": "The Stellar Development Foundation released an upgraded protocol with a new consensus algorithm in April 2015 which went live in November 2015."
+    },
+    {
+      "fact": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar."
+    },
+    {
+      "fact": "In December 2017, TechCrunch reported Stellar's partnership with SureRemit, a Nigerian remittances platform.",
+      "quote": "In December 2017, TechCrunch announced Stellar's partnership with SureRemit, a Nigerian-based remittances platform."
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    },
+    {
+      "text": "github .com /stellar /stellar-core",
+      "url": "https://github.com/stellar/stellar-core"
+    }
+  ]
+}

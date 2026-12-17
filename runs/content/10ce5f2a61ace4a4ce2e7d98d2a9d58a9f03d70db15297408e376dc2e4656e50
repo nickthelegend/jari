@@ -1,0 +1,48 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar (XLM) is a cryptocurrency protocol for transactions between currencies, supported by the nonprofit Stellar Development Foundation. The page covers its 2014 launch by Jed McCaleb and Joyce Kim, its 2015 consensus upgrade, its for-profit arm Lightyear.io, and its partnerships in remittances and banking.",
+  "facts": [
+    {
+      "fact": "The page describes Stellar (XLM) as a cryptocurrency protocol that allows transactions between any pair of currencies.",
+      "quote": "Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The page says Jed McCaleb and Joyce Kim launched the Stellar network system in 2014.",
+      "quote": "In 2014, Jed McCaleb , founder of Mt. Gox and co-founder of Ripple , launched the network system Stellar with former lawyer Joyce Kim."
+    },
+    {
+      "fact": "The page says Stellar received seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe."
+    },
+    {
+      "fact": "The page says Lightyear.io was launched in May 2017 as the for-profit commercial arm of Stellar.",
+      "quote": "Lightyear.io, a for-profit entity of Stellar, was launched in May 2017 as the commercial arm of the company."
+    },
+    {
+      "fact": "The page says Franklin Templeton launched the first tokenised US mutual fund using Stellar in 2021.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar."
+    },
+    {
+      "fact": "The page says the Stellar Development Foundation released an upgraded protocol with a new consensus algorithm that went live in November 2015.",
+      "quote": "The Stellar Development Foundation released an upgraded protocol with a new consensus algorithm in April 2015 which went live in November 2015."
+    },
+    {
+      "fact": "The page says 3 nodes are operated by the Stellar Development Foundation alongside 22 other organizations, for 77 validator nodes in total.",
+      "quote": "3 nodes are operated by the Stellar Development Foundation, in conjunction with 22 other organizations, providing for a total of 77 validator nodes."
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    },
+    {
+      "text": "Jed McCaleb",
+      "url": "https://en.wikipedia.org/wiki/Jed_McCaleb"
+    },
+    {
+      "text": "github .com /stellar /stellar-core",
+      "url": "https://github.com/stellar/stellar-core"
+    }
+  ]
+}

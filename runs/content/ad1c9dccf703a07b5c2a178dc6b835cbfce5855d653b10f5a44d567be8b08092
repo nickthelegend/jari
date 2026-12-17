@@ -1,0 +1,56 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Quorum 1",
+    "address": "GDA7EOAEJ3WXNU7PVNWSSPKK5XWTDB7K5KTFHW6HKEPAK64EGYWA25T5",
+    "model": "schema check + claude-haiku-5-5 rubric (pass >= 6/10)"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "11",
+  "milestone": 0,
+  "milestoneKind": "Quorum",
+  "specHash": "fcb4b0c1eb14167d60399ed8a3d3ce1e96d9b54c81ca04a3412918bd43901f42",
+  "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+  "resultHash": "04668ccfb756cafe5a8490b28f0eb27a5f72e88057a4122cd2adc74af3e1f2be",
+  "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+  "check": {
+    "kind": "schema",
+    "pass": true,
+    "checks": [
+      {
+        "name": "schema",
+        "pass": true,
+        "detail": "valid against the published schema"
+      },
+      {
+        "name": "quotes_on_page",
+        "pass": true,
+        "detail": "all 8 quotes found verbatim in a fresh fetch of the page"
+      },
+      {
+        "name": "bounds",
+        "pass": true,
+        "detail": "2597 bytes (<= 20000), quotes 40-300 chars, summary 269 chars (<= 600)"
+      }
+    ],
+    "page": {
+      "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+      "finalUrl": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+      "textSha256": "f02b69c67c36a267d7f4a910f06306e336c806ef7b440cbecaeef55513698007",
+      "chars": 13214,
+      "fetchedAt": "2026-12-17T20:57:17.467Z"
+    }
+  },
+  "rubric": {
+    "score": 6,
+    "reasons": [
+      "Fact 6 claims the supply limit is 50 billion, but its quote only supports the 100 billion stellars at launch. The 50 billion figure comes from the infobox, which the quote does not include.",
+      "Fact 7 states development status is Active, but the quote only contains the initial release date. The status appears elsewhere on the page, not in the cited text.",
+      "The other facts match their quotes, and the summary covers the core identity, founding, and key dates, though it omits the Stripe seed funding and the 77-node figure."
+    ],
+    "model": "claude-haiku-5-5",
+    "pass": true
+  },
+  "pass": true,
+  "at": "2026-12-17T20:57:21.803Z"
+}

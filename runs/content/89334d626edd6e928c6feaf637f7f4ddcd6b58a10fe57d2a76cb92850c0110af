@@ -1,0 +1,36 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar, also called Stellar Lumens (XLM), is a cryptocurrency protocol for transactions between currencies. It was launched in 2014 with support from the nonprofit Stellar Development Foundation. The page also covers its validator network, funding, and partnerships.",
+  "facts": [
+    {
+      "fact": "Stellar Lumens (XLM) is described as a cryptocurrency protocol that allows transactions between any pair of currencies.",
+      "quote": "Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The nonprofit Stellar Development Foundation was created with Stripe CEO Patrick Collison and launched the project in July 2014.",
+      "quote": "The nonprofit Stellar Development Foundation was created in collaboration with Stripe CEO Patrick Collison and the project officially launched that July."
+    },
+    {
+      "fact": "Stellar received $3 million in seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe."
+    },
+    {
+      "fact": "The network has 77 validator nodes, with 3 operated by the Stellar Development Foundation and 22 other organizations participating.",
+      "quote": "3 nodes are operated by the Stellar Development Foundation, in conjunction with 22 other organizations, providing for a total of 77 validator nodes."
+    },
+    {
+      "fact": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar."
+    },
+    {
+      "fact": "Lightyear.io, the for-profit arm of Stellar, was launched in May 2017 as the company's commercial arm.",
+      "quote": "Lightyear.io, a for-profit entity of Stellar, was launched in May 2017 as the commercial arm of the company."
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar is an open-source payment protocol using the Stellar Consensus Protocol, which runs on validator nodes and reaches consensus through quorum slices rather than mining. The consensus algorithm was upgraded in 2015 using SCP, created by David Mazières.",
+  "facts": [
+    {
+      "fact": "Stellar is described as an open-source protocol for exchanging money or tokens using the Stellar Consensus Protocol.",
+      "quote": "Stellar is an open-source protocol for exchanging money or tokens using the Stellar Consensus Protocol."
+    },
+    {
+      "fact": "Transactions occur not through mining but through a consensus process among accounts in a quorum slice.",
+      "quote": "Transactions among accounts occur not through mining but rather through a consensus process among accounts in a quorum slice."
+    },
+    {
+      "fact": "The page states the network has a total of 77 validator nodes, with 3 operated by the Stellar Development Foundation and 22 other organizations.",
+      "quote": "3 nodes are operated by the Stellar Development Foundation, in conjunction with 22 other organizations, providing for a total of 77 validator nodes."
+    },
+    {
+      "fact": "An upgraded protocol with a new consensus algorithm was released by the Stellar Development Foundation in April 2015 and went live in November 2015.",
+      "quote": "The Stellar Development Foundation released an upgraded protocol with a new consensus algorithm in April 2015 which went live in November 2015."
+    },
+    {
+      "fact": "The new consensus algorithm used SCP, a cryptocurrency protocol created by Stanford professor David Mazières.",
+      "quote": "The new algorithm used SCP, a cryptocurrency protocol created by Stanford professor David Mazières."
+    },
+    {
+      "fact": "The white paper describing the Stellar Consensus Protocol is titled 'A Federated Model for Internet-level Consensus' and is dated 25 February 2016.",
+      "quote": "The Stellar Consensus Protocol: A Federated Model for Internet-level Consensus\" (PDF) . Retrieved 18 May 2021 ."
+    }
+  ],
+  "links": [
+    {
+      "text": "Stellar Development Foundation white paper citation",
+      "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)#cite_note-SCP-1"
+    },
+    {
+      "text": "stellar.org",
+      "url": "https://stellar.org/"
+    },
+    {
+      "text": "stellar-core on GitHub",
+      "url": "https://github.com/stellar/stellar-core"
+    },
+    {
+      "text": "Blockchain",
+      "url": "https://en.wikipedia.org/wiki/Blockchain"
+    },
+    {
+      "text": "Stanford University",
+      "url": "https://en.wikipedia.org/wiki/Stanford_University"
+    }
+  ]
+}

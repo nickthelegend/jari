@@ -1,0 +1,20 @@
+{
+  "pumasiReport": 1,
+  "arbiter": "Test runner",
+  "task": "1",
+  "sub": 0,
+  "check": {
+    "kind": "tests",
+    "pass": true,
+    "exitCode": 0,
+    "timedOut": false,
+    "ms": 39,
+    "command": "node --permission --allow-fs-read=<tmp> --test-isolation=none --test check.test.mjs",
+    "stdout": "✔ basic slugs (0.398292ms)\n✔ accents are folded (0.463958ms)\n✔ edge cases (0.157875ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 5.847125\n",
+    "stderr": "",
+    "testFileSha256": "0632a6e325d8080f2540aedb9d7f2a6c621ebdc679d3fefee37adc1b857a22d0",
+    "codeSha256": "c2717e6405cbb730968050837167b3e3b4f46145c6e183e9a3475dfc6f67cd93"
+  },
+  "decision": "worker wins: the committed tests pass",
+  "at": "2026-12-17T20:58:50.655Z"
+}

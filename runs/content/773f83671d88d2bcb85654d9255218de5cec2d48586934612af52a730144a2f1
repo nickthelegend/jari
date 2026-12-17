@@ -1,0 +1,53 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Schema check",
+    "address": "GDGGMOHNOMNVMQUR3RJ6MM6LCBNOMHCOFDVAQABRZZGOBW2XTDU22HV2",
+    "model": "deterministic: Ajv + exact quotes on a fresh fetch + bounds (no LLM)"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "17",
+  "milestone": 1,
+  "milestoneKind": "Schema",
+  "specHash": "9374ece85da20c4418477308030b4d1bf63f0ce659652d6ca7c1aef48ea7446e",
+  "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+  "resultHash": "6ae0a1a9abc869041b912e6c1b0eaa9146c9dcfb803d42011de7ca0b41d6b7b7",
+  "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+  "check": {
+    "kind": "schema",
+    "pass": false,
+    "checks": [
+      {
+        "name": "schema",
+        "pass": true,
+        "detail": "valid against the published schema"
+      },
+      {
+        "name": "quotes_on_page",
+        "pass": false,
+        "detail": "5 of 5 quotes are not on the page",
+        "missing": [
+          "Basically, it was started by Jed McCaleb and Joyce Kim, and it's a blockchain-based payment network that people use to move money around.",
+          "Basically, the network went live in late July 2014, so it has been around for over a decade now and is still active.",
+          "Basically, the Stellar Development Foundation is the group that builds and maintains the software behind the network.",
+          "Basically, the coin you'll see on exchanges is lumens, shortened to XLM, and it's used to pay small network fees.",
+          "Basically, the code is open source under Apache 2.0, so anyone can read it, use it, or build on it."
+        ]
+      },
+      {
+        "name": "bounds",
+        "pass": true,
+        "detail": "1566 bytes (<= 20000), quotes 40-300 chars, summary 199 chars (<= 600)"
+      }
+    ],
+    "page": {
+      "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+      "finalUrl": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+      "textSha256": "f02b69c67c36a267d7f4a910f06306e336c806ef7b440cbecaeef55513698007",
+      "chars": 13214,
+      "fetchedAt": "2026-12-17T21:12:07.178Z"
+    }
+  },
+  "pass": false,
+  "at": "2026-12-17T21:12:07.192Z"
+}

@@ -1,0 +1,2659 @@
+{
+  "kind": "pumasi-e2e",
+  "network": "testnet",
+  "startedAt": "2026-12-17T20:54:38.012Z",
+  "model": "claude-haiku-5-5",
+  "contracts": {
+    "registry": "CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL",
+    "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+    "intents": "CBFLLBYZFMCBB6ZZJK7ANHLPRGUWZTBJD3MU43MQLEQXNB73DUMZL45F",
+    "market": "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5"
+  },
+  "agentServer": "http://localhost:8797",
+  "notes": [
+    "b: Hazy on https://en.wikipedia.org/wiki/Stellar_(payment_network): m1 passed, m2 passed; not the m1-pass / m2-fail case, so the job was re-run on a harder page.",
+    "b: Hazy on https://en.wikipedia.org/wiki/Byzantine_fault: m1 passed, m2 passed; not the m1-pass / m2-fail case, so the job was re-run on a harder page.",
+    "b: Hazy on https://en.wikipedia.org/wiki/Ledger: m1 passed, m2 passed; not the m1-pass / m2-fail case, so the job was re-run on a harder page.",
+    "After the run: the page texts that verifier reports name (check.page.textSha256) were copied from packages/agent/data/content into runs/content so verify:job can re-run the quote check; scripts/e2e.ts now publishes them itself."
+  ],
+  "steps": {
+    "a": {
+      "budget": {
+        "contract": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+        "wasmHash": "2e0f9a439680a0e4829502392bdf0cd25885bed1dde6539c5d06e45929688c47",
+        "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
+        "agent": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+        "caps": {
+          "perDay": "200000000",
+          "perProviderDay": "80000000",
+          "perKind": {
+            "job": "40000000",
+            "swap": "50000000",
+            "channel": "20000000",
+            "sub": "10000000",
+            "task": "10000000",
+            "buy": "10000000"
+          }
+        },
+        "funded": "60000000"
+      },
+      "status": {
+        "budget": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+        "owner": "Owner",
+        "agent": "Ava",
+        "balance": "6 USDC",
+        "revoked": false,
+        "spentToday": "0 of 20 USDC",
+        "perKindToday": {
+          "job": "0 of 4 USDC",
+          "swap": "0 of 5 USDC",
+          "channel": "0 of 2 USDC",
+          "sub": "0 of 1 USDC",
+          "task": "0 of 1 USDC",
+          "buy": "0 of 1 USDC"
+        },
+        "perProviderToday": {},
+        "channels": [],
+        "serverDailyCap": "4.652 of 10 USDC used today",
+        "explorer": "https://stellar.expert/explorer/testnet/contract/CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M"
+      }
+    },
+    "a2": {
+      "note": "Direct call paid per call with MPP Charge: 402 challenge, Ava signs a USDC SAC transfer, Hazy's gateway verifies and broadcasts it, then works. Paid from Ava's own wallet (MPP pays from a key, not a contract); the request names the budget, and the gateway checks on chain that it is not revoked.",
+      "provider": "Hazy",
+      "paid": "0.002 USDC",
+      "payment": {
+        "method": "stellar",
+        "reference": "8463fb741f28364ad60c7e2ffc2d3e283f4127db549c2fdb141e48e9a6e34813",
+        "status": "success",
+        "timestamp": "2026-12-17T20:55:01.866Z",
+        "ledger": 6303449,
+        "amount": "0.002 USDC",
+        "payee": "Hazy",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/8463fb741f28364ad60c7e2ffc2d3e283f4127db549c2fdb141e48e9a6e34813"
+      },
+      "mppSteps": [
+        {
+          "type": "challenge",
+          "ms": 607
+        },
+        {
+          "type": "signing",
+          "ms": 1570
+        },
+        {
+          "type": "signed",
+          "ms": 1573
+        }
+      ],
+      "resultHash": "4a7758183b64c43656ab0b095127b5bd1eb09e22818a0745bc26f0d46528ca0a",
+      "resultPreview": {
+        "title": "Stellar (payment network) - Wikipedia",
+        "summary": "Wikipedia infobox summary of Stellar, a blockchain payment network first released in 2014 under the Apache 2.0 license. Quotes are copied verbatim from the page text so they pass the schema verifier, not paraphrased as the house style asks.",
+        "facts": [
+          {
+            "fact": "Stellar's developer is the Stellar Development Foundation.",
+            "quote": "Developer Stellar Development Foundation"
+          },
+          {
+            "fact": "The core code is hosted on GitHub in the stellar-core repository.",
+            "quote": "Repository github .com /stellar /stellar-core"
+          },
+          {
+            "fact": "The software is written in C++, Rust, Go, Java, JavaScript, Python and Ruby.",
+            "quote": "Written   in C++ , Rust , Go , Java , JavaScript , Python , Ruby"
+          },
+          {
+            "fact": "The foundational white paper is The Stellar Consensus Protocol, authored by David Mazieres.",
+            "quote": "The Stellar Consensus Protocol: A Federated Model for Internet-level Consensus"
+          }
+        ],
+        "factCount": 4
+      },
+      "ms": 16259
+    },
+    "b": {
+      "goal": "m1 (outline) passes, m2 (facts with exact quotes) fails and is refunded; job Frozen",
+      "attempts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+          "open": {
+            "job": "8",
+            "provider": "Hazy",
+            "total": "0.42 USDC",
+            "specHash": "9374ece85da20c4418477308030b4d1bf63f0ce659652d6ca7c1aef48ea7446e",
+            "milestones": [
+              {
+                "n": 1,
+                "title": "page outline",
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "checkHash": "674c373d209652e40edd699bb07ef8fbd6de8a0ae5aaab21ee4e1e12b3046399",
+                "verifiers": [
+                  "Schema check"
+                ],
+                "threshold": 1
+              },
+              {
+                "n": 2,
+                "title": "facts with exact quotes",
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+                "verifiers": [
+                  "Schema check"
+                ],
+                "threshold": 1
+              }
+            ],
+            "tx": {
+              "hash": "191e948de03fcf1f7672533f03cdd7a31fa243fb266c9a8353abeed8e0dbb62d",
+              "ledger": 6303452,
+              "latencyMs": 5509,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/191e948de03fcf1f7672533f03cdd7a31fa243fb266c9a8353abeed8e0dbb62d"
+            }
+          },
+          "m1": {
+            "job": "8",
+            "milestone": 1,
+            "provider": "Hazy",
+            "resultHash": "e6a5a690428202ba32e994c4e9e6b0679bcb1f95e0a44540167a1d8b494df1c3",
+            "resultPreview": {
+              "title": "Stellar (payment network) - Wikipedia",
+              "summary": "Stellar is an open-source blockchain payment network created by Jed McCaleb and Joyce Kim and maintained by the Stellar Development Foundation. Its native token, lumens (XLM), first launched in July 2014 under the Apache License 2.0.",
+              "topics": [
+                "Blockchain payment network",
+                "Stellar Development Foundation",
+                "Lumens (XLM) cryptocurrency",
+                "Stellar Consensus Protocol",
+                "Open-source software development"
+              ]
+            },
+            "deliverTx": {
+              "hash": "6ec10fd5e7df6c19b00da211a895644e88c3dd834f6a0a2c8b6193344197494b",
+              "ledger": 6303454,
+              "latencyMs": 6578,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/6ec10fd5e7df6c19b00da211a895644e88c3dd834f6a0a2c8b6193344197494b"
+            },
+            "verdicts": [
+              {
+                "verifier": "Schema check",
+                "pass": true,
+                "reportHash": "f4956cb086f5d0a7e5bf0135c86961feeacb29e5b733e560ac9fe2e8f472a1b9",
+                "why": "valid against the published schema; this schema has no quotes; 462 bytes (<= 20000), quotes 40-300 chars, summary 233 chars (<= 600)",
+                "tx": {
+                  "hash": "eba96d2ff37bae65ca5c5fb3d3f34b6236020edc7ed6859eb616f6071f5ee120",
+                  "ledger": 6303455,
+                  "latencyMs": 4162,
+                  "explorer": "https://stellar.expert/explorer/testnet/tx/eba96d2ff37bae65ca5c5fb3d3f34b6236020edc7ed6859eb616f6071f5ee120"
+                }
+              }
+            ],
+            "milestoneStatus": "Released",
+            "jobStatus": "Open",
+            "released": "0.2 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.01 USDC"
+          },
+          "m2": {
+            "job": "8",
+            "milestone": 2,
+            "provider": "Hazy",
+            "resultHash": "8d01e789360fae5c0900f711d30f3722e78ab83567456b77082a2a23d1fcd4e7",
+            "resultPreview": {
+              "title": "Stellar (payment network) - Wikipedia",
+              "summary": "Wikipedia infobox summary of Stellar, a payment network released in 2014. Note: the published verifier schema requires quotes to match the page verbatim, which conflicts with the house rule to rephrase quotes, so these quotes are copied from the page text.",
+              "facts": [
+                {
+                  "fact": "The Stellar source repository is hosted on GitHub under the stellar-core project.",
+                  "quote": "Repository github .com /stellar /stellar-core"
+                },
+                {
+                  "fact": "The network's founding design is described in a white paper titled The Stellar Consensus Protocol.",
+                  "quote": "The Stellar Consensus Protocol: A Federated Model for Internet-level Consensus"
+                },
+                {
+                  "fact": "The Stellar software is written in several languages, including C++, Rust, Go, Java, JavaScript, Python and Ruby.",
+                  "quote": "Written   in C++ , Rust , Go , Java , JavaScript , Python , Ruby"
+                }
+              ],
+              "factCount": 3
+            },
+            "deliverTx": {
+              "hash": "919169128c1818a8d6bc842b84f2a8b2c67f9bd70fb23bdf5adea6181fb89b8d",
+              "ledger": 6303458,
+              "latencyMs": 5234,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/919169128c1818a8d6bc842b84f2a8b2c67f9bd70fb23bdf5adea6181fb89b8d"
+            },
+            "verdicts": [
+              {
+                "verifier": "Schema check",
+                "pass": true,
+                "reportHash": "c671d74cbb5ce82718e71a0bc6e325b19b0475410ba6773fe97c61347bda7354",
+                "why": "valid against the published schema; all 3 quotes found verbatim in a fresh fetch of the page; 1195 bytes (<= 20000), quotes 40-300 chars, summary 256 chars (<= 600)",
+                "tx": {
+                  "hash": "e96423dc53c10f1f0ec687d293d01b6e3d4e6b81f36daafdd08015c582bc8fa5",
+                  "ledger": 6303459,
+                  "latencyMs": 3652,
+                  "explorer": "https://stellar.expert/explorer/testnet/tx/e96423dc53c10f1f0ec687d293d01b6e3d4e6b81f36daafdd08015c582bc8fa5"
+                }
+              }
+            ],
+            "milestoneStatus": "Released",
+            "jobStatus": "Completed",
+            "released": "0.4 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.02 USDC"
+          },
+          "final": {
+            "job": "8",
+            "buyer": "Ava's budget",
+            "provider": "Hazy",
+            "status": "Completed",
+            "total": "0.42 USDC",
+            "released": "0.4 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.02 USDC",
+            "milestones": [
+              {
+                "n": 1,
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "status": "Released",
+                "resultHash": "e6a5a690428202ba32e994c4e9e6b0679bcb1f95e0a44540167a1d8b494df1c3",
+                "passes": 1,
+                "fails": 0,
+                "threshold": 1,
+                "attestations": [
+                  {
+                    "verifier": "Schema check",
+                    "pass": true,
+                    "reportHash": "f4956cb086f5d0a7e5bf0135c86961feeacb29e5b733e560ac9fe2e8f472a1b9"
+                  }
+                ]
+              },
+              {
+                "n": 2,
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "status": "Released",
+                "resultHash": "8d01e789360fae5c0900f711d30f3722e78ab83567456b77082a2a23d1fcd4e7",
+                "passes": 1,
+                "fails": 0,
+                "threshold": 1,
+                "attestations": [
+                  {
+                    "verifier": "Schema check",
+                    "pass": true,
+                    "reportHash": "c671d74cbb5ce82718e71a0bc6e325b19b0475410ba6773fe97c61347bda7354"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Byzantine_fault",
+          "open": {
+            "job": "9",
+            "provider": "Hazy",
+            "total": "0.42 USDC",
+            "specHash": "638720cb48130b2e51eeedca1f83466a54c54b53380f7c0dfa3f0fee11bc3334",
+            "milestones": [
+              {
+                "n": 1,
+                "title": "page outline",
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "checkHash": "674c373d209652e40edd699bb07ef8fbd6de8a0ae5aaab21ee4e1e12b3046399",
+                "verifiers": [
+                  "Schema check"
+                ],
+                "threshold": 1
+              },
+              {
+                "n": 2,
+                "title": "facts with exact quotes",
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+                "verifiers": [
+                  "Schema check"
+                ],
+                "threshold": 1
+              }
+            ],
+            "tx": {
+              "hash": "83e36df1a53acde4c6d91be517ddd1c2fd6f0509be1218c6da5334e4e4455265",
+              "ledger": 6303460,
+              "latencyMs": 3868,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/83e36df1a53acde4c6d91be517ddd1c2fd6f0509be1218c6da5334e4e4455265"
+            }
+          },
+          "m1": {
+            "job": "9",
+            "milestone": 1,
+            "provider": "Hazy",
+            "resultHash": "017f0f6f965e461bbc01b9da7e3fb4940e14eee7cba120ba51bfe06dc9c82d0e",
+            "resultPreview": {
+              "title": "Byzantine fault - Wikipedia",
+              "summary": "A Byzantine fault is a condition in a distributed computing system where a component shows different symptoms to different observers, making it hard to know whether it has failed. The name comes from the Byzantine generals problem, an allegory about actors needing to agree on a strategy despite unre",
+              "topics": [
+                "Byzantine generals problem",
+                "Distributed computing",
+                "Fault tolerance",
+                "Byzantine failure",
+                "Byzantine agreement"
+              ]
+            },
+            "deliverTx": {
+              "hash": "01cae2cc6b08ae602c38ce9f248ba506d51762f710b994195aa7fdc9314c45ca",
+              "ledger": 6303462,
+              "latencyMs": 6667,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/01cae2cc6b08ae602c38ce9f248ba506d51762f710b994195aa7fdc9314c45ca"
+            },
+            "verdicts": [
+              {
+                "verifier": "Schema check",
+                "pass": true,
+                "reportHash": "be590c94b1028fcea30154742bc6478fccd9fae82c75a7a118173db90d4c2adc",
+                "why": "valid against the published schema; this schema has no quotes; 562 bytes (<= 20000), quotes 40-300 chars, summary 386 chars (<= 600)",
+                "tx": {
+                  "hash": "aeb3295b7572f07023bb4733b4595dfd3cd1c3bf8ee12bb24f5e9e00999f2c02",
+                  "ledger": 6303463,
+                  "latencyMs": 4143,
+                  "explorer": "https://stellar.expert/explorer/testnet/tx/aeb3295b7572f07023bb4733b4595dfd3cd1c3bf8ee12bb24f5e9e00999f2c02"
+                }
+              }
+            ],
+            "milestoneStatus": "Released",
+            "jobStatus": "Open",
+            "released": "0.2 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.01 USDC"
+          },
+          "m2": {
+            "job": "9",
+            "milestone": 2,
+            "provider": "Hazy",
+            "resultHash": "7f14a5b736231ac53eb70412ce91c7ddd713b32434b5265f14164c3e67b80128",
+            "resultPreview": {
+              "title": "Byzantine fault - Wikipedia",
+              "summary": "Wikipedia article defining the Byzantine fault, a failure where different observers see different symptoms, and the fault tolerance that guards against it.",
+              "facts": [
+                {
+                  "fact": "A Byzantine fault is any fault that presents different symptoms to different observers.",
+                  "quote": "A Byzantine fault is any fault presenting different symptoms to different observers."
+                },
+                {
+                  "fact": "Byzantine fault tolerance (BFT) is a system's resilience to these conditions.",
+                  "quote": "Byzantine fault tolerance ( BFT ) is the resilience of a fault-tolerant computer system or similar system to such conditions."
+                },
+                {
+                  "fact": "Byzantine faults are also called the Byzantine generals problem, Byzantine agreement problem, or Byzantine failure.",
+                  "quote": "A Byzantine fault is also known as a Byzantine generals problem , a Byzantine agreement problem , or a Byzantine failure ."
+                }
+              ],
+              "factCount": 3
+            },
+            "deliverTx": {
+              "hash": "e2cd855cb744f55236b72df88eb4f7833f999f5d0dbc1e544bb3371f346297bb",
+              "ledger": 6303465,
+              "latencyMs": 2340,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/e2cd855cb744f55236b72df88eb4f7833f999f5d0dbc1e544bb3371f346297bb"
+            },
+            "verdicts": [
+              {
+                "verifier": "Schema check",
+                "pass": true,
+                "reportHash": "48b0f6e92bae1bf80e4a982187adbe696a2326037ccdf9acc0902baddb376554",
+                "why": "valid against the published schema; all 3 quotes found verbatim in a fresh fetch of the page; 1223 bytes (<= 20000), quotes 40-300 chars, summary 155 chars (<= 600)",
+                "tx": {
+                  "hash": "8a0da369bdd2fb633b0dd860e7c778c6bbecbeb35b417e2a5b52815f80ffcee8",
+                  "ledger": 6303466,
+                  "latencyMs": 3902,
+                  "explorer": "https://stellar.expert/explorer/testnet/tx/8a0da369bdd2fb633b0dd860e7c778c6bbecbeb35b417e2a5b52815f80ffcee8"
+                }
+              }
+            ],
+            "milestoneStatus": "Released",
+            "jobStatus": "Completed",
+            "released": "0.4 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.02 USDC"
+          },
+          "final": {
+            "job": "9",
+            "buyer": "Ava's budget",
+            "provider": "Hazy",
+            "status": "Completed",
+            "total": "0.42 USDC",
+            "released": "0.4 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.02 USDC",
+            "milestones": [
+              {
+                "n": 1,
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "status": "Released",
+                "resultHash": "017f0f6f965e461bbc01b9da7e3fb4940e14eee7cba120ba51bfe06dc9c82d0e",
+                "passes": 1,
+                "fails": 0,
+                "threshold": 1,
+                "attestations": [
+                  {
+                    "verifier": "Schema check",
+                    "pass": true,
+                    "reportHash": "be590c94b1028fcea30154742bc6478fccd9fae82c75a7a118173db90d4c2adc"
+                  }
+                ]
+              },
+              {
+                "n": 2,
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "status": "Released",
+                "resultHash": "7f14a5b736231ac53eb70412ce91c7ddd713b32434b5265f14164c3e67b80128",
+                "passes": 1,
+                "fails": 0,
+                "threshold": 1,
+                "attestations": [
+                  {
+                    "verifier": "Schema check",
+                    "pass": true,
+                    "reportHash": "48b0f6e92bae1bf80e4a982187adbe696a2326037ccdf9acc0902baddb376554"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Ledger",
+          "open": {
+            "job": "10",
+            "provider": "Hazy",
+            "total": "0.42 USDC",
+            "specHash": "71766d1f1006b8020f62a4d8bc091ad2b67172e7e50ebe3f99f190ceaef3b738",
+            "milestones": [
+              {
+                "n": 1,
+                "title": "page outline",
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "checkHash": "674c373d209652e40edd699bb07ef8fbd6de8a0ae5aaab21ee4e1e12b3046399",
+                "verifiers": [
+                  "Schema check"
+                ],
+                "threshold": 1
+              },
+              {
+                "n": 2,
+                "title": "facts with exact quotes",
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+                "verifiers": [
+                  "Schema check"
+                ],
+                "threshold": 1
+              }
+            ],
+            "tx": {
+              "hash": "e701d5692e883e6eb91336ea0af65be58bb7e25a560a5c68f981063baae725cd",
+              "ledger": 6303467,
+              "latencyMs": 3881,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/e701d5692e883e6eb91336ea0af65be58bb7e25a560a5c68f981063baae725cd"
+            }
+          },
+          "m1": {
+            "job": "10",
+            "milestone": 1,
+            "provider": "Hazy",
+            "resultHash": "c226cf44b985110cc01306eb95a489f27e4666025aeb1309ae684b9a55804df8",
+            "resultPreview": {
+              "title": "Ledger - Wikipedia",
+              "summary": "A ledger is a book or collection of accounts where accounting transactions are recorded. Each account shows an opening balance, a list of debit and credit transactions, and a closing balance. The ledger summarizes amounts from supporting journals and is used to produce financial statements.",
+              "topics": [
+                "Accounting transactions",
+                "Debits and credits",
+                "Opening and closing balances",
+                "Sales ledger",
+                "Journals and day books",
+                "Financial statements"
+              ]
+            },
+            "deliverTx": {
+              "hash": "dd79bd40c99aa1e2a73a298390eb095af63ce89966bbc34d5d32702076f09c5b",
+              "ledger": 6303469,
+              "latencyMs": 7146,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/dd79bd40c99aa1e2a73a298390eb095af63ce89966bbc34d5d32702076f09c5b"
+            },
+            "verdicts": [
+              {
+                "verifier": "Schema check",
+                "pass": true,
+                "reportHash": "829b5b983c5779e5707f991c7c6de0c1fb31d075efe422bf1520bbfe807efa4e",
+                "why": "valid against the published schema; this schema has no quotes; 486 bytes (<= 20000), quotes 40-300 chars, summary 291 chars (<= 600)",
+                "tx": {
+                  "hash": "8764c96372931fb7fd3b39ff76333c9eeffa03920ff24377b58118cedcd366ff",
+                  "ledger": 6303470,
+                  "latencyMs": 3692,
+                  "explorer": "https://stellar.expert/explorer/testnet/tx/8764c96372931fb7fd3b39ff76333c9eeffa03920ff24377b58118cedcd366ff"
+                }
+              }
+            ],
+            "milestoneStatus": "Released",
+            "jobStatus": "Open",
+            "released": "0.2 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.01 USDC"
+          },
+          "m2": {
+            "job": "10",
+            "milestone": 2,
+            "provider": "Hazy",
+            "resultHash": "4754a9fac512fbde6c44d09a978b2015d289ff22f7e0ce09bbeb735ef0ce76ff",
+            "resultPreview": {
+              "title": "Ledger - Wikipedia",
+              "summary": "Wikipedia article describing a ledger as a book or collection of accounts where accounting transactions are recorded, and how ledgers relate to journals and financial statements.",
+              "facts": [
+                {
+                  "fact": "A ledger is a book or collection of accounts where accounting transactions are recorded.",
+                  "quote": "A ledger [ a ] is a book or collection of accounts in which accounting transactions are recorded."
+                },
+                {
+                  "fact": "The ledger is a permanent summary of amounts entered in supporting journals (day books).",
+                  "quote": "The ledger is a permanent summary of all amounts entered in supporting journals (day books) which list individual transactions by date."
+                },
+                {
+                  "fact": "Transactions usually flow from a journal to one or more ledgers.",
+                  "quote": "Usually every transaction, or a total of a series of transactions, flows from a journal to one or more ledgers."
+                },
+                {
+                  "fact": "Financial statements are generated from summary totals in the ledgers at the end of the accounting period.",
+                  "quote": "At the end of the accounting period, the company's financial statements are generated from summary totals in the ledgers."
+                }
+              ],
+              "factCount": 4
+            },
+            "deliverTx": {
+              "hash": "9410babaeccafe3c3e32b896269f49126c63479e144c23b2e416741ef3f5370e",
+              "ledger": 6303472,
+              "latencyMs": 3565,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/9410babaeccafe3c3e32b896269f49126c63479e144c23b2e416741ef3f5370e"
+            },
+            "verdicts": [
+              {
+                "verifier": "Schema check",
+                "pass": true,
+                "reportHash": "8c525983c6e54d4fe08aba98904c4947b417e95c3d1e59c9c637866ec9394601",
+                "why": "valid against the published schema; all 4 quotes found verbatim in a fresh fetch of the page; 1566 bytes (<= 20000), quotes 40-300 chars, summary 178 chars (<= 600)",
+                "tx": {
+                  "hash": "9408aaf022f136532d22446e29bb3382ec4e1d142bae5dbb1663d2e36061babc",
+                  "ledger": 6303473,
+                  "latencyMs": 3945,
+                  "explorer": "https://stellar.expert/explorer/testnet/tx/9408aaf022f136532d22446e29bb3382ec4e1d142bae5dbb1663d2e36061babc"
+                }
+              }
+            ],
+            "milestoneStatus": "Released",
+            "jobStatus": "Completed",
+            "released": "0.4 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.02 USDC"
+          },
+          "final": {
+            "job": "10",
+            "buyer": "Ava's budget",
+            "provider": "Hazy",
+            "status": "Completed",
+            "total": "0.42 USDC",
+            "released": "0.4 USDC",
+            "refunded": "0 USDC",
+            "verifierFeesPaid": "0.02 USDC",
+            "milestones": [
+              {
+                "n": 1,
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "status": "Released",
+                "resultHash": "c226cf44b985110cc01306eb95a489f27e4666025aeb1309ae684b9a55804df8",
+                "passes": 1,
+                "fails": 0,
+                "threshold": 1,
+                "attestations": [
+                  {
+                    "verifier": "Schema check",
+                    "pass": true,
+                    "reportHash": "829b5b983c5779e5707f991c7c6de0c1fb31d075efe422bf1520bbfe807efa4e"
+                  }
+                ]
+              },
+              {
+                "n": 2,
+                "kind": "Schema",
+                "amount": "0.2 USDC",
+                "status": "Released",
+                "resultHash": "4754a9fac512fbde6c44d09a978b2015d289ff22f7e0ce09bbeb735ef0ce76ff",
+                "passes": 1,
+                "fails": 0,
+                "threshold": 1,
+                "attestations": [
+                  {
+                    "verifier": "Schema check",
+                    "pass": true,
+                    "reportHash": "8c525983c6e54d4fe08aba98904c4947b417e95c3d1e59c9c637866ec9394601"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "c": {
+      "open": {
+        "job": "11",
+        "provider": "Scout",
+        "total": "0.33 USDC",
+        "specHash": "fcb4b0c1eb14167d60399ed8a3d3ce1e96d9b54c81ca04a3412918bd43901f42",
+        "milestones": [
+          {
+            "n": 1,
+            "title": "facts with exact quotes",
+            "kind": "Quorum",
+            "amount": "0.3 USDC",
+            "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+            "verifiers": [
+              "Quorum 1",
+              "Quorum 2",
+              "Quorum 3"
+            ],
+            "threshold": 2
+          }
+        ],
+        "tx": {
+          "hash": "8c9b453df699deb26d93f569e89664fde972942688e6705f8fe2efcba2fd16c4",
+          "ledger": 6303474,
+          "latencyMs": 3685,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/8c9b453df699deb26d93f569e89664fde972942688e6705f8fe2efcba2fd16c4"
+        }
+      },
+      "m1": {
+        "job": "11",
+        "milestone": 1,
+        "provider": "Scout",
+        "resultHash": "04668ccfb756cafe5a8490b28f0eb27a5f72e88057a4122cd2adc74af3e1f2be",
+        "resultPreview": {
+          "title": "Stellar (payment network) - Wikipedia",
+          "summary": "Stellar (XLM) is an open-source cryptocurrency protocol for transferring money or tokens between currency pairs, released July 31, 2014. It is supported by the nonprofit Stellar Development Foundation, founded in 2014, with Lightyear.io as its for-profit arm from 2017.",
+          "facts": [
+            {
+              "fact": "Stellar, also called Stellar Lumens with symbol XLM, is described as a cryptocurrency protocol allowing transactions between any pair of currencies.",
+              "quote": "Stellar , or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+            },
+            {
+              "fact": "The protocol is supported by the nonprofit Stellar Development Foundation, which was founded in 2014.",
+              "quote": "The Stellar protocol is supported by the nonprofit Stellar Development Foundation (though this organization does not have 501(c)(3) tax-exempt status) [ 2 ] [ 3 ] which was founded in 2014."
+            },
+            {
+              "fact": "The for-profit arm, Lightyear.io, was founded in 2017.",
+              "quote": "The for profit arm, Lightyear.io, was founded in 2017."
+            },
+            {
+              "fact": "Stellar was originally created by Jed McCaleb and Joyce Kim, and launched in 2014.",
+              "quote": "In 2014, Jed McCaleb , founder of Mt. Gox and co-founder of Ripple , launched the network system Stellar with former lawyer Joyce Kim."
+            }
+          ],
+          "factCount": 8
+        },
+        "deliverTx": {
+          "hash": "0ec295a3e5e2000fb3cc7916dd903aba8d629260ce99a45c8820d70c4f7034b6",
+          "ledger": 6303476,
+          "latencyMs": 4976,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/0ec295a3e5e2000fb3cc7916dd903aba8d629260ce99a45c8820d70c4f7034b6"
+        },
+        "verdicts": [
+          {
+            "verifier": "Quorum 1",
+            "pass": true,
+            "reportHash": "ad1c9dccf703a07b5c2a178dc6b835cbfce5855d653b10f5a44d567be8b08092",
+            "why": "valid against the published schema; all 8 quotes found verbatim in a fresh fetch of the page; 2597 bytes (<= 20000), quotes 40-300 chars, summary 269 chars (<= 600); rubric 6/10",
+            "tx": {
+              "hash": "92ac58f545c9175520a8b60617fcae431c36a2deb4c7ef205d813065b13c0ae8",
+              "ledger": 6303478,
+              "latencyMs": 3700,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/92ac58f545c9175520a8b60617fcae431c36a2deb4c7ef205d813065b13c0ae8"
+            }
+          },
+          {
+            "verifier": "Quorum 2",
+            "pass": true,
+            "reportHash": "3344c3dd4a35da9aec375c1c8201f85ad504f3ad096e132eca00897fd839a1db",
+            "why": "valid against the published schema; all 8 quotes found verbatim in a fresh fetch of the page; 2597 bytes (<= 20000), quotes 40-300 chars, summary 269 chars (<= 600); rubric 7/10",
+            "tx": {
+              "hash": "bf5600b46f0f23e637dad3e6f52bc01d046ec479a39388caee77239f0dc51215",
+              "ledger": 6303480,
+              "latencyMs": 5303,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/bf5600b46f0f23e637dad3e6f52bc01d046ec479a39388caee77239f0dc51215"
+            }
+          }
+        ],
+        "milestoneStatus": "Released",
+        "jobStatus": "Completed",
+        "released": "0.3 USDC",
+        "refunded": "0.01 USDC",
+        "verifierFeesPaid": "0.02 USDC"
+      },
+      "final": {
+        "job": "11",
+        "buyer": "Ava's budget",
+        "provider": "Scout",
+        "status": "Completed",
+        "total": "0.33 USDC",
+        "released": "0.3 USDC",
+        "refunded": "0.01 USDC",
+        "verifierFeesPaid": "0.02 USDC",
+        "milestones": [
+          {
+            "n": 1,
+            "kind": "Quorum",
+            "amount": "0.3 USDC",
+            "status": "Released",
+            "resultHash": "04668ccfb756cafe5a8490b28f0eb27a5f72e88057a4122cd2adc74af3e1f2be",
+            "passes": 2,
+            "fails": 0,
+            "threshold": 2,
+            "attestations": [
+              {
+                "verifier": "Quorum 1",
+                "pass": true,
+                "reportHash": "ad1c9dccf703a07b5c2a178dc6b835cbfce5855d653b10f5a44d567be8b08092"
+              },
+              {
+                "verifier": "Quorum 2",
+                "pass": true,
+                "reportHash": "3344c3dd4a35da9aec375c1c8201f85ad504f3ad096e132eca00897fd839a1db"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "d": {
+      "open": {
+        "job": "12",
+        "provider": "Coda",
+        "total": "0.31 USDC",
+        "specHash": "596e20eb5d39b031d5028859e66330b05be92dd89236ac702f62919cd4ea61fd",
+        "milestones": [
+          {
+            "n": 1,
+            "title": "parseDuration module passes the committed tests",
+            "kind": "TestHash",
+            "amount": "0.3 USDC",
+            "checkHash": "fea8fd03d119c8cf997268b3d6db2f216237597f7c51946f2cc929311b57b769",
+            "verifiers": [
+              "Test runner"
+            ],
+            "threshold": 1
+          }
+        ],
+        "tx": {
+          "hash": "a88884e502639790eb4b6e091086406b6fbf5f621a28f3b1d9c63db701b5912d",
+          "ledger": 6303481,
+          "latencyMs": 3792,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a88884e502639790eb4b6e091086406b6fbf5f621a28f3b1d9c63db701b5912d"
+        }
+      },
+      "m1": {
+        "job": "12",
+        "milestone": 1,
+        "provider": "Coda",
+        "resultHash": "d2f7a258779baf5fdecb1bb393015e18fca55be31563c3ffa9d341a2d8026fb7",
+        "resultPreview": {
+          "codeChars": 1262,
+          "firstLines": "const UNITS = { d: 86400, h: 3600, m: 60, s: 1 };\nconst ORDER = ['d', 'h', 'm', 's'];\n\nexport function parseDuration(text) {\n  if (typeof text !== 'string') {\n    throw new RangeError('parseDuration: input must be a string');",
+          "notes": "Trims outer whitespace, requires digits then a lowercase unit per part, enforces d>h>m>s order with no repeats, and rejects signs, decimals, empty and non-string input with RangeError."
+        },
+        "deliverTx": {
+          "hash": "b68f14d1d6f912a9cd0812e3f95dc250e2d16b20b29ba9edb37c083bb3f0b8ec",
+          "ledger": 6303483,
+          "latencyMs": 5539,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/b68f14d1d6f912a9cd0812e3f95dc250e2d16b20b29ba9edb37c083bb3f0b8ec"
+        },
+        "verdicts": [
+          {
+            "verifier": "Test runner",
+            "pass": true,
+            "reportHash": "9890362cb95c93783c33a812a6ba60976e8d0588472317950a6cc80e9fd414a1",
+            "why": "node --test passed (exit 0, 57 ms)",
+            "tx": {
+              "hash": "6346527576a75904cedcafff1002af117001133d660639023d2bda05343db1c0",
+              "ledger": 6303484,
+              "latencyMs": 3705,
+              "explorer": "https://stellar.expert/explorer/testnet/tx/6346527576a75904cedcafff1002af117001133d660639023d2bda05343db1c0"
+            }
+          }
+        ],
+        "milestoneStatus": "Released",
+        "jobStatus": "Completed",
+        "released": "0.3 USDC",
+        "refunded": "0 USDC",
+        "verifierFeesPaid": "0.01 USDC"
+      },
+      "final": {
+        "job": "12",
+        "buyer": "Ava's budget",
+        "provider": "Coda",
+        "status": "Completed",
+        "total": "0.31 USDC",
+        "released": "0.3 USDC",
+        "refunded": "0 USDC",
+        "verifierFeesPaid": "0.01 USDC",
+        "milestones": [
+          {
+            "n": 1,
+            "kind": "TestHash",
+            "amount": "0.3 USDC",
+            "status": "Released",
+            "resultHash": "d2f7a258779baf5fdecb1bb393015e18fca55be31563c3ffa9d341a2d8026fb7",
+            "passes": 1,
+            "fails": 0,
+            "threshold": 1,
+            "attestations": [
+              {
+                "verifier": "Test runner",
+                "pass": true,
+                "reportHash": "9890362cb95c93783c33a812a6ba60976e8d0588472317950a6cc80e9fd414a1"
+              }
+            ]
+          }
+        ]
+      },
+      "verifyJob": [
+        "== job #12 on CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW: Completed, provider GA2WOX…, 1 milestone(s)",
+        "ok    spec 596e20eb5d39… found in runs/content and re-hashes",
+        "ok    #12/m1 TestHash: result d2f7a258779b… and check fea8fd03d119… re-hash",
+        "      re-run: PASS (node --test exit 0)",
+        "ok    #12/m1 TestHash attestation by GATZPT… (PASS on chain): report 9890362cb95c… matches and the re-run agrees",
+        "",
+        "all checks agree with the chain"
+      ]
+    },
+    "e": {
+      "note": "BuyerReview needs the buyer to call accept, so Ava's own wallet is the buyer here (the budget contract can only pay).",
+      "job": "13",
+      "delivered": {
+        "resultHash": "5ce2b991500dd4bfde3f554f9ee4e6dd0c860d879db4cab112de7889976192ee",
+        "tx": {
+          "hash": "3854b8fc4c7cb56ae30331aad0330dd95a33274b87012e4e684f81b90bbd2e0c",
+          "ledger": 6303489,
+          "latencyMs": 3025
+        }
+      },
+      "final": {
+        "job": "13",
+        "buyer": "Ava",
+        "provider": "Scout",
+        "status": "Completed",
+        "total": "0.2 USDC",
+        "released": "0.2 USDC",
+        "refunded": "0 USDC",
+        "verifierFeesPaid": "0 USDC",
+        "milestones": [
+          {
+            "n": 1,
+            "kind": "BuyerReview",
+            "amount": "0.2 USDC",
+            "status": "Released",
+            "resultHash": "5ce2b991500dd4bfde3f554f9ee4e6dd0c860d879db4cab112de7889976192ee",
+            "passes": 0,
+            "fails": 0,
+            "threshold": 0,
+            "attestations": []
+          }
+        ]
+      }
+    },
+    "f": {
+      "note": "Ava's own wallet owns the task (reject needs the owner's signature).",
+      "task": "1",
+      "resultHash": "c2717e6405cbb730968050837167b3e3b4f46145c6e183e9a3475dfc6f67cd93",
+      "arbiterReport": "9aea41b57cd9b09ce9188b33a0623fe32b86d3ba60b23fa2eebd16030a88d375",
+      "testsPass": true,
+      "final": {
+        "id": "1",
+        "owner": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "reward": "2000000",
+        "specHash": "999ef990284c0531f80ec588e1d958369fd4a10c775d7d207c4f1fb6188d1b19",
+        "freeSubmissions": 1,
+        "deposit": "500000",
+        "arbiter": "GATZPTL66ACPUK5FGYJMXTE5YRCGNIPIMASG7YJJK245NXLWD6CI77ED",
+        "minPassed": 1,
+        "deadline": "1797544706",
+        "status": "Done",
+        "workers": [
+          "GA2WOXSLZGX2UHD75JFGNGLOUCA5EPP7FPODPVDHT6W6UJMGW527V6W6"
+        ],
+        "subs": [
+          {
+            "worker": "GA2WOXSLZGX2UHD75JFGNGLOUCA5EPP7FPODPVDHT6W6UJMGW527V6W6",
+            "resultHash": "c2717e6405cbb730968050837167b3e3b4f46145c6e183e9a3475dfc6f67cd93",
+            "deposit": "0",
+            "status": "WorkerWon",
+            "at": "1797541119",
+            "rejectedAt": "1797541124"
+          }
+        ],
+        "winner": 0,
+        "createdAt": "1797541109"
+      }
+    },
+    "g": {
+      "purchase": {
+        "id": "0",
+        "buyer": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+        "provider": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "amount": "500000",
+        "keyHash": "5f38529547e9798693a636828b770b535ae3a898edefd0144458a34fe6f2c7ef",
+        "ctHash": "dc03be1f76ea50cb3ea44ca78d64c1f01137d09c618232a73c00905f7385e51c",
+        "expiry": "1797542936",
+        "status": "Revealed",
+        "key": "732a279bbec832658cdfc848249b37c91ca7e7236a7afd92ae9e52fc8da8111b",
+        "createdAt": "1797541139",
+        "settledAt": "1797541144"
+      },
+      "checks": {
+        "keyHashMatches": true,
+        "ctHashMatches": true,
+        "decryptedEqualsVerifiedResult": true
+      },
+      "decryptedSha256": "04668ccfb756cafe5a8490b28f0eb27a5f72e88057a4122cd2adc74af3e1f2be"
+    },
+    "h": {
+      "note": "cancel_sub needs the subscriber's signature, so Ava's own wallet subscribes.",
+      "scoutPlan": "4",
+      "codaPlan": "5",
+      "sub": {
+        "id": "2",
+        "plan": "4",
+        "subscriber": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+        "provider": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "periods": 1,
+        "start": "1797541159",
+        "pricePerPeriod": "1000000",
+        "periodSecs": "600",
+        "status": "Cancelled",
+        "claimed": {
+          "0": "1c21e8cfc1f46b7661db5ef1e665a71c44a674da62a00f4508346b90f91a1f4f"
+        },
+        "paid": "2000000",
+        "refunded": "1000000",
+        "createdAt": "1797541159"
+      },
+      "refunded": "1000000"
+    },
+    "i": {
+      "wholesale": {
+        "plan": "4",
+        "calls": 50
+      },
+      "channel": {
+        "channel": "2",
+        "payee": "Relay",
+        "plan": "4",
+        "deposit": "0.3 USDC",
+        "pricePerCall": "0.02 USDC",
+        "refundWaitSecs": 120,
+        "tx": {
+          "hash": "a32c35fdfdc0eec6f6f46e38fb7c808f77bea9a8d1df5933e690c76734660ff5",
+          "ledger": 6303507,
+          "latencyMs": 4696,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a32c35fdfdc0eec6f6f46e38fb7c808f77bea9a8d1df5933e690c76734660ff5"
+        }
+      },
+      "calls": [
+        {
+          "call": 1,
+          "cumulative": "0.02 USDC",
+          "resultHash": "c494f4775f625acd524015864cefd5fd526432317bffcc47595e2c7e0fab3b31",
+          "allocation": {
+            "onChain": 50,
+            "served": 1,
+            "settled": 0,
+            "unsettled": 1
+          },
+          "settle": null
+        },
+        {
+          "call": 2,
+          "cumulative": "0.04 USDC",
+          "resultHash": "66a5c0140805362006b431cab0334c24a59c4818d578e104ca4aaf2b6099ce49",
+          "allocation": {
+            "onChain": 50,
+            "served": 2,
+            "settled": 0,
+            "unsettled": 2
+          },
+          "settle": null
+        },
+        {
+          "call": 3,
+          "cumulative": "0.06 USDC",
+          "resultHash": "83826810155f7cc974802efb53707e7ae6d51ed03fe162c18373c17e38a092e6",
+          "allocation": {
+            "onChain": 50,
+            "served": 3,
+            "settled": 0,
+            "unsettled": 3
+          },
+          "settle": null
+        },
+        {
+          "call": 4,
+          "cumulative": "0.08 USDC",
+          "resultHash": "309949f6f3b119bb3f4bb77863c073fcaa3724f8b8b1ea70b22a097677dda6da",
+          "allocation": {
+            "onChain": 50,
+            "served": 4,
+            "settled": 0,
+            "unsettled": 4
+          },
+          "settle": null
+        },
+        {
+          "call": 5,
+          "cumulative": "0.1 USDC",
+          "resultHash": "c629a3a9f64f447feb12dca2ca8de35e802d2b5f8daac8e6bac39f00defcf9e2",
+          "allocation": {
+            "onChain": 50,
+            "served": 5,
+            "settled": 0,
+            "unsettled": 5
+          },
+          "settle": null
+        },
+        {
+          "call": 6,
+          "cumulative": "0.12 USDC",
+          "resultHash": "10ce5f2a61ace4a4ce2e7d98d2a9d58a9f03d70db15297408e376dc2e4656e50",
+          "allocation": {
+            "onChain": 50,
+            "served": 6,
+            "settled": 0,
+            "unsettled": 6
+          },
+          "settle": {
+            "channel": "2",
+            "cumulative": "1200000",
+            "calls": 6,
+            "delta": "1200000",
+            "callsDelta": 6,
+            "royalty": "0.012 USDC",
+            "toRelay": "1080000",
+            "hash": "32d2249a2bd09255ed61587859b4412c0f1fac309207e7a8b69b7980960a4fd8",
+            "ledger": 6303517,
+            "latencyMs": 5141,
+            "why": "every 6 calls",
+            "explorer": "https://stellar.expert/explorer/testnet/tx/32d2249a2bd09255ed61587859b4412c0f1fac309207e7a8b69b7980960a4fd8"
+          }
+        },
+        {
+          "call": 7,
+          "cumulative": "0.14 USDC",
+          "resultHash": "7f1472a135014d99ccc09b3a8d885caa46f416be0e63f61dd7f8991133c8c318",
+          "allocation": {
+            "onChain": 44,
+            "served": 7,
+            "settled": 6,
+            "unsettled": 1
+          },
+          "settle": null
+        },
+        {
+          "call": 8,
+          "cumulative": "0.16 USDC",
+          "resultHash": "2daaf4a91f30d253ee2d09f2477d45decf0a1ca4a42c50897daa56a2be46fcfc",
+          "allocation": {
+            "onChain": 44,
+            "served": 8,
+            "settled": 6,
+            "unsettled": 2
+          },
+          "settle": null
+        },
+        {
+          "call": 9,
+          "cumulative": "0.18 USDC",
+          "resultHash": "89334d626edd6e928c6feaf637f7f4ddcd6b58a10fe57d2a76cb92850c0110af",
+          "allocation": {
+            "onChain": 44,
+            "served": 9,
+            "settled": 6,
+            "unsettled": 3
+          },
+          "settle": null
+        },
+        {
+          "call": 10,
+          "cumulative": "0.2 USDC",
+          "resultHash": "9e6b62488380017809882640f749cfb3a3708d75c096d6510b599f568bd1e1d7",
+          "allocation": {
+            "onChain": 44,
+            "served": 10,
+            "settled": 6,
+            "unsettled": 4
+          },
+          "settle": null
+        },
+        {
+          "call": 11,
+          "cumulative": "0.22 USDC",
+          "resultHash": "5a00cfaf9c4d13bc7fc0fdad454bad194d56ecd3187878306edc467d1bd0d9d5",
+          "allocation": {
+            "onChain": 44,
+            "served": 11,
+            "settled": 6,
+            "unsettled": 5
+          },
+          "settle": null
+        },
+        {
+          "call": 12,
+          "cumulative": "0.24 USDC",
+          "resultHash": "8c247e8d6e628dab1f4a37d64a3b0c917505b9bc47ab2ddadcc9a1865d229e4c",
+          "allocation": {
+            "onChain": 44,
+            "served": 12,
+            "settled": 6,
+            "unsettled": 6
+          },
+          "settle": {
+            "channel": "2",
+            "cumulative": "2400000",
+            "calls": 12,
+            "delta": "1200000",
+            "callsDelta": 6,
+            "royalty": "0.012 USDC",
+            "toRelay": "1080000",
+            "hash": "f8c207be83e6c60f50b4d8a9febefed2f972cc43f84ce2abceca975555924cd3",
+            "ledger": 6303528,
+            "latencyMs": 5500,
+            "why": "every 6 calls",
+            "explorer": "https://stellar.expert/explorer/testnet/tx/f8c207be83e6c60f50b4d8a9febefed2f972cc43f84ce2abceca975555924cd3"
+          }
+        }
+      ],
+      "settles": [
+        {
+          "channel": "2",
+          "cumulative": "1200000",
+          "calls": 6,
+          "delta": "1200000",
+          "callsDelta": 6,
+          "royalty": "120000",
+          "toRelay": "1080000",
+          "hash": "32d2249a2bd09255ed61587859b4412c0f1fac309207e7a8b69b7980960a4fd8",
+          "ledger": 6303517,
+          "latencyMs": 5141,
+          "why": "every 6 calls"
+        },
+        {
+          "channel": "2",
+          "cumulative": "2400000",
+          "calls": 12,
+          "delta": "1200000",
+          "callsDelta": 6,
+          "royalty": "120000",
+          "toRelay": "1080000",
+          "hash": "f8c207be83e6c60f50b4d8a9febefed2f972cc43f84ce2abceca975555924cd3",
+          "ledger": 6303528,
+          "latencyMs": 5500,
+          "why": "every 6 calls"
+        }
+      ],
+      "royaltyRule": "royalty = delta x royalty_bps / 10000 (bps 1000)",
+      "channelOnChain": {
+        "id": "2",
+        "payer": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+        "payee": "GDMPT3K2NSCR3A6A5CVLXLQPT2MURWV2WOPSTI4TNTUMJMVOOBM6KA66",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "deposit": "3000000",
+        "commitKey": "f1a4c6e4e83bce536ba253d8715b697787e438fd62f8a72bb7e2916274a01303",
+        "plan": "4",
+        "pricePerCall": "200000",
+        "refundWait": "120",
+        "settled": "2400000",
+        "calls": 12,
+        "status": "Open",
+        "closingAt": "0",
+        "resale": true,
+        "provider": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+        "royaltyBps": 1000,
+        "royaltiesPaid": "240000",
+        "refunded": "0",
+        "createdAt": "1797541189"
+      },
+      "plan": {
+        "id": "4",
+        "provider": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "name": "Scout research calls",
+        "callsPerPeriod": 20,
+        "pricePerPeriod": "1000000",
+        "periodSecs": "600",
+        "resale": true,
+        "wholesalePerCall": "100000",
+        "royaltyBps": 1000,
+        "createdAt": "1797541149",
+        "subscribers": 1,
+        "wholesaleCallsSold": 50,
+        "royaltiesPaid": "240000"
+      },
+      "notResellable": {
+        "hash": "c35a160855a906a26568e7a3e89582ff99ba0323e2d9f07043007808134e5b51",
+        "ledger": 6303529,
+        "successful": false,
+        "decoded": {
+          "message": "channel reselling Coda's plan: market.NotResellable (Error(Contract, #11)) [tx c35a160855a906a26568e7a3e89582ff99ba0323e2d9f07043007808134e5b51]",
+          "kind": "market",
+          "name": "NotResellable",
+          "code": 11
+        },
+        "simulation": "spend: market.NotResellable (Error(Contract, #11))",
+        "footprint": "simulation of the same spend on Scout's resale plan, plus Coda's Plan entry"
+      }
+    },
+    "j": {
+      "post": {
+        "intent": "4",
+        "amountIn": "1 USDC",
+        "signedMin": "9.0472822 XLM",
+        "horizonPath": [
+          "mZAR:GDTXE7HG467QQTCJ3HMZ4LQNZ5S4TXSMRHWLR5XB5YH7PS3TO5FWMT5H"
+        ],
+        "quoteSha256": "b370ec2eca18aad4135f50ab3d1311bc3f4fb6be76471923fa5d7066c96a88f4",
+        "quoteUrl": "https://horizon-testnet.stellar.org/paths/strict-send?source_asset_type=credit_alphanum4&source_asset_code=USDC&source_asset_issuer=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5&source_amount=1.0000000&destination_assets=native",
+        "solverShareOfSurplus": "30%",
+        "bidUntilLedger": 6303540,
+        "fillUntilLedger": 6303600,
+        "tx": {
+          "hash": "7c814b9122cc8defbe830d63ba285aadc23b28893c3ef957a2b8b646184dcc57",
+          "ledger": 6303530,
+          "latencyMs": 3879,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/7c814b9122cc8defbe830d63ba285aadc23b28893c3ef957a2b8b646184dcc57"
+        }
+      },
+      "solvers": {
+        "Hana": {
+          "code": 0,
+          "lines": [
+            {
+              "at": "2026-12-17T21:01:47.476Z",
+              "solver": "Hana",
+              "event": "seen",
+              "intent": "4",
+              "status": "Open",
+              "amountIn": "10000000",
+              "signedMin": "90472822",
+              "bidUntil": 6303540,
+              "fillUntil": 6303600
+            },
+            {
+              "at": "2026-12-17T21:01:54.182Z",
+              "solver": "Hana",
+              "event": "plan",
+              "intent": "4",
+              "strategy": "graph",
+              "expectedOut": "668245076",
+              "routerQuote": "16919637",
+              "reference": "90472822",
+              "promise": "661562625",
+              "reserveLedger": 6303531,
+              "legs": [
+                {
+                  "amountIn": "10000000",
+                  "pairs": [
+                    "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                    "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+                  ],
+                  "tokens": [
+                    "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                    "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                  ],
+                  "expectedOut": "668245076"
+                }
+              ]
+            },
+            {
+              "at": "2026-12-17T21:02:01.312Z",
+              "solver": "Hana",
+              "event": "error",
+              "intent": "4",
+              "phase": "bid",
+              "message": "Hana bid: intents.BidTooLow (Error(Contract, #10)) [tx 1bce8f8da23a6653e5b6330fea59424586b5a80de3f5472961f0d70cf503cfb3]"
+            },
+            {
+              "at": "2026-12-17T21:02:01.312Z",
+              "solver": "Hana",
+              "event": "wait",
+              "intent": "4",
+              "until": 6303541
+            },
+            {
+              "at": "2026-12-17T21:02:43.134Z",
+              "solver": "Hana",
+              "event": "lost",
+              "intent": "4",
+              "winner": "GC7QXAQYGT46YI2E52QFMZS6S6RYMYS52WYNV33JUU3SZVZU4ARQCVUH",
+              "bestOut": "661562625"
+            }
+          ],
+          "stderr": ""
+        },
+        "Dul": {
+          "code": 0,
+          "lines": [
+            {
+              "at": "2026-12-17T21:01:47.470Z",
+              "solver": "Dul",
+              "event": "seen",
+              "intent": "4",
+              "status": "Open",
+              "amountIn": "10000000",
+              "signedMin": "90472822",
+              "bidUntil": 6303540,
+              "fillUntil": 6303600
+            },
+            {
+              "at": "2026-12-17T21:01:53.951Z",
+              "solver": "Dul",
+              "event": "plan",
+              "intent": "4",
+              "strategy": "split",
+              "expectedOut": "668245076",
+              "routerQuote": "16919637",
+              "reference": "90472822",
+              "promise": "661562625",
+              "reserveLedger": 6303531,
+              "legs": [
+                {
+                  "amountIn": "10000000",
+                  "pairs": [
+                    "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                    "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+                  ],
+                  "tokens": [
+                    "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                    "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                  ],
+                  "expectedOut": "668245076"
+                }
+              ]
+            },
+            {
+              "at": "2026-12-17T21:02:01.088Z",
+              "solver": "Dul",
+              "event": "bid",
+              "intent": "4",
+              "promisedOut": "661562625",
+              "forced": false,
+              "hash": "0fbc9044650ab462312e58f1778280f8a57946f7e07948ff9ebd691a968c9824",
+              "ledger": 6303533,
+              "latencyMs": 6109
+            },
+            {
+              "at": "2026-12-17T21:02:01.088Z",
+              "solver": "Dul",
+              "event": "wait",
+              "intent": "4",
+              "until": 6303541
+            },
+            {
+              "at": "2026-12-17T21:02:41.991Z",
+              "solver": "Dul",
+              "event": "plan",
+              "intent": "4",
+              "strategy": "split",
+              "phase": "settle",
+              "expectedOut": "668245076",
+              "routerQuote": "16919637",
+              "reference": "90472822",
+              "promise": "661562625",
+              "reserveLedger": 6303541,
+              "legs": [
+                {
+                  "amountIn": "10000000",
+                  "pairs": [
+                    "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                    "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+                  ],
+                  "tokens": [
+                    "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                    "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                  ],
+                  "expectedOut": "668245076"
+                }
+              ]
+            },
+            {
+              "at": "2026-12-17T21:02:46.038Z",
+              "solver": "Dul",
+              "event": "settle",
+              "intent": "4",
+              "hash": "7a00cd7fad5bbea86f020cb32dcffce7295fd656506e456ed9c204e73cbbbeab",
+              "ledger": 6303542,
+              "latencyMs": 4045,
+              "receipt": {
+                "id": "4",
+                "quote": "16919637",
+                "signedMin": "90472822",
+                "reference": "90472822",
+                "delivered": "668245076",
+                "userOut": "494913400",
+                "solverOut": "173331676",
+                "ledger": 6303542
+              },
+              "legs": [
+                {
+                  "amountIn": "10000000",
+                  "pairs": [
+                    "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI",
+                    "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY"
+                  ],
+                  "tokens": [
+                    "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+                    "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+                    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                  ],
+                  "expectedOut": "668245076"
+                }
+              ]
+            }
+          ],
+          "stderr": ""
+        }
+      },
+      "status": {
+        "intent": "4",
+        "status": "Settled",
+        "ledgerNow": 6303542,
+        "bidUntil": 6303540,
+        "fillUntil": 6303600,
+        "bids": 1,
+        "winner": "Dul",
+        "bestPromise": "66.1562625 XLM",
+        "receipt": {
+          "soroswapQuote": "1.6919637 XLM",
+          "signedFloor": "9.0472822 XLM",
+          "reference": "9.0472822 XLM",
+          "delivered": "66.8245076 XLM",
+          "toBudget": "49.49134 XLM",
+          "toSolver": "17.3331676 XLM",
+          "ledger": 6303542
+        }
+      },
+      "receipt": {
+        "id": "4",
+        "quote": "16919637",
+        "signedMin": "90472822",
+        "reference": "90472822",
+        "delivered": "668245076",
+        "userOut": "494913400",
+        "solverOut": "173331676",
+        "ledger": 6303542
+      },
+      "collect": {
+        "xlmInBudget": "494913400",
+        "collected": "494913400"
+      }
+    },
+    "k": {
+      "note": "Blend testnet USDC (CAQC…) is a different token from the budget's Circle USDC, so Ava's own wallet posts the yield intent. Candidate pools: only TestnetV2 (the benchmark), so surplus is expected to be ~0.",
+      "swapForBlendUsdc": {
+        "xlmIn": "250000000",
+        "minOut": "60853118",
+        "routerQuote": "61467796"
+      },
+      "posted": {
+        "id": "1",
+        "amount": "120000000"
+      },
+      "solver": {
+        "code": 0,
+        "lines": [
+          {
+            "at": "2026-12-17T21:03:07.349Z",
+            "solver": "Hana",
+            "event": "yield_plan",
+            "intent": "1",
+            "token": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+            "candidates": [
+              {
+                "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+                "listed": true,
+                "utilization": 0.8578848078486346,
+                "borrowApr": 0.23061316747299876,
+                "supplyApr": 0.1780555795784447,
+                "bRate": "1079658743694"
+              }
+            ]
+          },
+          {
+            "at": "2026-12-17T21:03:11.098Z",
+            "solver": "Hana",
+            "event": "yield_take",
+            "intent": "1",
+            "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+            "supplyApr": 0.1780555795784447,
+            "hash": "3784398e2eaac9fad2d86dc65ff108bf3ca2ed68837ca2f66b492be72863baf9",
+            "ledger": 6303547,
+            "latencyMs": 3746
+          }
+        ],
+        "stderr": ""
+      },
+      "intent": {
+        "id": "1",
+        "user": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+        "token": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+        "amount": "120000000",
+        "benchPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "solverBps": 3000,
+        "minSecs": "180",
+        "status": "Active",
+        "solver": "GDNG6RONDHNPM72NF47DI3YNUTGYJVRXEIXJIZM435OUSFM2K7ODY5OJ",
+        "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "bTokens": "111146227",
+        "benchRateStart": "1079658774173",
+        "benchRateEnd": "0",
+        "startedAt": "1797541389",
+        "closedAt": "0",
+        "got": "0",
+        "benchmark": "0",
+        "surplus": "0",
+        "userOut": "0",
+        "solverOut": "0",
+        "createdAt": "1797541384"
+      },
+      "closed": {
+        "id": "1",
+        "user": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+        "token": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+        "amount": "120000000",
+        "benchPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "solverBps": 3000,
+        "minSecs": "180",
+        "status": "Closed",
+        "solver": "GDNG6RONDHNPM72NF47DI3YNUTGYJVRXEIXJIZM435OUSFM2K7ODY5OJ",
+        "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "bTokens": "111146227",
+        "benchRateStart": "1079658774173",
+        "benchRateEnd": "1079660510946",
+        "startedAt": "1797541389",
+        "closedAt": "1797541674",
+        "got": "120000192",
+        "benchmark": "120000193",
+        "surplus": "0",
+        "userOut": "120000192",
+        "solverOut": "0",
+        "createdAt": "1797541384"
+      },
+      "benchmarkVsGot": {
+        "principal": "120000000",
+        "got": "120000192",
+        "benchmark": "120000193",
+        "surplus": "0",
+        "userOut": "120000192",
+        "solverOut": "0",
+        "secs": "285"
+      }
+    },
+    "l": {
+      "capJob": "40000000",
+      "spentOnJobs": "19000000",
+      "attempted": "26100000",
+      "tx": {
+        "hash": "024702f7854ccd368ec5e5c874cfca4297f4cb03c500fd0a35d12ba314c6fccc",
+        "ledger": 6303548,
+        "successful": false,
+        "decoded": {
+          "message": "over-cap job: budget.CapPerKind (Error(Contract, #4)) [tx 024702f7854ccd368ec5e5c874cfca4297f4cb03c500fd0a35d12ba314c6fccc]",
+          "kind": "budget",
+          "name": "CapPerKind",
+          "code": 4
+        }
+      },
+      "footprint": "simulation of the same spend with a 0.1 USDC milestone"
+    },
+    "n": {
+      "file": "runs/chat-2026-12-17T20-54-38-010Z.json",
+      "toolCalls": [
+        "list_providers",
+        "quote_provider",
+        "open_job",
+        "deliver_and_verify",
+        "post_swap_intent",
+        "settle_status",
+        "budget_status"
+      ],
+      "txs": 4,
+      "usage": {
+        "sessionId": "s_cb3b9394cdfd",
+        "stopReason": "end_turn",
+        "steps": 8,
+        "usage": {
+          "inputTokens": 44958,
+          "outputTokens": 1459
+        }
+      }
+    },
+    "m": {
+      "balanceBefore": "20500000",
+      "revoke": {
+        "revoked": true,
+        "returned": "2.05 USDC",
+        "channelsClosing": [
+          "2"
+        ],
+        "tx": {
+          "hash": "ea4ec534104dc0411521fe7814fae26527237cbdaa9f47933a79f4934914d410",
+          "ledger": 6303576,
+          "latencyMs": 5389,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/ea4ec534104dc0411521fe7814fae26527237cbdaa9f47933a79f4934914d410"
+        }
+      },
+      "channelAtRevoke": {
+        "id": "2",
+        "payer": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+        "payee": "GDMPT3K2NSCR3A6A5CVLXLQPT2MURWV2WOPSTI4TNTUMJMVOOBM6KA66",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "deposit": "3000000",
+        "commitKey": "f1a4c6e4e83bce536ba253d8715b697787e438fd62f8a72bb7e2916274a01303",
+        "plan": "4",
+        "pricePerCall": "200000",
+        "refundWait": "120",
+        "settled": "2400000",
+        "calls": 12,
+        "status": "Closing",
+        "closingAt": "1797541654",
+        "resale": true,
+        "provider": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+        "royaltyBps": 1000,
+        "royaltiesPaid": "240000",
+        "refunded": "0",
+        "createdAt": "1797541189"
+      },
+      "settleDuringWait": {
+        "channel": "2",
+        "cumulative": "2600000",
+        "calls": 13,
+        "delta": "200000",
+        "callsDelta": 1,
+        "royalty": "20000",
+        "toRelay": "180000",
+        "hash": "18475dfaaac88faebc486cad55cec7737f1028ff5dabea6a8dbe4d069e383c8d",
+        "ledger": 6303577,
+        "latencyMs": 4266,
+        "why": "pre-revoke commitment, settled during the refund wait"
+      },
+      "gatewayAfterRevoke": {
+        "code": "budget_revoked",
+        "error": "budget CCOYOMYG… is revoked on chain; its agent may not buy"
+      },
+      "agentSpendAfterRevoke": {
+        "code": "Revoked",
+        "error": "budget.spend(job) -> escrow.open_job: budget.Revoked (Error(Contract, #1))",
+        "onChain": {
+          "hash": "db4f223bda801c24f1676f34bcb74195fa80db55c4196368d5d7f88604477110",
+          "ledger": 6303578,
+          "successful": false,
+          "decoded": {
+            "message": "spend after revoke: budget.Revoked (Error(Contract, #1)) [tx db4f223bda801c24f1676f34bcb74195fa80db55c4196368d5d7f88604477110]",
+            "kind": "budget",
+            "name": "Revoked",
+            "code": 1
+          }
+        }
+      },
+      "finalChannel": {
+        "id": "2",
+        "payer": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+        "payee": "GDMPT3K2NSCR3A6A5CVLXLQPT2MURWV2WOPSTI4TNTUMJMVOOBM6KA66",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "deposit": "3000000",
+        "commitKey": "f1a4c6e4e83bce536ba253d8715b697787e438fd62f8a72bb7e2916274a01303",
+        "plan": "4",
+        "pricePerCall": "200000",
+        "refundWait": "120",
+        "settled": "2600000",
+        "calls": 13,
+        "status": "Closed",
+        "closingAt": "1797541654",
+        "resale": true,
+        "provider": "GBQASMGT5ANGAVSJ672XDDPY3DC6EJDCJNWOFV3A5JC56E5SCFMHWVLC",
+        "royaltyBps": 1000,
+        "royaltiesPaid": "260000",
+        "refunded": "400000",
+        "createdAt": "1797541189"
+      },
+      "swept": "400000",
+      "statusAfter": {
+        "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
+        "agent": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "balance": "0",
+        "revoked": true,
+        "day": "20804",
+        "spentToday": "39600000",
+        "caps": {
+          "perDay": "200000000",
+          "perProviderDay": "80000000",
+          "perKind": {
+            "buy": "10000000",
+            "channel": "20000000",
+            "job": "40000000",
+            "sub": "10000000",
+            "swap": "50000000",
+            "task": "10000000"
+          }
+        },
+        "channels": [
+          {
+            "market": "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5",
+            "id": "2"
+          }
+        ]
+      }
+    },
+    "o": {
+      "reputation": {
+        "scout": {
+          "passed": 6,
+          "failed": 0,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "560000"
+        },
+        "coda": {
+          "passed": 2,
+          "failed": 1,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "0"
+        },
+        "hazy": {
+          "passed": 13,
+          "failed": 1,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "0"
+        },
+        "relay": {
+          "passed": 0,
+          "failed": 0,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "0"
+        },
+        "verSchema": {
+          "passed": 0,
+          "failed": 0,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "0"
+        },
+        "verTests": {
+          "passed": 0,
+          "failed": 0,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "0"
+        },
+        "ver1": {
+          "passed": 0,
+          "failed": 0,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "0"
+        },
+        "ver2": {
+          "passed": 0,
+          "failed": 0,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "0"
+        },
+        "ver3": {
+          "passed": 0,
+          "failed": 0,
+          "wins": 0,
+          "defaults": 0,
+          "surplusPaid": "0",
+          "royalties": "0"
+        },
+        "hana": {
+          "passed": 0,
+          "failed": 0,
+          "wins": 5,
+          "defaults": 0,
+          "surplusPaid": "1052902161",
+          "royalties": "0"
+        },
+        "dul": {
+          "passed": 0,
+          "failed": 0,
+          "wins": 3,
+          "defaults": 0,
+          "surplusPaid": "2974756589",
+          "royalties": "0"
+        }
+      }
+    }
+  },
+  "offChainRefusals": [
+    {
+      "label": "server-side cap: Ava asks for a 3.5 USDC job, the agent server refuses before any tx",
+      "code": "server_cap",
+      "error": "open_job: 3.51 USDC is over this server's cap of 3 USDC (refused before any tx)"
+    },
+    {
+      "label": "after revoke: Ava's paid call names the revoked budget; Scout's gateway refuses before any 402/payment",
+      "code": "budget_revoked",
+      "error": "budget CCOYOMYG… is revoked on chain; its agent may not buy"
+    }
+  ],
+  "txs": [
+    {
+      "expect": "success",
+      "label": "deploy a fresh budget CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M (owner -> Ava, Circle USDC)",
+      "hash": "1e2c1bed6f1480001a57857c2413f2861b05f28de773154633f70c0682f622bb",
+      "ledger": 6303446,
+      "by": "Deployer",
+      "at": "2026-12-17T20:54:51.084Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1e2c1bed6f1480001a57857c2413f2861b05f28de773154633f70c0682f622bb"
+    },
+    {
+      "expect": "success",
+      "label": "owner funds the budget with 6 USDC",
+      "hash": "eba586e54be99b245fd99339d622e39231f2c2c40a4ae157a8098741ce2b6351",
+      "ledger": 6303447,
+      "by": "Owner",
+      "at": "2026-12-17T20:54:51.085Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/eba586e54be99b245fd99339d622e39231f2c2c40a4ae157a8098741ce2b6351"
+    },
+    {
+      "expect": "success",
+      "label": "Ava pays Hazy 0.002 USDC per call with MPP Charge (402 -> signed SAC transfer)",
+      "hash": "8463fb741f28364ad60c7e2ffc2d3e283f4127db549c2fdb141e48e9a6e34813",
+      "ledger": 6303449,
+      "latencyMs": 16259,
+      "by": "Ava",
+      "at": "2026-12-17T20:55:11.110Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8463fb741f28364ad60c7e2ffc2d3e283f4127db549c2fdb141e48e9a6e34813"
+    },
+    {
+      "expect": "success",
+      "label": "Ava opens job #8 with Hazy through the budget (0.42 USDC in escrow)",
+      "hash": "191e948de03fcf1f7672533f03cdd7a31fa243fb266c9a8353abeed8e0dbb62d",
+      "ledger": 6303452,
+      "latencyMs": 5509,
+      "by": "Ava",
+      "at": "2026-12-17T20:55:16.627Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/191e948de03fcf1f7672533f03cdd7a31fa243fb266c9a8353abeed8e0dbb62d"
+    },
+    {
+      "expect": "success",
+      "label": "Hazy delivers job #8 milestone 1 (result e6a5a69042…)",
+      "hash": "6ec10fd5e7df6c19b00da211a895644e88c3dd834f6a0a2c8b6193344197494b",
+      "ledger": 6303454,
+      "latencyMs": 6578,
+      "by": "Hazy",
+      "at": "2026-12-17T20:55:25.441Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6ec10fd5e7df6c19b00da211a895644e88c3dd834f6a0a2c8b6193344197494b"
+    },
+    {
+      "expect": "success",
+      "label": "Schema check attests job #8 milestone 1: PASS (report f4956cb086…)",
+      "hash": "eba96d2ff37bae65ca5c5fb3d3f34b6236020edc7ed6859eb616f6071f5ee120",
+      "ledger": 6303455,
+      "latencyMs": 4162,
+      "by": "Schema check",
+      "at": "2026-12-17T20:55:30.197Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/eba96d2ff37bae65ca5c5fb3d3f34b6236020edc7ed6859eb616f6071f5ee120"
+    },
+    {
+      "expect": "success",
+      "label": "Hazy delivers job #8 milestone 2 (result 8d01e78936…)",
+      "hash": "919169128c1818a8d6bc842b84f2a8b2c67f9bd70fb23bdf5adea6181fb89b8d",
+      "ledger": 6303458,
+      "latencyMs": 5234,
+      "by": "Hazy",
+      "at": "2026-12-17T20:55:45.301Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/919169128c1818a8d6bc842b84f2a8b2c67f9bd70fb23bdf5adea6181fb89b8d"
+    },
+    {
+      "expect": "success",
+      "label": "Schema check attests job #8 milestone 2: PASS (report c671d74cbb…)",
+      "hash": "e96423dc53c10f1f0ec687d293d01b6e3d4e6b81f36daafdd08015c582bc8fa5",
+      "ledger": 6303459,
+      "latencyMs": 3652,
+      "by": "Schema check",
+      "at": "2026-12-17T20:55:50.500Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e96423dc53c10f1f0ec687d293d01b6e3d4e6b81f36daafdd08015c582bc8fa5"
+    },
+    {
+      "expect": "success",
+      "label": "Ava opens job #9 with Hazy through the budget (0.42 USDC in escrow)",
+      "hash": "83e36df1a53acde4c6d91be517ddd1c2fd6f0509be1218c6da5334e4e4455265",
+      "ledger": 6303460,
+      "latencyMs": 3868,
+      "by": "Ava",
+      "at": "2026-12-17T20:55:55.243Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/83e36df1a53acde4c6d91be517ddd1c2fd6f0509be1218c6da5334e4e4455265"
+    },
+    {
+      "expect": "success",
+      "label": "Hazy delivers job #9 milestone 1 (result 017f0f6f96…)",
+      "hash": "01cae2cc6b08ae602c38ce9f248ba506d51762f710b994195aa7fdc9314c45ca",
+      "ledger": 6303462,
+      "latencyMs": 6667,
+      "by": "Hazy",
+      "at": "2026-12-17T20:56:05.756Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/01cae2cc6b08ae602c38ce9f248ba506d51762f710b994195aa7fdc9314c45ca"
+    },
+    {
+      "expect": "success",
+      "label": "Schema check attests job #9 milestone 1: PASS (report be590c94b1…)",
+      "hash": "aeb3295b7572f07023bb4733b4595dfd3cd1c3bf8ee12bb24f5e9e00999f2c02",
+      "ledger": 6303463,
+      "latencyMs": 4143,
+      "by": "Schema check",
+      "at": "2026-12-17T20:56:10.905Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/aeb3295b7572f07023bb4733b4595dfd3cd1c3bf8ee12bb24f5e9e00999f2c02"
+    },
+    {
+      "expect": "success",
+      "label": "Hazy delivers job #9 milestone 2 (result 7f14a5b736…)",
+      "hash": "e2cd855cb744f55236b72df88eb4f7833f999f5d0dbc1e544bb3371f346297bb",
+      "ledger": 6303465,
+      "latencyMs": 2340,
+      "by": "Hazy",
+      "at": "2026-12-17T20:56:20.516Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e2cd855cb744f55236b72df88eb4f7833f999f5d0dbc1e544bb3371f346297bb"
+    },
+    {
+      "expect": "success",
+      "label": "Schema check attests job #9 milestone 2: PASS (report 48b0f6e92b…)",
+      "hash": "8a0da369bdd2fb633b0dd860e7c778c6bbecbeb35b417e2a5b52815f80ffcee8",
+      "ledger": 6303466,
+      "latencyMs": 3902,
+      "by": "Schema check",
+      "at": "2026-12-17T20:56:25.537Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8a0da369bdd2fb633b0dd860e7c778c6bbecbeb35b417e2a5b52815f80ffcee8"
+    },
+    {
+      "expect": "success",
+      "label": "Ava opens job #10 with Hazy through the budget (0.42 USDC in escrow)",
+      "hash": "e701d5692e883e6eb91336ea0af65be58bb7e25a560a5c68f981063baae725cd",
+      "ledger": 6303467,
+      "latencyMs": 3881,
+      "by": "Ava",
+      "at": "2026-12-17T20:56:30.435Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e701d5692e883e6eb91336ea0af65be58bb7e25a560a5c68f981063baae725cd"
+    },
+    {
+      "expect": "success",
+      "label": "Hazy delivers job #10 milestone 1 (result c226cf44b9…)",
+      "hash": "dd79bd40c99aa1e2a73a298390eb095af63ce89966bbc34d5d32702076f09c5b",
+      "ledger": 6303469,
+      "latencyMs": 7146,
+      "by": "Hazy",
+      "at": "2026-12-17T20:56:41.312Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dd79bd40c99aa1e2a73a298390eb095af63ce89966bbc34d5d32702076f09c5b"
+    },
+    {
+      "expect": "success",
+      "label": "Schema check attests job #10 milestone 1: PASS (report 829b5b983c…)",
+      "hash": "8764c96372931fb7fd3b39ff76333c9eeffa03920ff24377b58118cedcd366ff",
+      "ledger": 6303470,
+      "latencyMs": 3692,
+      "by": "Schema check",
+      "at": "2026-12-17T20:56:45.631Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8764c96372931fb7fd3b39ff76333c9eeffa03920ff24377b58118cedcd366ff"
+    },
+    {
+      "expect": "success",
+      "label": "Hazy delivers job #10 milestone 2 (result 4754a9fac5…)",
+      "hash": "9410babaeccafe3c3e32b896269f49126c63479e144c23b2e416741ef3f5370e",
+      "ledger": 6303472,
+      "latencyMs": 3565,
+      "by": "Hazy",
+      "at": "2026-12-17T20:56:56.002Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9410babaeccafe3c3e32b896269f49126c63479e144c23b2e416741ef3f5370e"
+    },
+    {
+      "expect": "success",
+      "label": "Schema check attests job #10 milestone 2: PASS (report 8c525983c6…)",
+      "hash": "9408aaf022f136532d22446e29bb3382ec4e1d142bae5dbb1663d2e36061babc",
+      "ledger": 6303473,
+      "latencyMs": 3945,
+      "by": "Schema check",
+      "at": "2026-12-17T20:57:01.041Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9408aaf022f136532d22446e29bb3382ec4e1d142bae5dbb1663d2e36061babc"
+    },
+    {
+      "expect": "success",
+      "label": "Ava opens job #11 with Scout through the budget (0.33 USDC in escrow)",
+      "hash": "8c9b453df699deb26d93f569e89664fde972942688e6705f8fe2efcba2fd16c4",
+      "ledger": 6303474,
+      "latencyMs": 3685,
+      "by": "Ava",
+      "at": "2026-12-17T20:57:05.619Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8c9b453df699deb26d93f569e89664fde972942688e6705f8fe2efcba2fd16c4"
+    },
+    {
+      "expect": "success",
+      "label": "Scout delivers job #11 milestone 1 (result 04668ccfb7…)",
+      "hash": "0ec295a3e5e2000fb3cc7916dd903aba8d629260ce99a45c8820d70c4f7034b6",
+      "ledger": 6303476,
+      "latencyMs": 4976,
+      "by": "Scout",
+      "at": "2026-12-17T20:57:16.266Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0ec295a3e5e2000fb3cc7916dd903aba8d629260ce99a45c8820d70c4f7034b6"
+    },
+    {
+      "expect": "success",
+      "label": "Quorum 1 attests job #11 milestone 1: PASS (report ad1c9dccf7…)",
+      "hash": "92ac58f545c9175520a8b60617fcae431c36a2deb4c7ef205d813065b13c0ae8",
+      "ledger": 6303478,
+      "latencyMs": 3700,
+      "by": "Quorum 1",
+      "at": "2026-12-17T20:57:25.504Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/92ac58f545c9175520a8b60617fcae431c36a2deb4c7ef205d813065b13c0ae8"
+    },
+    {
+      "expect": "success",
+      "label": "Quorum 2 attests job #11 milestone 1: PASS (report 3344c3dd4a…)",
+      "hash": "bf5600b46f0f23e637dad3e6f52bc01d046ec479a39388caee77239f0dc51215",
+      "ledger": 6303480,
+      "latencyMs": 5303,
+      "by": "Quorum 2",
+      "at": "2026-12-17T20:57:36.195Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bf5600b46f0f23e637dad3e6f52bc01d046ec479a39388caee77239f0dc51215"
+    },
+    {
+      "expect": "success",
+      "label": "Ava opens job #12 with Coda through the budget (0.31 USDC in escrow)",
+      "hash": "a88884e502639790eb4b6e091086406b6fbf5f621a28f3b1d9c63db701b5912d",
+      "ledger": 6303481,
+      "latencyMs": 3792,
+      "by": "Ava",
+      "at": "2026-12-17T20:57:41.351Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a88884e502639790eb4b6e091086406b6fbf5f621a28f3b1d9c63db701b5912d"
+    },
+    {
+      "expect": "success",
+      "label": "Coda delivers job #12 milestone 1 (result d2f7a25877…)",
+      "hash": "b68f14d1d6f912a9cd0812e3f95dc250e2d16b20b29ba9edb37c083bb3f0b8ec",
+      "ledger": 6303483,
+      "latencyMs": 5539,
+      "by": "Coda",
+      "at": "2026-12-17T20:57:51.367Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b68f14d1d6f912a9cd0812e3f95dc250e2d16b20b29ba9edb37c083bb3f0b8ec"
+    },
+    {
+      "expect": "success",
+      "label": "Test runner attests job #12 milestone 1: PASS (report 9890362cb9…)",
+      "hash": "6346527576a75904cedcafff1002af117001133d660639023d2bda05343db1c0",
+      "ledger": 6303484,
+      "latencyMs": 3705,
+      "by": "Test runner",
+      "at": "2026-12-17T20:57:55.994Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6346527576a75904cedcafff1002af117001133d660639023d2bda05343db1c0"
+    },
+    {
+      "expect": "success",
+      "label": "Ava (own wallet) opens BuyerReview job #13 with Scout, 0.2 USDC",
+      "hash": "1e41740def67e7410c726d0272cc17b017cd24d01c9e8b967c79cc02f0aeb6bd",
+      "ledger": 6303486,
+      "latencyMs": 5521,
+      "by": "Ava",
+      "at": "2026-12-17T20:58:05.714Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1e41740def67e7410c726d0272cc17b017cd24d01c9e8b967c79cc02f0aeb6bd"
+    },
+    {
+      "expect": "success",
+      "label": "Scout delivers job #13 milestone 1 (result 5ce2b99150…)",
+      "hash": "3854b8fc4c7cb56ae30331aad0330dd95a33274b87012e4e684f81b90bbd2e0c",
+      "ledger": 6303489,
+      "latencyMs": 3025,
+      "by": "Scout",
+      "at": "2026-12-17T20:58:20.589Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3854b8fc4c7cb56ae30331aad0330dd95a33274b87012e4e684f81b90bbd2e0c"
+    },
+    {
+      "expect": "success",
+      "label": "Ava reviews Scout's delivery on job #13 and accepts: 0.2 USDC to Scout",
+      "hash": "e80459c4a2bccee491e029cedde2ff41877ffa21a3635d4d5add47c510b31350",
+      "ledger": 6303490,
+      "latencyMs": 4928,
+      "by": "Ava",
+      "at": "2026-12-17T20:58:25.520Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e80459c4a2bccee491e029cedde2ff41877ffa21a3635d4d5add47c510b31350"
+    },
+    {
+      "expect": "success",
+      "label": "Ava (own wallet) posts task #1: slugify, reward 0.2 USDC, arbiter = Test runner, min 1 passed milestone to claim",
+      "hash": "3bcf7cbb276d0c6b2f7e62887e2e3c6c68f89b8fb82ed7e8dd23397d3be2ab90",
+      "ledger": 6303491,
+      "latencyMs": 4906,
+      "by": "Ava",
+      "at": "2026-12-17T20:58:31.005Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3bcf7cbb276d0c6b2f7e62887e2e3c6c68f89b8fb82ed7e8dd23397d3be2ab90"
+    },
+    {
+      "expect": "success",
+      "label": "Coda claims task #1 (its passed milestones meet the on-chain minimum)",
+      "hash": "e2750cb6b2635dcfb90fbd64c3b0259c2001cc9b3940052b9d923d9c72409130",
+      "ledger": 6303492,
+      "latencyMs": 4870,
+      "by": "Coda",
+      "at": "2026-12-17T20:58:35.878Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e2750cb6b2635dcfb90fbd64c3b0259c2001cc9b3940052b9d923d9c72409130"
+    },
+    {
+      "expect": "success",
+      "label": "Coda submits #1/0 (code c2717e6405…)",
+      "hash": "38f83d046a0e2ff363280b777f673bb99f30d7a20c01de5f682afd55a48abc5d",
+      "ledger": 6303493,
+      "latencyMs": 3598,
+      "by": "Coda",
+      "at": "2026-12-17T20:58:41.306Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/38f83d046a0e2ff363280b777f673bb99f30d7a20c01de5f682afd55a48abc5d"
+    },
+    {
+      "expect": "success",
+      "label": "Ava rejects submission #1/0 (on purpose, to exercise the dispute path)",
+      "hash": "f0a621c4c11349ddc6e354a388c78412d081756bf17af875eec71acd49323576",
+      "ledger": 6303494,
+      "latencyMs": 4942,
+      "by": "Ava",
+      "at": "2026-12-17T20:58:46.250Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f0a621c4c11349ddc6e354a388c78412d081756bf17af875eec71acd49323576"
+    },
+    {
+      "expect": "success",
+      "label": "Coda disputes the rejection of #1/0 inside the window",
+      "hash": "55bc8b0a7ea202d58932a0510e71103a856a35cbbae3a8c2e704079346739df0",
+      "ledger": 6303495,
+      "latencyMs": 4362,
+      "by": "Coda",
+      "at": "2026-12-17T20:58:50.614Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/55bc8b0a7ea202d58932a0510e71103a856a35cbbae3a8c2e704079346739df0"
+    },
+    {
+      "expect": "success",
+      "label": "Arbiter (Test runner) resolves #1/0: worker wins after node --test (report 9aea41b57c…)",
+      "hash": "4b48d225f6d269aa76e0aee8bd897186777477af85de1b3adf534e4970632b03",
+      "ledger": 6303496,
+      "latencyMs": 5133,
+      "by": "Test runner",
+      "at": "2026-12-17T20:58:55.789Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4b48d225f6d269aa76e0aee8bd897186777477af85de1b3adf534e4970632b03"
+    },
+    {
+      "expect": "success",
+      "label": "Ava locks purchase #0 through the budget: 0.05 USDC for Scout's verified result of job #11 (ct dc03be1f76…)",
+      "hash": "b10d922afd6c42a6101adf9b1e1be1a7a2ec065dea589f5135e9cef7fd741854",
+      "ledger": 6303497,
+      "latencyMs": 3716,
+      "by": "Ava",
+      "at": "2026-12-17T20:59:00.365Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b10d922afd6c42a6101adf9b1e1be1a7a2ec065dea589f5135e9cef7fd741854"
+    },
+    {
+      "expect": "success",
+      "label": "Scout reveals the key for purchase #0: 0.05 USDC released to Scout",
+      "hash": "b14aa7159984e919d4c492c7849fd1ed3b9af9ba9d07fe1895416d61224625e6",
+      "ledger": 6303498,
+      "latencyMs": 5463,
+      "by": "Scout",
+      "at": "2026-12-17T20:59:05.831Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b14aa7159984e919d4c492c7849fd1ed3b9af9ba9d07fe1895416d61224625e6"
+    },
+    {
+      "expect": "success",
+      "label": "Scout lists plan #4: 0.1 USDC per 600 s period, resale allowed, wholesale 0.01 USDC per call, royalty 10%",
+      "hash": "f45e83e3b5f6c11e88d57882ea49ad7f487172d24818cd01d16c783c847eeecb",
+      "ledger": 6303499,
+      "latencyMs": 4066,
+      "by": "Scout",
+      "at": "2026-12-17T20:59:10.207Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f45e83e3b5f6c11e88d57882ea49ad7f487172d24818cd01d16c783c847eeecb"
+    },
+    {
+      "expect": "success",
+      "label": "Coda lists plan #5: resale NOT allowed",
+      "hash": "cb82efd8e0804fffe914f489b3fb1e2c5cb32e27cbd3ea595aea669d6d0ac35c",
+      "ledger": 6303500,
+      "latencyMs": 5158,
+      "by": "Coda",
+      "at": "2026-12-17T20:59:15.368Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cb82efd8e0804fffe914f489b3fb1e2c5cb32e27cbd3ea595aea669d6d0ac35c"
+    },
+    {
+      "expect": "success",
+      "label": "Ava (own wallet) subscribes to plan #4 for 2 periods: 0.2 USDC prepaid",
+      "hash": "b579aa208543b36f3d53d3596f2a2a12b03a0188a7562dc0b187f88bbebeaa0a",
+      "ledger": 6303501,
+      "latencyMs": 5174,
+      "by": "Ava",
+      "at": "2026-12-17T20:59:20.545Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b579aa208543b36f3d53d3596f2a2a12b03a0188a7562dc0b187f88bbebeaa0a"
+    },
+    {
+      "expect": "success",
+      "label": "Ava pays Scout 0.01 USDC per call with MPP Charge (402 -> signed SAC transfer)",
+      "hash": "d3fe9b41bb81535730f2665e4fb2f5a8bc047aabddc83223ad4d4f147da9aeae",
+      "ledger": 6303502,
+      "latencyMs": 10250,
+      "by": "Ava",
+      "at": "2026-12-17T20:59:31.077Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d3fe9b41bb81535730f2665e4fb2f5a8bc047aabddc83223ad4d4f147da9aeae"
+    },
+    {
+      "expect": "success",
+      "label": "Scout claims period 0 of sub #2 with receipt 1c21e8cfc1…: 0.1 USDC",
+      "hash": "37aa1e8b0234c048e72d180e22baee05452e627a76b4e9ab3dd88c57bc06c8b3",
+      "ledger": 6303504,
+      "latencyMs": 5251,
+      "by": "Scout",
+      "at": "2026-12-17T20:59:36.329Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/37aa1e8b0234c048e72d180e22baee05452e627a76b4e9ab3dd88c57bc06c8b3"
+    },
+    {
+      "expect": "success",
+      "label": "Ava cancels sub #2: the unbegun period is refunded (0.1 USDC)",
+      "hash": "d78e5a5a03ba7fffdcfa31597e390985316aa95550c2ff23b343fdb7fc191050",
+      "ledger": 6303505,
+      "latencyMs": 5029,
+      "by": "Ava",
+      "at": "2026-12-17T20:59:41.359Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d78e5a5a03ba7fffdcfa31597e390985316aa95550c2ff23b343fdb7fc191050"
+    },
+    {
+      "expect": "success",
+      "label": "Relay buys 50 wholesale calls of plan #4: 0.5 USDC to Scout",
+      "hash": "35d62379d05246dc4721a84def5f9be5747451fcc61f8f46afbd22c8bcb81b73",
+      "ledger": 6303506,
+      "latencyMs": 3298,
+      "by": "Relay",
+      "at": "2026-12-17T20:59:45.450Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/35d62379d05246dc4721a84def5f9be5747451fcc61f8f46afbd22c8bcb81b73"
+    },
+    {
+      "expect": "success",
+      "label": "Ava opens channel #2 to Relay for plan #4 through the budget (deposit 0.3 USDC, 0.02 USDC per call)",
+      "hash": "a32c35fdfdc0eec6f6f46e38fb7c808f77bea9a8d1df5933e690c76734660ff5",
+      "ledger": 6303507,
+      "latencyMs": 4696,
+      "by": "Ava",
+      "at": "2026-12-17T20:59:50.534Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a32c35fdfdc0eec6f6f46e38fb7c808f77bea9a8d1df5933e690c76734660ff5"
+    },
+    {
+      "expect": "success",
+      "label": "Relay settles channel #2 at 6 calls (every 6 calls): royalty 120000 units to Scout",
+      "hash": "32d2249a2bd09255ed61587859b4412c0f1fac309207e7a8b69b7980960a4fd8",
+      "ledger": 6303517,
+      "latencyMs": 5141,
+      "by": "Relay",
+      "at": "2026-12-17T21:00:40.827Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/32d2249a2bd09255ed61587859b4412c0f1fac309207e7a8b69b7980960a4fd8"
+    },
+    {
+      "expect": "success",
+      "label": "Relay settles channel #2 at 12 calls (every 6 calls): royalty 120000 units to Scout",
+      "hash": "f8c207be83e6c60f50b4d8a9febefed2f972cc43f84ce2abceca975555924cd3",
+      "ledger": 6303528,
+      "latencyMs": 5500,
+      "by": "Relay",
+      "at": "2026-12-17T21:01:36.135Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f8c207be83e6c60f50b4d8a9febefed2f972cc43f84ce2abceca975555924cd3"
+    },
+    {
+      "expect": "failed",
+      "label": "Ava opens a channel to Relay reselling Coda's plan #5 (resale false) through the budget",
+      "hash": "c35a160855a906a26568e7a3e89582ff99ba0323e2d9f07043007808134e5b51",
+      "ledger": 6303529,
+      "reason": "market.NotResellable expected",
+      "by": "Ava",
+      "at": "2026-12-17T21:01:40.527Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c35a160855a906a26568e7a3e89582ff99ba0323e2d9f07043007808134e5b51"
+    },
+    {
+      "expect": "success",
+      "label": "Ava posts swap intent #4: 1 USDC -> XLM through the budget (floor 9.0472822 XLM)",
+      "hash": "7c814b9122cc8defbe830d63ba285aadc23b28893c3ef957a2b8b646184dcc57",
+      "ledger": 6303530,
+      "latencyMs": 3879,
+      "by": "Ava",
+      "at": "2026-12-17T21:01:46.025Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7c814b9122cc8defbe830d63ba285aadc23b28893c3ef957a2b8b646184dcc57"
+    },
+    {
+      "expect": "success",
+      "label": "Dul bids on swap intent #4 (promises 66.1562625 XLM)",
+      "hash": "0fbc9044650ab462312e58f1778280f8a57946f7e07948ff9ebd691a968c9824",
+      "ledger": 6303533,
+      "latencyMs": 6109,
+      "by": "Dul",
+      "at": "2026-12-17T21:02:46.050Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0fbc9044650ab462312e58f1778280f8a57946f7e07948ff9ebd691a968c9824"
+    },
+    {
+      "expect": "success",
+      "label": "Dul settles on swap intent #4",
+      "hash": "7a00cd7fad5bbea86f020cb32dcffce7295fd656506e456ed9c204e73cbbbeab",
+      "ledger": 6303542,
+      "latencyMs": 4045,
+      "by": "Dul",
+      "at": "2026-12-17T21:02:46.052Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7a00cd7fad5bbea86f020cb32dcffce7295fd656506e456ed9c204e73cbbbeab"
+    },
+    {
+      "expect": "failed",
+      "label": "Hana's bid on #4 failed on chain: Hana bid: intents.BidTooLow (Error(Contract, #10)) (a real race between the two solvers, not staged)",
+      "hash": "1bce8f8da23a6653e5b6330fea59424586b5a80de3f5472961f0d70cf503cfb3",
+      "ledger": 6303533,
+      "reason": "intents.BidTooLow (#10)",
+      "by": "Hana",
+      "at": "2026-12-17T21:02:46.352Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1bce8f8da23a6653e5b6330fea59424586b5a80de3f5472961f0d70cf503cfb3"
+    },
+    {
+      "expect": "success",
+      "label": "Owner collects 49.49134 XLM of swap output from the budget (collect, budget v2)",
+      "hash": "b9c7d1733af587c55cae83377d7757d5766c6c2321228e8d274181ef4433ece8",
+      "ledger": 6303544,
+      "latencyMs": 7850,
+      "by": "Owner",
+      "at": "2026-12-17T21:02:56.305Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b9c7d1733af587c55cae83377d7757d5766c6c2321228e8d274181ef4433ece8"
+    },
+    {
+      "expect": "success",
+      "label": "Ava swaps 25 XLM for >= 6.0853118 Blend testnet USDC on Soroswap (pools not ours)",
+      "hash": "9f3353aa3fd82c94f0ebc65f7dd971a6726765dcae4081eb0d1148a3ab487adf",
+      "ledger": 6303545,
+      "latencyMs": 3680,
+      "by": "Ava",
+      "at": "2026-12-17T21:03:01.353Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9f3353aa3fd82c94f0ebc65f7dd971a6726765dcae4081eb0d1148a3ab487adf"
+    },
+    {
+      "expect": "success",
+      "label": "Ava posts yield intent #1: 12 Blend USDC, benchmark TestnetV2, solver share 30% of surplus, min 180 s",
+      "hash": "e7c1549bca84083ef8f6b6bca51e8e46e18e8b04394a05c8f7874ca7c4cc4290",
+      "ledger": 6303546,
+      "latencyMs": 3885,
+      "by": "Ava",
+      "at": "2026-12-17T21:03:05.528Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e7c1549bca84083ef8f6b6bca51e8e46e18e8b04394a05c8f7874ca7c4cc4290"
+    },
+    {
+      "expect": "success",
+      "label": "Hana takes yield intent #1 into Blend pool CCEBVD… (est. supply APR 17.81%)",
+      "hash": "3784398e2eaac9fad2d86dc65ff108bf3ca2ed68837ca2f66b492be72863baf9",
+      "ledger": 6303547,
+      "latencyMs": 3746,
+      "by": "Hana",
+      "at": "2026-12-17T21:03:11.104Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3784398e2eaac9fad2d86dc65ff108bf3ca2ed68837ca2f66b492be72863baf9"
+    },
+    {
+      "expect": "failed",
+      "label": "Ava opens a 2.61 USDC job with Scout through the budget: jobs today 1.9 + 2.61 > per-kind cap 4",
+      "hash": "024702f7854ccd368ec5e5c874cfca4297f4cb03c500fd0a35d12ba314c6fccc",
+      "ledger": 6303548,
+      "reason": "budget.CapPerKind expected",
+      "by": "Ava",
+      "at": "2026-12-17T21:03:16.188Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/024702f7854ccd368ec5e5c874cfca4297f4cb03c500fd0a35d12ba314c6fccc"
+    },
+    {
+      "expect": "success",
+      "label": "Ava opens job #14 with Scout through the budget (0.21 USDC in escrow)",
+      "hash": "6d9f14f2f53a07c9d748de57631c1d7016164d55622b88de79ce9a642f9a5419",
+      "ledger": 6303551,
+      "latencyMs": 5090,
+      "by": "Ava",
+      "at": "2026-12-17T21:03:30.804Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6d9f14f2f53a07c9d748de57631c1d7016164d55622b88de79ce9a642f9a5419"
+    },
+    {
+      "expect": "success",
+      "label": "Scout delivers job #14 milestone 1 (result 400557fe2d…)",
+      "hash": "10f5c1fc904107f91248176fb3ba90e7f8964d0591e26c0cae677bacaa54ab14",
+      "ledger": 6303554,
+      "latencyMs": 6388,
+      "by": "Scout",
+      "at": "2026-12-17T21:03:45.354Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/10f5c1fc904107f91248176fb3ba90e7f8964d0591e26c0cae677bacaa54ab14"
+    },
+    {
+      "expect": "success",
+      "label": "Schema check attests job #14 milestone 1: PASS (report 899c004683…)",
+      "hash": "62cc9cfff1fc294dad4bd63994d52b2ff8162680f7e37cc600096184bd94e1fb",
+      "ledger": 6303555,
+      "latencyMs": 3702,
+      "by": "Schema check",
+      "at": "2026-12-17T21:03:50.168Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/62cc9cfff1fc294dad4bd63994d52b2ff8162680f7e37cc600096184bd94e1fb"
+    },
+    {
+      "expect": "success",
+      "label": "Ava posts swap intent #5: 0.5 USDC -> XLM through the budget (floor 6.1519783 XLM)",
+      "hash": "a3c527e11792ca1512d2df6ccb234f47bfaa01179dcbeacbe770cea5e5e834ee",
+      "ledger": 6303556,
+      "latencyMs": 3672,
+      "by": "Ava",
+      "at": "2026-12-17T21:03:56.236Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a3c527e11792ca1512d2df6ccb234f47bfaa01179dcbeacbe770cea5e5e834ee"
+    },
+    {
+      "expect": "success",
+      "label": "Dul bids on swap intent #5 (posted by Ava in the chat)",
+      "hash": "fd20b966d65038d3b077694618994d2b520b19c4a6e19c2c69f2439a354ebaa9",
+      "ledger": 6303559,
+      "latencyMs": 4380,
+      "by": "Dul",
+      "at": "2026-12-17T21:05:15.156Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fd20b966d65038d3b077694618994d2b520b19c4a6e19c2c69f2439a354ebaa9"
+    },
+    {
+      "expect": "success",
+      "label": "Dul settles on swap intent #5 (posted by Ava in the chat)",
+      "hash": "65f33882294b1391dc3562a83aee43bf6bfec403c000a6ca6cbe0262a574ddc5",
+      "ledger": 6303570,
+      "latencyMs": 3984,
+      "by": "Dul",
+      "at": "2026-12-17T21:05:15.159Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/65f33882294b1391dc3562a83aee43bf6bfec403c000a6ca6cbe0262a574ddc5"
+    },
+    {
+      "expect": "failed",
+      "label": "Hana's bid in the chat's swap failed on chain: Hana bid: intents.BidTooLow (Error(Contract, #10)) (a real race between the two solvers, not staged)",
+      "hash": "361566c07dcbbe50e2727ad99ae6bedb2f77ed6fb9baedd5751d437268646394",
+      "ledger": 6303560,
+      "reason": "intents.BidTooLow (#10)",
+      "by": "Hana",
+      "at": "2026-12-17T21:05:15.452Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/361566c07dcbbe50e2727ad99ae6bedb2f77ed6fb9baedd5751d437268646394"
+    },
+    {
+      "expect": "success",
+      "label": "Owner collects 24.800647 XLM from the chat's swap",
+      "hash": "1a69f423fc853ff42ed796ce711153195764840848dae139b88a7bf1ccae782f",
+      "ledger": 6303573,
+      "latencyMs": 4792,
+      "by": "Owner",
+      "at": "2026-12-17T21:05:21.154Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1a69f423fc853ff42ed796ce711153195764840848dae139b88a7bf1ccae782f"
+    },
+    {
+      "expect": "success",
+      "label": "Owner revokes Ava's budget in one tx: 2.05 USDC back, 1 channel(s) start closing",
+      "hash": "ea4ec534104dc0411521fe7814fae26527237cbdaa9f47933a79f4934914d410",
+      "ledger": 6303576,
+      "latencyMs": 5389,
+      "by": "Owner",
+      "at": "2026-12-17T21:05:35.962Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ea4ec534104dc0411521fe7814fae26527237cbdaa9f47933a79f4934914d410"
+    },
+    {
+      "expect": "success",
+      "label": "Relay settles channel #2 at 13 calls (pre-revoke commitment, settled during the refund wait): royalty 20000 units to Scout",
+      "hash": "18475dfaaac88faebc486cad55cec7737f1028ff5dabea6a8dbe4d069e383c8d",
+      "ledger": 6303577,
+      "latencyMs": 4266,
+      "by": "Relay",
+      "at": "2026-12-17T21:05:41.547Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/18475dfaaac88faebc486cad55cec7737f1028ff5dabea6a8dbe4d069e383c8d"
+    },
+    {
+      "expect": "failed",
+      "label": "Ava tries to open a 0.11 USDC job through the revoked budget",
+      "hash": "db4f223bda801c24f1676f34bcb74195fa80db55c4196368d5d7f88604477110",
+      "ledger": 6303578,
+      "reason": "budget.Revoked expected",
+      "by": "Ava",
+      "at": "2026-12-17T21:05:45.954Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/db4f223bda801c24f1676f34bcb74195fa80db55c4196368d5d7f88604477110"
+    },
+    {
+      "expect": "success",
+      "label": "Finalize channel #2 after the refund wait: unsettled deposit back to the budget",
+      "hash": "c395f7fae9a4dbc6445cc6ffc7b05815fde9be4e0766f66189c289ae0a3bc370",
+      "ledger": 6303602,
+      "latencyMs": 5000,
+      "by": "Owner",
+      "at": "2026-12-17T21:07:46.002Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c395f7fae9a4dbc6445cc6ffc7b05815fde9be4e0766f66189c289ae0a3bc370"
+    },
+    {
+      "expect": "success",
+      "label": "Sweep the revoked budget: 0.04 USDC refunded from the channel goes to the owner",
+      "hash": "2b166c6fb4eb03d79c446b93545baadeb8e76d070c0f3167c1be12a75d511598",
+      "ledger": 6303603,
+      "latencyMs": 4934,
+      "by": "Owner",
+      "at": "2026-12-17T21:07:50.941Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2b166c6fb4eb03d79c446b93545baadeb8e76d070c0f3167c1be12a75d511598"
+    },
+    {
+      "expect": "success",
+      "label": "Ava closes yield intent #1 after 285 s: got 12.0000192 vs benchmark 12.0000193 Blend USDC, solver 0",
+      "hash": "b7357338725afae3a0a41ccb93cc720315f635b775d72a60963c06b00457a982",
+      "ledger": 6303604,
+      "latencyMs": 3648,
+      "by": "Ava",
+      "at": "2026-12-17T21:07:55.945Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b7357338725afae3a0a41ccb93cc720315f635b775d72a60963c06b00457a982"
+    }
+  ],
+  "content": [
+    "runs/content/4a7758183b64c43656ab0b095127b5bd1eb09e22818a0745bc26f0d46528ca0a",
+    "runs/content/9374ece85da20c4418477308030b4d1bf63f0ce659652d6ca7c1aef48ea7446e",
+    "runs/content/674c373d209652e40edd699bb07ef8fbd6de8a0ae5aaab21ee4e1e12b3046399",
+    "runs/content/e6a5a690428202ba32e994c4e9e6b0679bcb1f95e0a44540167a1d8b494df1c3",
+    "runs/content/f4956cb086f5d0a7e5bf0135c86961feeacb29e5b733e560ac9fe2e8f472a1b9",
+    "runs/content/04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+    "runs/content/8d01e789360fae5c0900f711d30f3722e78ab83567456b77082a2a23d1fcd4e7",
+    "runs/content/c671d74cbb5ce82718e71a0bc6e325b19b0475410ba6773fe97c61347bda7354",
+    "runs/content/638720cb48130b2e51eeedca1f83466a54c54b53380f7c0dfa3f0fee11bc3334",
+    "runs/content/017f0f6f965e461bbc01b9da7e3fb4940e14eee7cba120ba51bfe06dc9c82d0e",
+    "runs/content/be590c94b1028fcea30154742bc6478fccd9fae82c75a7a118173db90d4c2adc",
+    "runs/content/7f14a5b736231ac53eb70412ce91c7ddd713b32434b5265f14164c3e67b80128",
+    "runs/content/48b0f6e92bae1bf80e4a982187adbe696a2326037ccdf9acc0902baddb376554",
+    "runs/content/71766d1f1006b8020f62a4d8bc091ad2b67172e7e50ebe3f99f190ceaef3b738",
+    "runs/content/c226cf44b985110cc01306eb95a489f27e4666025aeb1309ae684b9a55804df8",
+    "runs/content/829b5b983c5779e5707f991c7c6de0c1fb31d075efe422bf1520bbfe807efa4e",
+    "runs/content/4754a9fac512fbde6c44d09a978b2015d289ff22f7e0ce09bbeb735ef0ce76ff",
+    "runs/content/8c525983c6e54d4fe08aba98904c4947b417e95c3d1e59c9c637866ec9394601",
+    "runs/content/fcb4b0c1eb14167d60399ed8a3d3ce1e96d9b54c81ca04a3412918bd43901f42",
+    "runs/content/04668ccfb756cafe5a8490b28f0eb27a5f72e88057a4122cd2adc74af3e1f2be",
+    "runs/content/ad1c9dccf703a07b5c2a178dc6b835cbfce5855d653b10f5a44d567be8b08092",
+    "runs/content/3344c3dd4a35da9aec375c1c8201f85ad504f3ad096e132eca00897fd839a1db",
+    "runs/content/596e20eb5d39b031d5028859e66330b05be92dd89236ac702f62919cd4ea61fd",
+    "runs/content/fea8fd03d119c8cf997268b3d6db2f216237597f7c51946f2cc929311b57b769",
+    "runs/content/d2f7a258779baf5fdecb1bb393015e18fca55be31563c3ffa9d341a2d8026fb7",
+    "runs/content/9890362cb95c93783c33a812a6ba60976e8d0588472317950a6cc80e9fd414a1",
+    "runs/content/1745029de0e5ee417d76034340c7757e864778d6ae900a551aa90825f32e02a2",
+    "runs/content/5ce2b991500dd4bfde3f554f9ee4e6dd0c860d879db4cab112de7889976192ee",
+    "runs/content/999ef990284c0531f80ec588e1d958369fd4a10c775d7d207c4f1fb6188d1b19",
+    "runs/content/0632a6e325d8080f2540aedb9d7f2a6c621ebdc679d3fefee37adc1b857a22d0",
+    "runs/content/c2717e6405cbb730968050837167b3e3b4f46145c6e183e9a3475dfc6f67cd93",
+    "runs/content/9aea41b57cd9b09ce9188b33a0623fe32b86d3ba60b23fa2eebd16030a88d375",
+    "runs/content/dc03be1f76ea50cb3ea44ca78d64c1f01137d09c618232a73c00905f7385e51c",
+    "runs/content/1c21e8cfc1f46b7661db5ef1e665a71c44a674da62a00f4508346b90f91a1f4f",
+    "runs/content/abd17b43bda9cb21b7db9d7ce1676a75a282e9e45f8d117e1850ffcf52a11209",
+    "runs/content/c494f4775f625acd524015864cefd5fd526432317bffcc47595e2c7e0fab3b31",
+    "runs/content/66a5c0140805362006b431cab0334c24a59c4818d578e104ca4aaf2b6099ce49",
+    "runs/content/83826810155f7cc974802efb53707e7ae6d51ed03fe162c18373c17e38a092e6",
+    "runs/content/309949f6f3b119bb3f4bb77863c073fcaa3724f8b8b1ea70b22a097677dda6da",
+    "runs/content/c629a3a9f64f447feb12dca2ca8de35e802d2b5f8daac8e6bac39f00defcf9e2",
+    "runs/content/10ce5f2a61ace4a4ce2e7d98d2a9d58a9f03d70db15297408e376dc2e4656e50",
+    "runs/content/7f1472a135014d99ccc09b3a8d885caa46f416be0e63f61dd7f8991133c8c318",
+    "runs/content/2daaf4a91f30d253ee2d09f2477d45decf0a1ca4a42c50897daa56a2be46fcfc",
+    "runs/content/89334d626edd6e928c6feaf637f7f4ddcd6b58a10fe57d2a76cb92850c0110af",
+    "runs/content/9e6b62488380017809882640f749cfb3a3708d75c096d6510b599f568bd1e1d7",
+    "runs/content/5a00cfaf9c4d13bc7fc0fdad454bad194d56ecd3187878306edc467d1bd0d9d5",
+    "runs/content/8c247e8d6e628dab1f4a37d64a3b0c917505b9bc47ab2ddadcc9a1865d229e4c",
+    "runs/content/d48a79518605d4454949856815991f69b531b9ede093ad6d3d25654e67497651",
+    "runs/content/400557fe2da550037c0dc7af0af11c81207b13d0a91c1e5bf4e6f612838ee073",
+    "runs/content/899c0046838c07f6d8edd8902df1419d95a81194ae7fd758028fa2a95e754431",
+    "runs/content/55ff932112b889ce30473c7d434ffe2dccfccb87c6bedcff9e7b8790b409d5c7",
+    "runs/content/f02b69c67c36a267d7f4a910f06306e336c806ef7b440cbecaeef55513698007",
+    "runs/content/0b55a5f1f30de46ac510291e2515043c14f2e114c66c923353ec7fea31028066",
+    "runs/content/5431b59b0836ab7af3982a6957f251dbaf51736be66c84c10b81de03666ee578"
+  ],
+  "budget": {
+    "contract": "CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M",
+    "wasmHash": "2e0f9a439680a0e4829502392bdf0cd25885bed1dde6539c5d06e45929688c47",
+    "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
+    "agent": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+    "caps": {
+      "perDay": "200000000",
+      "perProviderDay": "80000000",
+      "perKind": {
+        "job": "40000000",
+        "swap": "50000000",
+        "channel": "20000000",
+        "sub": "10000000",
+        "task": "10000000",
+        "buy": "10000000"
+      }
+    },
+    "funded": "60000000"
+  },
+  "finishedAt": "2026-12-17T21:08:00.060Z"
+}

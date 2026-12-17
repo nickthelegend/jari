@@ -1,0 +1,56 @@
+{
+  "pumasiReport": 1,
+  "verifier": {
+    "name": "Quorum 2",
+    "address": "GC6NW6QOMXX7YQM375M2TDJYVRBQUWB3WZOU6SXCHYCEDHDDMMG2BJI6",
+    "model": "schema check + claude-haiku-5-5 rubric (pass >= 6/10)"
+  },
+  "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+  "job": "11",
+  "milestone": 0,
+  "milestoneKind": "Quorum",
+  "specHash": "fcb4b0c1eb14167d60399ed8a3d3ce1e96d9b54c81ca04a3412918bd43901f42",
+  "checkHash": "04d10f7e0a13e16eaad302ec161b38397ceac77de3e9d22799ee50d4305d4248",
+  "resultHash": "04668ccfb756cafe5a8490b28f0eb27a5f72e88057a4122cd2adc74af3e1f2be",
+  "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+  "check": {
+    "kind": "schema",
+    "pass": true,
+    "checks": [
+      {
+        "name": "schema",
+        "pass": true,
+        "detail": "valid against the published schema"
+      },
+      {
+        "name": "quotes_on_page",
+        "pass": true,
+        "detail": "all 8 quotes found verbatim in a fresh fetch of the page"
+      },
+      {
+        "name": "bounds",
+        "pass": true,
+        "detail": "2597 bytes (<= 20000), quotes 40-300 chars, summary 269 chars (<= 600)"
+      }
+    ],
+    "page": {
+      "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+      "finalUrl": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+      "textSha256": "f02b69c67c36a267d7f4a910f06306e336c806ef7b440cbecaeef55513698007",
+      "chars": 13214,
+      "fetchedAt": "2026-12-17T20:57:26.694Z"
+    }
+  },
+  "rubric": {
+    "score": 7,
+    "reasons": [
+      "Most facts are directly supported by their quotes, including the protocol description, the 2014 Foundation founding, Lightyear.io in 2017, the $3M Stripe seed funding, and the 77 validator nodes.",
+      "The fact about 100 billion stellars and a 50 billion supply limit cites a quote that only mentions 100 billion, so the supply limit is unsupported by that quote and the figures are left unreconciled.",
+      "The fact that development status is Active is not in the cited quote, which only shows the initial release date; the 'created by' phrasing also slightly overstates the McCaleb and Kim quote."
+    ],
+    "model": "claude-haiku-5-5",
+    "pass": true
+  },
+  "pass": true,
+  "at": "2026-12-17T20:57:30.892Z"
+}

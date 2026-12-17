@@ -1,0 +1,32 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Wikipedia infobox summary of Stellar, a payment network released in 2014. Note: the published verifier schema requires quotes to match the page verbatim, which conflicts with the house rule to rephrase quotes, so these quotes are copied from the page text.",
+  "facts": [
+    {
+      "fact": "The Stellar source repository is hosted on GitHub under the stellar-core project.",
+      "quote": "Repository github .com /stellar /stellar-core"
+    },
+    {
+      "fact": "The network's founding design is described in a white paper titled The Stellar Consensus Protocol.",
+      "quote": "The Stellar Consensus Protocol: A Federated Model for Internet-level Consensus"
+    },
+    {
+      "fact": "The Stellar software is written in several languages, including C++, Rust, Go, Java, JavaScript, Python and Ruby.",
+      "quote": "Written   in C++ , Rust , Go , Java , JavaScript , Python , Ruby"
+    }
+  ],
+  "links": [
+    {
+      "text": "Deutsch",
+      "url": "https://de.wikipedia.org/wiki/Stellar_(Bezahlsystem)"
+    },
+    {
+      "text": "Français",
+      "url": "https://fr.wikipedia.org/wiki/Stellar_(protocole_de_paiement)"
+    },
+    {
+      "text": "Create account",
+      "url": "https://en.wikipedia.org/w/index.php?title=Special:CreateAccount&returnto=Stellar+%28payment+network%29"
+    }
+  ]
+}

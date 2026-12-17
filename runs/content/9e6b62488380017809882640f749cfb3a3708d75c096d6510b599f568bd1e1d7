@@ -1,0 +1,44 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Wikipedia article describing Stellar, a cryptocurrency protocol for transactions between currencies, its XLM token, and its history from the 2014 launch through later partnerships. It covers the nonprofit Stellar Development Foundation and the for-profit Lightyear.io arm.",
+  "facts": [
+    {
+      "fact": "Stellar is described as a cryptocurrency protocol that allows transactions between any pair of currencies.",
+      "quote": "Stellar, or Stellar Lumens (symbol: XLM ), is a cryptocurrency protocol which allows transactions between any pair of currencies."
+    },
+    {
+      "fact": "The nonprofit Stellar Development Foundation supports the protocol and does not hold 501(c)(3) tax-exempt status.",
+      "quote": "The Stellar protocol is supported by the nonprofit Stellar Development Foundation (though this organization does not have 501(c)(3) tax-exempt status)"
+    },
+    {
+      "fact": "Stellar received three million dollars in seed funding from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe."
+    },
+    {
+      "fact": "Stripe received 2 billion of the initial stellar in return for its seed investment.",
+      "quote": "Stripe received 2 percent or 2 billion of the initial stellar in return for its seed investment."
+    },
+    {
+      "fact": "The network released an upgraded protocol with a new consensus algorithm that went live in November 2015.",
+      "quote": "The Stellar Development Foundation released an upgraded protocol with a new consensus algorithm in April 2015 which went live in November 2015."
+    },
+    {
+      "fact": "Lightyear.io, the for-profit entity of Stellar, was launched in May 2017.",
+      "quote": "Lightyear.io, a for-profit entity of Stellar, was launched in May 2017 as the commercial arm of the company."
+    },
+    {
+      "fact": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar."
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    },
+    {
+      "text": "Blockchain",
+      "url": "https://en.wikipedia.org/wiki/Blockchain"
+    }
+  ]
+}

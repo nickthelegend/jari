@@ -1,0 +1,32 @@
+{
+  "title": "Stellar (payment network) - Wikipedia",
+  "summary": "Stellar, also called Stellar Lumens (XLM), is a cryptocurrency protocol for transactions between currency pairs. The Stellar Development Foundation supports it, and its history covers the 2014 launch, Stripe seed funding, the 2015 consensus upgrade, and later partnerships in payments and tokenized funds.",
+  "facts": [
+    {
+      "fact": "The Stellar Development Foundation moved to a new consensus algorithm, with the upgrade going live in November 2015.",
+      "quote": "The Stellar Development Foundation released an upgraded protocol with a new consensus algorithm in April 2015 which went live in November 2015."
+    },
+    {
+      "fact": "Stellar received seed funding of $3 million from Stripe.",
+      "quote": "Stellar received $3 million in seed funding from Stripe."
+    },
+    {
+      "fact": "The for-profit arm Lightyear.io was launched in May 2017 as the company's commercial arm.",
+      "quote": "Lightyear.io, a for-profit entity of Stellar, was launched in May 2017 as the commercial arm of the company."
+    },
+    {
+      "fact": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar.",
+      "quote": "In 2021, Franklin Templeton launched the first tokenised US mutual fund using Stellar."
+    },
+    {
+      "fact": "Stellar is described as an open-source protocol for exchanging money or tokens using the Stellar Consensus Protocol.",
+      "quote": "Stellar is an open-source protocol for exchanging money or tokens using the Stellar Consensus Protocol."
+    }
+  ],
+  "links": [
+    {
+      "text": "stellar .org",
+      "url": "https://stellar.org/"
+    }
+  ]
+}
