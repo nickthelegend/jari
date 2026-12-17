@@ -1,0 +1,133 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "horizon": "https://horizon-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "accounts": {
+    "deployer": "GAURBHL4NWIORDYGNHYLXOUIRHRQDJUY7KF27TVYBPGNBH7WKIE2SYTU",
+    "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
+    "ava": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+    "hana": "GDNG6RONDHNPM72NF47DI3YNUTGYJVRXEIXJIZM435OUSFM2K7ODY5OJ",
+    "dul": "GC7QXAQYGT46YI2E52QFMZS6S6RYMYS52WYNV33JUU3SZVZU4ARQCVUH",
+    "user2": "GB5I6BPZQNQSRJVLT3B7PLMGWZEJO3YVJLGOJZ4NYGOFGRZLHVB6RVMG"
+  },
+  "tokens": {
+    "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "usdcClassic": "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+  },
+  "external": {
+    "soroswapRouter": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "soroswapFactory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
+    "blendPoolFactory": "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6"
+  },
+  "contracts": {
+    "budgets": {
+      "ava": {
+        "contract": "CCPDAQNUNKUES42MUZQHLQ2IJELQ7XRQDZZ2OGGYFZD3IKFKESMEHSN5",
+        "wasmHash": "e999f5836b0c6c8bd1fa5c968ce2990cc1920f006bcb9b4e3887b1046a20ae5d",
+        "uploadTx": "2f19aa90621132e87a4b5f3c9ab1b399e9b0eb27c4327af23b341b64b616b39c",
+        "uploadLedger": 6302505,
+        "deployTx": "c2b815f08a6fee762c0dc2a68bfb9b412ff194c8fde30096df1882fbf8016ca1",
+        "deployLedger": 6302506,
+        "deployedAt": "2026-12-17T19:36:25.374Z",
+        "owner": "GAU6TQEWR34O5FT6K6SHTML6NXO6IAJHZFYICTQDZ6U26U7H3PAO6WJO",
+        "agent": "GBZ7I5VYYWVMCXMOCOM3QTQRTJ5IYAF4KDTTNZMPBKA4RMW3CNHJZPOB",
+        "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+      }
+    },
+    "registry": {
+      "contract": "CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL",
+      "wasmHash": "9948ca621f0b137f7dcc03b3eaa808a767018744b4b5d4e518f1a1044e338b4e",
+      "uploadTx": "21e58ef8c5010412e8d92b8ccf94f93049e9e2f52cffb9f802683d5aa131c4cb",
+      "uploadLedger": 6302497,
+      "deployTx": "6eb48569c62b27d7c6f0e8314893c79801364024012b2a022cb285b9e2e7c932",
+      "deployLedger": 6302498,
+      "deployedAt": "2026-12-17T19:35:45.452Z"
+    },
+    "escrow": {
+      "contract": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW",
+      "wasmHash": "8df8f857eaa7412f54823834b5d1f1eb1810d064e16d5ea0eef06f7e0ddced01",
+      "uploadTx": "a9f130f262fdde58e02872de4de4a0e0dcec69bd4d00914c73270c5644ea2f48",
+      "uploadLedger": 6302499,
+      "deployTx": "c5c0c3ff563426b644bee5d4c47f8b42c5cc5dfe9d190dffa73558fe2eea3a50",
+      "deployLedger": 6302500,
+      "deployedAt": "2026-12-17T19:35:55.978Z"
+    },
+    "intents": {
+      "contract": "CBFLLBYZFMCBB6ZZJK7ANHLPRGUWZTBJD3MU43MQLEQXNB73DUMZL45F",
+      "wasmHash": "8489a61da7fc248ccc205a8adcb09afc05378428174c577df7beb3cca8ea3fff",
+      "uploadTx": "ce22ed55508e8bde2323c199ae89d3d730fc109893987ba5fd6b3fb40f39c21a",
+      "uploadLedger": 6302501,
+      "deployTx": "abe9607a1bd3725f6c7a3ae5b2ea5f6a2281e9a5ceee96a0319f472e0099a9ea",
+      "deployLedger": 6302502,
+      "deployedAt": "2026-12-17T19:36:05.185Z"
+    },
+    "market": {
+      "contract": "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5",
+      "wasmHash": "78f785ee707114734f4439432a4532b50f657b20ca00d4ae14af9d4aa46a0b88",
+      "uploadTx": "4e0b41f3a7e10174bd527e2e065a6e7f27e50647baa4d73674f0afd4bd00fd0a",
+      "uploadLedger": 6302503,
+      "deployTx": "7b02b085ce666f53d7f9beb4461380eebbda04b6166fb093535938e80d46ec38",
+      "deployLedger": 6302504,
+      "deployedAt": "2026-12-17T19:36:15.395Z"
+    }
+  },
+  "setup": [
+    {
+      "label": "registry.set_reporter(escrow)",
+      "hash": "dcd595cbf84a82359eb2eb75bd1e10f6f8553187172de1067824ddb9a62bcabd",
+      "ledger": 6302507
+    },
+    {
+      "label": "registry.set_reporter(intents)",
+      "hash": "0ff48f065f0e601fd91c3fabdda0929fcb375f8afca0579c5dbff30137f94143",
+      "ledger": 6302508
+    },
+    {
+      "label": "registry.set_reporter(market)",
+      "hash": "356888e0c9d629293db2d134c9a2acb288b05e18b41c220c2319093cbc45f254",
+      "ledger": 6302509
+    },
+    {
+      "label": "intents.set_blend_factory(Blend v2 testnet pool factory)",
+      "hash": "fa95fb6cd4723eba1e8109841e9d503b3ccf0b9e512d9137dc9597d9d74bcfff",
+      "ledger": 6302510
+    },
+    {
+      "label": "registry.register(Hana, Solver, run_by_team=true)",
+      "hash": "de99ededb008b9aed3f1c593ba0868eec60654ae09a0b012593fa12a14a501eb",
+      "ledger": 6302511
+    },
+    {
+      "label": "registry.register(Dul, Solver, run_by_team=true)",
+      "hash": "778b1ce97c3e1b7d800c46a231ee0f1317235afc6d91b1e0550be695fc9deb95",
+      "ledger": 6302512
+    },
+    {
+      "label": "owner: USDC trustline",
+      "hash": "28797ba9a9f5d163e13aaa7b1e83f46d163272ca9c8eea81f4f9b7ee8f10b1e9",
+      "ledger": 6302513
+    },
+    {
+      "label": "owner: buy 40 USDC for <= 18.1126024 XLM",
+      "hash": "ddc90b68a4a7a5f26afc22c32696e7a714f2297d1ec15b6c626cf95bcd378c1e",
+      "ledger": 6302514
+    },
+    {
+      "label": "user2: USDC trustline",
+      "hash": "dbb175141223498adcb3eaa834819634f95ffedb2b512f54e21ae13b0b2fc012",
+      "ledger": 6302515
+    },
+    {
+      "label": "user2: buy 10 USDC for <= 4.5281526 XLM",
+      "hash": "25e69ca0d9f8b2101f53cbb778362bc983b7262f80b05f0a903ed33d8189e0c9",
+      "ledger": 6302516
+    },
+    {
+      "label": "budget.fund(owner -> Ava's budget, 300000000 units)",
+      "hash": "453d5e710ddbf47b16d3b050dc469991a5340dfa9a2451078a29235d6bfef503",
+      "ledger": 6302517
+    }
+  ]
+}
