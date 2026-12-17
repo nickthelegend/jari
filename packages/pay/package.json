@@ -1,0 +1,31 @@
+{
+  "name": "@pumasi/pay",
+  "version": "0.1.0",
+  "description": "MPP Charge for Pumasi providers: a node:http paywall and a paying fetch, over @stellar/mpp + mppx. Pinned to the stellar-sdk major @stellar/mpp is built for, so it lives in its own package.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@stellar/mpp": "^0.7.1",
+    "@stellar/stellar-sdk": "^15.1.0",
+    "mppx": "0.6.31"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "^5.9.3"
+  }
+}
