@@ -1,0 +1,31 @@
+{
+  "name": "@pumasi/mcp",
+  "version": "0.1.0",
+  "description": "Pumasi as an MCP server (stdio): the buyer tools Ava uses, for any MCP client, acting with its own key through an owner's budget.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "pumasi-mcp": "./dist/main.js"
+  },
+  "main": "./dist/main.js",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:testnet": "vitest run test --no-file-parallelism"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@pumasi/agent": "workspace:*",
+    "@pumasi/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
