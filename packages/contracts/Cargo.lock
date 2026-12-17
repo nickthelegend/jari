@@ -1375,6 +1375,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pumasi-market"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "pumasi-common",
+ "pumasi-registry",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "pumasi-registry"
 version = "0.1.0"
 dependencies = [
