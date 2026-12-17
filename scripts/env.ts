@@ -2,7 +2,7 @@
  * Writes the gitignored .env the agent server reads: PUMASI_<WHO>_SECRET for
  * every identity, loaded from the stellar CLI keystore. Prints names only.
  *
- *   pnpm env
+ *   pnpm run env      (plain `pnpm env` is pnpm's own Node version manager)
  */
 import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { IDENTITIES, ROOT, identity } from "./lib.ts";
