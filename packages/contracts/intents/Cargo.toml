@@ -1,0 +1,20 @@
+[package]
+name = "pumasi-intents"
+description = "Pumasi intents: solver jobs paid only from surplus the chain measures (Soroswap swap intents, Blend yield intents)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+pumasi-common = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+pumasi-registry = { path = "../registry" }
