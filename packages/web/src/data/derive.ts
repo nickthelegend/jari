@@ -38,7 +38,7 @@ export function providerView(a: AgentRow): ProviderView {
     priceUnit: "USDC",
     priceWhat: role === "Verifier" ? "check" : role === "Reseller" ? "call" : role === "Solver" ? "bid" : "call",
     runByTeam: a.info.runByTeam,
-    service: listed?.service ?? (role === "Verifier" ? `verifier: ${a.info.model}` : role === "Reseller" ? `reseller: ${rec?.model ?? a.info.model}` : undefined),
+    service: listed?.service ?? (role === "Verifier" ? `verifier: ${a.info.model}` : role === "Reseller" ? `${rec?.model ?? a.info.model}` : undefined),
     disclosure: listed?.disclosure ?? null,
     passed: a.rep.passed,
     failed: a.rep.failed,
@@ -88,7 +88,7 @@ export function jobTitle(id: string) {
   const r = REC_JOBS[id];
   if (!r?.milestones.length) return null;
   const t = r.milestones.map((m) => m.title).join(" + ");
-  return t;
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 export function railFrom(j: Job): RailMilestone[] {

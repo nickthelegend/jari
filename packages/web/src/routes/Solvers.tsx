@@ -89,7 +89,7 @@ stellar keys generate my-solver --network testnet --fund
 stellar contract invoke --id ${D.contracts.registry.contract.slice(0, 8)}… \\
   --source my-solver --network testnet -- \\
   register --who my-solver --role 1 --name "My solver" \\
-  --endpoint '""' --model graph --price 0
+  --endpoint '""' --model graph --price 0 --run_by_team false
 pnpm solver --identity my-solver --name "My solver" --strategy graph`}</pre>
             <div className="table-wrap">
               <table className="table">

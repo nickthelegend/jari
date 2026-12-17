@@ -355,7 +355,7 @@ export function ProviderDetail() {
               </div>
               {/localhost/.test(p.endpoint) ? (
                 <SetupRequired compact what="This endpoint is the team's local agent server" command="pnpm agent">
-                  <p className="small muted">The registry entry points at localhost: start the agent server to call it. Hosting comes later, on Nick's word.</p>
+                  <p className="small muted">The registry entry points at localhost: start the agent server on this machine to call it. No hosted copy answers in its place.</p>
                 </SetupRequired>
               ) : null}
               {p.role === "Provider" ? (
@@ -389,7 +389,7 @@ export function ProviderDetail() {
                               #{j.id.toString()}
                             </Link>
                           </td>
-                          <td className="small">{jobTitle(j.id.toString()) ?? (REC_JOBS[j.id.toString()] ? "recorded" : "not in a recorded run")}</td>
+                          <td className="small">{jobTitle(j.id.toString()) ?? (REC_JOBS[j.id.toString()] ? "named in a recorded run" : "earlier run · read from chain")}</td>
                           <td className="r mono">{units(j.total, 4)} USDC</td>
                           <td>
                             <Status s={j.status} />

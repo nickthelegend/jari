@@ -48,10 +48,16 @@ function PlanCard({ p }: { p: Plan }) {
         {p.resale ? (
           <>
             <li>
-              <Icon name="check" size={16} className="pass" /> Wholesale {units(p.wholesalePerCall, 4)} USDC per call · {p.wholesaleCallsSold} sold
+              <Icon name="check" size={16} className="pass" />
+              <span>
+                Wholesale {units(p.wholesalePerCall, 4)} USDC per call · {p.wholesaleCallsSold} sold
+              </span>
             </li>
             <li>
-              <Icon name="check" size={16} className="kaki" /> Royalties paid to the maker: <span className="mono kaki">{units(p.royaltiesPaid, 4)} USDC</span>
+              <Icon name="check" size={16} className="kaki" />
+              <span>
+                Royalties paid to the maker: <span className="mono kaki">{units(p.royaltiesPaid, 4)} USDC</span>
+              </span>
             </li>
           </>
         ) : (
@@ -171,7 +177,7 @@ export function Plans() {
                         {c.plan !== null ? <span className="muted"> · plan {c.plan.toString()}</span> : null}
                       </td>
                       <td className="small">
-                        <Addr a={c.payer} plain /> → <Addr a={c.payee} plain />
+                        <Addr a={c.payer} /> → <Addr a={c.payee} />
                       </td>
                       <td className="r mono">{units(c.deposit, 4)} USDC</td>
                       <td className="r mono">{units(c.settled, 4)} USDC</td>

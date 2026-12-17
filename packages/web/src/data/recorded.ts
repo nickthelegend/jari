@@ -87,6 +87,7 @@ function areaOf(label: string): Area {
   const l = label.toLowerCase();
   if (/mpp charge|per call with mpp/.test(l)) return "Paid calls";
   if (/wasm upload|deploy |trustline|register\(|set_reporter|set_blend|: buy \d/.test(l)) return "Setup";
+  if (/revoke|sweep the revoked|funds the budget|budget\.fund|: fund \(/.test(l)) return "Budget";
   if (/channel|plan #|lists plan|wholesale|subscribes|sub #|cancels sub|royalt/.test(l)) return "Plans";
   if (/job #|milestone|attests|task #|submission|purchase|delivers|arbiter|buyerreview/.test(l)) return "Escrow";
   if (/intent|bid |bid$| bids|settle|swap|yield/.test(l)) return "Swap";
@@ -132,12 +133,20 @@ function amountOf(label: string) {
   return null;
 }
 
+/** Labels state some amounts as 7-decimal integers ("120000 units"); the web shows them in USDC (every such label is a USDC amount). */
+const unitText = (label: string) =>
+  label.replace(/(\d{4,}) units/g, (_, n: string) => {
+    const v = BigInt(n);
+    const f = (v % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
+    return `${v / 10_000_000n}${f ? "." + f : ""} USDC`;
+  });
+
 function buildProof(): ProofRow[] {
   const rows: ProofRow[] = [];
   const add = (source: string, label: string, hash: string | undefined, ledger: number | undefined, extra: Partial<ProofRow> = {}, runBudget?: string) => {
     if (!hash) return;
     const area = areaOf(label);
-    rows.push({ source, label, hash, ledger: ledger ?? 0, expect: extra.expect ?? "success", ...extra, area, contract: contractFor(area, label, runBudget), amount: amountOf(label) });
+    rows.push({ source, label: unitText(label), hash, ledger: ledger ?? 0, expect: extra.expect ?? "success", ...extra, area, contract: contractFor(area, label, runBudget), amount: amountOf(label) });
   };
   for (const k of ["registry", "escrow", "intents", "market"]) {
     const x = D.contracts[k];

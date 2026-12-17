@@ -52,7 +52,7 @@ pre { margin: 0; }
 .page { padding: var(--s-8) 0 var(--s-11); min-height: calc(100vh - var(--nav-h)); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-6); }
 .page-head .lede { margin-top: var(--s-2); font-size: 16px; }
-.crumbs { display: flex; gap: 8px; flex-wrap: wrap; font: 700 12px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: var(--s-4); }
+.crumbs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 700 12px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: var(--s-4); }
 .crumbs a { color: var(--muted); text-decoration: none; padding: 6px 0; }
 .crumbs a:hover { color: var(--cobalt); }
 
@@ -128,7 +128,7 @@ pre { margin: 0; }
 .table td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .table tr:last-child td { border-bottom: 0; }
 .table .r { text-align: right; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 
 /* key-value rows (CoW explorer style) */
 .kv { display: grid; grid-template-columns: 200px 1fr; border-top: 1px solid var(--line); }

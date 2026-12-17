@@ -80,6 +80,12 @@ function apply(turns: Turn[], e: ChatEvent): Turn[] {
   return t;
 }
 
+/** Ava writes light markdown: render **bold** only; everything else stays as text. */
+function Rich({ text }: { text: string }) {
+  const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
+  return <>{parts.map((p, i) => (p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <strong key={i}>{p.slice(2, -2)}</strong> : p))}</>;
+}
+
 function Bubble({ turn }: { turn: Turn }) {
   if (turn.role === "user")
     return (
@@ -102,7 +108,7 @@ function Bubble({ turn }: { turn: Turn }) {
       {turn.parts.map((p, i) =>
         p.kind === "text" ? (
           <p key={i} className="ava-text">
-            {p.text}
+            <Rich text={p.text} />
           </p>
         ) : (
           <ToolCallCard key={p.call.id} call={p.call} />
@@ -276,7 +282,7 @@ export function AppChat() {
           </div>
 
           <form
-            className="composer"
+            className={`composer ${ready ? "live" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
               void send(input);

@@ -304,7 +304,7 @@ export function JobDetail() {
               <section className="jd-sec">
                 <h2 className="label">Delivered work (recorded preview)</h2>
                 {preview.map((d) => (
-                  <details key={d.n} className="deliv">
+                  <details key={d.n} className="deliv" open>
                     <summary>
                       M{d.n} result <span className="mono small muted">{d.hash?.slice(0, 12)}…</span>
                     </summary>

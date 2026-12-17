@@ -11,12 +11,12 @@
 .hero-facts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
 .hero-facts li { display: flex; gap: 8px; align-items: flex-start; }
 .hero-facts svg { flex: none; margin-top: 2px; }
-.hero-art { position: relative; min-height: 560px; }
-.hero-object { position: absolute; top: 0; left: 50%; width: 118%; max-width: none; transform: translateX(-50%); animation: hero-float 6s ease-in-out infinite; pointer-events: none; }
+.hero-art { position: relative; min-height: 690px; }
+.hero-object { position: absolute; top: -8px; left: 50%; width: 108%; max-width: none; transform: translateX(-50%); animation: hero-float 6s ease-in-out infinite; pointer-events: none; }
 @keyframes hero-float { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
 .frag { position: absolute; z-index: 2; }
-.frag-receipt { right: 0; bottom: 0; width: min(380px, 78%); }
-.frag-rail { left: 0; top: 34px; width: min(300px, 64%); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-4); box-shadow: var(--shadow-float); display: flex; flex-direction: column; gap: 8px; animation: float-sm 6s var(--ease) infinite 0.8s; }
+.frag-receipt { right: 0; bottom: 0; width: min(372px, 62%); }
+.frag-rail { left: 0; bottom: 40px; width: min(236px, 38%); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-4); box-shadow: var(--shadow-float); display: flex; flex-direction: column; gap: 8px; animation: float-sm 6s var(--ease) infinite 0.8s; }
 .frag-rail .mnode-chips .chip-muted { display: none; }
 .stats-band { margin-top: calc(-1 * var(--s-7)); position: relative; z-index: 3; }
 .stats-band .stat-strip { box-shadow: var(--shadow-2); }
@@ -112,7 +112,7 @@
   .hero { padding: var(--s-8) 0 var(--s-9); }
   .hero-facts { grid-template-columns: 1fr; }
   .hero-art { min-height: 0; display: flex; flex-direction: column; gap: var(--s-4); }
-  .hero-object { position: relative; left: auto; width: 100%; transform: none; animation-name: float-sm; }
+  .hero-object { position: relative; left: auto; width: 100%; transform: none; animation-name: float-sm; margin: -16% 0 -12%; }
   .frag { position: relative; inset: auto; width: 100%; }
   .frag-rail { display: none; }
   .bento-cell, .bento-0, .bento-1, .bento-2, .bento-3, .bento-4, .bento-code { grid-column: 1 / -1; min-height: 0; padding: var(--s-5); }
@@ -142,7 +142,8 @@
 .ava-text { font-size: 15px; line-height: 1.6; white-space: pre-wrap; max-width: 72ch; overflow-wrap: anywhere; }
 .recording { display: flex; flex-direction: column; gap: var(--s-5); border: 1px dashed var(--kaki); border-radius: var(--r-lg); padding: var(--s-5); background: color-mix(in oklab, var(--kaki-wash) 30%, var(--surface)); }
 .recording-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.composer { display: flex; gap: 10px; align-items: flex-end; padding: var(--s-4) var(--s-6) 0; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--surface); padding-bottom: var(--s-2); border-radius: 0 0 var(--r-xl) var(--r-xl); }
+.composer { display: flex; gap: 10px; align-items: flex-end; padding: var(--s-4) var(--s-6) 0; border-top: 1px solid var(--line); background: var(--surface); padding-bottom: var(--s-2); border-radius: 0 0 var(--r-xl) var(--r-xl); }
+.composer.live { position: sticky; bottom: 0; }
 .composer-input { flex: 1; min-height: 52px; max-height: 200px; resize: vertical; border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; font: 400 15px/1.5 var(--font-sans); background: var(--well); color: var(--ink); }
 .composer-input:focus-visible { outline: none; box-shadow: var(--ring); border-color: var(--cobalt); }
 .composer-input:disabled { background: var(--surface-2); cursor: not-allowed; }
@@ -177,10 +178,9 @@
 .plist { display: flex; flex-direction: column; }
 .plist-sep { margin: var(--s-6) 0 var(--s-2); }
 @media (max-width: 1023px) {
-  .market-grid { grid-template-columns: 1fr; gap: 0; }
-  .market-rail { position: static; display: none; order: 2; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-4); margin-bottom: var(--s-4); }
+  .market-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .market-rail { position: static; display: none; order: -1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-4); margin-bottom: var(--s-4); }
   .market-rail.open { display: block; }
-  .market-grid { display: flex; flex-direction: column-reverse; }
   .filter-toggle { display: inline-flex; }
 }
 @media (max-width: 599px) {
@@ -233,7 +233,7 @@
 .jd-head { display: flex; justify-content: space-between; gap: var(--s-5); padding: var(--s-6); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .jd-title { font-size: clamp(28px, 3vw, 40px); }
 .jd-status { margin-top: 10px; gap: 10px; }
-.jd-budget { text-align: right; }
+.jd-budget { text-align: right; margin-left: auto; }
 .jd-total { font-size: 28px; font-weight: 700; }
 .jd-frozen { display: flex; gap: 10px; align-items: flex-start; margin: var(--s-5) var(--s-6) 0; padding: 12px 14px; background: var(--cinnabar-wash); color: var(--cinnabar); border-radius: var(--r-md); }
 .jd-frozen svg { flex: none; margin-top: 2px; }
@@ -271,7 +271,7 @@
   .jcard-side { flex-direction: row; align-items: center; }
   .jd-head, .jd-sec { padding: var(--s-4); }
   .jd-frozen { margin: var(--s-4) var(--s-4) 0; }
-  .jd-budget { text-align: left; }
+  .jd-budget { text-align: left; margin-left: 0; }
   .about-grid { grid-template-columns: 1fr 1fr; }
 }
 
@@ -298,6 +298,7 @@
 .sd-tabs { margin-bottom: var(--s-5); }
 .sd-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
 .sd-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sd-quote .mono { overflow-wrap: anywhere; }
 .sd-quote, .sd-notes { padding: var(--s-4); display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 1099px) {
   .swap-grid, .sd-grid { grid-template-columns: 1fr; }

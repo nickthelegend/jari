@@ -1,7 +1,7 @@
 /** /budget: Ava's budget live from chain (caps per day / provider / kind), the revoke flow, recorded revokes, spends and refusals. */
 import { Link } from "react-router";
 import { budget, budgetSpentBy, useChain } from "../data/chain";
-import { BudgetMeter, RevokeButton } from "../ui/BudgetMeter";
+import { BudgetMeter, Meter, RevokeButton } from "../ui/BudgetMeter";
 import { Addr, Icon, SectionIndex, TxLink } from "../ui/primitives";
 import { ErrorState, LoadingRows } from "../ui/States";
 import { useHealth } from "../data/api";
@@ -17,15 +17,20 @@ function PerProvider({ id, cap }: { id: string; cap: bigint }) {
   if (q.status === "loading") return <LoadingRows rows={2} height={40} label="Reading spend per provider…" />;
   if (q.status === "error") return <ErrorState title="Per-provider read failed" error={q.error} retry={q.retry} />;
   return (
-    <BudgetMeter
-      left={0n}
-      leftOf={cap}
-      unit="USDC"
-      balance={0n}
-      revoked={false}
-      rail
-      rows={PROVIDERS.map((p) => ({ label: nameOf(p) ?? p.slice(0, 6), spent: q.data[p] ?? 0n, cap }))}
-    />
+    <ul className="caps caps-solo">
+      {PROVIDERS.map((p) => (
+        <li key={p} className="cap-row">
+          <div className="cap-top">
+            <span className="cap-label">{nameOf(p) ?? p.slice(0, 6)}</span>
+            <span className="cap-num">
+              <span className="cap-spent">{units(q.data[p] ?? 0n, 2)}</span>
+              <span className="muted"> / {units(cap, 2)} USDC</span>
+            </span>
+          </div>
+          <Meter spent={q.data[p] ?? 0n} cap={cap} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

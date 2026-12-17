@@ -238,9 +238,9 @@ export function Swap() {
                       <td className="r mono">
                         {units(y.amount, 4)} {tokenName(y.token)}
                       </td>
-                      <td className="r mono">{y.got > 0n ? units(y.got, 7) : "—"}</td>
-                      <td className="r mono">{y.benchmark > 0n ? units(y.benchmark, 7) : "—"}</td>
-                      <td className="r mono">{y.status === "Closed" ? `${units(y.surplus, 7)} (solver ${bps(y.solverBps)} of it)` : "—"}</td>
+                      <td className="r mono">{y.got > 0n ? `${units(y.got, 7)} ${tokenName(y.token)}` : "—"}</td>
+                      <td className="r mono">{y.benchmark > 0n ? `${units(y.benchmark, 7)} ${tokenName(y.token)}` : "—"}</td>
+                      <td className="r mono">{y.status === "Closed" ? `${units(y.surplus, 7)} ${tokenName(y.token)} (solver ${bps(y.solverBps)} of it)` : "—"}</td>
                       <td className="small">{y.solver ? <>{nameOf(y.solver) ?? y.solver.slice(0, 6)} <TeamRun /></> : "—"}</td>
                       <td>
                         <Status s={y.status} />
@@ -339,7 +339,7 @@ export function SwapDetail() {
                 </div>
               ) : null}
               <p className="small muted">
-                Posted by <Addr a={f.data.intent.user} plain />. Read live from Soroban RPC.
+                Posted by <Addr a={f.data.intent.user} />. Read live from Soroban RPC.
               </p>
             </div>
           </div>
