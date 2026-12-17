@@ -14,15 +14,35 @@
 //! `solver_out = (delivered - reference) * solver_bps / 10_000`, the user gets
 //! the rest, all in one tx with one `settled` event. A hop that is not a real
 //! pair can only lower `delivered`, so it reverts the whole tx.
+//!
+//! **Yield intent.** The user parks a token; a registered solver picks a
+//! Blend pool; the contract supplies to it. At close the contract withdraws
+//! everything and pays the solver only from what beats the benchmark: the
+//! principal grown by the benchmark pool's own `b_rate` change over the same
+//! period. Both pools must have been deployed by the Blend pool factory set
+//! with `set_blend_factory`, so a solver cannot pass a look-alike contract.
+//! Up to one bToken of rounding dust stays in the pool position.
 #![no_std]
 
 use pumasi_common::{bump, bump_instance, field, role, RegistryClient};
 use soroban_sdk::{
+    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token,
-    Address, BytesN, Env, Vec,
+    vec, Address, BytesN, Env, IntoVal, Symbol, Vec,
 };
 
+/// Blend v2 pool client and types, from Blend's own wasm (vendor/blend).
+pub mod blend {
+    soroban_sdk::contractimport!(file = "../vendor/blend/lendingPoolV2.wasm");
+}
+
 /// The Soroswap router function the contract reads (vendor/soroswap/router.wasm).
+/// Blend v2 pool factory: only pools it deployed are accepted for yield.
+#[contractclient(name = "BlendFactoryClient")]
+pub trait BlendPoolFactory {
+    fn is_pool(env: Env, pool_address: Address) -> bool;
+}
+
 #[contractclient(name = "RouterClient")]
 pub trait SoroswapRouter {
     fn router_get_amounts_out(env: Env, amount_in: i128, path: Vec<Address>) -> Vec<i128>;
@@ -43,6 +63,10 @@ pub const MAX_LEGS: u32 = 4;
 pub const MAX_HOPS: u32 = 3;
 /// Longest bid or fill window (about a day of ledgers).
 pub const MAX_WINDOW: u32 = 17_280;
+/// Blend b_rate scale.
+pub const SCALAR_12: i128 = 1_000_000_000_000;
+const SUPPLY: u32 = 0;
+const WITHDRAW: u32 = 1;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -59,7 +83,7 @@ pub enum Error {
     BadWindow = 5,
     /// The intent is not open (settled, expired or cancelled).
     NotOpen = 6,
-    /// The bidder is not registered as a Solver (role 1).
+    /// The bidder / taker is not registered as a Solver (role 1).
     NotSolver = 7,
     /// bid() after posted_ledger + bid_ledgers.
     BidWindowClosed = 8,
@@ -70,7 +94,7 @@ pub enum Error {
     TooManyBids = 11,
     /// settle() by anyone but the best bidder (or with no bids).
     NotWinner = 12,
-    /// settle() while the bid window is still open; expire() too early.
+    /// settle() while the bid window is still open; expire()/close_yield() too early.
     TooEarly = 13,
     /// settle() after the fill window.
     FillWindowClosed = 14,
@@ -85,6 +109,14 @@ pub enum Error {
     /// cancel() after a bid arrived.
     HasBids = 19,
     NotUser = 20,
+    /// close_yield() by someone who is neither the user nor the solver.
+    NotParty = 21,
+    /// The intent is not in the state this call needs (yield: Open for take, Active for close).
+    BadState = 22,
+    /// set_blend_factory has not been called: yield intents are off.
+    NoBlendFactory = 23,
+    /// The pool was not deployed by the configured Blend pool factory.
+    NotBlendPool = 24,
 }
 
 #[contracttype]
@@ -178,6 +210,46 @@ impl Intent {
 }
 
 #[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum YieldStatus {
+    Open = 0,
+    Active = 1,
+    Closed = 2,
+    Cancelled = 3,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct YieldIntent {
+    pub id: u64,
+    pub user: Address,
+    pub token: Address,
+    pub amount: i128,
+    /// Blend pool whose b_rate change is the benchmark.
+    pub bench_pool: Address,
+    pub solver_bps: u32,
+    pub min_secs: u64,
+    pub status: YieldStatus,
+    pub solver: Option<Address>,
+    /// Blend pool the solver chose.
+    pub pool: Option<Address>,
+    /// bTokens this intent holds in `pool`.
+    pub b_tokens: i128,
+    /// Benchmark pool b_rate for `token` at take / at close.
+    pub bench_rate_start: i128,
+    pub bench_rate_end: i128,
+    pub started_at: u64,
+    pub closed_at: u64,
+    pub got: i128,
+    pub benchmark: i128,
+    pub surplus: i128,
+    pub user_out: i128,
+    pub solver_out: i128,
+    pub created_at: u64,
+}
+
+#[contracttype]
 #[derive(Clone)]
 enum Key {
     Admin,
@@ -186,6 +258,9 @@ enum Key {
     Next,
     Intent(u64),
     Bids(u64),
+    NextYield,
+    Yield(u64),
+    BlendFactory,
 }
 
 #[contractevent(topics = ["swap", "post"])]
@@ -258,6 +333,61 @@ pub struct SwapCancelled {
     pub refunded: i128,
 }
 
+#[contractevent(topics = ["yield", "post"])]
+pub struct YieldPosted {
+    #[topic]
+    pub id: u64,
+    pub user: Address,
+    pub token: Address,
+    pub amount: i128,
+    pub bench_pool: Address,
+    pub solver_bps: u32,
+    pub min_secs: u64,
+}
+
+#[contractevent(topics = ["yield", "take"])]
+pub struct YieldTaken {
+    #[topic]
+    pub id: u64,
+    pub solver: Address,
+    pub pool: Address,
+    pub amount: i128,
+    pub b_tokens: i128,
+    pub bench_rate_start: i128,
+}
+
+#[contractevent(topics = ["yield", "close"])]
+pub struct YieldClosed {
+    #[topic]
+    pub id: u64,
+    pub user: Address,
+    pub solver: Address,
+    pub pool: Address,
+    pub bench_pool: Address,
+    pub principal: i128,
+    pub got: i128,
+    pub bench_rate_start: i128,
+    pub bench_rate_end: i128,
+    pub benchmark: i128,
+    pub surplus: i128,
+    pub user_out: i128,
+    pub solver_out: i128,
+    pub secs: u64,
+}
+
+#[contractevent(topics = ["yield", "factory"])]
+pub struct BlendFactorySet {
+    pub factory: Address,
+}
+
+#[contractevent(topics = ["yield", "cancel"])]
+pub struct YieldCancelled {
+    #[topic]
+    pub id: u64,
+    pub user: Address,
+    pub refunded: i128,
+}
+
 fn this(env: &Env) -> Address {
     env.current_contract_address()
 }
@@ -292,6 +422,17 @@ fn save(env: &Env, i: &Intent) {
     bump_instance(env);
 }
 
+fn load_yield(env: &Env, id: u64) -> Result<YieldIntent, Error> {
+    env.storage().persistent().get(&Key::Yield(id)).ok_or(Error::NotFound)
+}
+
+fn save_yield(env: &Env, y: &YieldIntent) {
+    let k = Key::Yield(y.id);
+    env.storage().persistent().set(&k, y);
+    bump(env, &k);
+    bump_instance(env);
+}
+
 /// Constant-product output for `amount_in` against (r_in, r_out) with
 /// Soroswap's 0.3% fee: the library formula, then lowered until the pair's
 /// own K check (fee = ceil(in * 3 / 1000)) holds, so `swap` never trips it.
@@ -307,6 +448,36 @@ pub fn amount_out(amount_in: i128, r_in: i128, r_out: i128) -> i128 {
         out -= 1;
     }
     out
+}
+
+/// Pre-authorise exactly one `token.transfer(this, to, amount)` made by a
+/// contract this one calls next.
+fn allow_transfer(env: &Env, token: &Address, to: &Address, amount: i128) {
+    env.authorize_as_current_contract(vec![
+        env,
+        InvokerContractAuthEntry::Contract(SubContractInvocation {
+            context: ContractContext {
+                contract: token.clone(),
+                fn_name: Symbol::new(env, "transfer"),
+                args: (this(env), to.clone(), amount).into_val(env),
+            },
+            sub_invocations: Vec::new(env),
+        }),
+    ]);
+}
+
+/// A pool is accepted only if the configured Blend factory deployed it, so a
+/// solver cannot route the user's funds into a look-alike contract.
+fn check_pool(env: &Env, pool: &Address) -> Result<(), Error> {
+    let f: Address = env.storage().instance().get(&Key::BlendFactory).ok_or(Error::NoBlendFactory)?;
+    if !BlendFactoryClient::new(env, &f).is_pool(pool) {
+        return Err(Error::NotBlendPool);
+    }
+    Ok(())
+}
+
+fn reserve_b_rate(env: &Env, pool: &Address, token: &Address) -> blend::Reserve {
+    blend::Client::new(env, pool).get_reserve(token)
 }
 
 #[contract]
@@ -331,6 +502,19 @@ impl Intents {
 
     pub fn router(env: Env) -> Address {
         env.storage().instance().get(&Key::Router).unwrap()
+    }
+
+    /// Admin: the Blend v2 pool factory whose pools yield intents may use.
+    pub fn set_blend_factory(env: Env, factory: Address) {
+        let admin: Address = env.storage().instance().get(&Key::Admin).unwrap();
+        admin.require_auth();
+        env.storage().instance().set(&Key::BlendFactory, &factory);
+        bump_instance(&env);
+        BlendFactorySet { factory }.publish(&env);
+    }
+
+    pub fn blend_factory(env: Env) -> Option<Address> {
+        env.storage().instance().get(&Key::BlendFactory)
     }
 
     // ============================================================== swap
@@ -657,7 +841,196 @@ impl Intents {
     pub fn count(env: Env) -> u64 {
         env.storage().instance().get(&Key::Next).unwrap_or(0)
     }
+
+    // ============================================================== yield
+
+    /// Park `amount` of `token`; a solver will pick a Blend pool for it.
+    /// `bench_pool` is the Blend pool whose b_rate change is the benchmark.
+    pub fn post_yield(
+        env: Env,
+        user: Address,
+        token: Address,
+        amount: i128,
+        bench_pool: Address,
+        solver_bps: u32,
+        min_secs: u64,
+    ) -> Result<u64, Error> {
+        user.require_auth();
+        if amount <= 0 {
+            return Err(Error::BadAmount);
+        }
+        if solver_bps > MAX_BPS {
+            return Err(Error::BadBps);
+        }
+        check_pool(&env, &bench_pool)?;
+        // the benchmark pool must list the token (traps if it does not)
+        reserve_b_rate(&env, &bench_pool, &token);
+        token::Client::new(&env, &token).transfer(&user, &this(&env), &amount);
+        let id: u64 = env.storage().instance().get(&Key::NextYield).unwrap_or(0);
+        env.storage().instance().set(&Key::NextYield, &(id + 1));
+        let y = YieldIntent {
+            id,
+            user: user.clone(),
+            token: token.clone(),
+            amount,
+            bench_pool: bench_pool.clone(),
+            solver_bps,
+            min_secs,
+            status: YieldStatus::Open,
+            solver: None,
+            pool: None,
+            b_tokens: 0,
+            bench_rate_start: 0,
+            bench_rate_end: 0,
+            started_at: 0,
+            closed_at: 0,
+            got: 0,
+            benchmark: 0,
+            surplus: 0,
+            user_out: 0,
+            solver_out: 0,
+            created_at: env.ledger().timestamp(),
+        };
+        save_yield(&env, &y);
+        YieldPosted { id, user, token, amount, bench_pool, solver_bps, min_secs }.publish(&env);
+        Ok(id)
+    }
+
+    /// A registered solver takes the intent: the contract supplies the funds
+    /// to `pool` (Blend `submit`, request type 0 Supply) and records the
+    /// benchmark pool's b_rate.
+    pub fn take_yield(env: Env, solver: Address, id: u64, pool: Address) -> Result<(), Error> {
+        solver.require_auth();
+        let mut y = load_yield(&env, id)?;
+        if y.status != YieldStatus::Open {
+            return Err(Error::BadState);
+        }
+        if !registry(&env).is(&solver, &role::SOLVER) {
+            return Err(Error::NotSolver);
+        }
+        check_pool(&env, &pool)?;
+        let bench_rate_start = reserve_b_rate(&env, &y.bench_pool, &y.token).data.b_rate;
+        let p = blend::Client::new(&env, &pool);
+        let idx = p.get_reserve(&y.token).config.index;
+        let held = |env: &Env| -> i128 {
+            p.get_positions(&this(env)).supply.get(idx).unwrap_or(0)
+        };
+        let b_before = held(&env);
+        allow_transfer(&env, &y.token, &pool, y.amount);
+        p.submit(
+            &this(&env),
+            &this(&env),
+            &this(&env),
+            &vec![&env, blend::Request { address: y.token.clone(), amount: y.amount, request_type: SUPPLY }],
+        );
+        let b_tokens = held(&env) - b_before;
+        y.status = YieldStatus::Active;
+        y.solver = Some(solver.clone());
+        y.pool = Some(pool.clone());
+        y.b_tokens = b_tokens;
+        y.bench_rate_start = bench_rate_start;
+        y.started_at = env.ledger().timestamp();
+        save_yield(&env, &y);
+        YieldTaken { id, solver, pool, amount: y.amount, b_tokens, bench_rate_start }.publish(&env);
+        Ok(())
+    }
+
+    /// The user or the solver closes after `min_secs`: withdraw this
+    /// intent's position, `benchmark = principal * bench_rate_now /
+    /// bench_rate_start`, `surplus = max(0, got - benchmark)`, the solver gets
+    /// `surplus * bps / 10_000`, the user the rest.
+    pub fn close_yield(env: Env, caller: Address, id: u64) -> Result<(), Error> {
+        caller.require_auth();
+        let mut y = load_yield(&env, id)?;
+        if y.status != YieldStatus::Active {
+            return Err(Error::BadState);
+        }
+        let solver = y.solver.clone().unwrap();
+        if caller != y.user && caller != solver {
+            return Err(Error::NotParty);
+        }
+        let now = env.ledger().timestamp();
+        if now < y.started_at + y.min_secs {
+            return Err(Error::TooEarly);
+        }
+        let pool = y.pool.clone().unwrap();
+        let p = blend::Client::new(&env, &pool);
+        let rate_now = p.get_reserve(&y.token).data.b_rate;
+        // the largest amount whose bTokens (rounded up by Blend) fit this position
+        let amount = y.b_tokens * rate_now / SCALAR_12;
+        let before = balance(&env, &y.token);
+        p.submit(
+            &this(&env),
+            &this(&env),
+            &this(&env),
+            &vec![&env, blend::Request { address: y.token.clone(), amount, request_type: WITHDRAW }],
+        );
+        let got = balance(&env, &y.token) - before;
+        let bench_rate_end = reserve_b_rate(&env, &y.bench_pool, &y.token).data.b_rate;
+        let benchmark = y.amount * bench_rate_end / y.bench_rate_start;
+        let surplus = if got > benchmark { got - benchmark } else { 0 };
+        let solver_out = surplus * y.solver_bps as i128 / 10_000;
+        let user_out = got - solver_out;
+        pay(&env, &y.token, &y.user, user_out);
+        pay(&env, &y.token, &solver, solver_out);
+        record(&env, &solver, field::WINS, 0);
+        record(&env, &solver, field::SURPLUS_PAID, surplus - solver_out);
+        y.status = YieldStatus::Closed;
+        y.bench_rate_end = bench_rate_end;
+        y.closed_at = now;
+        y.got = got;
+        y.benchmark = benchmark;
+        y.surplus = surplus;
+        y.user_out = user_out;
+        y.solver_out = solver_out;
+        save_yield(&env, &y);
+        YieldClosed {
+            id,
+            user: y.user.clone(),
+            solver,
+            pool,
+            bench_pool: y.bench_pool.clone(),
+            principal: y.amount,
+            got,
+            bench_rate_start: y.bench_rate_start,
+            bench_rate_end,
+            benchmark,
+            surplus,
+            user_out,
+            solver_out,
+            secs: now - y.started_at,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// The user takes back a yield intent no solver has taken.
+    pub fn cancel_yield(env: Env, user: Address, id: u64) -> Result<(), Error> {
+        user.require_auth();
+        let mut y = load_yield(&env, id)?;
+        if user != y.user {
+            return Err(Error::NotUser);
+        }
+        if y.status != YieldStatus::Open {
+            return Err(Error::BadState);
+        }
+        pay(&env, &y.token, &user, y.amount);
+        y.status = YieldStatus::Cancelled;
+        save_yield(&env, &y);
+        YieldCancelled { id, user, refunded: y.amount }.publish(&env);
+        Ok(())
+    }
+
+    pub fn yield_intent(env: Env, id: u64) -> Result<YieldIntent, Error> {
+        load_yield(&env, id)
+    }
+
+    pub fn yield_count(env: Env) -> u64 {
+        env.storage().instance().get(&Key::NextYield).unwrap_or(0)
+    }
 }
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_yield;
