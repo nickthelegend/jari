@@ -15,16 +15,33 @@
  *    (RPC, while it is retained) matches the record field by field.
  * 3. Every pair any recorded settle touched was created by an outside account,
  *    runs Soroswap's pair wasm, and none of our accounts holds its LP token.
+ * 4. Every runs/e2e-*.json: each escrow job's money adds up on chain
+ *    (released = passed milestones; refunded = failed + every later milestone
+ *    + unused verifier fees; fees = fee x attestations; all three sum to the
+ *    total), every Relay settle pays royalty = delta x bps / 10000 to the
+ *    provider (checked against the settle's Horizon transfers), the
+ *    subscription refund, purchase key, yield split and revoke amounts match
+ *    the chain, and `verify:job` re-runs the recorded verifier checks.
+ *
+ * Labelled refusals are checked by their decoded contract error
+ * (e.g. "budget.CapPerKind expected") while RPC retains the tx.
  *
  * Exits 1 on any mismatch.
  */
 import { readFileSync, existsSync } from "node:fs";
-import { horizonTx, sha256Hex, toSwapSettled, txEvents, toUnits, fromUnits } from "../packages/sdk/src/index.ts";
-import { ROOT, pumasi } from "./lib.ts";
-import { recordedSettles, recordedTxs, type RecordedTx } from "./runs.ts";
+import { execFileSync } from "node:child_process";
+import { TESTNET, horizonTx, sha256Hex, toSwapSettled, txEvents, toUnits, fromUnits } from "../packages/sdk/src/index.ts";
+import { ROOT, pumasi, readJson } from "./lib.ts";
+import { recordedSettles, recordedTxs, runFiles, type RecordedTx } from "./runs.ts";
 import { checkPools } from "./pools-not-ours.ts";
 
 const p = pumasi();
+// every budget a recorded run deployed is a Pumasi budget: name its errors
+for (const f of runFiles()) {
+  const b = readJson(f).budget?.contract;
+  if (typeof b === "string" && b.startsWith("C")) p.chain.kinds.set(b, "budget");
+}
+for (const r of (p.deployment as any).retired ?? []) p.chain.kinds.set(r.contract, "budget");
 const d = p.deployment;
 let failures = 0;
 const fail = (m: string) => {
@@ -33,7 +50,7 @@ const fail = (m: string) => {
 };
 
 // ------------------------------------------------------------------ 1
-console.log("== 1/3 transactions on Horizon testnet");
+console.log("== 1/4 transactions on Horizon testnet");
 const claims: RecordedTx[] = [];
 const seen = new Set<string>();
 const add = (t: RecordedTx) => {
@@ -49,7 +66,14 @@ for (const [name, c] of contracts) {
   add({ file: "deployments/testnet.json", label: `${name}: wasm upload`, hash: c.uploadTx, ledger: c.uploadLedger, expect: "success" });
   add({ file: "deployments/testnet.json", label: `${name}: deploy ${c.contract}`, hash: c.deployTx, ledger: c.deployLedger, expect: "success" });
 }
+for (const [n, b] of Object.entries<any>(d.contracts.budgets)) if (b.fundTx?.hash) add({ file: "deployments/testnet.json", label: `budget:${n}: ${b.fundTx.label ?? "fund"}`, hash: b.fundTx.hash, ledger: b.fundTx.ledger, expect: "success" });
+for (const r of (d as any).retired ?? []) {
+  add({ file: "deployments/testnet.json", label: `${r.name}: wasm upload`, hash: r.uploadTx, ledger: r.uploadLedger, expect: "success" });
+  add({ file: "deployments/testnet.json", label: `${r.name}: deploy ${r.contract}`, hash: r.deployTx, ledger: r.deployLedger, expect: "success" });
+  if (r.revoke) add({ file: "deployments/testnet.json", label: r.revoke.label, hash: r.revoke.hash, ledger: r.revoke.ledger, expect: "success" });
+}
 for (const s of d.setup) add({ file: "deployments/testnet.json", label: s.label, hash: s.hash, ledger: s.ledger, expect: "success" });
+for (const a of Object.values<any>((d as any).agents ?? {})) if (a.register) add({ file: "deployments/testnet.json", label: a.register.label, hash: a.register.hash, ledger: a.register.ledger, expect: "success" });
 for (const t of recordedTxs()) add(t);
 
 let okCount = 0;
@@ -69,14 +93,16 @@ for (const c of claims) {
   let why = "";
   if (ok && c.expect === "failed" && c.reason) {
     // while RPC retains the tx, its diagnostic events name the contract error
-    const want = /#(\d+)/.exec(c.reason)?.[1];
+    const want = /(registry|escrow|intents|market|budget)\.(\w+)/.exec(c.reason);
+    const wantCode = /#(\d+)/.exec(c.reason)?.[1];
     const res = await p.chain.server.getTransaction(c.hash);
-    if (res.status === "FAILED" && want) {
-      const err = p.chain.chainError(res as any, "settle", p.intents.id);
-      if (String(err.detail.code) !== want) {
+    if (res.status === "FAILED" && (want || wantCode)) {
+      const err = p.chain.chainError(res as any, "refusal");
+      const match = want ? err.detail.name === want[2] && (!err.detail.kind || err.detail.kind === want[1]) : String(err.detail.code) === wantCode;
+      if (!match) {
         ok = false;
-        why = ` (decoded ${err.detail.name ?? err.detail.code}, label says #${want})`;
-      } else why = ` -> ${err.detail.kind}.${err.detail.name} (#${want}) from the tx's diagnostic events`;
+        why = ` (decoded ${err.detail.kind ?? "?"}.${err.detail.name ?? err.detail.code}, label says ${want ? want[0] : "#" + wantCode})`;
+      } else why = ` -> ${err.detail.kind}.${err.detail.name} (#${err.detail.code}) from the tx's diagnostic events`;
     } else if (res.status === "NOT_FOUND") why = " (RPC no longer retains it; Horizon status stands)";
   }
   if (ok) okCount++;
@@ -87,7 +113,7 @@ for (const c of claims) {
 console.log(`${okCount}/${claims.length} transactions match their labels`);
 
 // ------------------------------------------------------------------ 2
-console.log("\n== 2/3 settle receipts");
+console.log("\n== 2/4 settle receipts");
 const settles = recordedSettles();
 for (const s of settles) {
   const tagged = `${s.file} ${s.part} intent #${s.intentId}`;
@@ -155,9 +181,117 @@ for (const s of settles) {
 }
 
 // ------------------------------------------------------------------ 3
-console.log("\n== 3/3 pools are not ours");
+console.log("\n== 3/4 pools are not ours");
 const pools = await checkPools((l) => console.log(l));
 if (!pools.ok) failures += pools.rows.filter((r) => !r.ok).length;
+
+// ------------------------------------------------------------------ 4
+console.log("\n== 4/4 e2e runs: escrow, royalties, refunds, purchases, yield, revoke");
+let e2eChecks = 0;
+const check = (okv: boolean, what: string) => {
+  e2eChecks++;
+  okv ? console.log(`ok    ${what}`) : fail(what);
+};
+const usdcMoves = async (hash: string) => {
+  const ops = (await (await fetch(`${d.horizon}/transactions/${hash}/operations`)).json()) as any;
+  return ops._embedded.records.flatMap((o: any) => o.asset_balance_changes ?? []).filter((c: any) => c.asset_code === "USDC" && c.asset_issuer === TESTNET.usdc.issuer);
+};
+for (const f of runFiles().filter((x) => /\/e2e-[^/]+\.json$/.test(x))) {
+  const r = readJson(f);
+  const tag = f.slice(ROOT.length);
+  const jobIds = new Set<string>();
+  for (const t of r.txs ?? []) for (const m of String(t.label).matchAll(/job #(\d+)/g)) jobIds.add(m[1]);
+  for (const id of [...jobIds].sort((a, b) => Number(a) - Number(b))) {
+    const j = await p.escrow.job(BigInt(id));
+    let rel = 0n, ref = 0n, fees = 0n;
+    let failedAt = -1;
+    j.milestones.forEach((m, i) => {
+      const unused = m.fee * BigInt(m.verifiers.length - m.attestations.length);
+      fees += m.fee * BigInt(m.attestations.length);
+      if (m.status === "Released") {
+        rel += m.amount;
+        ref += unused;
+      } else if (m.status === "Failed" || m.status === "Refunded") {
+        ref += m.amount + unused;
+        if (m.status === "Failed" && failedAt < 0) failedAt = i;
+      }
+    });
+    const laterRefunded = failedAt < 0 || j.milestones.slice(failedAt + 1).every((m) => m.status === "Refunded");
+    const terminal = j.milestones.every((m) => ["Released", "Failed", "Refunded"].includes(m.status));
+    check(
+      rel === j.released && ref === j.refunded && fees === j.feesPaid && laterRefunded && (!terminal || rel + ref + fees === j.total),
+      `${tag} job #${id} (${j.status}): released ${fromUnits(j.released)} = passed milestones, refunded ${fromUnits(j.refunded)} = failed/later milestones + unused fees, fees ${fromUnits(j.feesPaid)} = fee x attestations${terminal ? `, sum = total ${fromUnits(j.total)}` : ""}`,
+    );
+  }
+  // Relay settles: royalty = delta x bps / 10000, paid to the provider in the same tx
+  const settles = [...(r.steps?.i?.settles ?? []), ...(r.steps?.m?.settleDuringWait ? [r.steps.m.settleDuringWait] : [])];
+  for (const st of settles) {
+    const ch = await p.market.channel(BigInt(st.channel));
+    const delta = BigInt(st.delta);
+    const royalty = (delta * BigInt(ch.royaltyBps)) / 10_000n;
+    const moves = await usdcMoves(st.hash);
+    const toProv = moves.filter((c: any) => c.from === p.market.id && c.to === ch.provider).reduce((a: bigint, c: any) => a + toUnits(c.amount), 0n);
+    const toRelay = moves.filter((c: any) => c.from === p.market.id && c.to === ch.payee).reduce((a: bigint, c: any) => a + toUnits(c.amount), 0n);
+    check(
+      BigInt(st.royalty) === royalty && toProv === royalty && toRelay === delta - royalty,
+      `${tag} channel #${st.channel} settle at ${st.calls} calls: royalty ${fromUnits(royalty)} = ${fromUnits(delta)} x ${ch.royaltyBps} / 10000 -> provider, ${fromUnits(delta - royalty)} -> Relay (Horizon ${st.hash.slice(0, 10)}…)`,
+    );
+  }
+  if (settles.length) {
+    const ch = await p.market.channel(BigInt(settles[0].channel));
+    const sum = settles.reduce((a: bigint, s: any) => a + BigInt(s.delta), 0n);
+    check(sum === ch.settled, `${tag} channel #${ch.id}: settled on chain ${fromUnits(ch.settled)} = sum of recorded settles; status ${ch.status}, refunded ${fromUnits(ch.refunded)} = deposit - settled`);
+    if (ch.status === "Closed") check(ch.refunded === ch.deposit - ch.settled, `${tag} channel #${ch.id}: refund ${fromUnits(ch.refunded)} = deposit ${fromUnits(ch.deposit)} - settled`);
+  }
+  // subscription
+  const sub = r.steps?.h?.sub;
+  if (sub) {
+    const live = await p.market.sub(BigInt(sub.id));
+    check(live.status === "Cancelled" && live.refunded === BigInt(sub.refunded) && live.refunded === live.paid - live.pricePerPeriod * BigInt(live.periods), `${tag} sub #${sub.id}: paid ${fromUnits(live.paid)}, kept ${live.periods} begun period(s), cancel refunded ${fromUnits(live.refunded)} = paid - kept x ${fromUnits(live.pricePerPeriod)}`);
+  }
+  // purchase
+  const pu = r.steps?.g?.purchase;
+  if (pu) {
+    const live = await p.escrow.purchase(BigInt(pu.id));
+    check(live.status === pu.status && live.key === pu.key && sha256Hex(Buffer.from(live.key ?? "", "hex")) === live.keyHash, `${tag} purchase #${pu.id}: ${live.status}, revealed key hashes to key_hash ${live.keyHash.slice(0, 12)}…`);
+    const ct = `${ROOT}runs/content/${live.ctHash}`;
+    check(existsSync(ct) && sha256Hex(readFileSync(ct)) === live.ctHash, `${tag} purchase #${pu.id}: ciphertext in runs/content re-hashes to ct_hash`);
+  }
+  // yield
+  const y = r.steps?.k?.closed;
+  if (y) {
+    const live = await p.intents.yieldIntent(BigInt(y.id));
+    const surplus = live.got > live.benchmark ? live.got - live.benchmark : 0n;
+    const solverOut = (surplus * BigInt(live.solverBps)) / 10_000n;
+    check(
+      live.status === "Closed" && live.surplus === surplus && live.solverOut === solverOut && live.userOut === live.got - solverOut && live.benchmark === (live.amount * live.benchRateEnd) / live.benchRateStart,
+      `${tag} yield #${y.id}: benchmark ${fromUnits(live.benchmark)} = principal x b_rate end/start, got ${fromUnits(live.got)}, surplus ${fromUnits(surplus)}, solver ${fromUnits(solverOut)}, user ${fromUnits(live.userOut)}`,
+    );
+  }
+  // revoke
+  const m = r.steps?.m;
+  if (m?.revoke) {
+    const st = await new (await import("../packages/sdk/src/index.ts")).BudgetClient(p.chain, r.budget.contract).status();
+    check(st.revoked && st.balance === 0n, `${tag} budget ${r.budget.contract.slice(0, 8)}…: revoked, balance 0 after revoke (returned ${m.revoke.returned}) and sweep (${fromUnits(BigInt(m.swept))} USDC)`);
+  }
+  // verify:job on the recorded verifier-checked jobs
+  const checked: string[] = [];
+  for (const id of jobIds) if ((await p.escrow.job(BigInt(id))).milestones.some((x) => x.kind !== 3 && x.attestations.length)) checked.push(id);
+  if (checked.length) {
+    let out = "";
+    let code = 0;
+    try {
+      out = execFileSync(process.execPath, ["--import", "tsx", `${ROOT}scripts/verify-job.ts`, ...checked], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    } catch (e: any) {
+      code = e.status ?? 1;
+      out = `${e.stdout ?? ""}${e.stderr ?? ""}`;
+    }
+    const n = (out.match(/^ok {4}/gm) ?? []).length;
+    check(code === 0, `${tag} verify:job ${checked.join(" ")}: ${n} checks re-run from runs/content agree with the chain`);
+    if (code) console.log(out);
+  }
+}
+console.log(`${e2eChecks} e2e checks`);
 
 console.log(failures ? `\n${failures} check(s) FAILED` : `\nall checks passed: ${claims.length} transactions, ${settles.length} settles, ${pools.rows.length} pairs`);
 process.exit(failures ? 1 : 0);
