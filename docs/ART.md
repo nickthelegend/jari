@@ -1,63 +1,511 @@
-# Pumasi art direction
+# Pumasi art
 
-Pumasi (품앗이) is the Korean village custom of trading labour: you help with my harvest, I help with yours. The art
-treats each feature as a crafted object on a scholar's table: glazed Joseon porcelain painted in cobalt, with kaki
-(persimmon) glaze only where money or surplus is, and a touch of celadon where something passed.
+Every image in `packages/web/public/art/` was generated with OpenAI's image model via Codex (`gpt-6.2-astra`, headless, `assets-codex.sh`) on 2026-12-18 for the v2 monochrome look. No Dribbble, Lapa or other reference image was uploaded, copied or traced.
 
-## Style line (used for every image)
-Original premium 3D still-life render, one matching set. Material: glazed Joseon white porcelain (soft milky ivory
-glaze, gentle satin sheen) with hand-painted cobalt-blue underglaze brushwork (#2147b0 to #163591), accents only in
-glossy kaki persimmon-orange glaze (#e0582a) and a little pale celadon green (#8fbfa8); darkest details deep ink navy
-(#0e1f4a). Light: soft diffuse north-window daylight from the upper left, cool gentle bounce, soft contact shading, no
-harsh speculars, no glow, no bloom. Angle: three-quarter view from slightly above. Calm, crafted, museum-catalogue
-clean. No glass, no chrome, no neon, no clay or cartoon faces, no purple. One complete centred subject with at least
-12 percent empty margin. "transparent" files: genuine alpha, no floor or shadow. "on hanji" files: flat warm hanji
-mulberry-paper background (#ebe5d6) with faint fibres.
+Post-processing (all files): converted to greyscale, low-alpha background haze under alpha 48 removed, 1px edge choke, then WebP (`cwebp -q 85 -alpha_q 90`, objects 640 px, avatars 320 px, scenes 1400 px). The OG card is a 1200x630 centre crop of `og-card`.
 
-## Where it comes from (takes)
-- Material and palette: smarterpatterns (cobalt print patterns on white), the hanji / porcelain direction checked with
-  `pick.py check` (no clash), kaki accent from m66-02's single orange money colour.
-- One object per cell, centred, alone on a flat field: bee.computer colour blocks, w131-style bento cells.
-- Light and angle: soft studio daylight, three-quarter from above, so the set reads as one catalogue.
-- Never copied: no reference artwork, logo, render or copy is reproduced.
+Batch b6 regenerated `hero-scene`, `og-card` and `not-found` (the first versions had a tiny subject, an empty frame and a weak break); only the b6 prompts are the shipped ones for those three.
 
-## Files (sources here, WebP in `webp/`, WebP copied into `packages/web/public/art/`)
-| File | Size | Use |
-|---|---|---|
-| hero-exchange | 1536x1024, alpha | Landing hero: two porcelain hands pass a kaki work token |
-| bento-escrow | 1024, alpha | Bento cell + /jobs header: three-tier box = milestone tranches |
-| bento-surplus | 1024, alpha | Bento cell + /swap: token split kaki/cobalt = user/solver surplus |
-| bento-royalty | 1024, alpha | Bento cell + /plans: dropper pours a kaki drop = royalty on every settle |
-| bento-budget | 1024, alpha | Bento cell + /budget: gauge box with a tassel pull = caps + Revoke |
-| bento-reputation | 1024, alpha | Bento cell + /market: rising banded cylinders + celadon bead |
-| empty-bench | 1536x1024, on hanji | Empty state for /jobs and /proof |
-| empty-bowl | 1024, on hanji | Empty state for bid ladder and receipts |
-| og-still | 1536x1024, on hanji | OG card base (crop 1200x630, title set in HTML/OG renderer, never baked in) |
-| tex-hanji | 1024 (WebP at 512), on hanji | Tileable paper texture at ~8% on the landing background |
-| og-card-1200x630 | 1200x630 (.webp + .jpg) | Ready OG base cropped from og-still; left 55% empty for the title |
+## Shared style line (passed to every batch)
 
-## Rules
-- Kaki appears only on value (tokens, drops, surplus). Celadon only on pass/success. Cobalt is the ink.
-- Art never carries text or numbers; every number on screen is live testnet data.
-- Under `prefers-reduced-motion` art does not float; otherwise at most a 4px, 6s ease-in-out float on the hero object.
-- Each WebP under 400 KB; transparent ones keep alpha (`cwebp -alpha_q 90`).
+```
+Premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only: glossy black ceramic, white porcelain, polished chrome, brushed steel, frosted glass. Strictly greyscale: black, white and neutral greys, absolutely no colour, no tint, no hue, no warm or blue cast. Rounded bevelled edges, precise engineered proportions, crisp specular highlights, one soft studio key light from the upper right like a light shaft plus a thin cool-white rim light. Single object unless stated, centred with at least 12 percent empty margin on every side, never cropped, three-quarter view from slightly above. No text, no letters, no numbers, no symbols, no logos, no human faces. Objects marked transparent: real alpha-channel transparent background, no floor, no backdrop, no cast shadow outside the object.
+```
 
-## Batch record
-- 2026-12-17 batch 1 (gpt-6.2-astra via assets-codex.sh): all 10 passed the contact sheet on the first round (transparent files have real alpha 0–255, clean edges on hanji and on black); no regenerations needed. Prompts in prompts.md, log in codex.log.
+## Batch b1
 
-## Where each file is used in packages/web
-| File | Used in |
-|---|---|
-| hero-exchange.webp | `/` hero (src/routes/Landing.tsx, `.hero-object`), 4px / 6 s float, off under reduced motion |
-| bento-escrow.webp | `/` bento cell "Escrow" (links to /jobs) |
-| bento-surplus.webp | `/` bento cell "Solver jobs" (links to /swap) |
-| bento-royalty.webp | `/` bento cell "Resale" (links to /plans) |
-| bento-budget.webp | `/` bento cell "Budget" (links to /budget) |
-| bento-reputation.webp | `/` bento cell "Reputation" (links to /market) |
-| empty-bowl.webp | EmptyState default (src/ui/States.tsx): bid ladder, receipts, tables with no rows |
-| empty-bench.webp | EmptyState on /jobs, /jobs/:id, /market/:address (unknown address), 404 |
-| tex-hanji.webp | Paper texture behind the landing hero, the app preview and /app (multiply blend) |
-| og-card-1200x630.jpg | `og:image` / `twitter:image` in packages/web/index.html |
-| og-card-1200x630.webp | Same crop in WebP, kept for hosts that serve WebP OG images |
+### hero-scene.png
 
-All files are under 130 KB. No Dribbble, Lapa or leader screenshot is in this repo; those stay outside it.
+Shipped as: superseded by b6
+
+```
+Landscape 1536x1024, 3:2 opaque studio photograph. All objects entirely inside the frame with at least 12% outer margins. View from slightly above in three-quarter perspective. Dark studio, glossy black reflective floor, one diagonal shaft of soft light descending from the upper right. Leave the entire left 40% of the frame dark and empty for a future headline. Within the remaining right-hand area, two complete robotic hands, ending at neatly finished wrist couplings, reach horizontally toward one another: glossy black ceramic hand on the left, white porcelain hand with articulated chrome joints on the right. Both gently grasp the SAME slim polished chrome tally stick with evenly carved notches. Below the hands sits a low black stone ledger slab with fine carved tally lines. Compose this as a single intimate sculptural group centered in the right-hand area. No actual headline.
+Original premium monochrome 3D product render for a luxury technology brand. Use only black, white and strictly neutral greys, absolutely no tint or blue or warm cast. Precise engineered proportions, rounded bevels, crisp specular highlights. One soft studio key light from the upper right and a thin neutral white rim light. Restrict product finishes to glossy black ceramic, white porcelain, polished chrome and brushed steel, with black stone only for the specified ledger slab. No text, letters, numerals, logos, graphic symbols, real brands, people or faces. Only the explicitly requested physical tally grooves are allowed.
+
+### Final composition edit
+
+Recompose the referenced original monochrome studio hero render, keeping its pair of black and white mechanical hands, chrome notched tally stick, carved black stone slab, reflective dark floor, diagonal upper-right shaft of soft neutral white light, rim light and materials. The camera is significantly farther away: make the whole group of objects SMALLER, so its total width occupies only 44 percent of the full frame. Center that small group at x=65 percent and y=53 percent of the canvas. Everything including both round wrist ends must lie between 42 and 87 percent of canvas width. Deep near-black negative space for a headline fills the left 40 percent uninterrupted; leave at least 12 percent breathing room on the right as well. Both robotic hands gently grip opposite ends of the same polished chrome bar with evenly carved notches. Left hand glossy black ceramic, right hand white porcelain with chrome joints. Slab sits below. Opaque 1536x1024 landscape image. Three-quarter slightly elevated camera, engineered bevels, premium product render. Strictly greyscale. No text, numbers, logos, decorative symbols or human faces.
+```
+
+### og-card.png
+
+Shipped as: superseded by b6
+
+```
+Landscape 1536x1024, 3:2 opaque studio photograph. All objects entirely inside the frame with at least 12% outer margins. View from slightly above in three-quarter perspective. Seamless near-black studio sweep, glossy reflective floor and a soft upper-right light shaft. Center a compact still life of a slim white porcelain tally stick with evenly incised notches, a thick round coin split down its diameter into one glossy black ceramic semicircle and one white porcelain semicircle drifting slightly apart, and a small polished chrome escrow cube with softly beveled edges. Make the coin halves visibly complementary and keep all three objects clearly legible. Lots of dark negative space.
+Original premium monochrome 3D product render for a luxury technology brand. Use only black, white and strictly neutral greys, absolutely no tint or blue or warm cast. Precise engineered proportions, rounded bevels, crisp specular highlights. One soft studio key light from the upper right and a thin neutral white rim light. Restrict product finishes to glossy black ceramic, white porcelain, polished chrome and brushed steel, with black stone only for the specified ledger slab. No text, letters, numerals, logos, graphic symbols, real brands, people or faces. Only the explicitly requested physical tally grooves are allowed.
+```
+
+### logo-mark.png
+
+Shipped as: art/logo-mark.webp
+
+```
+Square 1024x1024 PNG product cutout on a true alpha-channel transparent background. No floor, backdrop, cast shadow outside the object, checkerboard or glow. Center the complete silhouette, including any fragments, with at least 12% empty margin on every side. Single thick white porcelain rounded square token with a softly bulging bevel. Nearly straight-on with only a slight three-quarter tilt to reveal its depth. Its face is carved with exactly FOUR short parallel vertical notches crossed by ONE continuous diagonal notch from lower left to upper right. Count the four upright grooves carefully. All five incisions lined with polished chrome, with dark inner reflections to give definition against the white face. No other decoration.
+Original premium monochrome 3D product render for a luxury technology brand. Use only black, white and strictly neutral greys, absolutely no tint or blue or warm cast. Precise engineered proportions, rounded bevels, crisp specular highlights. One soft studio key light from the upper right and a thin neutral white rim light. Restrict product finishes to glossy black ceramic, white porcelain, polished chrome and brushed steel, with black stone only for the specified ledger slab. No text, letters, numerals, logos, graphic symbols, real brands, people or faces. Only the explicitly requested physical tally grooves are allowed.
+```
+
+### favicon.png
+
+Shipped as: not shipped (favicon.svg is the hand-drawn tally mark; this render was a candidate)
+
+```
+Use the supplied white porcelain tally token as the design reference for a matching favicon. Render this same rounded square token exactly straight-on, with a bold high-contrast simplification of its four vertical recessed grooves crossed by one continuous ascending diagonal groove. Keep precisely four upright incisions and one oblique incision. Make each groove wide, dark inside, edged with a narrow polished chrome reflection, clear enough to read at 32 pixels. Clean white porcelain bevel, crisp highlights from a single upper right studio light and a fine white rim. Perfectly centered, with at least 12% transparent margin on all sides. Square 1024x1024 PNG. Genuine transparent alpha background, no floor, backdrop, painted checkerboard, exterior shadows or glow. Strictly neutral grayscale. No text, letters, numerals, branding, extra symbols or decoration.
+```
+
+### not-found.png
+
+Shipped as: superseded by b6
+
+```
+Square 1024x1024 PNG product cutout on a true alpha-channel transparent background. No floor, backdrop, cast shadow outside the object, checkerboard or glow. Center the complete silhouette, including any fragments, with at least 12% empty margin on every side. A single long white porcelain tally stick snapped cleanly across its middle into exactly two floating pieces, with only a few tiny porcelain chips in the narrow gap between their matching broken ends. Rounded outer ends. Regular carved transverse notches lined in polished chrome visibly recessed across the stick, with white porcelain between them. Arrange the aligned fragments on an upward diagonal in three-quarter view from slightly above.
+Original premium monochrome 3D product render for a luxury technology brand. Use only black, white and strictly neutral greys, absolutely no tint or blue or warm cast. Precise engineered proportions, rounded bevels, crisp specular highlights. One soft studio key light from the upper right and a thin neutral white rim light. Restrict product finishes to glossy black ceramic, white porcelain, polished chrome and brushed steel, with black stone only for the specified ledger slab. No text, letters, numerals, logos, graphic symbols, real brands, people or faces. Only the explicitly requested physical tally grooves are allowed.
+```
+
+### tally-stick.png
+
+Shipped as: art/tally-stick.webp
+
+```
+Square 1024x1024 PNG product cutout on a true alpha-channel transparent background. No floor, backdrop, cast shadow outside the object, checkerboard or glow. Center the complete silhouette, including any fragments, with at least 12% empty margin on every side. One long, slim, solid white porcelain tally stick with rounded ends lying diagonally from lower left to upper right, seen in three-quarter view from slightly above. On its upward face a single orderly row of evenly spaced transverse notches, each carved into the porcelain and lined in polished chrome. Continuous intact stick.
+Original premium monochrome 3D product render for a luxury technology brand. Use only black, white and strictly neutral greys, absolutely no tint or blue or warm cast. Precise engineered proportions, rounded bevels, crisp specular highlights. One soft studio key light from the upper right and a thin neutral white rim light. Restrict product finishes to glossy black ceramic, white porcelain, polished chrome and brushed steel, with black stone only for the specified ledger slab. No text, letters, numerals, logos, graphic symbols, real brands, people or faces. Only the explicitly requested physical tally grooves are allowed.
+```
+
+### exchange-token.png
+
+Shipped as: art/exchange-token.webp
+
+```
+Square 1024x1024 PNG product cutout on a true alpha-channel transparent background. No floor, backdrop, cast shadow outside the object, checkerboard or glow. Center the complete silhouette, including any fragments, with at least 12% empty margin on every side. One thick round glossy black ceramic token standing on its edge, slightly turned in three-quarter view from just above. A polished chrome rim wraps its circumference. On its black face a ring of small evenly spaced radial notches is carved into the ceramic. Leave the center pristine, smooth and blank.
+Original premium monochrome 3D product render for a luxury technology brand. Use only black, white and strictly neutral greys, absolutely no tint or blue or warm cast. Precise engineered proportions, rounded bevels, crisp specular highlights. One soft studio key light from the upper right and a thin neutral white rim light. Restrict product finishes to glossy black ceramic, white porcelain, polished chrome and brushed steel, with black stone only for the specified ledger slab. No text, letters, numerals, logos, graphic symbols, real brands, people or faces. Only the explicitly requested physical tally grooves are allowed.
+```
+
+### ledger-stone.png
+
+Shipped as: art/ledger-stone.webp
+
+```
+Square 1024x1024 PNG product cutout on a true alpha-channel transparent background. No floor, backdrop, cast shadow outside the object, checkerboard or glow. Center the complete silhouette, including any fragments, with at least 12% empty margin on every side. One heavy low black stone ledger tablet with softly bevelled edges and a thin polished chrome band around its edge. Show its top and thickness in three-quarter view from slightly above. Its polished black stone top face is carved with neat columns of repeated five-stroke tally groups, each group four parallel vertical strokes crossed by one diagonal stroke. Narrow sharply incised grooves catch the studio light. No inscriptions or other markings.
+Original premium monochrome 3D product render for a luxury technology brand. Use only black, white and strictly neutral greys, absolutely no tint or blue or warm cast. Precise engineered proportions, rounded bevels, crisp specular highlights. One soft studio key light from the upper right and a thin neutral white rim light. Restrict product finishes to glossy black ceramic, white porcelain, polished chrome and brushed steel, with black stone only for the specified ledger slab. No text, letters, numerals, logos, graphic symbols, real brands, people or faces. Only the explicitly requested physical tally grooves are allowed.
+```
+
+## Batch b2
+
+### handshake.png
+
+Shipped as: art/handshake.webp
+
+```
+Two robotic hands meeting in a handshake, one glossy black ceramic and one white porcelain, with articulated chrome finger joints. Show the clasp clearly from the side and slightly above. Both wrists fade out cleanly to transparency well within the frame.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only as specified, from glossy black ceramic, white porcelain, polished chrome, brushed steel and frosted glass. Rounded bevelled edges, precise engineered proportions and crisp specular highlights. One soft studio key light from the upper right like a light shaft, with a thin neutral cool-white rim highlight on the object. Strictly achromatic black, white and neutral greys, zero colour, tint, warm cast or blue cast. Three-quarter view from slightly above unless a side view is specified. Centre the complete subject in a square 1024x1024 canvas with at least 12 percent empty margin on every side. Real alpha-channel transparent background, no floor, no backdrop, no visible light beam in the surrounding space, no cast shadow outside the object, no checkerboard. Only the described subject. No text, letters, numbers, graphic symbols, logos, brands, real people or human faces.
+```
+
+### escrow-box.png
+
+Shipped as: art/escrow-box.webp
+
+```
+A closed frosted glass cube framed with polished chrome edges. A single blank white porcelain token floats inside, distinct through the softly frosted front face. A small plain chrome lock plate sits on the front.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only as specified, from glossy black ceramic, white porcelain, polished chrome, brushed steel and frosted glass. Rounded bevelled edges, precise engineered proportions and crisp specular highlights. One soft studio key light from the upper right like a light shaft, with a thin neutral cool-white rim highlight on the object. Strictly achromatic black, white and neutral greys, zero colour, tint, warm cast or blue cast. Three-quarter view from slightly above unless a side view is specified. Centre the complete subject in a square 1024x1024 canvas with at least 12 percent empty margin on every side. Real alpha-channel transparent background, no floor, no backdrop, no visible light beam in the surrounding space, no cast shadow outside the object, no checkerboard. Only the described subject. No text, letters, numbers, graphic symbols, logos, brands, real people or human faces.
+```
+
+### milestone-ladder.png
+
+Shipped as: art/milestone-ladder.webp
+
+```
+Three contiguous stepped blocks rising left to right like a short staircase. The first and second blocks are white porcelain and the tallest block on the right is glossy black ceramic. Thin polished chrome seams separate the blocks. Show exactly three flat treads.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only as specified, from glossy black ceramic, white porcelain, polished chrome, brushed steel and frosted glass. Rounded bevelled edges, precise engineered proportions and crisp specular highlights. One soft studio key light from the upper right like a light shaft, with a thin neutral cool-white rim highlight on the object. Strictly achromatic black, white and neutral greys, zero colour, tint, warm cast or blue cast. Three-quarter view from slightly above unless a side view is specified. Centre the complete subject in a square 1024x1024 canvas with at least 12 percent empty margin on every side. Real alpha-channel transparent background, no floor, no backdrop, no visible light beam in the surrounding space, no cast shadow outside the object, no checkerboard. Only the described subject. No text, letters, numbers, graphic symbols, logos, brands, real people or human faces.
+```
+
+### verifier-seal.png
+
+Shipped as: art/verifier-seal.webp
+
+```
+A single round seal stamp standing upright on its circular base, with a white porcelain body and polished chrome handle. Its base is carved with a concentric ring pattern. Show fine concentric grooves around the visible bevel of the base.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only as specified, from glossy black ceramic, white porcelain, polished chrome, brushed steel and frosted glass. Rounded bevelled edges, precise engineered proportions and crisp specular highlights. One soft studio key light from the upper right like a light shaft, with a thin neutral cool-white rim highlight on the object. Strictly achromatic black, white and neutral greys, zero colour, tint, warm cast or blue cast. Three-quarter view from slightly above unless a side view is specified. Centre the complete subject in a square 1024x1024 canvas with at least 12 percent empty margin on every side. Real alpha-channel transparent background, no floor, no backdrop, no visible light beam in the surrounding space, no cast shadow outside the object, no checkerboard. Only the described subject. No text, letters, numbers, graphic symbols, logos, brands, real people or human faces.
+```
+
+### scales.png
+
+Shipped as: art/scales.webp
+
+```
+A perfectly level polished chrome balance scale with two shallow suspended pans, the left pan glossy black ceramic and the right pan white porcelain. The beam is horizontal and both pans hang at the same height. Show both pans clearly.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only as specified, from glossy black ceramic, white porcelain, polished chrome, brushed steel and frosted glass. Rounded bevelled edges, precise engineered proportions and crisp specular highlights. One soft studio key light from the upper right like a light shaft, with a thin neutral cool-white rim highlight on the object. Strictly achromatic black, white and neutral greys, zero colour, tint, warm cast or blue cast. Three-quarter view from slightly above unless a side view is specified. Centre the complete subject in a square 1024x1024 canvas with at least 12 percent empty margin on every side. Real alpha-channel transparent background, no floor, no backdrop, no visible light beam in the surrounding space, no cast shadow outside the object, no checkerboard. Only the described subject. No text, letters, numbers, graphic symbols, logos, brands, real people or human faces.
+```
+
+### split-coin.png
+
+Shipped as: art/split-coin.webp
+
+```
+One thick blank coin cleanly divided by an off-centre straight cut into two unequal pieces. The larger piece is white porcelain, the smaller piece glossy black ceramic. A narrow transparent gap follows the cut; the two pieces drift slightly apart while the outline of the original disc remains apparent. Both have polished chrome outer rims.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only as specified, from glossy black ceramic, white porcelain, polished chrome, brushed steel and frosted glass. Rounded bevelled edges, precise engineered proportions and crisp specular highlights. One soft studio key light from the upper right like a light shaft, with a thin neutral cool-white rim highlight on the object. Strictly achromatic black, white and neutral greys, zero colour, tint, warm cast or blue cast. Three-quarter view from slightly above unless a side view is specified. Centre the complete subject in a square 1024x1024 canvas with at least 12 percent empty margin on every side. Real alpha-channel transparent background, no floor, no backdrop, no visible light beam in the surrounding space, no cast shadow outside the object, no checkerboard. Only the described subject. No text, letters, numbers, graphic symbols, logos, brands, real people or human faces.
+```
+
+### budget-dial.png
+
+Shipped as: art/budget-dial.webp
+
+```
+A round brushed steel control knob on a glossy black ceramic base with a fine ring of unlabelled engraved tick marks surrounding the knob. Beside the knob on the same base is a small polished chrome toggle switch flipped down towards the viewer.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only as specified, from glossy black ceramic, white porcelain, polished chrome, brushed steel and frosted glass. Rounded bevelled edges, precise engineered proportions and crisp specular highlights. One soft studio key light from the upper right like a light shaft, with a thin neutral cool-white rim highlight on the object. Strictly achromatic black, white and neutral greys, zero colour, tint, warm cast or blue cast. Three-quarter view from slightly above unless a side view is specified. Centre the complete subject in a square 1024x1024 canvas with at least 12 percent empty margin on every side. Real alpha-channel transparent background, no floor, no backdrop, no visible light beam in the surrounding space, no cast shadow outside the object, no checkerboard. Only the described subject. No text, letters, numbers, graphic symbols, logos, brands, real people or human faces.
+```
+
+### plan-ticket.png
+
+Shipped as: art/plan-ticket.webp
+
+```
+A single thick white porcelain ticket with rounded corners, slightly tilted. Its tear-off stub on the right is glossy black ceramic, attached along a neat perforated line of small through-holes. Both faces are completely blank. The silhouette reads clearly as an admission ticket.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Materials only as specified, from glossy black ceramic, white porcelain, polished chrome, brushed steel and frosted glass. Rounded bevelled edges, precise engineered proportions and crisp specular highlights. One soft studio key light from the upper right like a light shaft, with a thin neutral cool-white rim highlight on the object. Strictly achromatic black, white and neutral greys, zero colour, tint, warm cast or blue cast. Three-quarter view from slightly above unless a side view is specified. Centre the complete subject in a square 1024x1024 canvas with at least 12 percent empty margin on every side. Real alpha-channel transparent background, no floor, no backdrop, no visible light beam in the surrounding space, no cast shadow outside the object, no checkerboard. Only the described subject. No text, letters, numbers, graphic symbols, logos, brands, real people or human faces.
+```
+
+## Batch b3
+
+### proof-stamp.png
+
+Shipped as: art/proof-stamp.webp
+
+```
+A glossy black ceramic hand stamp with a polished chrome collar pressing down onto a small white porcelain block. The stamp's square die is aligned within a crisp engraved square outline visible on the block around the foot. Show the stamp and block as a compact assembly.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024x1024 PNG. Centre the complete object or specified assembly in a three-quarter view from slightly above, with at least 12 percent completely empty margin on every side. Strict greyscale, equal RGB values, neutral black, white and grey only. Use only the specified materials. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right like a light shaft and a thin neutral cool-white rim highlight. Confine all lighting to the object. Genuine alpha-channel transparent background, no floor, no backdrop, no external cast shadow, no checkerboard. No text, letters, numbers, symbols, logos, brands, people or faces.
+```
+
+### route-graph.png
+
+Shipped as: art/route-graph.webp
+
+```
+A floating branching route graph built from exactly five small polished chrome spheres and four thin black ceramic rods. A central junction sphere has three rods radiating out to three other spheres. One of those three spheres connects onward by a fourth rod to the fifth sphere. Keep the spheres clearly separated in projection. One continuous path uses slightly thicker rods.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024x1024 PNG. Centre the complete object or specified assembly in a three-quarter view from slightly above, with at least 12 percent completely empty margin on every side. Strict greyscale, equal RGB values, neutral black, white and grey only. Use only the specified materials. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right like a light shaft and a thin neutral cool-white rim highlight. Confine all lighting to the object. Genuine alpha-channel transparent background, no floor, no backdrop, no external cast shadow, no checkerboard. No text, letters, numbers, symbols, logos, brands, people or faces.
+```
+
+### chat-bubble.png
+
+Shipped as: art/chat-bubble.webp
+
+```
+A hollow, rounded speech bubble made of frosted glass with a small integrated speech tail. A single small smooth white porcelain tally token, an unmarked disc, floats visibly inside. Soft neutral white light within the bubble reveals the token and the thickness of the glass.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024x1024 PNG. Centre the complete object or specified assembly in a three-quarter view from slightly above, with at least 12 percent completely empty margin on every side. Strict greyscale, equal RGB values, neutral black, white and grey only. Use only the specified materials. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right like a light shaft and a thin neutral cool-white rim highlight. Confine all lighting to the object. Genuine alpha-channel transparent background, no floor, no backdrop, no external cast shadow, no checkerboard. No text, letters, numbers, symbols, logos, brands, people or faces.
+```
+
+### market-stand.png
+
+Shipped as: art/market-stand.webp
+
+```
+A low elongated glossy black ceramic display plinth with gently rounded rectangular corners and three evenly spaced small round tokens on its top in a straight row. From left to right the tokens are white porcelain, polished chrome, and glossy black ceramic. Each token is an unmarked low disc, laid flat, with its rounded rim visibly raised above the top.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024x1024 PNG. Centre the complete object or specified assembly in a three-quarter view from slightly above, with at least 12 percent completely empty margin on every side. Strict greyscale, equal RGB values, neutral black, white and grey only. Use only the specified materials. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right like a light shaft and a thin neutral cool-white rim highlight. Confine all lighting to the object. Genuine alpha-channel transparent background, no floor, no backdrop, no external cast shadow, no checkerboard. No text, letters, numbers, symbols, logos, brands, people or faces.
+```
+
+### empty-market.png
+
+Shipped as: art/empty-market.webp
+
+```
+An empty low elongated glossy black ceramic display plinth with gently rounded rectangular corners. Precisely three evenly spaced shallow round recesses cut into its top in a straight row, each clearly concave with visible recessed base and inner edge. Nothing on the plinth.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024x1024 PNG. Centre the complete object or specified assembly in a three-quarter view from slightly above, with at least 12 percent completely empty margin on every side. Strict greyscale, equal RGB values, neutral black, white and grey only. Use only the specified materials. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right like a light shaft and a thin neutral cool-white rim highlight. Confine all lighting to the object. Genuine alpha-channel transparent background, no floor, no backdrop, no external cast shadow, no checkerboard. No text, letters, numbers, symbols, logos, brands, people or faces.
+```
+
+### empty-jobs.png
+
+Shipped as: art/empty-jobs.webp
+
+```
+An empty frosted-glass cube container with slim polished chrome edges. Its matching square glass lid tilts open, resting against one side of the cube. The open mouth and entirely empty interior are clearly visible.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024x1024 PNG. Centre the complete object or specified assembly in a three-quarter view from slightly above, with at least 12 percent completely empty margin on every side. Strict greyscale, equal RGB values, neutral black, white and grey only. Use only the specified materials. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right like a light shaft and a thin neutral cool-white rim highlight. Confine all lighting to the object. Genuine alpha-channel transparent background, no floor, no backdrop, no external cast shadow, no checkerboard. No text, letters, numbers, symbols, logos, brands, people or faces.
+```
+
+### empty-swap.png
+
+Shipped as: art/empty-swap.webp
+
+```
+A single white porcelain half-coin with a narrow polished chrome rim around its edge. A precisely semicircular disc, standing on its straight cut edge with the curved edge uppermost. The blank porcelain face and slim metallic edge are visible. Alone.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024x1024 PNG. Centre the complete object or specified assembly in a three-quarter view from slightly above, with at least 12 percent completely empty margin on every side. Strict greyscale, equal RGB values, neutral black, white and grey only. Use only the specified materials. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right like a light shaft and a thin neutral cool-white rim highlight. Confine all lighting to the object. Genuine alpha-channel transparent background, no floor, no backdrop, no external cast shadow, no checkerboard. No text, letters, numbers, symbols, logos, brands, people or faces.
+```
+
+### empty-bids.png
+
+Shipped as: art/empty-bids.webp
+
+```
+Three thin plates of clear frosted glass arranged at three successive heights, rising like empty stair treads. Exactly three identical rectangular glass shelves offset in depth to form one compact stair-step arrangement. Finely bevelled luminous edges and lightly frosted faces. Nothing on the shelves.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024x1024 PNG. Centre the complete object or specified assembly in a three-quarter view from slightly above, with at least 12 percent completely empty margin on every side. Strict greyscale, equal RGB values, neutral black, white and grey only. Use only the specified materials. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right like a light shaft and a thin neutral cool-white rim highlight. Confine all lighting to the object. Genuine alpha-channel transparent background, no floor, no backdrop, no external cast shadow, no checkerboard. No text, letters, numbers, symbols, logos, brands, people or faces.
+```
+
+## Batch b4
+
+### empty-solvers.png
+
+Shipped as: art/empty-solvers.webp
+
+```
+```text
+One lone polished chrome sphere mounted on a short glossy black ceramic peg. Exactly two short thin chrome rods protrude from different sides of the sphere and terminate in plain free ends. No other structure.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024 × 1024 transparent PNG. Use only glossy black ceramic, white porcelain, polished chrome, brushed steel or frosted glass as specified for the subject. Strictly achromatic black, white and neutral greys. Rounded bevelled edges and precise engineered proportions. One soft studio key light from the upper right like a light shaft, crisp specular highlights and a thin neutral-white rim. Centre the entire subject in three-quarter view from slightly above. Leave at least 12 percent fully transparent empty margin on every side. No cropping. Real alpha-channel background, no floor, backdrop, exterior glow, cast shadow outside the object or painted checkerboard. No text, letters, numbers, printed symbols, logos, brands, human faces or people. Show only the specified subject.
+```
+```
+
+### empty-plans.png
+
+Shipped as: art/empty-plans.webp
+
+```
+```text
+A single blank white porcelain ticket and its already torn-off glossy black ceramic stub lying slightly apart. A narrow open gap separates the matching, visibly perforated torn edges. Both pieces have completely blank faces. Give the ticket a thin, tactile beveled profile.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024 × 1024 transparent PNG. Use only glossy black ceramic, white porcelain, polished chrome, brushed steel or frosted glass as specified for the subject. Strictly achromatic black, white and neutral greys. Rounded bevelled edges and precise engineered proportions. One soft studio key light from the upper right like a light shaft, crisp specular highlights and a thin neutral-white rim. Centre the entire subject in three-quarter view from slightly above. Leave at least 12 percent fully transparent empty margin on every side. No cropping. Real alpha-channel background, no floor, backdrop, exterior glow, cast shadow outside the object or painted checkerboard. No text, letters, numbers, printed symbols, logos, brands, human faces or people. Show only the specified subject.
+```
+```
+
+### empty-budget.png
+
+Shipped as: art/empty-budget.webp
+
+```
+```text
+A brushed steel control knob on a glossy black ceramic base, with a fine ring of unlabelled incised ticks. A subtle physical index groove on the knob points to the counterclockwise minimum at the start of the tick arc. A small polished chrome toggle switch beside the knob on the same base is flipped up.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024 × 1024 transparent PNG. Use only glossy black ceramic, white porcelain, polished chrome, brushed steel or frosted glass as specified for the subject. Strictly achromatic black, white and neutral greys. Rounded bevelled edges and precise engineered proportions. One soft studio key light from the upper right like a light shaft, crisp specular highlights and a thin neutral-white rim. Centre the entire subject in three-quarter view from slightly above. Leave at least 12 percent fully transparent empty margin on every side. No cropping. Real alpha-channel background, no floor, backdrop, exterior glow, cast shadow outside the object or painted checkerboard. No text, letters, numbers, printed symbols, logos, brands, human faces or people. Show only the specified subject.
+```
+```
+
+### empty-proof.png
+
+Shipped as: art/empty-proof.webp
+
+```
+```text
+A clean blank white porcelain block with a glossy black ceramic hand stamp resting beside it. Give the stamp a rounded grip and flat stamping foot. It is unused, with no impression or mark anywhere on the block.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024 × 1024 transparent PNG. Use only glossy black ceramic, white porcelain, polished chrome, brushed steel or frosted glass as specified for the subject. Strictly achromatic black, white and neutral greys. Rounded bevelled edges and precise engineered proportions. One soft studio key light from the upper right like a light shaft, crisp specular highlights and a thin neutral-white rim. Centre the entire subject in three-quarter view from slightly above. Leave at least 12 percent fully transparent empty margin on every side. No cropping. Real alpha-channel background, no floor, backdrop, exterior glow, cast shadow outside the object or painted checkerboard. No text, letters, numbers, printed symbols, logos, brands, human faces or people. Show only the specified subject.
+```
+```
+
+### empty-chat.png
+
+Shipped as: art/empty-chat.webp
+
+```
+```text
+One empty rounded speech bubble sculpted from frosted glass. Its rounded rectangular silhouette has a short integrated conversational tail. It glows softly white from within, with translucent edges and an entirely empty interior. Confine the light to the glass.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024 × 1024 transparent PNG. Use only glossy black ceramic, white porcelain, polished chrome, brushed steel or frosted glass as specified for the subject. Strictly achromatic black, white and neutral greys. Rounded bevelled edges and precise engineered proportions. One soft studio key light from the upper right like a light shaft, crisp specular highlights and a thin neutral-white rim. Centre the entire subject in three-quarter view from slightly above. Leave at least 12 percent fully transparent empty margin on every side. No cropping. Real alpha-channel background, no floor, backdrop, exterior glow, cast shadow outside the object or painted checkerboard. No text, letters, numbers, printed symbols, logos, brands, human faces or people. Show only the specified subject.
+```
+```
+
+### state-error.png
+
+Shipped as: art/state-error.webp
+
+```
+```text
+A single white porcelain token shaped as a finely bevelled circular disc. A single clean hairline crack runs across its otherwise plain face. One small chip is missing from the edge, exposing the porcelain fracture surface. No loose fragments.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024 × 1024 transparent PNG. Use only glossy black ceramic, white porcelain, polished chrome, brushed steel or frosted glass as specified for the subject. Strictly achromatic black, white and neutral greys. Rounded bevelled edges and precise engineered proportions. One soft studio key light from the upper right like a light shaft, crisp specular highlights and a thin neutral-white rim. Centre the entire subject in three-quarter view from slightly above. Leave at least 12 percent fully transparent empty margin on every side. No cropping. Real alpha-channel background, no floor, backdrop, exterior glow, cast shadow outside the object or painted checkerboard. No text, letters, numbers, printed symbols, logos, brands, human faces or people. Show only the specified subject.
+```
+```
+
+### state-setup.png
+
+Shipped as: art/state-setup.webp
+
+```
+```text
+A polished chrome plug and its matching glossy black ceramic socket floating unplugged a little apart. The exposed connector aligns with the clearly visible socket opening across a small air gap. A short braided black cable, rendered as interwoven black glazed strands, extends from the rear of the plug and terminates fully inside the frame.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024 × 1024 transparent PNG. Use only glossy black ceramic, white porcelain, polished chrome, brushed steel or frosted glass as specified for the subject. Strictly achromatic black, white and neutral greys. Rounded bevelled edges and precise engineered proportions. One soft studio key light from the upper right like a light shaft, crisp specular highlights and a thin neutral-white rim. Centre the entire subject in three-quarter view from slightly above. Leave at least 12 percent fully transparent empty margin on every side. No cropping. Real alpha-channel background, no floor, backdrop, exterior glow, cast shadow outside the object or painted checkerboard. No text, letters, numbers, printed symbols, logos, brands, human faces or people. Show only the specified subject.
+```
+```
+
+### state-done.png
+
+Shipped as: art/state-done.webp
+
+```
+```text
+A plain white porcelain circular token seated snugly inside a precisely fitted glossy black ceramic cradle. A small slender polished chrome ring traces the rim at the junction between porcelain and ceramic. The blank white face and the black cradle side wall are both clearly visible.
+
+Original premium monochrome 3D product render for a black-and-white luxury tech brand. Square 1024 × 1024 transparent PNG. Use only glossy black ceramic, white porcelain, polished chrome, brushed steel or frosted glass as specified for the subject. Strictly achromatic black, white and neutral greys. Rounded bevelled edges and precise engineered proportions. One soft studio key light from the upper right like a light shaft, crisp specular highlights and a thin neutral-white rim. Centre the entire subject in three-quarter view from slightly above. Leave at least 12 percent fully transparent empty margin on every side. No cropping. Real alpha-channel background, no floor, backdrop, exterior glow, cast shadow outside the object or painted checkerboard. No text, letters, numbers, printed symbols, logos, brands, human faces or people. Show only the specified subject.
+```
+```
+
+## Batch b5
+
+### av-ava.png
+
+Shipped as: art/av-ava.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+White porcelain bust with one glossy black horizontal visor slit and a thin polished chrome halo ring floating just above the head.
+```
+```
+
+### av-hana.png
+
+Shipped as: art/av-hana.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+Glossy black ceramic bust. The head is split vertically into two distinct halves with a narrow open gap. A thin polished chrome horizontal visor slit crosses the two halves.
+```
+```
+
+### av-dul.png
+
+Shipped as: art/av-dul.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+Polished chrome bust with one black ceramic horizontal visor slit. Exactly two small polished chrome spheres orbit the head on delicate thin chrome rods like a node graph.
+```
+```
+
+### av-scout.png
+
+Shipped as: art/av-scout.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+White porcelain bust with one round polished chrome lens on the front in place of the visor slit, and one short antenna.
+```
+```
+
+### av-coda.png
+
+Shipped as: art/av-coda.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+Glossy black ceramic bust with exactly three fine horizontal white porcelain slits stacked vertically on the face, like three parallel lines of text without any writing.
+```
+```
+
+### av-hazy.png
+
+Shipped as: art/av-hazy.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+Frosted glass bust, translucent and softly blurred, milky inside, with only one faint grey horizontal visor slit visible through the surface. Deliberately vague and ethereal.
+```
+```
+
+### av-relay.png
+
+Shipped as: art/av-relay.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+White porcelain bust with a glossy black horizontal visor slit and exactly two slender polished chrome antenna rods on top, each tipped with one small chrome sphere.
+```
+```
+
+### av-verifier.png
+
+Shipped as: art/av-verifier.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+Brushed steel bust. A narrow horizontal visor formed by a fine regular grid of square cells. A small plain round seal, unlettered and unmarked, is set into the chest plate.
+```
+```
+
+### av-runner.png
+
+Shipped as: art/av-runner.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+Glossy black ceramic bust with a narrow polished chrome horizontal visor slit. Exactly three separate thin chrome rings are stacked around the short neck.
+```
+```
+
+### av-quorum.png
+
+Shipped as: art/av-quorum.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+White porcelain bust. Exactly three small vertical black notches carved side by side into the forehead, just above a thin polished chrome horizontal visor slit.
+```
+```
+
+### av-owner.png
+
+Shipped as: art/av-owner.webp
+
+```
+```text
+Create an original premium monochrome 3D product render, a single abstract robot bust for a black-and-white luxury tech avatar family. Square 1024 x 1024 RGBA cutout with real transparency. No floor, backdrop, checkerboard or external cast shadow. Family geometry: smooth rounded oblong head with gently flattened front, short neck, compact collar/chest tapering into a small round bevelled plinth, no arms. No human facial features. Camera locked in a near-orthographic three-quarter view from slightly above, seeing the front and the robot's right side, face pointing slightly toward screen left. Center the complete silhouette including accessories with at least 12 percent clear margin on every side. Maintain precise engineered proportions with rounded bevels. Strictly achromatic white, black and neutral greys. Materials only as specified. Crisp specular highlights from one soft studio key light high on the right like a light shaft and a thin neutral-white rim. No hue or warm or blue cast. No text, letters, numbers, logos, branding, people or extraneous symbols.
+Use the reference bust for the camera position, head silhouette, proportions, plinth, framing and studio lighting. Replace the original material and identifying features, including the halo, with the following design.
+Polished chrome bust with one thin white porcelain horizontal visor slit and a small physical black ceramic key shape inset flush into the chest. The key is a simple unmarked object inlay.
+```
+```
+
+## Batch b6
+
+### hero-scene.png
+
+Shipped as: art/hero-hands.webp
+
+```
+Landscape 3:2 1536x1024 monochrome luxury-technology product photograph for a website. Picture an almost-black empty studio with a small sculptural group placed to the right. Camera pulled back to include ample dark space above and around the group. The entire LEFT FORTY PERCENT of the canvas is quiet near-black negative space for future typography. Centre of gravity of sculpture is at x=68%. Within the right side, two complete floating robotic hand modules have finite, neatly capped wrist sockets, like standalone porcelain product maquettes. They have no arms or forearms. Every wrist and fingertip has visible dark studio space around it, far from the borders. Glossy black ceramic hand at upper left of the group passes one thick unmarked round coin down to the white porcelain hand at lower right of the group. Polished chrome knuckle joints. Their fingertips meet at the coin. Its face has a straight split through the diameter, half white porcelain, half black ceramic, thick chrome rim. A small reflective black stone slab with physically carved parallel tally notches directly beneath the hands. Glossy reflective black floor, dark near-black studio, one diagonal soft light shaft from the upper right, thin white rim light. Show a three-quarter view from slightly above, rounded bevels, precise proportions, crisp bright specular highlights. Keep the combined hand and slab silhouettes within x=40–88% of the full frame and y=12–88%. Strictly achromatic black, white and neutral greys. Original premium 3D artwork. No text, letters, numbers, logos, symbols or people.
+```
+
+### og-card.png
+
+Shipped as: art/hero-still.webp + art/og-card-1200x630.jpg
+
+```
+Landscape 1536x1024, opaque close studio still life. Centre a large thick circular coin separated into TWO complementary semicircular halves drifting slightly apart in mid-air across a narrow straight gap. One half is white porcelain, one is glossy black ceramic. Show their face and thickness at a slight angle, maintaining the recognisable outline of one disk. In front, a white porcelain tally stick with chrome-lined cut notches lies diagonally across the glossy black floor. Behind the coin, offset enough to see its form, place a small frosted-glass escrow cube with polished chrome edges, plain and unmarked. Near-black studio background, one diagonal shaft of light from the upper right, restrained reflections. The grouped objects fill the composition with at least 12 percent clear margin on every side, no cropping. Original premium monochrome 3D product render for a black-and-white luxury technology brand. Strict achromatic greyscale, neutral black, white and grey throughout, including highlights and shadows. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right and a thin white rim light. Three-quarter view from slightly above. No text, letters, numbers, symbols, logos, watermark, real brands or people.
+```
+
+### not-found.png
+
+Shipped as: art/not-found.webp
+
+```
+Square 1024x1024 PNG asset on a genuinely transparent alpha-channel background. A single elongated white porcelain tally stick, with rounded rectangular section, bevelled ends and a row of discrete chrome-lined cut notches, has snapped cleanly into two matching halves. Show the two halves tilted away from each other and suspended in mid-air, a clear visible transparent gap between their complementary broken ends, with just a few small angular porcelain chips floating within the gap. The two parts read as a single broken implement in a centred diagonal composition. Fully visible, at least 12 percent empty transparent margin on all four sides. No floor, backdrop, cast shadow outside the object, checkerboard or atmospheric effects. Original premium monochrome 3D product render for a black-and-white luxury technology brand. Strict achromatic greyscale, neutral black, white and grey throughout, including highlights and shadows. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right and a thin white rim light. Three-quarter view from slightly above. No text, letters, numbers, symbols, logos, watermark, real brands or people.
+```
