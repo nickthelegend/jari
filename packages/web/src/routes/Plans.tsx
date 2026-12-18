@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { allocation, channels, plans, subCount, useChain, type Plan } from "../data/chain";
 import { RoyaltyRow } from "../ui/Rows";
-import { Addr, Avatar, Icon, SectionIndex, Status, TeamRun, TxLink } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, Icon, PageArt, Status, TeamRun, Tilt, TxLink } from "../ui/primitives";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
 import { StatStrip } from "../ui/StatStrip";
 import { units } from "../data/format";
@@ -22,7 +22,7 @@ function Alloc({ plan }: { plan: Plan }) {
 
 function PlanCard({ p }: { p: Plan }) {
   return (
-    <article className={`plan-card ${p.resale ? "resale" : ""}`}>
+    <Tilt as="article" className={`plan-card ${p.resale ? "resale" : ""}`}>
       <div className="plan-top">
         <span className="row">
           <Avatar name={nameOf(p.provider) ?? "?"} size={32} />
@@ -67,7 +67,7 @@ function PlanCard({ p }: { p: Plan }) {
         )}
       </ul>
       {p.resale ? <Alloc plan={p} /> : null}
-    </article>
+    </Tilt>
   );
 }
 
@@ -88,8 +88,11 @@ export function Plans() {
             <h1 className="h1">Plans and resale</h1>
             <p className="lede">Providers sell subscription plans and can opt in to resale. A reseller buys wholesale calls, opens payment channels with buyers, and every channel settle pays the maker its royalty in the same tx.</p>
           </div>
+          <PageArt name="plan-ticket" />
+        </div>
+        <div className="row page-cta">
           <Link to="/app?prompt=Subscribe%20to%20the%20cheapest%20plan" className="btn btn-primary btn-sm">
-            Subscribe with Ava
+            Subscribe with Ava <BtnIco />
           </Link>
         </div>
         <StatStrip
@@ -103,10 +106,10 @@ export function Plans() {
         />
 
         <section className="section-tight" aria-label="Plans">
-          <SectionIndex n={1} of={3} name="Plans" />
+          <h2 className="h2">Plans on the market</h2>
           {pq.status === "loading" ? <LoadingRows rows={2} height={160} label="Reading plans…" /> : null}
           {pq.status === "error" ? <ErrorState title="Plans read failed" error={pq.error} retry={pq.retry} /> : null}
-          {pq.status === "ok" && pq.data.length === 0 ? <EmptyState title="No plans yet" /> : null}
+          {pq.status === "ok" && pq.data.length === 0 ? <EmptyState art="empty-plans" title="No plans yet" /> : null}
           {pq.status === "ok" && pq.data.length ? (
             <div className="plan-grid">
               {pq.data.map((p) => (
@@ -117,7 +120,6 @@ export function Plans() {
         </section>
 
         <section className="section-tight" aria-label="Royalty ledger">
-          <SectionIndex n={2} of={3} name="Royalty ledger" />
           <div className="spread">
             <h2 className="h2">Every settle pays the maker</h2>
             <span className="chip chip-kaki">recorded · {mainE2E?.file.replace("runs/", "")}</span>
@@ -132,7 +134,7 @@ export function Plans() {
               ))}
             </ul>
           ) : (
-            <EmptyState title="No settles recorded" />
+            <EmptyState art="empty-plans" title="No settles recorded" />
           )}
           {RESALE_REFUSALS.length ? (
             <ul className="refusal-list">
@@ -148,12 +150,11 @@ export function Plans() {
         </section>
 
         <section className="section-tight" aria-label="Channels">
-          <SectionIndex n={3} of={3} name="Channels" />
           <h2 className="h2">Payment channels</h2>
           <p className="small muted">The buyer deposits once; the payee settles signed cumulative amounts. Closing starts a refund wait during which the payee can still settle the last state.</p>
           {cq.status === "loading" ? <LoadingRows rows={3} height={48} label="Reading channels…" /> : null}
           {cq.status === "error" ? <ErrorState title="Channels read failed" error={cq.error} retry={cq.retry} /> : null}
-          {cq.status === "ok" && cq.data.length === 0 ? <EmptyState title="No channels yet" /> : null}
+          {cq.status === "ok" && cq.data.length === 0 ? <EmptyState art="empty-plans" title="No channels yet" /> : null}
           {cq.status === "ok" && cq.data.length ? (
             <div className="table-wrap">
               <table className="table">
@@ -182,7 +183,7 @@ export function Plans() {
                       <td className="r mono">{units(c.deposit, 4)} USDC</td>
                       <td className="r mono">{units(c.settled, 4)} USDC</td>
                       <td className="r mono">{c.calls}</td>
-                      <td className="r mono kaki">{c.resale ? `${units(c.royaltiesPaid, 4)} USDC` : "—"}</td>
+                      <td className="r mono kaki">{c.resale ? `${units(c.royaltiesPaid, 4)} USDC` : "n/a"}</td>
                       <td className="r mono">{units(c.refunded, 4)} USDC</td>
                       <td>
                         <Status s={c.status} />

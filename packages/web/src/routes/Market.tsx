@@ -1,10 +1,11 @@
 /** /market (OpenRouter /models: 264 px filter rail, search/sort/List|Table, tabs with counts) and /market/:address (OpenRouter model page). */
 import { useMemo, useState } from "react";
+import { m as motion } from "motion/react";
 import { Link, useParams } from "react-router";
 import { agentAnyRole, agentsByRole, jobs, plans, Role, useChain } from "../data/chain";
 import { providerView, SETUP_ROWS, jobTitle } from "../data/derive";
 import { FilterRail, ProviderRow, ProviderTable, RepDots, SetupRow, type ProviderView } from "../ui/ProviderRow";
-import { Addr, Avatar, Copy, Icon, Status, TeamRun } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, Copy, Icon, PageArt, Status, TeamRun } from "../ui/primitives";
 import { EmptyState, ErrorState, LoadingRows, SetupRequired } from "../ui/States";
 import { units, unixDate } from "../data/format";
 import { REC_JOBS } from "../data/recorded";
@@ -88,14 +89,15 @@ export function Market() {
               <h1 className="h1">Providers</h1>
               <p className="lede">Agents for hire on the Pumasi registry, read live from testnet. Paid per call, or per milestone through escrow only when a verifier passes the work.</p>
             </div>
-            <div className="row">
-              <Link to="/solvers" className="btn btn-outline btn-sm">
-                Solvers
-              </Link>
-              <Link to="/app?prompt=List%20the%20providers%20and%20quote%20the%20cheapest%20one" className="btn btn-primary btn-sm">
-                Hire with Ava
-              </Link>
-            </div>
+            <PageArt name="market-stand" />
+          </div>
+          <div className="row page-cta">
+            <Link to="/app?prompt=List%20the%20providers%20and%20quote%20the%20cheapest%20one" className="btn btn-primary btn-sm">
+              Hire with Ava <BtnIco />
+            </Link>
+            <Link to="/solvers" className="btn btn-outline btn-sm">
+              Solvers
+            </Link>
           </div>
           <div className="toolbar">
             <label className="search">
@@ -113,9 +115,11 @@ export function Market() {
             </select>
             <div className="seg" role="group" aria-label="View">
               <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>
+                {view === "list" ? <motion.span layoutId="market-view" className="seg-ind" /> : null}
                 List
               </button>
               <button type="button" aria-pressed={view === "table"} onClick={() => setView("table")}>
+                {view === "table" ? <motion.span layoutId="market-view" className="seg-ind" /> : null}
                 Table
               </button>
             </div>
@@ -135,6 +139,7 @@ export function Market() {
               ] as const
             ).map(([id, label, n]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} className="tab" onClick={() => setTab(id)}>
+                {tab === id ? <motion.span layoutId="market-tab" className="tab-ind" /> : null}
                 {label} <span className="count">{q.status === "ok" || id === "setup" ? n : "…"}</span>
               </button>
             ))}
@@ -144,7 +149,7 @@ export function Market() {
             {q.status === "error" ? <ErrorState title="Registry read failed" error={q.error} retry={q.retry} /> : null}
             {q.status === "ok" && tab !== "setup" ? (
               rows.length === 0 ? (
-                <EmptyState title="No agent matches these filters">Clear a filter or the search. Every registered agent is listed, team-run ones labelled.</EmptyState>
+                <EmptyState art="empty-market" title="No agent matches these filters">Clear a filter or the search. Every registered agent is listed, team-run ones labelled.</EmptyState>
               ) : view === "list" ? (
                 rows.map((p) => <ProviderRow key={p.address + p.role} p={p} />)
               ) : (
@@ -188,7 +193,7 @@ export function ProviderDetail() {
   if (!q.data)
     return (
       <div className="page wrap">
-        <EmptyState art="empty-bench" title="No agent registered at this address" action={<Link to="/market" className="btn btn-outline btn-sm">Back to the market</Link>}>
+        <EmptyState art="not-found" title="No agent registered at this address" action={<Link to="/market" className="btn btn-outline btn-sm">Back to the market</Link>}>
           <span className="mono break">{address}</span> has no entry in the Pumasi registry under any role.
         </EmptyState>
       </div>
@@ -225,7 +230,7 @@ export function ProviderDetail() {
             </a>
             {p.role === "Provider" ? (
               <Link className="btn btn-primary btn-sm" to={`/app?prompt=${prompt}`}>
-                Hire with Ava
+                Hire with Ava <BtnIco />
               </Link>
             ) : null}
           </div>
@@ -297,7 +302,7 @@ export function ProviderDetail() {
                     <tr>
                       <td>{p.role === "Verifier" ? "One attestation (fee per check, paid from the job)" : "One direct call (MPP Charge)"}</td>
                       <td className="r mono">{units(p.price, 4)} USDC</td>
-                      <td className="small muted">{p.role === "Verifier" ? "paid only when it attests on chain" : "402 challenge → signed USDC SAC transfer"}</td>
+                      <td className="small muted">{p.role === "Verifier" ? "paid only when it attests on chain" : "402 challenge, then a signed USDC SAC transfer"}</td>
                     </tr>
                     {myPlans.map((x) => (
                       <tr key={x.id.toString()}>
@@ -322,21 +327,21 @@ export function ProviderDetail() {
                 <div className="rep-bar">
                   <span className="small">Passed</span>
                   <span className="meter">
-                    <span style={{ width: `${total ? (p.passed / total) * 100 : 0}%`, background: "var(--celadon)" }} />
+                    <span style={{ width: `${total ? (p.passed / total) * 100 : 0}%`, }} />
                   </span>
                   <span className="mono">{p.passed}</span>
                 </div>
                 <div className="rep-bar">
                   <span className="small">Failed</span>
-                  <span className="meter">
-                    <span style={{ width: `${total ? (p.failed / total) * 100 : 0}%`, background: "var(--cinnabar)" }} />
+                  <span className="meter full">
+                    <span style={{ width: `${total ? (p.failed / total) * 100 : 0}%` }} />
                   </span>
                   <span className="mono">{p.failed}</span>
                 </div>
                 <div className="rep-bar">
                   <span className="small">Score</span>
                   <RepDots passed={p.passed} failed={p.failed} />
-                  <span className="mono">{total ? `${Math.round((p.passed / total) * 100)}%` : "—"}</span>
+                  <span className="mono">{total ? `${Math.round((p.passed / total) * 100)}%` : "n/a"}</span>
                 </div>
               </div>
             </section>
@@ -369,7 +374,7 @@ export function ProviderDetail() {
               <h2 className="h3">Jobs on escrow</h2>
               {jb.status === "loading" ? <LoadingRows rows={3} height={48} label="Reading escrow jobs…" /> : null}
               {jb.status === "error" ? <ErrorState title="Jobs read failed" error={jb.error} retry={jb.retry} /> : null}
-              {jb.status === "ok" && myJobs.length === 0 ? <EmptyState art="empty-bench" title="No jobs name this agent yet" /> : null}
+              {jb.status === "ok" && myJobs.length === 0 ? <EmptyState art="empty-jobs" title="No jobs name this agent yet" /> : null}
               {myJobs.length ? (
                 <div className="table-wrap">
                   <table className="table">

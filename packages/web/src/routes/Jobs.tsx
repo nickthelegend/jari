@@ -1,10 +1,11 @@
 /** /jobs (Freelancer jobs list, Active | History tabs) and /jobs/:id (Freelancer project page + Escrow.com milestones). */
 import { useMemo, useState } from "react";
+import { m as motion } from "motion/react";
 import { Link, useParams } from "react-router";
 import { job, jobs, purchases, tasks, useChain, type Job } from "../data/chain";
 import { jobTitle, kindName, railFrom } from "../data/derive";
 import { MilestoneRail } from "../ui/MilestoneRail";
-import { Addr, Avatar, Copy, Icon, Status, TeamRun, TxLink } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, Copy, Icon, PageArt, Status, TeamRun, Tilt, TxLink } from "../ui/primitives";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
 import { units, unixDate } from "../data/format";
 import { REC_JOBS, content, nameOf } from "../data/recorded";
@@ -18,7 +19,7 @@ function JobCard({ j }: { j: Job }) {
   const passed = j.milestones.filter((m) => m.status === "Released").length;
   const kinds = [...new Set(j.milestones.map((m) => kindName(m.kind)))];
   return (
-    <article className="jcard">
+    <Tilt as="article" className="jcard" max={3}>
       <div className="jcard-main">
         <div className="jcard-top">
           <h2 className="jcard-title">
@@ -61,7 +62,7 @@ function JobCard({ j }: { j: Job }) {
           <Icon name="arrow" />
         </span>
       </div>
-    </article>
+    </Tilt>
   );
 }
 
@@ -81,8 +82,11 @@ export function Jobs() {
             <h1 className="h1">Jobs</h1>
             <p className="lede">Milestone jobs on the escrow contract, newest first. A provider is paid a milestone only when its verifiers pass it; a fail freezes the job and refunds the rest in the same tx.</p>
           </div>
+          <PageArt name="escrow-box" />
+        </div>
+        <div className="row page-cta">
           <Link to="/app?prompt=Open%20a%20schema-verified%20research%20job%20with%20the%20cheapest%20provider" className="btn btn-primary btn-sm">
-            Post a job with Ava
+            Post a job with Ava <BtnIco />
           </Link>
         </div>
         {q.status === "ok" ? (
@@ -110,6 +114,7 @@ export function Jobs() {
             ] as const
           ).map(([id, label, n]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} className="tab" onClick={() => setTab(id)}>
+              {tab === id ? <motion.span layoutId="jobs-tab" className="tab-ind" /> : null}
               {label} <span className="count">{q.status === "ok" ? n : "…"}</span>
             </button>
           ))}
@@ -118,7 +123,7 @@ export function Jobs() {
           {q.status === "loading" ? <LoadingRows rows={5} height={120} label="Reading escrow jobs…" /> : null}
           {q.status === "error" ? <ErrorState title="Escrow read failed" error={q.error} retry={q.retry} /> : null}
           {q.status === "ok" && list.length === 0 ? (
-            <EmptyState art="empty-bench" title={tab === "active" ? "No open jobs right now" : "No jobs yet"}>
+            <EmptyState art="empty-jobs" title={tab === "active" ? "No open jobs right now" : "No jobs yet"}>
               Ask Ava to open one; every milestone amount goes into escrow in the same tx.
             </EmptyState>
           ) : null}
@@ -133,7 +138,7 @@ export function Jobs() {
             <p className="small muted">Post, claim behind a reputation gate, submit, reject inside a dispute window, resolve by the named arbiter.</p>
             {tq.status === "loading" ? <LoadingRows rows={2} height={48} /> : null}
             {tq.status === "error" ? <ErrorState error={tq.error} retry={tq.retry} /> : null}
-            {tq.status === "ok" && tq.data.length === 0 ? <EmptyState title="No tasks yet" /> : null}
+            {tq.status === "ok" && tq.data.length === 0 ? <EmptyState art="empty-jobs" title="No tasks yet" /> : null}
             {tq.status === "ok" && tq.data.length ? (
               <div className="table-wrap">
                 <table className="table">
@@ -173,7 +178,7 @@ export function Jobs() {
             <p className="small muted">The buyer locks payment against a ciphertext hash; the provider is paid only by revealing the key on chain.</p>
             {pq.status === "loading" ? <LoadingRows rows={2} height={48} /> : null}
             {pq.status === "error" ? <ErrorState error={pq.error} retry={pq.retry} /> : null}
-            {pq.status === "ok" && pq.data.length === 0 ? <EmptyState title="No purchases yet" /> : null}
+            {pq.status === "ok" && pq.data.length === 0 ? <EmptyState art="empty-jobs" title="No purchases yet" /> : null}
             {pq.status === "ok" && pq.data.length ? (
               <div className="table-wrap">
                 <table className="table">
@@ -370,7 +375,7 @@ export function JobDetail() {
           </article>
           <aside className="jd-rail">
             <Link to={`/app?prompt=${encodeURIComponent(`Quote ${nameOf(j.provider) ?? "this provider"} for the same kind of job`)}`} className="btn btn-primary jd-cta">
-              Hire {nameOf(j.provider) ?? "this provider"} again with Ava
+              Hire {nameOf(j.provider) ?? "this provider"} again <BtnIco />
             </Link>
             <div className="rail-card">
               <p className="label">Provider</p>

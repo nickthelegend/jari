@@ -13,7 +13,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" as="image" href="/art/hero-still.webp" type="image/webp" fetchpriority="high" />
+    <script>
+      // The hero still is the landing's LCP; preload it only there.
+      if (location.pathname === "/") {
+        var l = document.createElement("link");
+        l.rel = "preload"; l.as = "image"; l.href = "/art/hero-still.webp"; l.setAttribute("fetchpriority", "high");
+        document.head.appendChild(l);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

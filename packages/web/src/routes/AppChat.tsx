@@ -96,7 +96,7 @@ function Bubble({ turn }: { turn: Turn }) {
   return (
     <div className="turn turn-ava">
       <div className="ava-head">
-        <Avatar name="Ava" size={28} />
+        <Avatar name="Ava" size={32} />
         <span className="small strong">Ava</span>
         <span className="chip chip-muted">claude-haiku-5-5</span>
         {!turn.done && !turn.error ? (
@@ -159,7 +159,7 @@ function BudgetRail({ budgetId, health }: { budgetId: string; health: ReturnType
           </p>
           <RevokeButton budgetId={budgetId} owner={q.data.status.owner} health={health} disabled={q.data.status.revoked} />
           <Link to="/budget" className="small">
-            Caps per provider and kind, spends and revokes →
+            Caps per provider and kind, spends and revokes
           </Link>
         </>
       ) : null}
@@ -218,7 +218,7 @@ export function AppChat() {
         <section className="app-main" aria-label="Chat with Ava">
           <header className="app-head">
             <div className="row">
-              <Avatar name="Ava" size={40} />
+              <Avatar name="Ava" size={56} />
               <div>
                 <h1 className="h3">Ava, buyer agent</h1>
                 <p className="small muted">Claude Haiku with Pumasi tools. Every money step goes through the owner's budget on testnet.</p>
@@ -250,8 +250,10 @@ export function AppChat() {
           <div className="chat-log" aria-live="polite">
             {ready && turns.length === 0 ? (
               <div className="chat-ready">
-                <span className="ready-dot" aria-hidden="true" />
-                <p className="h3">Ava is ready</p>
+                <img className="chat-ready-art" src="/art/empty-chat.webp" alt="" width={140} height={140} />
+                <p className="h3 row">
+                  <span className="ready-dot" aria-hidden="true" /> Ava is ready
+                </p>
                 <p className="small muted">Waiting for your instructions. Each money step is a real testnet tx through the budget on the right.</p>
                 <div className="suggest">
                   {SUGGEST.map((s) => (
@@ -269,7 +271,7 @@ export function AppChat() {
             {!ready && health.state !== "checking" ? (
               <div className="recording">
                 <div className="recording-bar">
-                  <span className="chip chip-kaki">Recording · not live</span>
+                  <span className="chip chip-kaki">Recording, not live</span>
                   <span className="small muted">
                     Ava's last real session, {at ? `${dayLabel(at)} ${isoShort(at).slice(11)}` : ""} · {chatRun?.file} · budget {nameOf(chatRun?.data.budget) ?? chatRun?.data.budget}
                   </span>
@@ -307,7 +309,7 @@ export function AppChat() {
               }}
             />
             <button type="submit" className="send-btn" aria-label="Send" disabled={!ready || busy || !input.trim()}>
-              <Icon name="send" size={20} />
+              <Icon name="send" size={20} weight="bold" />
             </button>
           </form>
           <p className="small muted composer-note">Server-side caps: 3 USDC per job, 3 USDC per swap, 10 USDC a day across all sessions, whatever the model says.</p>

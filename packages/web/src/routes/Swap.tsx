@@ -6,7 +6,7 @@ import { intentFull, intents, latestLedger, useChain, type Intent } from "../dat
 import { receiptFrom } from "../data/derive";
 import { SurplusReceipt } from "../ui/SurplusReceipt";
 import { BidLadder, type LadderRefusal } from "../ui/BidLadder";
-import { Addr, Copy, Icon, Status, TeamRun, TxLink } from "../ui/primitives";
+import { Addr, BtnIco, Copy, Icon, PageArt, Status, TeamRun, TxLink } from "../ui/primitives";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
 import { units, bps } from "../data/format";
 import { PROOF, REC_INTENTS, D, nameOf, tokenName } from "../data/recorded";
@@ -39,6 +39,7 @@ function Ticket() {
       <div className="ticket-top">
         <div className="seg" role="group" aria-label="Intent kind">
           <button type="button" aria-pressed="true">
+            <span className="seg-ind" aria-hidden="true" />
             Swap
           </button>
           <a className="seg-link" href="#yield">
@@ -63,7 +64,7 @@ function Ticket() {
       <div className="ticket-field">
         <span className="label">Signed floor (Horizon strict-send, live)</span>
         <div className="ticket-row">
-          <span className="ticket-out mono">{q.s === "ok" ? units(q.v!.destAmount, 4) : q.s === "loading" ? "…" : "—"}</span>
+          <span className="ticket-out mono">{q.s === "ok" ? units(q.v!.destAmount, 4) : q.s === "loading" ? "…" : "n/a"}</span>
           <span className="token-pill">XLM</span>
         </div>
         <p className={`small ${q.s === "error" ? "fail" : "muted"}`}>
@@ -85,7 +86,7 @@ function Ticket() {
         </li>
       </ul>
       <Link to={`/app?prompt=${encodeURIComponent(`Swap ${amt || "1"} USDC to XLM with a swap intent and wait for it to settle`)}`} className="btn btn-primary ticket-cta">
-        {ok ? "Ask Ava to post this intent" : "Post with Ava (agent server needed)"}
+        {ok ? "Ask Ava to post this intent" : "Post with Ava (agent server needed)"} <BtnIco />
       </Link>
       <p className="small muted">The browser holds no key: Ava posts through the owner's budget, under its swap cap. The floor is a floor, not proof of best price.</p>
     </section>
@@ -96,7 +97,7 @@ function Latest({ list }: { list: Intent[] }) {
   const pick = list.find((i) => i.status === "Open") ?? list.find((i) => i.status === "Settled");
   const f = useChain(pick ? `intent:${pick.id}` : null, () => intentFull(String(pick!.id)));
   const led = useChain("ledger", latestLedger);
-  if (!pick) return <EmptyState title="No intents yet">Ask Ava to post one; solvers bid during the next 12 ledgers.</EmptyState>;
+  if (!pick) return <EmptyState art="empty-swap" title="No intents yet">Ask Ava to post one; solvers bid during the next 12 ledgers.</EmptyState>;
   if (f.status === "loading") return <LoadingRows rows={3} height={48} label={`Reading bids on #${pick.id}…`} />;
   if (f.status === "error") return <ErrorState title="Bids read failed" error={f.error} retry={f.retry} />;
   const i = f.data.intent;
@@ -129,8 +130,11 @@ export function Swap() {
             <h1 className="h1">Swap intents</h1>
             <p className="lede">Solvers compete to fill a swap and are paid only from the surplus the contract measures over a reference it reads itself. Routes run through Soroswap pools created by outside accounts.</p>
           </div>
+          <PageArt name="split-coin" />
+        </div>
+        <div className="row page-cta">
           <Link to="/solvers" className="btn btn-outline btn-sm">
-            Run a solver
+            Run a solver <BtnIco />
           </Link>
         </div>
         <div className="swap-grid">
@@ -144,7 +148,7 @@ export function Swap() {
 
         <section className="section-tight" aria-label="All swap intents">
           <h2 className="h2">All swap intents</h2>
-          {q.status === "ok" && q.data.swaps.length === 0 ? <EmptyState title="No settled intents yet">Post one with Ava; the receipt appears after the winner settles.</EmptyState> : null}
+          {q.status === "ok" && q.data.swaps.length === 0 ? <EmptyState art="empty-swap" title="No settled intents yet">Post one with Ava; the receipt appears after the winner settles.</EmptyState> : null}
           {q.status === "ok" && q.data.swaps.length ? (
             <div className="table-wrap">
               <table className="table intents-table">
@@ -178,10 +182,10 @@ export function Swap() {
                         <td className="r mono">
                           {units(i.signedMin, 2)} {out}
                         </td>
-                        <td className="r mono">{i.status === "Settled" ? `${units(i.reference, 2)} ${out}` : "—"}</td>
-                        <td className="r mono">{i.status === "Settled" ? `${units(i.delivered, 2)} ${out}` : "—"}</td>
-                        <td className="r mono kaki">{i.status === "Settled" ? `+${units(s, 2)}` : "—"}</td>
-                        <td className="small">{i.winner ? <>{nameOf(i.winner) ?? i.winner.slice(0, 6)} <TeamRun /></> : "—"}</td>
+                        <td className="r mono">{i.status === "Settled" ? `${units(i.reference, 2)} ${out}` : "n/a"}</td>
+                        <td className="r mono">{i.status === "Settled" ? `${units(i.delivered, 2)} ${out}` : "n/a"}</td>
+                        <td className="r mono kaki">{i.status === "Settled" ? `+${units(s, 2)}` : "n/a"}</td>
+                        <td className="small">{i.winner ? <>{nameOf(i.winner) ?? i.winner.slice(0, 6)} <TeamRun /></> : "n/a"}</td>
                         <td>
                           <Status s={i.status} />
                         </td>
@@ -238,10 +242,10 @@ export function Swap() {
                       <td className="r mono">
                         {units(y.amount, 4)} {tokenName(y.token)}
                       </td>
-                      <td className="r mono">{y.got > 0n ? `${units(y.got, 7)} ${tokenName(y.token)}` : "—"}</td>
-                      <td className="r mono">{y.benchmark > 0n ? `${units(y.benchmark, 7)} ${tokenName(y.token)}` : "—"}</td>
-                      <td className="r mono">{y.status === "Closed" ? `${units(y.surplus, 7)} ${tokenName(y.token)} (solver ${bps(y.solverBps)} of it)` : "—"}</td>
-                      <td className="small">{y.solver ? <>{nameOf(y.solver) ?? y.solver.slice(0, 6)} <TeamRun /></> : "—"}</td>
+                      <td className="r mono">{y.got > 0n ? `${units(y.got, 7)} ${tokenName(y.token)}` : "n/a"}</td>
+                      <td className="r mono">{y.benchmark > 0n ? `${units(y.benchmark, 7)} ${tokenName(y.token)}` : "n/a"}</td>
+                      <td className="r mono">{y.status === "Closed" ? `${units(y.surplus, 7)} ${tokenName(y.token)} (solver ${bps(y.solverBps)} of it)` : "n/a"}</td>
+                      <td className="small">{y.solver ? <>{nameOf(y.solver) ?? y.solver.slice(0, 6)} <TeamRun /></> : "n/a"}</td>
                       <td>
                         <Status s={y.status} />
                       </td>
@@ -251,7 +255,7 @@ export function Swap() {
               </table>
             </div>
           ) : q.status === "ok" ? (
-            <EmptyState title="No yield intents yet" />
+            <EmptyState art="empty-swap" title="No yield intents yet" />
           ) : null}
         </section>
       </div>

@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { budget, budgetSpentBy, useChain } from "../data/chain";
 import { BudgetMeter, Meter, RevokeButton } from "../ui/BudgetMeter";
-import { Addr, Icon, SectionIndex, TxLink } from "../ui/primitives";
+import { Addr, Icon, PageArt, TxLink } from "../ui/primitives";
 import { ErrorState, LoadingRows } from "../ui/States";
 import { useHealth } from "../data/api";
 import { units } from "../data/format";
@@ -46,8 +46,11 @@ export function Budget() {
             <h1 className="h1">Budget</h1>
             <p className="lede">Ava never holds the owner's money. She spends only through a budget contract with caps per day, per provider and per kind; the owner can revoke it in one tx, which returns idle funds and starts closing every channel.</p>
           </div>
+          <PageArt name="budget-dial" />
+        </div>
+        <div className="row page-cta">
           <a href={`https://stellar.expert/explorer/testnet/contract/${AVA_BUDGET}`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
-            {AVA_BUDGET.slice(0, 8)}… <Icon name="ext" size={16} />
+            Budget contract {AVA_BUDGET.slice(0, 8)}… <Icon name="ext" size={16} />
           </a>
         </div>
 
@@ -110,7 +113,6 @@ export function Budget() {
         </div>
 
         <section className="section-tight" aria-label="Recorded revokes">
-          <SectionIndex n={1} of={3} name="Recorded revokes" />
           <h2 className="h2">Revoked for real, {REVOKES.length} time{REVOKES.length === 1 ? "" : "s"}</h2>
           <ul className="tx-list rich">
             {REVOKES.map((r) => (
@@ -155,7 +157,6 @@ export function Budget() {
 
         <div className="two-col section-tight">
           <section aria-label="Spends">
-            <SectionIndex n={2} of={3} name="Spends" />
             <h2 className="h2">Spends through budgets</h2>
             <ul className="tx-list">
               {SPENDS.map((p) => (
@@ -171,7 +172,6 @@ export function Budget() {
             </ul>
           </section>
           <section aria-label="Refusals">
-            <SectionIndex n={3} of={3} name="Refusals" />
             <h2 className="h2">Caps that said no</h2>
             <ul className="refusal-list">
               {BUDGET_REFUSALS.map((r) => (

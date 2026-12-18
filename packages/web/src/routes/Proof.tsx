@@ -1,7 +1,8 @@
 /** /proof: every recorded tx (CoW explorer tx table) with ledger, action, contract, amount, status, label and a stellar.expert link. */
 import { useMemo, useState } from "react";
+import { m as motion } from "motion/react";
 import { ProofRow } from "../ui/Rows";
-import { Icon } from "../ui/primitives";
+import { Icon, PageArt } from "../ui/primitives";
 import { EmptyState } from "../ui/States";
 import { StatStrip } from "../ui/StatStrip";
 import { PROOF, PROOF_REFUSALS, runs, type Area } from "../data/recorded";
@@ -29,6 +30,7 @@ export function Proof() {
             <h1 className="h1">Proof</h1>
             <p className="lede">Every tx the recorded runs sent, newest first. Refusals were sent on purpose to show a guard holds and are labelled. Re-check all of them against Horizon without keys: <code className="kbd">pnpm verify</code>.</p>
           </div>
+          <PageArt name="proof-stamp" />
         </div>
         <StatStrip
           compact
@@ -42,6 +44,7 @@ export function Proof() {
         <div className="tabs" role="tablist" aria-label="Area">
           {AREAS.map((a) => (
             <button key={a} type="button" role="tab" aria-selected={area === a} className="tab" onClick={() => (setArea(a), setShown(PAGE))}>
+              {area === a ? <motion.span layoutId="proof-tab" className="tab-ind" /> : null}
               {a} <span className="count">{count(a)}</span>
             </button>
           ))}
@@ -55,6 +58,7 @@ export function Proof() {
           <div className="seg" role="group" aria-label="Status">
             {(["all", "success", "refused"] as const).map((s) => (
               <button key={s} type="button" aria-pressed={status === s} onClick={() => (setStatus(s), setShown(PAGE))}>
+                {status === s ? <motion.span layoutId="proof-status" className="seg-ind" /> : null}
                 {s === "all" ? "All" : s === "success" ? "Success" : "Refused"}
               </button>
             ))}
@@ -80,7 +84,7 @@ export function Proof() {
           <span />
         </div>
         {rows.length === 0 ? (
-          <EmptyState title="No tx matches these filters">Clear the search or pick another area.</EmptyState>
+          <EmptyState art="empty-proof" title="No tx matches these filters">Clear the search or pick another area.</EmptyState>
         ) : (
           <ul className="proof-list">
             {rows.slice(0, shown).map((r) => (

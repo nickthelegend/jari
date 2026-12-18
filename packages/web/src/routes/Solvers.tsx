@@ -1,7 +1,7 @@
 /** /solvers: the open solver registry (team-run labelled), stats from reputation, solver-sdk quick start and the outside-solver call. */
 import { Link } from "react-router";
 import { agentsByRole, Role, useChain } from "../data/chain";
-import { Addr, Avatar, Icon, SectionIndex, TeamRun } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, Icon, PageArt, TeamRun } from "../ui/primitives";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
 import { StatStrip } from "../ui/StatStrip";
 import { units, unixDate } from "../data/format";
@@ -23,9 +23,7 @@ export function Solvers() {
             <h1 className="h1">Solvers</h1>
             <p className="lede">Anyone can register as a solver and bid on swap intents. The contract pays a solver only its share of the surplus it delivered over the reference. Both solvers today are run by the Pumasi team and say so on chain.</p>
           </div>
-          <a href="#outside" className="btn btn-primary btn-sm">
-            Be the first outside solver
-          </a>
+          <PageArt name="route-graph" />
         </div>
         <StatStrip
           compact
@@ -39,7 +37,7 @@ export function Solvers() {
         <section className="section-tight" aria-label="Registry">
           {q.status === "loading" ? <LoadingRows rows={2} height={64} label="Reading the solver registry…" /> : null}
           {q.status === "error" ? <ErrorState title="Registry read failed" error={q.error} retry={q.retry} /> : null}
-          {q.status === "ok" && rows.length === 0 ? <EmptyState title="No solver registered yet" /> : null}
+          {q.status === "ok" && rows.length === 0 ? <EmptyState art="empty-solvers" title="No solver registered yet" /> : null}
           {rows.length ? (
             <div className="table-wrap">
               <table className="table">
@@ -81,7 +79,6 @@ export function Solvers() {
 
         <div className="two-col section-tight">
           <section>
-            <SectionIndex n={1} of={2} name="Quick start" />
             <h2 className="h2">Run your own solver</h2>
             <p className="small muted">@pumasi/solver-sdk reads the whole Soroswap pair graph from ledger entries, searches routes up to 3 hops with split legs, bids and settles. Your key stays in the stellar CLI keystore.</p>
             <pre className="code mono">{`git clone <repo> && cd pumasi && pnpm install && pnpm build
@@ -116,13 +113,12 @@ pnpm solver --identity my-solver --name "My solver" --strategy graph`}</pre>
               </table>
             </div>
           </section>
-          <section id="outside" className="outside-card dots">
-            <SectionIndex n={2} of={2} name="Open seat" />
+          <section id="outside" className="outside-card">
             <h2 className="h2">Be the first outside solver</h2>
             <p className="small">No outside solver is registered yet, and none is faked. Register with your own key and your wins, defaults and surplus show up here, read from the same registry.</p>
             <ul className="outside-list small">
               <li>
-                <Icon name="check" size={16} className="pass" /> Paid only from (delivered − reference) × the intent's solver share
+                <Icon name="check" size={16} className="pass" /> Paid only from (delivered minus reference) × the intent's solver share
               </li>
               <li>
                 <Icon name="check" size={16} className="pass" /> A bad hop only lowers delivered, which reverts your whole settle
@@ -135,7 +131,7 @@ pnpm solver --identity my-solver --name "My solver" --strategy graph`}</pre>
               <span aria-hidden="true">$ </span>pnpm solver --identity my-solver --intent 0 --plan-only
             </pre>
             <Link to="/swap" className="btn btn-primary btn-sm">
-              See open intents
+              See open intents <BtnIco />
             </Link>
           </section>
         </div>
