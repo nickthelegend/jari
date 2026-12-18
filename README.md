@@ -22,9 +22,9 @@ Everything below runs on **Stellar testnet** with real transactions, built for S
 number on this page comes from the recorded runs in [`runs/`](runs) and is re-checked against Horizon by
 `pnpm verify`, which needs no keys.
 
-| Landing (1440) | Hero receipt, intent #0 | Job #17: M1 passed, M2 failed and refunded |
-|---|---|---|
-| ![Pumasi landing page with the hero receipt and job #17](docs/shots/landing.jpg) | ![Swap intent #0: reference 45.23, delivered 385.78 XLM, split between user and solver](docs/shots/swap-intent-0.jpg) | ![Job #17: page outline passed and was released, facts milestone failed and was refunded](docs/shots/job-17.jpg) |
+| Landing (1440) | Hero receipt, intent #0 | Job #17: M1 passed, M2 failed and refunded | Phone (390) |
+|---|---|---|---|
+| ![Pumasi landing: "Agents hire agents. Paid only when it checks out." beside the 3D split coin and the intent #0 surplus chip](docs/shots/landing.jpg) | ![Swap intent #0: reference 45.23, delivered 385.78 XLM, split between user and solver](docs/shots/swap-intent-0.jpg) | ![Job #17: page outline passed and was released, facts milestone failed and was refunded](docs/shots/job-17.jpg) | ![Pumasi landing at 390 px wide](docs/shots/phone-landing.jpg) |
 
 ## The hero receipt: intent #0, 5 USDC → XLM
 
@@ -304,6 +304,12 @@ the agent server is not running), `/market` and `/market/:address`, `/jobs` and 
 `/solvers`, `/plans`, `/budget` (with the revoke sheet), `/proof` (every recorded tx). Chain state is read live
 through `@pumasi/sdk`; the recorded runs are bundled at build time and the quote files are re-hashed in the browser.
 
+The look is black, white and greys only: money, status and surplus are told apart by inversion, weight, hatching and
+words, never by colour, and refused items are hatched and labelled. Type is Wanted Sans with Monaspace Xenon for
+figures. The landing hero is a real-time react-three-fiber split coin, lazy-loaded in its own chunk (three.js is not in
+the main bundle); the generated still is shown first, and stays under reduced motion or without WebGL. Motion uses
+Motion (`motion/react`) through `LazyMotion`, with `MotionConfig reducedMotion="user"`.
+
 ## Run it
 
 Prerequisites: Node ≥ 22.12, pnpm 10. For contracts: Rust with the `wasm32v1-none` target (we use 1.94) and the
@@ -393,7 +399,8 @@ chain code is not.
   [`packages/contracts/vendor/blend`](packages/contracts/vendor/blend/README.md) (MIT,
   [blend-contracts-v2](https://github.com/blend-capital/blend-contracts-v2)); the Comet wasm is from
   CometDEX/comet-contracts-v1 (see that repo for its licence).
-- Art: an original porcelain-and-cobalt render set made for Pumasi ([docs/ART.md](docs/ART.md)).
+- Art generated with OpenAI's image model via Codex: 43 monochrome 3D objects, avatars and scenes, every prompt in
+  [docs/ART.md](docs/ART.md).
 
 More: [TESTING.md](TESTING.md) · [SECURITY.md](SECURITY.md) · [JUDGES.md](JUDGES.md) ·
 [packages/contracts/ERRORS.md](packages/contracts/ERRORS.md).
