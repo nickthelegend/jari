@@ -11,18 +11,24 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@fontsource/d2coding": "^5.2.1",
-    "@fontsource/gothic-a1": "^5.3.1",
+    "@fontsource/monaspace-xenon": "^5.3.1",
+    "@phosphor-icons/react": "^2.1.10",
     "@pumasi/sdk": "workspace:*",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@stellar/stellar-sdk": "^17.5.0",
     "buffer": "^6.0.3",
+    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^7.18.8"
+    "react-router": "^7.18.8",
+    "three": "^0.187.0",
+    "wanted-sans": "^1.0.3"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^5.9.3",
     "vite": "^8.4.4"

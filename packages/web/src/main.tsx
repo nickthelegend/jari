@@ -1,10 +1,8 @@
 import "./polyfill";
-import "@fontsource/gothic-a1/400.css";
-import "@fontsource/gothic-a1/500.css";
-import "@fontsource/gothic-a1/700.css";
-import "@fontsource/gothic-a1/800.css";
-import "@fontsource/d2coding/400.css";
-import "@fontsource/d2coding/700.css";
+import "wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css";
+import "@fontsource/monaspace-xenon/400.css";
+import "@fontsource/monaspace-xenon/500.css";
+import "@fontsource/monaspace-xenon/700.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/ui.css";
@@ -12,6 +10,7 @@ import "./styles/pages.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createBrowserRouter } from "react-router";
+import { MotionConfig } from "motion/react";
 import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
 import { AppChat } from "./routes/AppChat";
@@ -47,6 +46,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <MotionConfig reducedMotion="user">
+      <RouterProvider router={router} />
+    </MotionConfig>
   </StrictMode>,
 );

@@ -1,59 +1,89 @@
-/* Pumasi tokens: hanji paper, porcelain, cobalt ink, kaki only for money. Light theme only, no glass. */
+/*
+ * Pumasi v2 tokens: strict monochrome. Six declared colours (checked with pick.py check):
+ *   ground #020202 · raised #181818 · line #262626 · muted #9b9b9b · ink-2 #c4c4c4 · ink #fffffd
+ * Every other surface is a white-alpha layer over the ground, so nothing new enters the palette.
+ * No colour accents: money is an inverted white chip, surplus is hatching, refused/failed is a
+ * hatched or struck style plus the word. Depth comes from porcelain/enamel gradients, top-edge
+ * highlights and soft drop shadows, not from hue.
+ */
 :root {
-  --bg: #ebe5d6;
-  --surface: #f7f6ef;
-  --surface-2: color-mix(in oklab, var(--surface) 60%, var(--bg));
-  --well: #fffffd;
-  --ink: #0e1f4a;
-  --muted: #566085;
-  --line: #d8d0bd;
-  --line-cobalt: rgba(33, 71, 176, 0.18);
-  --cobalt: #2147b0;
-  --cobalt-deep: #163591;
-  --cobalt-wash: #dfe6f6;
-  --on-cobalt: #fff;
-  --kaki: #e0582a;
-  --kaki-ink: #b5431b;
-  --kaki-wash: #fbe2d3;
-  --celadon: #2c7d63;
-  --celadon-ink: #236a53;
-  --celadon-wash: color-mix(in oklab, #2c7d63 14%, #f7f6ef);
-  --cinnabar: #b8362a;
-  --cinnabar-wash: color-mix(in oklab, #b8362a 12%, #f7f6ef);
-  --success: var(--celadon-ink);
-  --fail: var(--cinnabar);
-  --pending: var(--cobalt);
+  color-scheme: dark;
 
-  --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
-  --shadow-1: 0 1px 0 rgba(14, 31, 74, 0.05), 0 1px 2px rgba(14, 31, 74, 0.06);
-  --shadow-2: 0 10px 28px -14px rgba(14, 31, 74, 0.22);
-  --shadow-float: 0 22px 48px -20px rgba(14, 31, 74, 0.3);
-  --ring: 0 0 0 3px rgba(33, 71, 176, 0.32);
+  --ground: #020202;
+  --raised: #181818;
+  --line-solid: #262626;
+  --muted: #9b9b9b; /* 7.5:1 on ground, 6.2:1 on raised */
+  --ink-2: #c4c4c4; /* 11.6:1 on ground */
+  --ink: #fffffd;
+
+  /* white-alpha layers */
+  --s1: rgb(255 255 253 / 0.028);
+  --s2: rgb(255 255 253 / 0.05);
+  --s3: rgb(255 255 253 / 0.085);
+  --s4: rgb(255 255 253 / 0.13);
+  --line: rgb(255 255 253 / 0.09);
+  --line-2: rgb(255 255 253 / 0.16);
+  --line-3: rgb(255 255 253 / 0.3);
+  --faint: rgb(255 255 253 / 0.38); /* decoration only, never body text */
+
+  /* materials */
+  --surface: color-mix(in srgb, var(--ink) 3.5%, var(--ground));
+  --surface-2: color-mix(in srgb, var(--ink) 6%, var(--ground));
+  --enamel: linear-gradient(180deg, color-mix(in srgb, var(--ink) 7%, var(--ground)) 0%, color-mix(in srgb, var(--ink) 2.5%, var(--ground)) 100%);
+  --enamel-hi: linear-gradient(180deg, color-mix(in srgb, var(--ink) 11%, var(--ground)) 0%, color-mix(in srgb, var(--ink) 4%, var(--ground)) 100%);
+  --porcelain: linear-gradient(180deg, var(--ink) 0%, color-mix(in srgb, var(--ink) 84%, var(--ground)) 100%);
+  --chrome: linear-gradient(180deg, var(--ink) 0%, var(--muted) 46%, var(--ink-2) 54%, var(--raised) 100%);
+  --hatch: repeating-linear-gradient(-45deg, var(--ink) 0 2px, transparent 2px 6px);
+  --hatch-soft: repeating-linear-gradient(-45deg, rgb(255 255 253 / 0.18) 0 1.5px, transparent 1.5px 6px);
+  --dots: radial-gradient(rgb(255 255 253 / 0.07) 1px, transparent 1.4px) 0 0 / 10px 10px;
+
+  /* legacy aliases (old class names still read these) */
+  --bg: var(--ground);
+  --well: color-mix(in srgb, var(--ink) 4.5%, var(--ground));
+  --cobalt: var(--ink);
+  --cobalt-deep: var(--ink-2);
+  --cobalt-wash: var(--s3);
+  --line-cobalt: var(--line-2);
+  --kaki: var(--ink);
+  --kaki-ink: var(--ink);
+  --kaki-wash: var(--s3);
+  --celadon: var(--ink);
+  --celadon-ink: var(--ink);
+  --cinnabar: var(--ink);
+  --success: var(--ink);
+  --fail: var(--ink);
+
+  /* radius rule: cards 22 outer / 16 inner, inputs 14, buttons + chips pill */
+  --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 24px; --r-pill: 999px;
+  --edge: inset 0 1px 0 rgb(255 255 253 / 0.08), inset 0 0 0 1px var(--line);
+  --shadow-1: inset 0 1px 0 rgb(255 255 253 / 0.07), 0 1px 2px rgb(0 0 0 / 0.6);
+  --shadow-2: inset 0 1px 0 rgb(255 255 253 / 0.08), 0 30px 60px -30px rgb(0 0 0 / 0.95), 0 12px 24px -16px rgb(0 0 0 / 0.8);
+  --shadow-float: inset 0 1px 0 rgb(255 255 253 / 0.1), 0 40px 80px -30px rgb(0 0 0 / 1), 0 18px 36px -18px rgb(0 0 0 / 0.9);
+  --ring: 0 0 0 2px var(--ground), 0 0 0 4px var(--ink);
 
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-7: 32px;
-  --s-8: 40px; --s-9: 56px; --s-10: 72px; --s-11: 96px; --s-12: 120px;
+  --s-8: 40px; --s-9: 56px; --s-10: 72px; --s-11: 104px; --s-12: 136px;
 
-  --font-sans: "Gothic A1", system-ui, sans-serif;
-  --font-mono: "D2Coding", ui-monospace, monospace;
-  --t-display: clamp(44px, 6.2vw, 84px);
-  --t-h1: clamp(34px, 4vw, 52px);
-  --t-h2: clamp(26px, 2.6vw, 34px);
-  --t-h3: 20px;
+  --font-sans: "Wanted Sans Variable", "Wanted Sans", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: "Monaspace Xenon", ui-monospace, "SFMono-Regular", monospace;
+  --t-display: clamp(44px, 6.4vw, 94px);
+  --t-h1: clamp(34px, 4.1vw, 60px);
+  --t-h2: clamp(24px, 2.5vw, 34px);
+  --t-h3: 19px;
   --t-body: 16px;
   --t-small: 14px;
-  --t-label: 12px;
-  --t-num: 40px;
+  --t-label: 11.5px;
+  --t-num: 44px;
 
-  --max: 1240px; --gutter: 24px; --margin: 40px; --nav-h: 64px;
+  --max: 1280px; --gutter: 20px; --margin: 40px; --nav-h: 76px;
   --section: var(--s-11); --card-pad: var(--s-6);
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --dur-1: 160ms; --dur-2: 320ms; --dur-3: 640ms;
-
-  --dots: radial-gradient(var(--line-cobalt) 1px, transparent 1.4px) 0 0 / 8px 8px;
-  --hatch: repeating-linear-gradient(-45deg, var(--kaki) 0 4px, color-mix(in oklab, var(--kaki) 55%, var(--surface)) 4px 8px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-1: 160ms; --dur-2: 240ms; --dur-3: 520ms;
+  --persp: 1100px;
 }
 @media (max-width: 767px) {
-  :root { --margin: 16px; --section: var(--s-9); --card-pad: var(--s-4); --gutter: 12px; }
+  :root { --margin: 16px; --section: var(--s-10); --card-pad: var(--s-4); --gutter: 12px; --nav-h: 68px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
