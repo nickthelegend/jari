@@ -1,7 +1,7 @@
 /** App shell: a floating island nav (logo, links with a gliding pill, Testnet + Open app; full-screen sheet on phone), route fade, and the closing-plate footer. */
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useOutlet } from "react-router";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { BtnIco, Icon } from "./primitives";
 import { D } from "../data/recorded";
 

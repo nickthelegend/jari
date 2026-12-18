@@ -10,7 +10,9 @@ import "./styles/pages.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createBrowserRouter } from "react-router";
-import { MotionConfig } from "motion/react";
+import { LazyMotion, MotionConfig } from "motion/react";
+
+const motionFeatures = () => import("./motion-features").then((r) => r.default);
 import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
 import { AppChat } from "./routes/AppChat";
@@ -46,8 +48,10 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <LazyMotion features={motionFeatures} strict>
     <MotionConfig reducedMotion="user">
       <RouterProvider router={router} />
     </MotionConfig>
+    </LazyMotion>
   </StrictMode>,
 );

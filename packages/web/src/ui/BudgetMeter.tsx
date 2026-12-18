@@ -5,7 +5,7 @@
  * route when that server holds the owner key on this machine, otherwise it shows the CLI command.
  */
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { m as motion, useReducedMotion } from "motion/react";
 import { units, short } from "../data/format";
 import { Addr, Icon, TxLink } from "./primitives";
 import { ownerRevoke, type HealthState } from "../data/api";

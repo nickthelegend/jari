@@ -153,6 +153,7 @@ a.eyebrow:hover .eyebrow-arrow { transform: translateX(3px); }
 
 /* ------------------------------------------------ tilt cards (pointer only; motion drives --rx/--ry) */
 .tilt { transform-style: preserve-3d; will-change: transform; }
+.tilt-on { transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 420ms var(--ease), box-shadow var(--dur-2) var(--ease); will-change: transform; }
 .tilt-sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--dur-2) var(--ease); background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 253 / 0.08), transparent 60%); z-index: 0; }
 .tilt:hover .tilt-sheen { opacity: 1; }
 
@@ -435,12 +436,11 @@ a.eyebrow:hover .eyebrow-arrow { transform: translateX(3px); }
   .nav-cta .btn-ico { display: none; }
 }
 .footer { margin-top: var(--s-8); padding: var(--s-10) 0 var(--s-6); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ink) 3%, var(--ground)) 40%); border-top: 1px solid var(--line); position: relative; overflow: hidden; }
-.footer-word { font-size: clamp(64px, 17vw, 260px); font-weight: 720; letter-spacing: -0.06em; line-height: 0.8; color: transparent; -webkit-text-stroke: 1px var(--line-2); margin: var(--s-8) 0 calc(-0.12em); user-select: none; white-space: nowrap; }
+.footer-word { font-size: clamp(64px, 17vw, 260px); font-weight: 720; letter-spacing: -0.06em; line-height: 0.8; color: rgb(255 255 253 / 0.045); margin: var(--s-8) 0 calc(-0.12em); user-select: none; white-space: nowrap; }
 .footer-cells { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: var(--s-6); }
 .footer-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .footer-cell .label { margin-bottom: 10px; }
-.footer-cell a { color: var(--ink-2); text-decoration: none; min-height: 36px; display: flex; align-items: center; font-size: 15px; }
-.footer-cell a::before { content: ""; position: absolute; inset: -4px 0; }
+.footer-cell a { color: var(--ink-2); text-decoration: none; min-height: 44px; position: relative; display: flex; align-items: center; font-size: 15px; }
 .footer-cell a:hover { color: var(--ink); }
 .footer-brand { gap: 14px; max-width: 380px; }
 .footer-base { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: var(--s-6); margin-top: var(--s-7); border-top: 1px solid var(--line); }

@@ -1,6 +1,6 @@
 /** Small shared pieces: icons (Phosphor), eyebrow, boxed word, chips, addresses, tx links, copy, 3D avatars, reveal, tilt. */
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { m as motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus,
   type Icon as PhIcon,
@@ -259,33 +259,29 @@ export function Reveal({ children, as = "div", className = "", i = 0, delay, ...
 const finePointer = () => typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
 /** Pointer-only perspective tilt (max ~5deg) with a moving specular sheen. Touch and reduced motion get a still card. */
 export function Tilt({ children, className = "", max = 5, as = "div", ...rest }: { children: ReactNode; className?: string; max?: number; as?: "div" | "article" | "section"; [k: string]: any }) {
+  // Pointer-only tilt: CSS variables set outside React, eased by a CSS transition; off under reduced motion and on touch.
   const reduce = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const rx = useSpring(useTransform(py, [0, 1], [max, -max]), { stiffness: 260, damping: 26 });
-  const ry = useSpring(useTransform(px, [0, 1], [-max, max]), { stiffness: 260, damping: 26 });
-  const M = motion[as] as typeof motion.div;
+  const ref = useRef<HTMLElement>(null);
   const on = !reduce && finePointer();
+  const Tag = as as "div";
+  const set = (x: number, y: number) => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.setProperty("--rx", `${((0.5 - y) * 2 * max).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${((x - 0.5) * 2 * max).toFixed(2)}deg`);
+    el.style.setProperty("--mx", `${x * 100}%`);
+    el.style.setProperty("--my", `${y * 100}%`);
+  };
   const move = (e: RPE<HTMLElement>) => {
     if (!on || !ref.current) return;
     const r = ref.current.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    px.set(x);
-    py.set(y);
-    ref.current.style.setProperty("--mx", `${x * 100}%`);
-    ref.current.style.setProperty("--my", `${y * 100}%`);
-  };
-  const leave = () => {
-    px.set(0.5);
-    py.set(0.5);
+    set((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
   };
   return (
-    <M ref={ref} className={`tilt ${className}`} style={on ? { rotateX: rx, rotateY: ry, transformPerspective: 1100 } : undefined} onPointerMove={move} onPointerLeave={leave} {...rest}>
+    <Tag ref={ref as any} className={`tilt ${on ? "tilt-on" : ""} ${className}`} onPointerMove={move} onPointerLeave={() => on && set(0.5, 0.5)} {...rest}>
       {on ? <span className="tilt-sheen" aria-hidden="true" /> : null}
       {children}
-    </M>
+    </Tag>
   );
 }
 

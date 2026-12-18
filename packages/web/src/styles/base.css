@@ -167,8 +167,8 @@ pre { margin: 0; }
 .select option { background: var(--raised); color: var(--ink); }
 
 /* segmented + tabs: the selected marker is a porcelain plate that glides (motion layoutId) */
-.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--well); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.7), inset 0 0 0 1px var(--line); }
-.seg button, .seg .seg-link { position: relative; min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); border: 0; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; z-index: 0; }
+.seg { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--well); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.7), inset 0 0 0 1px var(--line); }
+.seg button, .seg .seg-link { position: relative; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 0; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; z-index: 0; }
 .seg button[aria-pressed="true"], .seg .seg-link.active { color: var(--ground); }
 .seg-ind { position: absolute; inset: 0; border-radius: inherit; background: var(--porcelain); box-shadow: inset 0 1px 0 #fff, 0 4px 10px -4px #000; z-index: -1; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }

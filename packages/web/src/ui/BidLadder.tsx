@@ -3,7 +3,7 @@
  * leader raised and inverted to porcelain, the reference (or signed floor before settle) as a
  * hatched divider, refused bids labelled. New rows slide in with layout motion (off under reduced motion).
  */
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m as motion } from "motion/react";
 import { units } from "../data/format";
 import { nameOf } from "../data/recorded";
 import { Avatar, Status, TeamRun, TxLink } from "./primitives";
