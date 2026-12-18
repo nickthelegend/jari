@@ -1,11 +1,25 @@
-/** Designed empty, loading, error and Setup-required states. Errors are shown verbatim. */
+/** Designed empty, loading, error and Setup-required states, each with its own 3D object. Errors are shown verbatim. */
 import type { ReactNode } from "react";
-import { Icon } from "./primitives";
 
-export function EmptyState({ art = "empty-bowl", title, children, action }: { art?: "empty-bowl" | "empty-bench"; title: string; children?: ReactNode; action?: ReactNode }) {
+export type StateArt =
+  | "empty-market"
+  | "empty-jobs"
+  | "empty-swap"
+  | "empty-bids"
+  | "empty-solvers"
+  | "empty-plans"
+  | "empty-budget"
+  | "empty-proof"
+  | "empty-chat"
+  | "not-found"
+  | "state-error"
+  | "state-setup"
+  | "state-done";
+
+export function EmptyState({ art = "empty-jobs", title, children, action }: { art?: StateArt; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="state state-empty">
-      <img src={`/art/${art}.webp`} alt="" width={art === "empty-bench" ? 240 : 160} height={160} loading="lazy" />
+      <img className="state-art" src={`/art/${art}.webp`} alt="" width={148} height={148} loading="lazy" decoding="async" />
       <div className="state-body">
         <h3 className="h3">{title}</h3>
         {children ? <div className="muted small">{children}</div> : null}
@@ -33,8 +47,9 @@ export function LoadingRows({ rows = 4, label = "Reading testnet…", height = 5
 export function ErrorState({ title = "Read failed", error, retry, source = "Soroban RPC" }: { title?: string; error: string; retry?: () => void; source?: string }) {
   return (
     <div className="state state-error" role="alert">
+      <img className="state-art" src="/art/state-error.webp" alt="" width={148} height={148} loading="lazy" decoding="async" />
       <div className="state-body">
-        <p className="label fail">{source} error</p>
+        <p className="label">{source} error</p>
         <h3 className="h3">{title}</h3>
         <pre className="mono err-text break">{error}</pre>
         {retry ? (
@@ -50,9 +65,7 @@ export function ErrorState({ title = "Read failed", error, retry, source = "Soro
 export function SetupRequired({ what, env, command, children, compact = false }: { what: string; env?: string; command?: string; children?: ReactNode; compact?: boolean }) {
   return (
     <div className={`state state-setup ${compact ? "compact" : ""}`}>
-      <div className="setup-icon" aria-hidden="true">
-        <Icon name={command ? "terminal" : "lock"} size={22} />
-      </div>
+      <img className="state-art" src="/art/state-setup.webp" alt="" width={148} height={148} loading="lazy" decoding="async" />
       <div className="state-body">
         <p className="label">Setup required</p>
         <h3 className={compact ? "setup-title" : "h3"}>{what}</h3>

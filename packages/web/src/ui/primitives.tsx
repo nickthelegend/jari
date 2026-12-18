@@ -1,66 +1,39 @@
-/** Small shared pieces: icons, eyebrow, boxed word, section index, chips, addresses, tx links, copy, reveal. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+/** Small shared pieces: icons (Phosphor), eyebrow, boxed word, chips, addresses, tx links, copy, 3D avatars, reveal, tilt. */
+import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import {
+  ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus,
+  type Icon as PhIcon,
+} from "@phosphor-icons/react";
 import { addrUrl, isTeam, nameOf, txUrl } from "../data/recorded";
 import { short } from "../data/format";
 
-// ------------------------------------------------------------------ icons (1.75 stroke, 20 box)
-const paths: Record<string, ReactNode> = {
-  arrow: <path d="M5 10h10M11 6l4 4-4 4" />,
-  ext: <path d="M8 5H5v10h10v-3M11 4h5v5M16 4l-7 7" />,
-  copy: (
-    <>
-      <rect x="7" y="7" width="9" height="9" rx="2" />
-      <path d="M4 13V5a1 1 0 0 1 1-1h8" />
-    </>
-  ),
-  check: <path d="M4.5 10.5l3.5 3.5 7.5-8" />,
-  x: <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" />,
-  info: (
-    <>
-      <circle cx="10" cy="10" r="7" />
-      <path d="M10 9v4.5M10 6.5v.01" />
-    </>
-  ),
-  search: (
-    <>
-      <circle cx="9" cy="9" r="5" />
-      <path d="M13 13l3.5 3.5" />
-    </>
-  ),
-  menu: <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />,
-  send: <path d="M10 15.5V4.5M5.5 9L10 4.5 14.5 9" />,
-  filter: <path d="M3.5 5.5h13M6 10h8M8.5 14.5h3" />,
-  tool: <path d="M12.5 3.5a3.5 3.5 0 0 0-3.2 4.9L3.8 13.9a1.5 1.5 0 0 0 2.1 2.1l5.5-5.5a3.5 3.5 0 0 0 4.9-3.2l-2.1 2.1-2-.5-.5-2z" />,
-  chain: (
-    <>
-      <path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.5-2.5a3 3 0 0 0-4.2-4.2l-.8.8" />
-      <path d="M11.5 8.5a3 3 0 0 0-4.2 0L4.8 11a3 3 0 0 0 4.2 4.2l.8-.8" />
-    </>
-  ),
-  lock: (
-    <>
-      <rect x="4.5" y="9" width="11" height="7.5" rx="2" />
-      <path d="M7 9V7a3 3 0 0 1 6 0v2" />
-    </>
-  ),
-  bolt: <path d="M11 3L5 11h4.5L9 17l6-8h-4.5z" />,
-  terminal: (
-    <>
-      <rect x="3" y="4" width="14" height="12" rx="2" />
-      <path d="M6.5 8l2.5 2-2.5 2M10.5 12.5h3" />
-    </>
-  ),
-  pencil: <path d="M4 16l1-4 8-8 3 3-8 8zM11.5 5.5l3 3" />,
+// ------------------------------------------------------------------ icons: Phosphor, one weight across the app
+const ICONS: Record<string, PhIcon> = {
+  arrow: ArrowRight,
+  ext: ArrowUpRight,
+  copy: CopyIco,
+  check: Check,
+  x: X,
+  info: Info,
+  search: MagnifyingGlass,
+  menu: List,
+  send: ArrowUp,
+  filter: Funnel,
+  tool: Wrench,
+  chain: LinkSimple,
+  lock: Lock,
+  bolt: Lightning,
+  terminal: TerminalWindow,
+  pencil: PencilSimple,
+  plus: Plus,
 };
-export function Icon({ name, size = 18, className }: { name: keyof typeof paths | string; size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      {paths[name]}
-    </svg>
-  );
+export function Icon({ name, size = 18, className, weight = "regular" }: { name: string; size?: number; className?: string; weight?: "light" | "regular" | "bold" }) {
+  const C = ICONS[name] ?? Info;
+  return <C size={size} weight={weight} className={className} aria-hidden="true" />;
 }
 
-// ------------------------------------------------------------------ eyebrow, boxed word, section index
+// ------------------------------------------------------------------ eyebrow, boxed word
 export function Eyebrow({ tag, children, href }: { tag: string; children: ReactNode; href?: string }) {
   const inner = (
     <>
@@ -78,14 +51,13 @@ export function Eyebrow({ tag, children, href }: { tag: string; children: ReactN
   );
 }
 export const Boxed = ({ children }: { children: ReactNode }) => <span className="boxed">{children}</span>;
-export function SectionIndex({ n, of, name }: { n: number; of: number; name: string }) {
-  return (
-    <p className="section-index">
-      <span className="section-rule" aria-hidden="true" />
-      {String(n).padStart(2, "0")} / {String(of).padStart(2, "0")} · {name}
-    </p>
-  );
-}
+
+/** A keycap button's nested trailing icon (button-in-button). */
+export const BtnIco = ({ name = "arrow" }: { name?: string }) => (
+  <span className="btn-ico" aria-hidden="true">
+    <Icon name={name} size={15} weight="bold" />
+  </span>
+);
 
 // ------------------------------------------------------------------ chips, status
 export const TeamRun = () => (
@@ -104,7 +76,7 @@ const STATUS_TONE: Record<string, string> = {
   Open: "pending",
   Delivered: "pending",
   Pending: "muted",
-  Closing: "kaki",
+  Closing: "pending",
   Frozen: "fail",
   Failed: "fail",
   FAIL: "fail",
@@ -179,12 +151,35 @@ export function Addr({ a, link = true, copy = false, plain = false }: { a: strin
   );
 }
 
-/** Initials glyph, cobalt on porcelain (no external images). */
-export function Avatar({ name, size = 40, tone = "cobalt" }: { name: string; size?: number; tone?: "cobalt" | "kaki" | "celadon" | "muted" }) {
+/** Team-run agents carry their own monochrome 3D bust; anyone else gets a monogram on an enamel disc. */
+const AVATAR_ART: [RegExp, string][] = [
+  [/^ava\b/i, "av-ava"],
+  [/^hana\b/i, "av-hana"],
+  [/^dul\b/i, "av-dul"],
+  [/^scout\b/i, "av-scout"],
+  [/^coda\b/i, "av-coda"],
+  [/^hazy\b/i, "av-hazy"],
+  [/^relay\b/i, "av-relay"],
+  [/schema/i, "av-verifier"],
+  [/test runner/i, "av-runner"],
+  [/quorum/i, "av-quorum"],
+  [/^owner\b/i, "av-owner"],
+];
+export const avatarArt = (name: string) => AVATAR_ART.find(([re]) => re.test(name))?.[1];
+export function Avatar({ name, size = 40 }: { name: string; size?: number; tone?: string }) {
+  const art = avatarArt(name || "");
+  const n = /quorum (\d)/i.exec(name)?.[1];
+  if (art)
+    return (
+      <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden="true">
+        <img src={`/art/${art}.webp`} alt="" width={size} height={size} loading="lazy" decoding="async" />
+        {n ? <span className="avatar-n">{n}</span> : null}
+      </span>
+    );
   const t = (name || "?").replace(/[^A-Za-z0-9 ]/g, "").trim();
   const init = t.split(/\s+/).length > 1 ? t.split(/\s+/).map((w) => w[0]).join("").slice(0, 2) : t.slice(0, 2);
   return (
-    <span className={`avatar avatar-${tone}`} style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden="true">
+    <span className="avatar avatar-mono" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden="true">
       {init.toUpperCase()}
     </span>
   );
@@ -199,7 +194,25 @@ export function Amount({ v, unit, big = false, tone }: { v: string; unit: string
   );
 }
 
-// ------------------------------------------------------------------ reveal on scroll
+/** A route's 3D object, top right of the page head. Decorative; the still floats gently unless reduced motion. */
+export function PageArt({ name, size = 200 }: { name: string; size?: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.img
+      className="page-art"
+      src={`/art/${name}.webp`}
+      alt=""
+      width={size}
+      height={size}
+      decoding="async"
+      initial={reduce ? false : { opacity: 0, y: 10, rotate: -2 }}
+      animate={reduce ? undefined : { opacity: 1, y: [0, -4, 0], rotate: 0 }}
+      transition={reduce ? undefined : { opacity: { duration: 0.24 }, rotate: { duration: 0.4 }, y: { duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: 0.4 } }}
+    />
+  );
+}
+
+// ------------------------------------------------------------------ in view + reveal (motion)
 export function useInView<T extends Element>(once = true): [React.RefObject<T | null>, boolean] {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
@@ -222,12 +235,57 @@ export function useInView<T extends Element>(once = true): [React.RefObject<T | 
   }, [once]);
   return [ref, seen];
 }
-export function Reveal({ children, as: As = "div", className = "", delay = 0, ...rest }: { children: ReactNode; as?: any; className?: string; delay?: number; [k: string]: any }) {
-  const [ref, seen] = useInView<HTMLDivElement>();
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+/** Fade + 8px rise on first view. `i` staggers siblings 40ms apart, capped at 8. */
+export function Reveal({ children, as = "div", className = "", i = 0, delay, ...rest }: { children: ReactNode; as?: "div" | "section" | "li" | "article" | "aside" | "header"; className?: string; i?: number; delay?: number; [k: string]: any }) {
+  const reduce = useReducedMotion();
+  const M = motion[as] as typeof motion.div;
+  const d = delay !== undefined ? delay / 1000 : Math.min(i, 8) * 0.04;
   return (
-    <As ref={ref} className={`reveal ${seen ? "in" : ""} ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined} {...rest}>
+    <M
+      className={className}
+      initial={reduce ? false : { opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+      transition={{ duration: 0.24, ease: EASE, delay: d }}
+      {...rest}
+    >
       {children}
-    </As>
+    </M>
+  );
+}
+
+const finePointer = () => typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+/** Pointer-only perspective tilt (max ~5deg) with a moving specular sheen. Touch and reduced motion get a still card. */
+export function Tilt({ children, className = "", max = 5, as = "div", ...rest }: { children: ReactNode; className?: string; max?: number; as?: "div" | "article" | "section"; [k: string]: any }) {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const px = useMotionValue(0.5);
+  const py = useMotionValue(0.5);
+  const rx = useSpring(useTransform(py, [0, 1], [max, -max]), { stiffness: 260, damping: 26 });
+  const ry = useSpring(useTransform(px, [0, 1], [-max, max]), { stiffness: 260, damping: 26 });
+  const M = motion[as] as typeof motion.div;
+  const on = !reduce && finePointer();
+  const move = (e: RPE<HTMLElement>) => {
+    if (!on || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    px.set(x);
+    py.set(y);
+    ref.current.style.setProperty("--mx", `${x * 100}%`);
+    ref.current.style.setProperty("--my", `${y * 100}%`);
+  };
+  const leave = () => {
+    px.set(0.5);
+    py.set(0.5);
+  };
+  return (
+    <M ref={ref} className={`tilt ${className}`} style={on ? { rotateX: rx, rotateY: ry, transformPerspective: 1100 } : undefined} onPointerMove={move} onPointerLeave={leave} {...rest}>
+      {on ? <span className="tilt-sheen" aria-hidden="true" /> : null}
+      {children}
+    </M>
   );
 }
 

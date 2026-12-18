@@ -1,7 +1,8 @@
-/** App shell: top nav (logo left, links centre, Testnet + Open app right; menu sheet on phone) and the boxed-cell footer. */
+/** App shell: a floating island nav (logo, links with a gliding pill, Testnet + Open app; full-screen sheet on phone), route fade, and the closing-plate footer. */
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { Icon } from "./primitives";
+import { Link, NavLink, useLocation, useOutlet } from "react-router";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { BtnIco, Icon } from "./primitives";
 import { D } from "../data/recorded";
 
 const LINKS = [
@@ -14,12 +15,22 @@ const LINKS = [
   ["/proof", "Proof"],
 ] as const;
 
-export function Mark({ size = 32 }: { size?: number }) {
+/** The mark: a porcelain tile carved with a five-tally (four notches and the cross stroke), the village work count. */
+export function Mark({ size = 34 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="2" y="2" width="60" height="60" rx="16" fill="#2147b0" />
-      <circle cx="32" cy="32" r="14" fill="#e0582a" />
-      <rect x="27" y="27" width="10" height="10" rx="2.5" fill="#2147b0" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo-mark">
+      <defs>
+        <linearGradient id="pm-face" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fffffd" />
+          <stop offset="1" stopColor="#c4c4c4" />
+        </linearGradient>
+      </defs>
+      <rect x="3" y="5" width="58" height="56" rx="17" fill="#262626" />
+      <rect x="3" y="3" width="58" height="55" rx="17" fill="url(#pm-face)" />
+      <g stroke="#020202" strokeWidth="4.5" strokeLinecap="round">
+        <path d="M18 18v24M27 18v24M36 18v24M45 18v24" />
+        <path d="M13 40L51 20" strokeWidth="4" />
+      </g>
     </svg>
   );
 }
@@ -38,6 +49,7 @@ export function Logo() {
 
 function Nav() {
   const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
   useEffect(() => {
@@ -45,12 +57,17 @@ function Nav() {
   }, [open]);
   return (
     <header className="nav">
-      <div className="wrap nav-inner">
+      <div className="nav-inner">
         <Logo />
         <nav className="nav-links" aria-label="Main">
           {LINKS.map(([to, label]) => (
             <NavLink key={to} to={to} className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-              {label}
+              {({ isActive }) => (
+                <>
+                  {isActive ? <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 400, damping: 34 }} /> : null}
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -59,28 +76,36 @@ function Nav() {
             <span className="dot pass" aria-hidden="true" /> Testnet
           </span>
           <Link to="/app" className="btn btn-primary btn-sm nav-cta">
-            Open app
+            Open app <BtnIco />
           </Link>
           <button type="button" className="icon-btn nav-menu" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="nav-sheet" onClick={() => setOpen((o) => !o)}>
             <Icon name={open ? "x" : "menu"} />
           </button>
         </div>
       </div>
-      {open ? (
-        <div id="nav-sheet" className="nav-sheet">
-          <nav aria-label="Main (menu)">
-            <NavLink to="/app" className="nav-sheet-link">
-              Ava · chat
-            </NavLink>
-            {LINKS.map(([to, label]) => (
-              <NavLink key={to} to={to} className="nav-sheet-link">
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-          <p className="small muted">Stellar testnet. Every number on these pages is read from chain or from a committed recorded run.</p>
-        </div>
-      ) : null}
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            id="nav-sheet"
+            className="nav-sheet"
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduce ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <nav aria-label="Main (menu)">
+              {([["/app", "Ava, the buyer agent"], ...LINKS] as const).map(([to, label], i) => (
+                <motion.div key={to} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 400, damping: 34, delay: Math.min(i, 8) * 0.035 }}>
+                  <NavLink to={to} className="nav-sheet-link">
+                    {label}
+                  </NavLink>
+                </motion.div>
+              ))}
+            </nav>
+            <p className="small muted">Stellar testnet. Every number on these pages is read from chain or from a committed recorded run.</p>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </header>
   );
 }
@@ -119,12 +144,27 @@ function Footer() {
             ))}
           </div>
         </div>
+        <p className="footer-word" aria-hidden="true">
+          Pumasi
+        </p>
         <div className="footer-base small muted">
           <span>MIT · Copyright (c) 2026 Nivesh Gajengi</span>
           <span>Testnet only. Team-run agents and solvers are labelled team-run on chain and here.</span>
         </div>
       </div>
     </footer>
+  );
+}
+
+/** Route change: the new page fades in and rises 6px in 200ms. No exit wait, so navigation never stalls. */
+function RouteFade() {
+  const loc = useLocation();
+  const outlet = useOutlet();
+  const reduce = useReducedMotion();
+  return (
+    <motion.div key={loc.pathname} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
+      {outlet}
+    </motion.div>
   );
 }
 
@@ -140,7 +180,7 @@ export function Layout() {
       </a>
       <Nav />
       <main id="main">
-        <Outlet />
+        <RouteFade />
       </main>
       <Footer />
     </>

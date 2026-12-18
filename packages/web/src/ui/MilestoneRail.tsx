@@ -1,7 +1,7 @@
 /**
  * Milestone rail (Escrow.com milestones + dashed connector with filled/hollow dots + "x / y" bar).
- * Node: celadon check = passed, cobalt ring = delivered/verifying, hollow = funded,
- * cinnabar x = failed, hatched kaki = refunded. After a failed node every later node is refunded.
+ * Node tokens: white porcelain check = passed, ringed black with a pulse = delivered/verifying,
+ * recessed black = funded, hatched black with an x = failed, hatched = refunded; always with the word. After a failed node every later node is refunded.
  */
 import type { ReactNode } from "react";
 import { units } from "../data/format";

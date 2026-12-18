@@ -1,9 +1,11 @@
 /**
- * Budget meter (spent/cap numerals + inverted cobalt tile) with the Revoke button and its
+ * Budget meter: a 3D dial (tick ring, porcelain sweep for what is spent today, a turned steel knob
+ * whose pointer sits at spent/cap) beside recessed cap grooves, plus the Revoke switch and its
  * confirm sheet. The browser never holds the owner key: Revoke calls the agent server's owner
  * route when that server holds the owner key on this machine, otherwise it shows the CLI command.
  */
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { units, short } from "../data/format";
 import { Addr, Icon, TxLink } from "./primitives";
 import { ownerRevoke, type HealthState } from "../data/api";
@@ -25,10 +27,39 @@ export function Meter({ spent, cap }: { spent: bigint; cap: bigint }) {
   );
 }
 
+/** Spent share of the day cap as a 270 degree sweep. */
+export function Dial({ spent, cap, revoked }: { spent: bigint; cap: bigint; revoked: boolean }) {
+  const reduce = useReducedMotion();
+  const share = revoked ? 1 : cap > 0n ? Math.min(1, Number((spent * 1000n) / cap) / 1000) : 0;
+  const a = `${(share * 270).toFixed(1)}deg`;
+  return (
+    <motion.div
+      className="dial"
+      role="meter"
+      aria-label="Spent today against the day cap"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(share * 100)}
+      initial={reduce ? false : { ["--a" as any]: "0deg" }}
+      whileInView={{ ["--a" as any]: a }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+      style={reduce ? { ["--a" as any]: a } : undefined}
+    >
+      <span className="dial-ring" aria-hidden="true" />
+      <span className="dial-fill" aria-hidden="true" />
+      <span className="dial-knob" aria-hidden="true">
+        <span className="dial-cap" />
+      </span>
+    </motion.div>
+  );
+}
+
 export function BudgetMeter({ left, leftOf, unit, rows, revoked, balance, rail = false }: { left: bigint; leftOf: bigint; unit: string; rows: CapRow[]; revoked: boolean; balance: bigint; rail?: boolean }) {
   return (
     <div className={`bmeter ${rail ? "rail" : ""}`}>
       <div className={`btile ${revoked ? "revoked" : ""}`}>
+        <Dial spent={leftOf - left} cap={leftOf} revoked={revoked} />
         <p className="label btile-label">{revoked ? "Revoked" : "Left today"}</p>
         <p className="btile-num num">
           {revoked ? "0" : units(left, 2)}
@@ -64,7 +95,12 @@ export function RevokeButton({ budgetId, owner, health, disabled }: { budgetId: 
   return (
     <>
       <button type="button" className="btn btn-danger revoke-btn" onClick={() => setOpen(true)} disabled={disabled} aria-haspopup="dialog">
-        <Icon name="lock" /> Revoke agent access
+        <span className={`kill ${disabled ? "off" : ""}`} aria-hidden="true">
+          <span className="kill-track">
+            <span className="kill-thumb" />
+          </span>
+        </span>
+        {disabled ? "Agent access revoked" : "Revoke agent access"}
       </button>
       {open ? <RevokeSheet budgetId={budgetId} owner={owner} health={health} onClose={() => setOpen(false)} /> : null}
     </>

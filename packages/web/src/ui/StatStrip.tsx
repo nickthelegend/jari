@@ -1,6 +1,7 @@
-/** Stat strip: hairline cells, mono caps label, light big value, unit, source line. Numbers tick up once on enter. */
-import { useEffect, useState } from "react";
-import { prefersReducedMotion, useInView } from "./primitives";
+/** Stat strip: enamel cells, mono label, big tabular value, unit, source line. Numbers count up from 0 once on first view (real values only). */
+import { useEffect } from "react";
+import { animate, motion, useInView as useMotionInView, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { useRef } from "react";
 
 export interface Stat {
   label: string;
@@ -13,36 +14,32 @@ export interface Stat {
   error?: string;
 }
 
+/** Counts 0 → `to` in 640ms when `run` turns true; writes the text through a motion value, no React re-render per frame. */
 export function Ticker({ to, dp = 0, run }: { to: number; dp?: number; run: boolean }) {
-  const [v, setV] = useState(run && !prefersReducedMotion() ? 0 : to);
+  const reduce = useReducedMotion();
+  const mv = useMotionValue(reduce ? to : 0);
+  const text = useTransform(mv, (v) => v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
   useEffect(() => {
     if (!run) return;
-    if (prefersReducedMotion()) return setV(to);
-    let raf = 0;
-    const t0 = performance.now();
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / 640);
-      const e = 1 - Math.pow(1 - k, 3);
-      setV(to * e);
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [to, run]);
-  return <>{v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}</>;
+    if (reduce) return void mv.set(to);
+    const c = animate(mv, to, { duration: 0.64, ease: [0.22, 1, 0.36, 1] });
+    return () => c.stop();
+  }, [to, run, reduce, mv]);
+  return <motion.span>{text}</motion.span>;
 }
 
 export function StatStrip({ stats, compact = false }: { stats: Stat[]; compact?: boolean }) {
-  const [ref, seen] = useInView<HTMLDivElement>();
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useMotionInView(ref, { once: true, margin: "0px 0px -8% 0px" });
   return (
     <div ref={ref} className={`stat-strip ${compact ? "compact" : ""}`} style={{ ["--cells" as any]: stats.length }}>
       {stats.map((s) => (
         <div className="stat-cell" key={s.label}>
           <p className="label">{s.label}</p>
-          <p className={`stat-value num ${s.tone ?? ""}`}>
+          <p className={`stat-value num ${s.tone === "fail" ? "stat-refused" : ""}`}>
             {s.error ? (
               <span className="stat-dash" title={s.error}>
-                —
+                n/a
               </span>
             ) : s.value === null ? (
               <span className="skeleton stat-skel" aria-label="loading" />

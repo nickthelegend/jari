@@ -1,8 +1,9 @@
 /**
- * Live bid ladder (Freelancer bids + CoW tx table): best bid first, 3px kaki rule on the
- * leader, the reference (or signed floor before settle) as a dashed divider row, refused
- * bids labelled. New rows slide in (off under reduced motion).
+ * Live bid ladder (Freelancer bids + CoW tx table): best bid first as stacked enamel slabs, the
+ * leader raised and inverted to porcelain, the reference (or signed floor before settle) as a
+ * hatched divider, refused bids labelled. New rows slide in with layout motion (off under reduced motion).
  */
+import { AnimatePresence, motion } from "motion/react";
 import { units } from "../data/format";
 import { nameOf } from "../data/recorded";
 import { Avatar, Status, TeamRun, TxLink } from "./primitives";
@@ -53,7 +54,7 @@ export function BidLadder({
     rows.push({ kind: "bid", b, rank: i + 1 });
   });
   if (lineAt === -1) rows.push({ kind: "line" });
-  const vs = (out: bigint) => (line > 0n ? `${out >= line ? "+" : "−"}${(Math.abs(Number(((out - line) * 10000n) / line)) / 100).toFixed(2)}%` : "—");
+  const vs = (out: bigint) => (line > 0n ? `${out >= line ? "+" : "−"}${(Math.abs(Number(((out - line) * 10000n) / line)) / 100).toFixed(2)}%` : "n/a");
 
   return (
     <section className="ladder card-flat" aria-label={`Bids for ${title}`}>
@@ -71,19 +72,28 @@ export function BidLadder({
         </div>
       </header>
       {bids.length === 0 ? (
-        <EmptyState title="Waiting for solver bids">The registry is open: any registered solver may bid during the window. Hana and Dul are team-run.</EmptyState>
+        <EmptyState art="empty-bids" title="Waiting for solver bids">The registry is open: any registered solver may bid during the window. Hana and Dul are team-run.</EmptyState>
       ) : (
         <ol className="ladder-rows">
+          <AnimatePresence initial={false}>
           {rows.map((r, i) =>
             r.kind === "line" ? (
-              <li key={`line-${i}`} className="ladder-line">
+              <motion.li layout key="line" className="ladder-line" transition={{ type: "spring", stiffness: 400, damping: 34 }}>
                 <span className="mono">{lineLabel}</span>
                 <span className="mono">
                   {units(line, 4)} {unit}
                 </span>
-              </li>
+              </motion.li>
             ) : (
-              <li key={r.b.solver + r.b.ledger} className={`ladder-row ${r.b.solver === leader ? "lead" : ""} ${status !== "Open" ? "closed" : ""}`}>
+              <motion.li
+                layout
+                key={r.b.solver + r.b.ledger}
+                className={`ladder-row ${r.b.solver === leader ? "lead" : ""} ${status !== "Open" ? "closed" : ""}`}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 12 }}
+                transition={{ type: "spring", stiffness: 400, damping: 34 }}
+              >
                 <span className="mono ladder-rank">{r.rank}</span>
                 <span className="ladder-who">
                   <Avatar name={nameOf(r.b.solver) ?? "?"} size={28} />
@@ -97,9 +107,10 @@ export function BidLadder({
                 <span className="mono ladder-share muted">{solverBps / 100}% of surplus</span>
                 <span className="mono ladder-ledger muted">L{r.b.ledger.toLocaleString("en-US")}</span>
                 {r.b.solver === leader ? <span className="chip chip-kaki ladder-flag">{status === "Settled" ? "winner" : "leading"}</span> : <span />}
-              </li>
+              </motion.li>
             ),
           )}
+          </AnimatePresence>
         </ol>
       )}
       {refusals.length ? (

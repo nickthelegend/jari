@@ -44,7 +44,7 @@ const hostOf = (u: string) => {
     const x = new URL(u);
     return x.host + x.pathname;
   } catch {
-    return u || "—";
+    return u || "n/a";
   }
 };
 
@@ -138,7 +138,7 @@ export function ProviderTable({ rows }: { rows: ProviderView[] }) {
               </td>
               <td className="r mono">{p.passed}</td>
               <td className="r mono">{p.failed}</td>
-              <td className="r mono">{p.royalties > 0n ? `${units(p.royalties, 4)} USDC` : "—"}</td>
+              <td className="r mono">{p.royalties > 0n ? `${units(p.royalties, 4)} USDC` : "n/a"}</td>
               <td>
                 <RepDots passed={p.passed} failed={p.failed} />
               </td>

@@ -82,7 +82,7 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
   if (state === "empty" || !r)
     return (
       <div className="receipt receipt-empty dots">
-        <EmptyState title="No settled intents yet">
+        <EmptyState art="empty-swap" title="No settled intents yet">
           Post one on <a href="/swap">/swap</a>; the receipt appears once the winning solver's settle tx lands.
         </EmptyState>
       </div>
@@ -98,6 +98,9 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
   const quoteIsRef = r.quote >= r.signedMin;
 
   return (
+    <div className={`receipt-3d receipt-3d-${variant}`}>
+    <span className="receipt-sheet receipt-sheet-2" aria-hidden="true" />
+    <span className="receipt-sheet receipt-sheet-1" aria-hidden="true" />
     <article className={`receipt receipt-${variant}`} aria-label={`Surplus receipt for intent #${r.id}`}>
       <header className="receipt-head">
         <p className="label">{settled ? "Settled in one tx" : reverted ? "Settle reverted" : `Intent ${r.status.toLowerCase()}`}</p>
@@ -176,7 +179,7 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
       ) : reverted ? (
         <p className="small muted">The contract measured less than the reference, so the whole settle reverted: no pool state, no payout. The user's escrow is untouched.</p>
       ) : (
-        <p className="small muted">No settle yet. The winner must settle before ledger {r.ledger || "—"}; otherwise anyone can expire it and the user is refunded.</p>
+        <p className="small muted">No settle yet. The winner must settle before ledger {r.ledger || "n/a"}; otherwise anyone can expire it and the user is refunded.</p>
       )}
 
       {variant === "full" ? (
@@ -194,7 +197,7 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
             <span className="mono">
               {exact(r.quote)} {r.tokenOut}
             </span>
-            <span className="muted small">at ledger {r.ledger ? r.ledger.toLocaleString("en-US") : "—"}</span>
+            <span className="muted small">at ledger {r.ledger ? r.ledger.toLocaleString("en-US") : "n/a"}</span>
           </Row>
           <Row k="Signed floor" tip="Horizon strict-send quote taken when the intent was posted, signed by the user; its sha256 is stored on chain">
             <span className="mono">
@@ -295,5 +298,6 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
         </footer>
       )}
     </article>
+    </div>
   );
 }

@@ -40,7 +40,7 @@ export function ProofRow({ r }: { r: ProofRec }) {
   const refused = r.expect !== "success";
   return (
     <li className={`proof-row ${refused ? "refused" : ""}`}>
-      <span className="mono proof-ledger">{r.ledger ? r.ledger.toLocaleString("en-US") : "—"}</span>
+      <span className="mono proof-ledger">{r.ledger ? r.ledger.toLocaleString("en-US") : "n/a"}</span>
       <span className="proof-action">
         <span className="proof-label">{r.label}</span>
         <span className="proof-sub mono">
@@ -54,7 +54,7 @@ export function ProofRow({ r }: { r: ProofRec }) {
           {r.contract ? (nameOf(r.contract)?.replace(" contract", "") ?? AREA_CHIP[r.area]) : AREA_CHIP[r.area]}
         </span>
       </span>
-      <span className="mono proof-amt">{r.amount ? `${r.amount.value} ${r.amount.unit}` : "—"}</span>
+      <span className="mono proof-amt">{r.amount ? `${r.amount.value} ${r.amount.unit}` : "n/a"}</span>
       <span className="proof-status">
         {refused ? <span className="status status-fail">refused · labelled</span> : <span className="status status-pass">success</span>}
       </span>
