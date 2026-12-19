@@ -21,7 +21,11 @@ after the last code change.
 | Job re-check | `pnpm verify:job 12`, `pnpm verify:job 17` | nothing (no keys, no LLM) | job #12: test re-run PASS = chain; job #17: m1 PASS and m2 FAIL (quotes not on the page) = chain | re-run Dec 18 (phase 5) |
 | Build | `pnpm build` | nothing | every package and the web app build (`tsc` + `vite build`) | re-run Dec 18 (phase 5) |
 
-`pnpm test` runs the three unit suites (**109** tests); `pnpm test:testnet` runs the four live suites (**26** tests).
+**Clean-clone re-run, Dec 19** ([JUDGE-FRESH-CLONE.md](JUDGE-FRESH-CLONE.md)): contracts 64/64 (low-memory profile), sdk
+36/36, solver-sdk 47/47, agent 26/26, `pnpm verify` 133/133 + 20/20, `verify:job 12` and `17` agree with the chain,
+`pnpm build` and `pnpm typecheck` pass. The live suites were not re-run.
+
+`pnpm test` builds the workspace packages, then runs the three unit suites (**109** tests); `pnpm test:testnet` runs the four live suites (**26** tests).
 
 **Low-memory profile.** `pnpm test:contracts` is `cargo test --release -j 2` with the workspace's release profile
 (`opt-level = "z"`, LTO, one codegen unit). With little free memory on the build machine, the phase 5 re-run used a lighter release
