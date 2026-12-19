@@ -332,6 +332,16 @@ On a low-memory machine we ran the contract tests with a lighter release profile
 `CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=256 CARGO_PROFILE_RELEASE_OPT_LEVEL=0 cargo test --release -j 1`
 inside `packages/contracts` (same 64 tests).
 
+Ports: the web app takes `PUMASI_WEB_PORT` (default 5188) and finds the agent server at `VITE_PUMASI_API` (default
+`http://localhost:8787`); the agent server takes `PORT`. For example `PORT=8898 pnpm agent` with
+`PUMASI_WEB_PORT=5398 VITE_PUMASI_API=http://localhost:8898 pnpm dev`. Keep the agent on 8787 if Ava should call the
+paid providers: their endpoints are registered on chain as `http://localhost:8787/providers/*`.
+
+Without any key, `/api/health` and the `/app` page list each missing key as **Setup required** (the Anthropic key, the
+owner key and the nine team keys); `/app` then shows Ava's last recorded session, labelled "Recording, not live". With
+only `ANTHROPIC_API_KEY` (or `ANTHROPIC_ENV_FILE` pointing at a file with that line), Ava chats live and her read-only
+tools work; tools that send a transaction answer `Setup required: the ava key needs PUMASI_AVA_SECRET`.
+
 **Live path with your own testnet identities** (sends real testnet transactions; the scripts write the
 deployment and runs files):
 
