@@ -97,6 +97,13 @@ export const jobs = () =>
   load("jobs", async () => {
     return P.escrow.jobs(newest(await P.escrow.jobCount()));
   });
+/** Task titles for the jobs the referee contract judges: job id -> task. */
+export const refereeTasks = () =>
+  load("jobs:tasks", async () => {
+    const ids = (await jobs()).filter((j) => j.milestones[0]?.verifiers[0] === P.referee.id).map((j) => j.id);
+    const ts = await P.referee.tasks(ids);
+    return new Map(ids.map((id, i) => [id.toString(), ts[i]]));
+  });
 export const job = (id: string) => load(`job:${id}`, () => P.escrow.job(BigInt(id)));
 
 export interface IntentFull {

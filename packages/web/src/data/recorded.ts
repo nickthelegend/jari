@@ -46,7 +46,7 @@ for (const [k, a] of Object.entries<string>(D.accounts)) {
   NAMES[a] = ACCOUNT_NAMES[k] ?? k;
   TEAM.add(a);
 }
-for (const k of ["registry", "escrow", "intents", "market"]) NAMES[D.contracts[k].contract] = `${k} contract`;
+for (const k of ["registry", "escrow", "referee", "intents", "market"]) NAMES[D.contracts[k].contract] = `${k} contract`;
 export const AVA_BUDGET: string = D.contracts.budgets.ava.contract;
 NAMES[AVA_BUDGET] = "Ava's budget";
 for (const r of D.retired ?? []) NAMES[r.contract] = "Ava's budget v1 (retired)";

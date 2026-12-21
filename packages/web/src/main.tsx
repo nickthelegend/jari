@@ -7,17 +7,19 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/ui.css";
 import "./styles/pages.css";
+import "./styles/desk.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { RouterProvider, createBrowserRouter } from "react-router";
+import { Navigate, RouterProvider, createBrowserRouter } from "react-router";
 import { LazyMotion, MotionConfig } from "motion/react";
 
 const motionFeatures = () => import("./motion-features").then((r) => r.default);
 import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
-import { AppChat } from "./routes/AppChat";
+import { AppPage } from "./routes/App";
 import { Market, ProviderDetail } from "./routes/Market";
 import { Jobs, JobDetail } from "./routes/Jobs";
+import { ReceiptPage } from "./routes/Receipt";
 import { Swap, SwapDetail } from "./routes/Swap";
 import { Solvers } from "./routes/Solvers";
 import { Plans } from "./routes/Plans";
@@ -30,11 +32,13 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: "/", element: <Landing /> },
-      { path: "/app", element: <AppChat /> },
+      { path: "/app", element: <AppPage /> },
+      { path: "/hire", element: <Navigate to="/app" replace /> },
       { path: "/market", element: <Market /> },
       { path: "/market/:address", element: <ProviderDetail /> },
       { path: "/jobs", element: <Jobs /> },
       { path: "/jobs/:id", element: <JobDetail /> },
+      { path: "/jobs/:id/receipt", element: <ReceiptPage /> },
       { path: "/swap", element: <Swap /> },
       { path: "/swap/:id", element: <SwapDetail /> },
       { path: "/solvers", element: <Solvers /> },
