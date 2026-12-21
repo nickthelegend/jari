@@ -14,6 +14,7 @@ import {
   TESTNET,
   WORKERS,
   answerHash,
+  ensureFunded,
   explorer,
   fromUnits,
   judge,
@@ -38,13 +39,14 @@ const rec = (label: string, r: { hash: string; ledger: number }, by: string) => 
   txs.push({ label, hash: r.hash, ledger: r.ledger, expect: "success", by });
   console.log(`  ${label}\n    ${explorer.tx(r.hash)}`);
 };
-const fund = async (k: Keypair) => {
-  const r = await fetch(`${TESTNET.friendbot}/?addr=${k.publicKey()}`);
-  if (!r.ok) throw new Error(`Friendbot refused ${k.publicKey()}: HTTP ${r.status}`);
-  return k;
-};
 
-const [buyer, quill, smudge, stranger] = await Promise.all([0, 1, 2, 3].map(() => fund(Keypair.random())));
+const [buyer, quill, smudge, stranger] = await Promise.all(
+  [0, 1, 2, 3].map(async () => {
+    const k = Keypair.random();
+    await ensureFunded(p.chain, k.publicKey());
+    return k;
+  }),
+);
 const keys: Record<WorkerId, Keypair> = { quill, smudge };
 console.log(`four Friendbot wallets: buyer ${buyer.publicKey().slice(0, 6)}…, Quill ${quill.publicKey().slice(0, 6)}…, Smudge ${smudge.publicKey().slice(0, 6)}…, stranger ${stranger.publicKey().slice(0, 6)}…`);
 
