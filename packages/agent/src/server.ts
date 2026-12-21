@@ -10,7 +10,8 @@
  *   Ava                POST /api/chat (SSE)
  *   Owner              POST /api/owner/revoke  {confirm: <budget id>}  (owner token, or this machine only)
  *   Read API           GET /api/{health,providers,jobs,jobs/:id,intents,intents/:id,
- *                          plans,channels,budget,solvers,proof,events(SSE)}
+ *                          plans,channels,budget,solvers,proof,workers,events(SSE)}
+ *   Web app            GET everything else, when a built web app is given (webDir)
  *
  * Every value in the read API comes from chain or from recorded runs.
  */
@@ -29,6 +30,8 @@ import { HttpRemote } from "./remote.js";
 import { Tools } from "./tools.js";
 import { chat, describeError, type ChatEvent } from "./ava.js";
 import { sha256 } from "./content.js";
+import { Workers } from "./workers.js";
+import { sendFile, staticFile } from "./static.js";
 
 const json = (res: http.ServerResponse, status: number, body: unknown) => {
   const s = JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
@@ -79,10 +82,11 @@ export interface Server {
   services: Services;
   relay: Relay;
   tools: Tools;
+  workers: Workers | null;
   close(): Promise<void>;
 }
 
-export async function startServer(o: { port?: number; budget?: string; quiet?: boolean } = {}): Promise<Server> {
+export async function startServer(o: { port?: number; budget?: string; quiet?: boolean; workers?: boolean; webDir?: string } = {}): Promise<Server> {
   loadEnv();
   const c = o.budget ? new Ctx({ budget: o.budget }) : getCtx();
   const port = o.port ?? CONFIG.port;
@@ -127,10 +131,11 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
   const recent: PumasiEvent[] = [];
   let cursorLedger = 0;
   const contracts = [c.p.registry.id, c.p.escrow.id, c.p.intents.id, c.p.market.id, c.budgetId];
+  const refereeId = c.p.referee.id;
   const pollEvents = async () => {
     try {
       if (!cursorLedger) cursorLedger = Math.max(1, (await c.p.chain.server.getLatestLedger()).sequence - 200);
-      const evs = await readEvents(c.p.chain, contracts, cursorLedger, { limit: 500 });
+      const evs = (await Promise.all([contracts, [refereeId]].map((ids) => readEvents(c.p.chain, ids, cursorLedger, { limit: 500 })))).flat().sort((a, b) => a.ledger - b.ledger);
       const seen = new Set(recent.map((e) => e.id));
       for (const e of evs) {
         if (seen.has(e.id)) continue;
@@ -150,6 +155,8 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
   };
   c.bus.on("tx", onTx);
 
+  const workers = o.workers ? new Workers(c, o.quiet) : null;
+
   // ------------------------------------------------------------ reads
   const readApi: Record<string, (params: string[], url: URL) => Promise<unknown>> = {
     health: async () => {
@@ -158,7 +165,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         ok: true,
         network: "stellar:testnet",
         ledger: latest.sequence,
-        contracts: { registry: c.p.registry.id, escrow: c.p.escrow.id, intents: c.p.intents.id, market: c.p.market.id, budget: c.budgetId },
+        contracts: { registry: c.p.registry.id, escrow: c.p.escrow.id, intents: c.p.intents.id, market: c.p.market.id, referee: c.p.referee.id, budget: c.budgetId },
         anthropic: anthropicReady() ? "ready" : "Setup required: ANTHROPIC_API_KEY",
         owner: hasKey("owner") ? "ready" : `Setup required: ${envName("owner")}`,
         ownerRoute: process.env.PUMASI_OWNER_TOKEN ? "owner token" : "this machine only",
@@ -203,6 +210,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
     },
     budget: async () => tools.budgetStatus(),
     proof: async () => proof(c),
+    workers: async () => ({ referee: c.p.referee.id, workers: workers?.list ?? [] }),
   };
 
   const server = http.createServer(async (req, res) => {
@@ -236,6 +244,10 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         const b = c.content.get(parts[1]);
         res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "x-sha256": parts[1] });
         return void res.end(b);
+      }
+      if (req.method === "GET" && o.webDir) {
+        const file = staticFile(o.webDir, url.pathname);
+        if (file) return sendFile(res, file);
       }
       if (req.method !== "POST") throw new Refused("not_found", `no route ${req.method} ${url.pathname}`, 404);
 
@@ -374,14 +386,17 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
     services,
     relay,
     tools,
-    close: () =>
-      new Promise<void>((r) => {
+    workers,
+    close: async () => {
+      await workers?.close();
+      await new Promise<void>((r) => {
         clearInterval(evTimer);
         c.bus.off("tx", onTx);
         for (const cl of sseClients) cl.end();
         server.close(() => r());
         server.closeAllConnections?.();
-      }),
+      });
+    },
   };
 }
 
@@ -392,7 +407,7 @@ export function proof(c: Ctx) {
   const add = (source: string, label: string, hash: string | undefined, ledger: number | undefined, expect = "success", reason?: string) => {
     if (hash) rows.push({ source, label, hash, ledger, expect, ...(reason ? { reason } : {}), explorer: explorer.tx(hash) });
   };
-  for (const k of ["registry", "escrow", "intents", "market"]) {
+  for (const k of ["registry", "escrow", "intents", "market", "referee"]) {
     const x = d.contracts[k];
     add("deployments", `${k}: wasm upload`, x.uploadTx, x.uploadLedger);
     add("deployments", `${k}: deploy ${x.contract}`, x.deployTx, x.deployLedger);

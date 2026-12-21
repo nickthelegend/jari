@@ -1,9 +1,19 @@
 #!/usr/bin/env node
-/** pumasi-agent: start the agent server (PORT, default 8787). Keys come from the environment / repo .env. */
+/**
+ * pumasi-agent: start the agent server (PORT, default 8787) with the keyless
+ * workers Quill and Smudge (PUMASI_WORKERS=off leaves them out). Keys come from
+ * the environment / repo .env; without them the parts that need one say
+ * "Setup required". PUMASI_WEB_DIR also serves a built web app.
+ */
+import { resolve } from "node:path";
 import { startServer } from "./server.js";
 
-const s = await startServer({ budget: process.env.PUMASI_BUDGET });
+const web = process.env.PUMASI_WEB_DIR;
+const s = await startServer({ budget: process.env.PUMASI_BUDGET, workers: process.env.PUMASI_WORKERS !== "off", webDir: web ? resolve(web) : undefined });
+let stopping = false;
 const stop = async () => {
+  if (stopping) return;
+  stopping = true;
   await s.close();
   process.exit(0);
 };
