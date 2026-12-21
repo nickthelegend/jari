@@ -1398,6 +1398,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pumasi-referee"
+version = "0.1.0"
+dependencies = [
+ "pumasi-common",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "pumasi-registry"
 version = "0.1.0"
 dependencies = [
