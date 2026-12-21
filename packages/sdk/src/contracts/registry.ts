@@ -24,6 +24,17 @@ export class RegistryClient extends BaseClient {
   list = (role: number) => this.read("list", [sv.u32(role)], (o) => o as string[]);
   rep = (who: string): Promise<Rep> => this.read("rep", [sv.address(who)], toRep);
 
+  /** Everyone listed under a role, with their record. */
+  async agents(role: number): Promise<{ info: AgentInfo; rep: Rep }[]> {
+    const who = await this.list(role);
+    const [infos, reps] = await Promise.all([
+      this.many("Agent", who.map((w) => [sv.address(w), sv.u32(role)]), toAgentInfo, (i) => this.get(who[i], role) as Promise<AgentInfo>),
+      // no stored record yet means all zeros, which is what the view returns
+      this.many("Rep", who.map((w) => [sv.address(w)]), toRep, (i) => this.rep(who[i])),
+    ]);
+    return infos.map((info, i) => ({ info, rep: reps[i] }));
+  }
+
   setReporter(admin: Keypair, contract: string, allowed: boolean, opts?: SubmitOptions<null>) {
     return this.send(admin, "set_reporter", [sv.address(contract), sv.bool(allowed)], none, opts);
   }

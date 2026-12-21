@@ -91,6 +91,21 @@ export async function signAuthEntries(
   return out;
 }
 
+/** The public RPC refuses work while its simulation queue is full; that is a wait, not an answer. */
+export const isBusy = (e: unknown) => /queue full|too many requests|\b(429|502|503|504)\b|fetch failed|failed to fetch|network error|socket|ECONNRESET/i.test((e as Error)?.message ?? String(e));
+
+/** Retry reads that the RPC was too busy to take. Never used for sending a transaction. */
+export async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i + 1 >= tries || !isBusy(e)) throw e;
+      await new Promise((r) => setTimeout(r, 350 * 2 ** i + Math.random() * 250));
+    }
+  }
+}
+
 export class Chain {
   readonly server: rpc.Server;
   readonly net: NetworkConfig;
@@ -123,10 +138,33 @@ export class Chain {
       .addOperation(this.call(contractId, fn, args))
       .setTimeout(30)
       .build();
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await patient(async () => {
+      const r = await this.server.simulateTransaction(tx);
+      if (rpc.Api.isSimulationError(r) && isBusy(new Error(r.error))) throw new Error(r.error);
+      return r;
+    });
     if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, `${fn} (read)`, contractId);
     const rv = sim.result?.retval ?? xdr.ScVal.scvVoid();
     return decode ? decode(rv) : (rv as unknown as T);
+  }
+
+  /**
+   * Persistent storage entries of one contract, read straight from the ledger:
+   * 200 per request and no simulation. null = no live entry under that key.
+   */
+  async entries(contractId: string, keys: xdr.ScVal[]): Promise<(xdr.ScVal | null)[]> {
+    const contract = new Address(contractId).toScAddress();
+    const lk = keys.map((key) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract, key, durability: xdr.ContractDataDurability.persistent })));
+    const at = new Map(lk.map((k, i) => [k.toXDR("base64"), i]));
+    const out: (xdr.ScVal | null)[] = keys.map(() => null);
+    for (let i = 0; i < lk.length; i += 200) {
+      const res = await patient(() => this.server.getLedgerEntries(...lk.slice(i, i + 200)));
+      for (const e of res.entries) {
+        const j = at.get(e.key.toXDR("base64"));
+        if (j !== undefined && e.val.type === "contractData") out[j] = e.val.contractData.val;
+      }
+    }
+    return out;
   }
 
   /** Simulate an op as `source` would send it (no signing). */

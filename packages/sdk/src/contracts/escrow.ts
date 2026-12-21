@@ -56,6 +56,10 @@ export class EscrowClient extends BaseClient {
   purchase = (id: bigint | number): Promise<Purchase> => this.read("purchase", [sv.u64(id)], toPurchase);
   purchaseCount = () => this.read("purchase_count", [], big);
 
+  jobs = (ids: (bigint | number)[]): Promise<Job[]> => this.many("Job", ids.map((i) => [sv.u64(i)]), toJob, (i) => this.job(ids[i]));
+  tasks = (ids: (bigint | number)[]): Promise<Task[]> => this.many("Task", ids.map((i) => [sv.u64(i)]), toTask, (i) => this.task(ids[i]));
+  purchases = (ids: (bigint | number)[]): Promise<Purchase[]> => this.many("Purchase", ids.map((i) => [sv.u64(i)]), toPurchase, (i) => this.purchase(ids[i]));
+
   openJobArgs(a: OpenJobArgs): xdr.ScVal[] {
     return [sv.address(a.buyer), sv.address(a.provider), sv.address(a.token), sv.bytes32(a.specHash), sv.vec(a.milestones.map(milestoneScVal)), sv.u64(a.deadline)];
   }

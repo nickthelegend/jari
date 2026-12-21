@@ -36,6 +36,9 @@ export class IntentsClient extends BaseClient {
   bids = (id: bigint | number): Promise<Bid[]> => this.read("bids", [sv.u64(id)], (o) => (o as any[]).map(toBid));
   yieldIntent = (id: bigint | number): Promise<YieldIntent> => this.read("yield_intent", [sv.u64(id)], toYield);
 
+  intents = (ids: (bigint | number)[]): Promise<Intent[]> => this.many("Intent", ids.map((i) => [sv.u64(i)]), toIntent, (i) => this.intent(ids[i]));
+  yieldIntents = (ids: (bigint | number)[]): Promise<YieldIntent[]> => this.many("Yield", ids.map((i) => [sv.u64(i)]), toYield, (i) => this.yieldIntent(ids[i]));
+
   setBlendFactory(admin: Keypair, factory: string, opts?: SubmitOptions<null>) {
     return this.send(admin, "set_blend_factory", [sv.address(factory)], none, opts);
   }

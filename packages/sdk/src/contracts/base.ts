@@ -1,7 +1,7 @@
 import { Contract, type Keypair, type xdr } from "@stellar/stellar-sdk";
 import type { Chain, SubmitOptions, Submitted } from "../tx.js";
 import type { ContractKind } from "../errors.js";
-import { native } from "../scval.js";
+import { native, sv } from "../scval.js";
 
 export abstract class BaseClient {
   constructor(
@@ -19,6 +19,15 @@ export abstract class BaseClient {
 
   protected read<T>(fn: string, args: xdr.ScVal[], decode: (o: any) => T): Promise<T> {
     return this.chain.read(this.id, fn, args, (v) => decode(native(v)));
+  }
+
+  /**
+   * Many stored values at once: `Tag(...args)` for each args list. An entry the
+   * ledger no longer holds live is read through the contract's own view.
+   */
+  protected async many<T>(tag: string, args: xdr.ScVal[][], decode: (o: any) => T, one: (i: number) => Promise<T>): Promise<T[]> {
+    const vals = await this.chain.entries(this.id, args.map((a) => sv.vec([sv.symbol(tag), ...a])));
+    return Promise.all(vals.map((v, i) => (v ? decode(native(v)) : one(i))));
   }
 
   protected send<T>(source: Keypair, fn: string, args: xdr.ScVal[], decode: (o: any) => T, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {

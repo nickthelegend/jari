@@ -23,6 +23,9 @@ function load<T>(key: string, fn: () => Promise<T>, force = false): Promise<T> {
   return entry.p as Promise<T>;
 }
 
+/** Drop cached reads after this page changed what they show. */
+export const forget = (...keys: string[]) => keys.forEach((k) => cache.delete(k));
+
 export type Q<T> = { status: "loading"; data?: undefined; error?: undefined; retry: () => void } | { status: "ok"; data: T; error?: undefined; retry: () => void } | { status: "error"; data?: undefined; error: string; retry: () => void };
 
 export const errText = (e: unknown) => {
@@ -69,20 +72,16 @@ async function pool<T, R>(ids: T[], k: number, fn: (x: T) => Promise<R>): Promis
 }
 
 // ------------------------------------------------------------------ reads
+/** The last ids of a counter, newest first (one ledger request holds 200). */
+const newest = (count: bigint, max = 200) => Array.from({ length: Math.min(Number(count), max) }, (_, i) => Number(count) - 1 - i);
+
 export interface AgentRow {
   info: AgentInfo;
   rep: Rep;
 }
 export const latestLedger = () => load("ledger", async () => (await P.chain.server.getLatestLedger()).sequence, true);
 
-export const agentsByRole = (role: number) =>
-  load(`agents:${role}`, async () => {
-    const list = await P.registry.list(role);
-    return pool(list, 4, async (a) => {
-      const [info, rep] = await Promise.all([P.registry.get(a, role), P.registry.rep(a)]);
-      return { info: info!, rep } as AgentRow;
-    });
-  });
+export const agentsByRole = (role: number) => load(`agents:${role}`, (): Promise<AgentRow[]> => P.registry.agents(role));
 
 export const agentAnyRole = (who: string) =>
   load(`agent:${who}`, async () => {
@@ -96,9 +95,7 @@ export const agentAnyRole = (who: string) =>
 export const jobCount = () => load("jobs:count", async () => Number(await P.escrow.jobCount()));
 export const jobs = () =>
   load("jobs", async () => {
-    const n = Number(await P.escrow.jobCount());
-    const ids = Array.from({ length: n }, (_, i) => n - 1 - i);
-    return pool(ids, 4, (i) => P.escrow.job(i));
+    return P.escrow.jobs(newest(await P.escrow.jobCount()));
   });
 export const job = (id: string) => load(`job:${id}`, () => P.escrow.job(BigInt(id)));
 
@@ -110,10 +107,7 @@ export interface IntentFull {
 export const intents = () =>
   load("intents", async () => {
     const [n, ny] = await Promise.all([P.intents.count(), P.intents.yieldCount()]);
-    const ids = Array.from({ length: Number(n) }, (_, i) => Number(n) - 1 - i);
-    const swaps = await pool(ids, 4, (i) => P.intents.intent(i));
-    const yids = Array.from({ length: Number(ny) }, (_, i) => Number(ny) - 1 - i);
-    const yields = await pool(yids, 3, (i) => P.intents.yieldIntent(i));
+    const [swaps, yields] = await Promise.all([P.intents.intents(newest(n)), P.intents.yieldIntents(newest(ny))]);
     return { swaps, yields } as { swaps: Intent[]; yields: YieldIntent[] };
   });
 export const intentFull = (id: string) =>
@@ -124,13 +118,11 @@ export const intentFull = (id: string) =>
 
 export const plans = () =>
   load("plans", async () => {
-    const n = Number(await P.market.planCount());
-    return pool(Array.from({ length: n }, (_, i) => n - 1 - i), 4, (i) => P.market.plan(i));
+    return P.market.plans(newest(await P.market.planCount()));
   });
 export const channels = () =>
   load("channels", async () => {
-    const n = Number(await P.market.channelCount());
-    return pool(Array.from({ length: n }, (_, i) => n - 1 - i), 4, (i) => P.market.channel(i));
+    return P.market.channels(newest(await P.market.channelCount()));
   });
 export const subCount = () => load("subs:count", async () => Number(await P.market.subCount()));
 
@@ -153,12 +145,10 @@ export type { AgentInfo, Rep, Job, Intent, Bid, Receipt, Plan, Channel, BudgetSt
 
 export const tasks = () =>
   load("tasks", async () => {
-    const n = Number(await P.escrow.taskCount());
-    return pool(Array.from({ length: n }, (_, i) => n - 1 - i), 3, (i) => P.escrow.task(i));
+    return P.escrow.tasks(newest(await P.escrow.taskCount()));
   });
 export const purchases = () =>
   load("purchases", async () => {
-    const n = Number(await P.escrow.purchaseCount());
-    return pool(Array.from({ length: n }, (_, i) => n - 1 - i), 3, (i) => P.escrow.purchase(i));
+    return P.escrow.purchases(newest(await P.escrow.purchaseCount()));
   });
 export const allocation = (reseller: string, plan: bigint | number) => load(`alloc:${reseller}:${plan}`, async () => Number(await P.market.allocation(reseller, plan)));
