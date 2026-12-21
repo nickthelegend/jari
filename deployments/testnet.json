@@ -88,6 +88,15 @@
       "deployTx": "7b02b085ce666f53d7f9beb4461380eebbda04b6166fb093535938e80d46ec38",
       "deployLedger": 6302504,
       "deployedAt": "2026-12-17T19:36:15.395Z"
+    },
+    "referee": {
+      "contract": "CC3GGZYZ4M7R5PC6KGMPZG5W2BHD5JNFWFL4TYLYCX5TWJDJQUQILCXK",
+      "wasmHash": "e51c1c20ef56f3eb240521a599d194a5c9d59e678a3e5990a2820b7323ba691c",
+      "uploadTx": "bd11b5b32548bcde844eb5dce9b630cdc3ff5950b78b8597d0f3385298dbc921",
+      "uploadLedger": 6374428,
+      "deployTx": "87d7c5e429711ba88a5e47ec8dc94474383f6ede65de0f32a46293138ee49ff9",
+      "deployLedger": 6374429,
+      "deployedAt": "2026-12-21T23:30:03.639Z"
     }
   },
   "setup": [
@@ -255,6 +264,21 @@
       "label": "ava: buy 6 USDC for <= 2.7239893 XLM",
       "hash": "258c61c190756d939ad9692ad0e6e3501b9a8ba51a9e61a5b361d20ccfe45e74",
       "ledger": 6302963
+    },
+    {
+      "label": "owner: buy 40 USDC for <= 18.9105094 XLM",
+      "hash": "df8f2fbaa7e94cd03789ff1ac7ced4235cec0df59d9a91dbecd51693c0c63cec",
+      "ledger": 6374431
+    },
+    {
+      "label": "user2: buy 10 USDC for <= 4.7276295 XLM",
+      "hash": "4cf165662003d91df71b5d7d762d8aa0e25cb7cca270b5542dd0865e0320b3ef",
+      "ledger": 6374432
+    },
+    {
+      "label": "budget.fund(owner -> Ava's budget, 258199999 units)",
+      "hash": "cf7026d242731b6273b65cea67dabf7919f0ca5db7bb85ddd5d7cb8cb317d374",
+      "ledger": 6374433
     }
   ],
   "retired": [

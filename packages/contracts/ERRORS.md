@@ -152,3 +152,17 @@ These abort the transaction with a host error instead of a contract code. Client
 
 - The yield intent's tests run Blend v2's real pool, factory, backstop, emitter and comet wasm with Blend's own testnet `oraclemock` as the price oracle, because there is no live oracle in the test host. Only the price feed is Blend's mock; interest accrual (`b_rate`) is Blend's real code.
 - The budget's `revoke` counts a channel whose `close_start` fails (already closing or closed) as skipped instead of failing the whole revoke, so one stale channel can never block the owner from taking funds back.
+
+## referee (`pumasi-referee`)
+
+| Code | Name | Meaning |
+|---:|---|---|
+| 1 | `BadTask` | The task is empty, over a size limit, or no answer could ever pass it. |
+| 2 | `BadAnswer` | The answer is empty, over a size limit, or of the other kind. |
+| 3 | `NoTask` | No task is stored for this job milestone. |
+| 4 | `NoAnswer` | check() before the worker handed in an answer. |
+| 5 | `AlreadyFiled` | This milestone already has a task (attach) or an answer (hand_in). |
+| 6 | `HashMismatch` | The task does not hash to the milestone's check_hash, or the answer to the result_hash already delivered. |
+| 7 | `NotReferee` | attach() on a milestone that does not list this contract as a verifier. |
+
+A failed check is not an error: `check` returns a `Verdict` with a code (0 pass, 1 too few quotes, 2 too short, 3 not in the text, 4 without the word, 5 overlapping, 6 bad invoice line, 7 wrong total) and the escrow refunds the buyer. A second `check` is refused by the escrow (`NotDelivered` or `JobNotOpen`).

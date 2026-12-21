@@ -45,6 +45,10 @@ export const TOPIC_FIELDS: Record<string, string[]> = {
   "buy.lock": ["id"],
   "buy.reveal": ["id"],
   "buy.refund": ["id"],
+  // referee
+  "referee.post": ["id", "provider"],
+  "referee.handin": ["id"],
+  "referee.check": ["id"],
   // market
   "plan.list": ["id"],
   "sub.start": ["id"],

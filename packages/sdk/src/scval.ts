@@ -25,6 +25,7 @@ export const sv = {
     if (b.length !== n) throw new Error(`expected ${n} bytes, got ${b.length}`);
     return xdr.ScVal.scvBytes(b);
   },
+  bytes: (v: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(v)),
   bytes32: (v: Hex | Uint8Array) => sv.bytesN(v, 32),
   bytes64: (v: Hex | Uint8Array) => sv.bytesN(v, 64),
   vec: (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items),

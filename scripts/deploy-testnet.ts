@@ -1,5 +1,5 @@
 /**
- * Uploads and deploys registry, escrow, intents, market and Ava's budget to
+ * Uploads and deploys registry, escrow, intents, market, the referee and Ava's budget to
  * testnet, wires them together, registers the team-run solvers, and records
  * every transaction in deployments/testnet.json. Idempotent: contracts and
  * setup steps already on chain are skipped.
@@ -88,6 +88,8 @@ c.intents ??= await deploy("intents", [admin, reg, sv.address(TESTNET.soroswap.r
 save();
 c.market ??= await deploy("market", [admin, reg]);
 save();
+c.referee ??= await deploy("referee", [sv.address(c.escrow.contract)]);
+save();
 
 const U = (s: string) => toUnits(s);
 const caps: Caps = {
@@ -149,5 +151,5 @@ if (have < target && !(await budget.isRevoked())) {
 }
 save();
 console.log(`\nwrote ${DEPLOYMENTS}`);
-for (const k of ["registry", "escrow", "intents", "market"]) console.log(`  ${k.padEnd(9)} ${c[k].contract}`);
+for (const k of ["registry", "escrow", "intents", "market", "referee"]) console.log(`  ${k.padEnd(9)} ${c[k].contract}`);
 console.log(`  budget    ${c.budgets.ava.contract} (owner ${accounts.owner.slice(0, 6)}…, agent Ava ${accounts.ava.slice(0, 6)}…)`);

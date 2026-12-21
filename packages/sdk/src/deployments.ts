@@ -4,6 +4,7 @@ import { RegistryClient } from "./contracts/registry.js";
 import { EscrowClient } from "./contracts/escrow.js";
 import { IntentsClient } from "./contracts/intents.js";
 import { MarketClient } from "./contracts/market.js";
+import { RefereeClient } from "./contracts/referee.js";
 import { BudgetClient } from "./contracts/budget.js";
 import type { NetworkConfig } from "./network.js";
 
@@ -31,6 +32,8 @@ export interface Deployment {
     escrow: DeployedContract;
     intents: DeployedContract;
     market: DeployedContract;
+    /** The keyless verifier contract. */
+    referee: DeployedContract;
     /** owner -> agent budgets; `ava` is the demo budget. */
     budgets: Record<string, DeployedContract & { owner: string; agent: string; token: string }>;
   };
@@ -51,6 +54,7 @@ export interface Pumasi {
   escrow: EscrowClient;
   intents: IntentsClient;
   market: MarketClient;
+  referee: RefereeClient;
   budget: (name?: string) => BudgetClient;
 }
 
@@ -66,6 +70,7 @@ export function connect(deployment: Deployment, net: Partial<NetworkConfig> & { 
     escrow: new EscrowClient(chain, c.escrow.contract),
     intents: new IntentsClient(chain, c.intents.contract),
     market: new MarketClient(chain, c.market.contract),
+    referee: new RefereeClient(chain, c.referee.contract),
     budget: (name = "ava") => {
       const b = c.budgets[name];
       if (!b) throw new Error(`no budget named ${name} in the deployment`);
