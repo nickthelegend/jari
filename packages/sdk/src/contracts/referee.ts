@@ -1,7 +1,7 @@
 import type { Keypair, xdr } from "@stellar/stellar-sdk";
 import { BaseClient, none } from "./base.js";
 import type { Chain, SubmitOptions } from "../tx.js";
-import { big, sv } from "../scval.js";
+import { big, native, sv } from "../scval.js";
 import { answerScVal, taskScVal, toAnswer, toRefTask, toVerdict, type RefAnswer, type RefTask, type Verdict } from "../referee.js";
 
 export interface PostArgs {
@@ -22,6 +22,11 @@ export class RefereeClient extends BaseClient {
   task = (job: bigint | number, idx = 0) => this.read("task", [sv.u64(job), sv.u32(idx)], (o) => (o ? toRefTask(o) : null) as RefTask | null);
   answer = (job: bigint | number, idx = 0) => this.read("answer", [sv.u64(job), sv.u32(idx)], (o) => (o ? toAnswer(o) : null) as RefAnswer | null);
   verdict = (job: bigint | number, idx = 0) => this.read("verdict", [sv.u64(job), sv.u32(idx)], (o) => (o ? toVerdict(o) : null) as Verdict | null);
+  /** First-milestone tasks of many jobs in one request; null for a job that never went through the referee. */
+  async tasks(jobs: (bigint | number)[]): Promise<(RefTask | null)[]> {
+    const vals = await this.chain.entries(this.id, jobs.map((j) => sv.vec([sv.symbol("Task"), sv.u64(j), sv.u32(0)])));
+    return vals.map((v) => (v ? toRefTask(native(v)) : null));
+  }
   /** The contract's own check as a view: what would this answer get? */
   judge = (t: RefTask, a: RefAnswer): Promise<Verdict> => this.read("judge", [taskScVal(t), answerScVal(a)], toVerdict);
 

@@ -11,6 +11,9 @@ describe("batched reads against the views (testnet)", () => {
     expect(await p.escrow.tasks([0])).toEqual([await p.escrow.task(0)]);
     expect(await p.escrow.purchases([0])).toEqual([await p.escrow.purchase(0)]);
   }, 60_000);
+  it("referee tasks, with null for a job judged by agents", async () => {
+    expect(await p.referee.tasks([17, 18, 20])).toEqual([null, await p.referee.task(18), await p.referee.task(20)]);
+  }, 60_000);
   it("agents with their records", async () => {
     const got = await p.registry.agents(Role.Solver);
     expect(got.map((g) => g.info.who)).toEqual(await p.registry.list(Role.Solver));

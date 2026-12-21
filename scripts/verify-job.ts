@@ -11,10 +11,12 @@
  *     stored by its sha256) and must give the same pass/fail;
  *   - for a quorum member, a failed deterministic check must mean a FAIL on
  *     chain; a pass on chain needs the rubric score >= 6 in the report.
+ * A job the referee contract decided needs no files: its task, answer and
+ * verdict are read from chain and the check is run again here.
  * Exits 1 on any mismatch.
  */
 import { resolve } from "node:path";
-import { connect } from "../packages/sdk/dist/index.js";
+import { connect, moneyChecks, refereeChecks } from "../packages/sdk/dist/index.js";
 import { ContentStore, schemaChecks, testsCheck } from "../packages/agent/src/index.ts";
 import { ROOT, readJson } from "./lib.ts";
 
@@ -37,6 +39,15 @@ const bad = (m: string) => {
 for (const id of ids) {
   const j = await p.escrow.job(BigInt(id));
   console.log(`== job #${id} on ${p.escrow.id}: ${j.status}, provider ${j.provider.slice(0, 6)}…, ${j.milestones.length} milestone(s)`);
+  if (j.milestones.every((m) => m.verifiers.length === 1 && m.verifiers[0] === p.referee.id)) {
+    // decided by the referee contract: task, answer and verdict are all on chain
+    for (const i of j.milestones.keys()) {
+      const [task, answer, verdict] = await Promise.all([p.referee.task(j.id, i), p.referee.answer(j.id, i), p.referee.verdict(j.id, i)]);
+      for (const c of refereeChecks(j, i, p.referee.id, task, answer, verdict)) (c.ok ? ok : bad)(`#${id}/m${i + 1} ${c.claim} (${c.here.length > 60 ? c.here.slice(0, 24) + "…" : c.here})`);
+    }
+    for (const c of moneyChecks(j, "of the job's token")) (c.ok ? ok : bad)(`#${id} ${c.claim} (${c.here})`);
+    continue;
+  }
   let spec: any;
   try {
     spec = store.getJson(j.specHash);
