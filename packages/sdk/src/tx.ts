@@ -177,11 +177,30 @@ export class Chain {
     return this.server.simulateTransaction(tx);
   }
 
-  /** Build, simulate, sign auth, send and poll one contract call. */
+  /**
+   * Build, simulate, sign auth, send and poll one contract call.
+   *
+   * New jobs and intents take the next number, so two callers in the same
+   * ledger simulate the same number and the later one touches an entry it never
+   * declared. The host rolls that back with no contract error; nothing moved, so
+   * it is simulated and sent again. A contract's own refusal is never retried.
+   */
   async submit<T = xdr.ScVal>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
+    const t0 = Date.now();
+    for (let i = 0; ; i++) {
+      try {
+        return await this.submitOnce(source, op, opts, t0);
+      } catch (e) {
+        const d = e instanceof PumasiError ? e.detail : undefined;
+        if (!d || d.stage !== "chain" || !d.ledger || d.code !== undefined || i >= 5) throw e;
+        await new Promise((r) => setTimeout(r, Math.random() * 3000));
+      }
+    }
+  }
+
+  private async submitOnce<T>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T>, t0: number): Promise<Submitted<T>> {
     const label = opts.label ?? opOrFn(op);
     const target = opContract(op);
-    const t0 = Date.now();
     const account = await this.server.getAccount(source.publicKey());
     const build = (o: xdr.Operation, seq: Account) =>
       new TransactionBuilder(seq, { fee: BASE_FEE, networkPassphrase: this.net.passphrase }).addOperation(o).setTimeout(120).build();
