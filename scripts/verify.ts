@@ -22,6 +22,9 @@
  *    provider (checked against the settle's Horizon transfers), the
  *    subscription refund, purchase key, yield split and revoke amounts match
  *    the chain, and `verify:job` re-runs the recorded verifier checks.
+ * 5. Every runs/hire-*.json job: task, answer and verdict are read back from
+ *    the referee contract, hashed and judged again here, and compared with
+ *    the hashes and the money in the escrow.
  *
  * Labelled refusals are checked by their decoded contract error
  * (e.g. "budget.CapPerKind expected") while RPC retains the tx.
@@ -30,7 +33,7 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { TESTNET, horizonTx, sha256Hex, toSwapSettled, txEvents, toUnits, fromUnits } from "../packages/sdk/src/index.ts";
+import { TESTNET, horizonTx, moneyChecks, refereeChecks, sha256Hex, verdictText, toSwapSettled, txEvents, toUnits, fromUnits } from "../packages/sdk/src/index.ts";
 import { ROOT, pumasi, readJson } from "./lib.ts";
 import { recordedSettles, recordedTxs, runFiles, type RecordedTx } from "./runs.ts";
 import { checkPools } from "./pools-not-ours.ts";
@@ -50,7 +53,7 @@ const fail = (m: string) => {
 };
 
 // ------------------------------------------------------------------ 1
-console.log("== 1/4 transactions on Horizon testnet");
+console.log("== 1/5 transactions on Horizon testnet");
 const claims: RecordedTx[] = [];
 const seen = new Set<string>();
 const add = (t: RecordedTx) => {
@@ -59,7 +62,7 @@ const add = (t: RecordedTx) => {
   claims.push(t);
 };
 const contracts: [string, any][] = [
-  ...(["registry", "escrow", "intents", "market"] as const).map((k) => [k, (d.contracts as any)[k]] as [string, any]),
+  ...(["registry", "escrow", "intents", "market", "referee"] as const).map((k) => [k, (d.contracts as any)[k]] as [string, any]),
   ...Object.entries(d.contracts.budgets).map(([n, b]) => [`budget:${n}`, b] as [string, any]),
 ];
 for (const [name, c] of contracts) {
@@ -93,7 +96,7 @@ for (const c of claims) {
   let why = "";
   if (ok && c.expect === "failed" && c.reason) {
     // while RPC retains the tx, its diagnostic events name the contract error
-    const want = /(registry|escrow|intents|market|budget)\.(\w+)/.exec(c.reason);
+    const want = /(registry|escrow|intents|market|budget|referee)\.(\w+)/.exec(c.reason);
     const wantCode = /#(\d+)/.exec(c.reason)?.[1];
     const res = await p.chain.server.getTransaction(c.hash);
     if (res.status === "FAILED" && (want || wantCode)) {
@@ -113,7 +116,7 @@ for (const c of claims) {
 console.log(`${okCount}/${claims.length} transactions match their labels`);
 
 // ------------------------------------------------------------------ 2
-console.log("\n== 2/4 settle receipts");
+console.log("\n== 2/5 settle receipts");
 const settles = recordedSettles();
 for (const s of settles) {
   const tagged = `${s.file} ${s.part} intent #${s.intentId}`;
@@ -181,12 +184,12 @@ for (const s of settles) {
 }
 
 // ------------------------------------------------------------------ 3
-console.log("\n== 3/4 pools are not ours");
+console.log("\n== 3/5 pools are not ours");
 const pools = await checkPools((l) => console.log(l));
 if (!pools.ok) failures += pools.rows.filter((r) => !r.ok).length;
 
 // ------------------------------------------------------------------ 4
-console.log("\n== 4/4 e2e runs: escrow, royalties, refunds, purchases, yield, revoke");
+console.log("\n== 4/5 e2e runs: escrow, royalties, refunds, purchases, yield, revoke");
 let e2eChecks = 0;
 const check = (okv: boolean, what: string) => {
   e2eChecks++;
@@ -293,5 +296,21 @@ for (const f of runFiles().filter((x) => /\/e2e-[^/]+\.json$/.test(x))) {
 }
 console.log(`${e2eChecks} e2e checks`);
 
-console.log(failures ? `\n${failures} check(s) FAILED` : `\nall checks passed: ${claims.length} transactions, ${settles.length} settles, ${pools.rows.length} pairs`);
+// ------------------------------------------------------------------ 5
+console.log("\n== 5/5 hire runs: every referee job re-derived from chain");
+let refJobs = 0;
+for (const f of runFiles().filter((x) => /\/hire-[^/]+\.json$/.test(x))) {
+  for (const rj of readJson(f).jobs) {
+    const id = BigInt(rj.job);
+    const [j, task, answer, verdict] = await Promise.all([p.escrow.job(id), p.referee.task(id), p.referee.answer(id), p.referee.verdict(id)]);
+    const all = [...refereeChecks(j, 0, p.referee.id, task, answer, verdict), ...moneyChecks(j, "XLM")];
+    const wrong = all.filter((c) => !c.ok);
+    const sums = task && answer && verdict && verdict.pass === rj.verdict.pass && (verdict.pass ? j.released : j.refunded) === BigInt(rj.amount);
+    refJobs++;
+    if (wrong.length || !sums) fail(`${f.slice(ROOT.length)} job #${id}: ${wrong.map((c) => `${c.claim}: here ${c.here}, chain ${c.chain}`).join("; ") || "verdict or amount differs from the record"}`);
+    else console.log(`ok    job #${id}: ${all.length} checks redone from chain; ${rj.worker} ${verdict!.pass ? "paid" : "refused, buyer refunded"}: ${verdictText(verdict!, task!)}`);
+  }
+}
+
+console.log(failures ? `\n${failures} check(s) FAILED` : `\nall checks passed: ${claims.length} transactions, ${settles.length} settles, ${pools.rows.length} pairs, ${refJobs} referee jobs`);
 process.exit(failures ? 1 : 0);
