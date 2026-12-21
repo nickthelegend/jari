@@ -1,0 +1,115 @@
+{
+  "kind": "pumasi-guest-solver",
+  "network": "testnet",
+  "startedAt": "2026-12-21T23:36:36.176Z",
+  "seconds": 53,
+  "solver": {
+    "address": "GBNNWHELXPYSAWQ6UK6H427IFECRLTSB447XHTJFTS3GHYTTDK3PSLSN",
+    "name": "Team test SLSN",
+    "runByTeam": true
+  },
+  "trader": "GCKSMWLXOPMOVQASKVBOBSXTZML77QMIZHS2DL62FKJAWXJN7CM6UIGA",
+  "intent": "6",
+  "receipt": {
+    "id": "6",
+    "quote": "115772986",
+    "signedMin": "115772986",
+    "reference": "115772986",
+    "delivered": "171230999",
+    "userOut": "154593596",
+    "solverOut": "16637403",
+    "ledger": 6374518
+  },
+  "legs": [
+    {
+      "amountIn": "70000000",
+      "pairs": [
+        "CDAJDQANEFHOSIAP4HZIZQLUTNUMZTST4TTQCZR5RFIZ46PL7CJ55DBJ",
+        "CCO7Z5PQEG3XR4PONLTNZNNOUYPNSFJ6L5SHA25PXD7IYHN6MWEPFJ3Q",
+        "CCMDVP5WVLG55QA6VVXESSP6V6RPAKWCNGRJOGEHRUHTWD6NYPCOZKB4"
+      ],
+      "tokens": [
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "CAKRFKDHXQEPPHPKCMMDQVWGNVPU76JVJE4LFEFFOBXBOOOCOMHKHXX2",
+        "CDDCKBVUKM4ADZHCTLFT263CYRTKG2YIWLIA6XWM5IVF3GWKRNRGS5JD",
+        "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+      ]
+    },
+    {
+      "amountIn": "50000000",
+      "pairs": [
+        "CDAJDQANEFHOSIAP4HZIZQLUTNUMZTST4TTQCZR5RFIZ46PL7CJ55DBJ",
+        "CCAQMK3MSMUSTARBVPNN6JOM7SVOTSK6JMSL54ACX7JIPZBAMKHITIHE",
+        "CDWVNWPU4R2U2T6BQRXC3YTEJDASZN3WBUKRMDRFMI7I7UPCCPAB3HNQ"
+      ],
+      "tokens": [
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "CAKRFKDHXQEPPHPKCMMDQVWGNVPU76JVJE4LFEFFOBXBOOOCOMHKHXX2",
+        "CAAPMDMWJGCP3D4JTEEWT3E2OEG5HB6A7EKHCNWYBCUOLRGQEGAKZORW",
+        "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+      ]
+    },
+    {
+      "amountIn": "80000000",
+      "pairs": [
+        "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY",
+        "CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI"
+      ],
+      "tokens": [
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+        "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+      ]
+    }
+  ],
+  "floorRecord": "{\"source\":\"Soroswap router_get_amounts_out\",\"router\":\"CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD\",\"path\":[\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\"],\"amountIn\":\"200000000\",\"amountOut\":\"115772986\",\"readAt\":\"2026-12-21T23:36:48.884Z\"}",
+  "horizonStrictSend": {
+    "destAmount": "431391585",
+    "sha256": "601de591ecd35cadde84c71094d4129709a847c7055d1f79974cf8ac6aab189c",
+    "fetchedAt": "2026-12-21T23:37:29.362Z"
+  },
+  "txs": [
+    {
+      "label": "solver: USDC trustline",
+      "hash": "65a1f73ad3e7f85b072a913779ede3a3684f87613aa22edd227b947f7f644ba4",
+      "ledger": 6374510,
+      "by": "solver",
+      "expect": "success"
+    },
+    {
+      "label": "trader: USDC trustline",
+      "hash": "3c54db2512ad3d31b3799806aa00b551b59adfdd427718e145da1a1b547319b0",
+      "ledger": 6374510,
+      "by": "trader",
+      "expect": "success"
+    },
+    {
+      "label": "intents.post_swap #6",
+      "hash": "586e392b2a4bfddb938ed553381bb27222c2ed714e89a18bcdad09567d4bc357",
+      "ledger": 6374511,
+      "by": "trader",
+      "expect": "success"
+    },
+    {
+      "label": "registry.register(Team test SLSN, Solver, run_by_team=true)",
+      "hash": "87bc73313c448eaf429195c6e2497ee8169f647fe016cf6a5d243c2434e9e9c4",
+      "ledger": 6374511,
+      "by": "solver",
+      "expect": "success"
+    },
+    {
+      "label": "intents.bid #6",
+      "hash": "aed2c0ccfc80b79b22c3447952e86a047a301cefb86a00bc6fc3d90f3c716129",
+      "ledger": 6374513,
+      "by": "solver",
+      "expect": "success"
+    },
+    {
+      "label": "intents.settle #6",
+      "hash": "967cb30897c1b427a06a74e981e3d4badf3c328995fddfec6083005388f69430",
+      "ledger": 6374518,
+      "by": "solver",
+      "expect": "success"
+    }
+  ]
+}

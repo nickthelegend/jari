@@ -24,7 +24,8 @@
  *    the chain, and `verify:job` re-runs the recorded verifier checks.
  * 5. Every runs/hire-*.json job: task, answer and verdict are read back from
  *    the referee contract, hashed and judged again here, and compared with
- *    the hashes and the money in the escrow.
+ *    the hashes and the money in the escrow; every runs/solver-*.json intent
+ *    has its floor record, reference and split worked out again.
  *
  * Labelled refusals are checked by their decoded contract error
  * (e.g. "budget.CapPerKind expected") while RPC retains the tx.
@@ -297,7 +298,7 @@ for (const f of runFiles().filter((x) => /\/e2e-[^/]+\.json$/.test(x))) {
 console.log(`${e2eChecks} e2e checks`);
 
 // ------------------------------------------------------------------ 5
-console.log("\n== 5/5 hire runs: every referee job re-derived from chain");
+console.log("\n== 5/5 keyless runs: every referee job and guest solver intent re-derived from chain");
 let refJobs = 0;
 for (const f of runFiles().filter((x) => /\/hire-[^/]+\.json$/.test(x))) {
   for (const rj of readJson(f).jobs) {
@@ -310,6 +311,17 @@ for (const f of runFiles().filter((x) => /\/hire-[^/]+\.json$/.test(x))) {
     if (wrong.length || !sums) fail(`${f.slice(ROOT.length)} job #${id}: ${wrong.map((c) => `${c.claim}: here ${c.here}, chain ${c.chain}`).join("; ") || "verdict or amount differs from the record"}`);
     else console.log(`ok    job #${id}: ${all.length} checks redone from chain; ${rj.worker} ${verdict!.pass ? "paid" : "refused, buyer refunded"}: ${verdictText(verdict!, task!)}`);
   }
+}
+
+for (const f of runFiles().filter((x) => /\/solver-[^/]+\.json$/.test(x))) {
+  const r = readJson(f);
+  const i = await p.intents.intent(BigInt(r.intent));
+  const floor = BigInt(JSON.parse(r.floorRecord).amountOut);
+  const reference = i.quote > i.signedMin ? i.quote : i.signedMin;
+  const cut = ((i.delivered - reference) * BigInt(i.solverBps)) / 10_000n;
+  const ok = i.status === "Settled" && i.winner === r.solver.address && sha256Hex(r.floorRecord) === i.quoteHash && floor === i.signedMin && i.reference === reference && i.solverOut === cut && i.userOut === i.delivered - cut;
+  const what = `intent #${i.id} by guest solver "${r.solver.name}": floor record hashes to quote_hash, solver_out ${fromUnits(i.solverOut)} = 30% of (${fromUnits(i.delivered)} - ${fromUnits(reference)}), user_out ${fromUnits(i.userOut)}`;
+  ok ? console.log(`ok    ${what}`) : fail(`${f.slice(ROOT.length)} ${what}`);
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED` : `\nall checks passed: ${claims.length} transactions, ${settles.length} settles, ${pools.rows.length} pairs, ${refJobs} referee jobs`);
