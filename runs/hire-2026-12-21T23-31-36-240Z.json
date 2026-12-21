@@ -1,0 +1,176 @@
+{
+  "kind": "pumasi-hire",
+  "network": "testnet",
+  "startedAt": "2026-12-21T23:31:36.240Z",
+  "note": "Fresh Friendbot wallets, no .env. Quill and Smudge are plain code (packages/sdk/src/worker.ts); Smudge gets one thing wrong on purpose.",
+  "contracts": {
+    "referee": "CC3GGZYZ4M7R5PC6KGMPZG5W2BHD5JNFWFL4TYLYCX5TWJDJQUQILCXK",
+    "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW"
+  },
+  "accounts": {
+    "buyer": "GAVEZAJZGX5I46KF25GR6XVN5IA6QJQVS5MYH2NOVP3NYD427V7KZ64D",
+    "quill": "GAULEZ2LO7LTLS5DIOYMPKD4GOCVHD4RMA5TWH7DPPFAZNGKH3P7N5ML",
+    "smudge": "GDTIKZ2QCPMRYCNR5NOZY5CTE3EWEC3WVVR73IRDYBLLIECSVEAUEGOO",
+    "stranger": "GDRTZ3BFK7M4Z5Z3CZD7D3M33BWGAADDTUMLPF4WJGC2ZXQANI7S2MGG"
+  },
+  "jobs": [
+    {
+      "job": "18",
+      "kind": "quotes",
+      "worker": "quill",
+      "amount": "250000000",
+      "verdict": {
+        "pass": true,
+        "code": 0,
+        "item": 0,
+        "at": "0"
+      },
+      "says": "Every quote is in the text, word for word.",
+      "post": "03409af56380df911f0893f5b713b48ea880ab0b315d0e38c8f0301757a24afe",
+      "handIn": "c08ea79bd71d716b2e53f52cdbbc6745a6723b3a505fb420741372ad6c9720e0",
+      "check": "6ec46e331cfb55d2507d789075965a4f4c7327f5393ec46fbee581146be56e1e"
+    },
+    {
+      "job": "19",
+      "kind": "quotes",
+      "worker": "smudge",
+      "amount": "250000000",
+      "verdict": {
+        "pass": false,
+        "code": 3,
+        "item": 2,
+        "at": "460"
+      },
+      "says": "Quote 3 is not what the text says.",
+      "post": "5cf022e2a7906dbc23cb235c42e9cf8e779517ef77e6777f4519134776547db5",
+      "handIn": "7efbd7b3505d929217a0e072b146e5fbb28269a158f326e79a228c818716cbd8",
+      "check": "a3889c54c3499510276728b6d08826a26fa9a767197176e1d58b025ee8ae0a28"
+    },
+    {
+      "job": "20",
+      "kind": "invoices",
+      "worker": "quill",
+      "amount": "250000000",
+      "verdict": {
+        "pass": true,
+        "code": 0,
+        "item": 0,
+        "at": "0"
+      },
+      "says": "The invoices add up to exactly 2060.15.",
+      "post": "05899fd369f39c2bba2c493b0c0a884525072cddfa6980b0ae05ce55ab2dd013",
+      "handIn": "8b37f05f84a094398cb9ce46f713c9aa59cecfdd525d1e76fd6b27ec99cf7173",
+      "check": "a6e77c852eeb43705513ae08b754cec3cbaf9099cf5b2411e54d4302b543c97a"
+    },
+    {
+      "job": "21",
+      "kind": "invoices",
+      "worker": "smudge",
+      "amount": "250000000",
+      "verdict": {
+        "pass": false,
+        "code": 7,
+        "item": 0,
+        "at": "172605"
+      },
+      "says": "The invoices add up to 1726.05, not 2060.15.",
+      "post": "85f7aa075779cda0911550743bf4fef51dd14b2727e749cbd1c90ac045917f0b",
+      "handIn": "b461fb3eb128307466fc8dfa64e84cfbb76522b89ec8771afb1653784bec795d",
+      "check": "a65bfd413c10dcca15232521bf48f0c6eaaa1065dd0f20bb412ca5c49478cb78"
+    }
+  ],
+  "txs": [
+    {
+      "label": "referee.post job #18: exact quotes, buyer locks 25 XLM for Quill",
+      "hash": "03409af56380df911f0893f5b713b48ea880ab0b315d0e38c8f0301757a24afe",
+      "ledger": 6374451,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.hand_in job #18: Quill hands in its answer",
+      "hash": "c08ea79bd71d716b2e53f52cdbbc6745a6723b3a505fb420741372ad6c9720e0",
+      "ledger": 6374452,
+      "expect": "success",
+      "by": "Quill"
+    },
+    {
+      "label": "referee.check job #18: the contract pays Quill (Every quote is in the text, word for word.)",
+      "hash": "6ec46e331cfb55d2507d789075965a4f4c7327f5393ec46fbee581146be56e1e",
+      "ledger": 6374454,
+      "expect": "success",
+      "by": "stranger"
+    },
+    {
+      "label": "referee.check job #18 again: refused, the job was already paid",
+      "hash": "3292ed4d7b777bbda60f51858d3c9d186a889805548eb01a5a6fb264a2a47e8c",
+      "ledger": 6374455,
+      "expect": "failed",
+      "reason": "escrow.JobNotOpen (#16)",
+      "by": "stranger"
+    },
+    {
+      "label": "referee.post job #19: exact quotes, buyer locks 25 XLM for Smudge",
+      "hash": "5cf022e2a7906dbc23cb235c42e9cf8e779517ef77e6777f4519134776547db5",
+      "ledger": 6374456,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.hand_in job #19: Smudge hands in its answer",
+      "hash": "7efbd7b3505d929217a0e072b146e5fbb28269a158f326e79a228c818716cbd8",
+      "ledger": 6374458,
+      "expect": "success",
+      "by": "Smudge"
+    },
+    {
+      "label": "referee.check job #19: the contract refunds the buyer (Quote 3 is not what the text says.)",
+      "hash": "a3889c54c3499510276728b6d08826a26fa9a767197176e1d58b025ee8ae0a28",
+      "ledger": 6374460,
+      "expect": "success",
+      "by": "stranger"
+    },
+    {
+      "label": "referee.post job #20: match a payment to invoices, buyer locks 25 XLM for Quill",
+      "hash": "05899fd369f39c2bba2c493b0c0a884525072cddfa6980b0ae05ce55ab2dd013",
+      "ledger": 6374461,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.hand_in job #20: Quill hands in its answer",
+      "hash": "8b37f05f84a094398cb9ce46f713c9aa59cecfdd525d1e76fd6b27ec99cf7173",
+      "ledger": 6374462,
+      "expect": "success",
+      "by": "Quill"
+    },
+    {
+      "label": "referee.check job #20: the contract pays Quill (The invoices add up to exactly 2060.15.)",
+      "hash": "a6e77c852eeb43705513ae08b754cec3cbaf9099cf5b2411e54d4302b543c97a",
+      "ledger": 6374464,
+      "expect": "success",
+      "by": "stranger"
+    },
+    {
+      "label": "referee.post job #21: match a payment to invoices, buyer locks 25 XLM for Smudge",
+      "hash": "85f7aa075779cda0911550743bf4fef51dd14b2727e749cbd1c90ac045917f0b",
+      "ledger": 6374465,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.hand_in job #21: Smudge hands in its answer",
+      "hash": "b461fb3eb128307466fc8dfa64e84cfbb76522b89ec8771afb1653784bec795d",
+      "ledger": 6374466,
+      "expect": "success",
+      "by": "Smudge"
+    },
+    {
+      "label": "referee.check job #21: the contract refunds the buyer (The invoices add up to 1726.05, not 2060.15.)",
+      "hash": "a65bfd413c10dcca15232521bf48f0c6eaaa1065dd0f20bb412ca5c49478cb78",
+      "ledger": 6374467,
+      "expect": "success",
+      "by": "stranger"
+    }
+  ]
+}

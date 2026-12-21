@@ -22,6 +22,7 @@
     "hero": "tsx scripts/hero-swap.ts",
     "verify": "tsx scripts/verify.ts",
     "solver": "pnpm run build:node >/dev/null && node packages/solver-sdk/dist/cli.js",
+    "hire": "tsx scripts/hire.ts",
     "budget:new": "tsx scripts/new-budget.ts",
     "agents:setup": "tsx scripts/agents-setup.ts",
     "e2e": "pnpm run build:node >/dev/null && tsx scripts/e2e.ts",
