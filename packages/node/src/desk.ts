@@ -5,8 +5,9 @@
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
-import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub, type DeskJob, type DeskView, type Live, type SeatNow } from "@jari/sdk";
+import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub, type DeskJob, type DeskView, type Live, type RentedCalls, type SeatNow, type Split, type AgentRef, SEE_CALLS, agentsOf, answersEach } from "@jari/sdk";
 import type { Agent } from "./agents.js";
+import type { Calls } from "./calls.js";
 import { SPENT } from "./claude.js";
 import { Channels, Refused, checkChannel, type Closed, type Signed } from "./channels.js";
 import { localDir, readJson, sha256, writeJson } from "./files.js";
@@ -24,6 +25,8 @@ export interface Ask {
   /** The payer's latest commitment; calls 0 on the first question. */
   signed?: Signed;
 }
+/** A renter's signed request to see a trading agent's calls. */
+export type SeeCalls = Pick<Ask, "agent" | "nonce" | "sig"> & { pay: { sub: string } };
 interface Job {
   id: string;
   agent: string;
@@ -49,6 +52,8 @@ const PAY_WAIT_MS = 10_000;
 const IDLE_CLOSE_MS = 10 * 60_000;
 const MAX_WAITING = 8;
 const HISTORY_TURNS = 24;
+/** A renter gets this many of the newest calls. The older ones are open on the ledger, for everyone. */
+const CALLS_SHOWN = 20;
 const now = () => Math.floor(Date.now() / 1000);
 const nobody = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
@@ -73,6 +78,8 @@ export class Desk {
     readonly agents: Agent[],
     readonly say: Say,
     readonly payWaitMs = PAY_WAIT_MS,
+    /** The calls of the owner's trading agents. */
+    readonly calls?: Calls,
   ) {
     this.channels = new Channels(resolve(localDir(), "node/channels.json"), c.market.id);
     this.subs = new Subs(resolve(localDir(), "node/subs.json"));
@@ -117,7 +124,7 @@ export class Desk {
       market: this.c.market.id,
       token: TESTNET.usdc.sac,
       ...(this.owner.setup ? { setup: this.owner.setup } : {}),
-      agents: this.agents.map((a) => {
+      agents: this.agents.filter((a) => a.here()).map((a) => {
         const s = this.state(a);
         const plans = this.owner.plans(a.id);
         return {
@@ -135,6 +142,7 @@ export class Desk {
           placeholder: a.placeholder,
           ...(a.sample ? { sample: a.sample } : {}),
           ...(a.caution ? { caution: a.caution } : {}),
+          ...(a.trades ? { trades: { ...a.trades, record: this.recordOf(a.id) } } : {}),
         };
       }),
     };
@@ -144,6 +152,7 @@ export class Desk {
   async ask(q: Ask, emit: (e: AnswerEvent) => void, gone: AbortSignal): Promise<void> {
     const agent = this.agents.find((a) => a.id === q.agent);
     if (!agent) throw new Refused("no_agent", "There is no such agent here.", 404);
+    if (agent.trades) throw new Refused("no_questions", `${agent.name} makes calls and answers no questions.`);
     const state = this.state(agent);
     const offline = new Refused("offline", state.reason ?? "This agent is offline.", 503);
     // someone who holds a seat is let through to the check below, so that this period is never charged
@@ -159,7 +168,7 @@ export class Desk {
     if (lane.ahead > MAX_WAITING) throw new Refused("busy", "Too many people are waiting. Try again in a minute.", 503);
 
     let who: string;
-    let sub: { id: bigint; period: number } | null = null;
+    let sub: { id: bigint; period: number; seat?: number } | null = null;
     let base = 0;
     let most = Infinity;
     const channel = "channel" in q.pay ? q.pay.channel : null;
@@ -178,21 +187,20 @@ export class Desk {
       if (base >= most) throw new Refused("limit_reached", "Your limit is used up. Set a new one to go on.", 402);
       who = ch.payer;
     } else {
-      const id = (q.pay as { sub: string }).sub;
-      if (!/^\d{1,18}$/.test(id)) throw new Refused("bad_sub", "That isn't a subscription.");
-      const s = await this.c.market.sub(BigInt(id));
-      if (s.provider !== this.owner.address || this.agentOfPlan(s.plan)?.id !== agent.id) throw new Refused("wrong_plan", `That subscription isn't for ${agent.name}.`, 403);
-      signedBy(s.subscriber);
+      const s = await this.subFor(agent, (q.pay as { sub: string }).sub);
+      const h = await this.holder(s, (address) => verifyQuestion(address, question, q.sig));
       const plan = String(s.plan) === this.owner.plans(agent.id).hour ? agent.hour : agent.week;
-      const period = this.subs.admit({ sub: s, all: this.subsOf(agent, await this.allSubs(0)), seats: agent.seats, calls: plan.calls, now: now() });
+      const period = this.subs.admit({ sub: s, all: this.subsOf(agent, await this.allSubs(0)), seats: agent.seats, calls: plan.calls, now: now(), ...(h.seat === undefined ? {} : { share: { seat: h.seat, calls: answersEach(plan.calls, h.of) } }) });
       if (state.state !== "online") {
         this.subs.turnAway(s.id, period);
         throw new Refused("offline", `${offline.message}. You won't be charged for this ${plan === agent.hour ? "hour" : "week"}.`, 503);
       }
-      sub = { id: s.id, period };
-      who = s.subscriber;
+      sub = { id: s.id, period, seat: h.seat };
+      who = h.who;
     }
-    this.subs.nonce(ref, q.nonce);
+    // the people who split a subscription each have their own talk and their own numbering
+    const line = sub?.seat === undefined ? ref : `${ref}:${who}`;
+    this.subs.nonce(line, q.nonce);
 
     const job: Job = { id: randomBytes(16).toString("hex"), agent: agent.id, abort: new AbortController(), had: null, done: Promise.resolve() };
     let finished = () => {};
@@ -213,7 +221,7 @@ export class Desk {
     try {
       emit({ type: "start", job: job.id, ahead: lane.ahead });
       await lane.run(async () => {
-        const run = agent.run(q.text, signal, this.talk(`${agent.id}:${ref}`));
+        const run = agent.run(q.text, signal, this.talk(`${agent.id}:${line}`));
         for await (const e of run) {
           if (signal.aborted) break;
           if (e.type === "part") meter.part();
@@ -285,7 +293,7 @@ export class Desk {
         at: new Date().toISOString(),
       };
       if (sub && meter.words > 0 && ending !== "error")
-        this.subs.add(sub.id, { job: job.id, period: sub.period, words: meter.words, ending, questionHash: receipt.questionHash, answerHash: receipt.answerHash, at: receipt.at });
+        this.subs.add(sub.id, { job: job.id, period: sub.period, words: meter.words, ending, questionHash: receipt.questionHash, answerHash: receipt.answerHash, at: receipt.at, ...(sub.seat === undefined ? {} : { seat: sub.seat }) });
       const denied = live.steps.flatMap((s) => s.denied ?? []).slice(0, 3);
       this.recent = [{ ...receipt, who, ...(denied.length ? { denied } : {}) }, ...this.recent].slice(0, 200);
       writeJson(this.recentFile, this.recent);
@@ -300,6 +308,82 @@ export class Desk {
       finished();
     }
   }
+  private async subFor(agent: Agent, id: string): Promise<Sub> {
+    if (!/^\d{1,18}$/.test(id)) throw new Refused("bad_sub", "That isn't a subscription.");
+    const s = await this.c.market.sub(BigInt(id));
+    if (s.provider !== this.owner.address || this.agentOfPlan(s.plan)?.id !== agent.id) throw new Refused("wrong_plan", `That subscription isn't for ${agent.name}.`, 403);
+    return s;
+  }
+  /** Who signed for this subscription: the subscriber, or one of the people who pay for it together. */
+  private async holder(s: Sub, signed: (address: string) => boolean): Promise<{ who: string; seat?: number; of: number }> {
+    const { split } = this.c;
+    if (split && s.subscriber === split.id) {
+      const p = await this.splitOf(s.id);
+      const seat = p.members.findIndex((m) => signed(m.address));
+      if (seat >= 0) return { who: p.members[seat].address, seat, of: p.seats };
+    } else if (signed(s.subscriber)) return { who: s.subscriber, of: 1 };
+    throw new Refused("bad_signature", "That isn't signed by the one who pays.", 401);
+  }
+  private readonly splits = new Map<string, bigint>();
+  /** The split behind a subscription. Its number never changes; the people in it can. */
+  private async splitOf(sub: bigint): Promise<Split> {
+    const { split } = this.c;
+    const known = this.splits.get(String(sub));
+    const p = known === undefined ? (await split!.all()).find((x) => x.sub === sub) : await split!.split(known);
+    if (!p) throw new Refused("bad_sub", "Nobody pays for that subscription together any more.", 404);
+    this.splits.set(String(sub), p.id);
+    return p;
+  }
+
+  // ---------------------------------------------------------------- trading agents
+  private readonly found = new Map<string, AgentRef>();
+  /** Which record on chain is this agent's: the one its first call came with, or the owner's first one under its name. */
+  recordOf = (agent: string): AgentRef | null => this.calls?.recordOf(agent) ?? this.found.get(agent) ?? null;
+  private async findRecords() {
+    const { record } = this.c;
+    const missing = this.agents.filter((a) => a.trades && a.here() && !this.recordOf(a.id));
+    if (!record || !missing.length) return;
+    const all = await agentsOf(this.c.chain, record.id, this.owner.address);
+    for (const a of missing) {
+      const r = all.find((x) => x.name === a.id);
+      if (r) this.found.set(a.id, { contract: r.contract, owner: r.owner, n: r.n });
+    }
+  }
+  /** Renters who signed once. In memory only: after a restart the page signs again. */
+  private readonly renters = new Map<string, { agent: Agent; sub: bigint; who: string }>();
+  async seeCalls(q: SeeCalls): Promise<RentedCalls> {
+    const agent = this.agents.find((a) => a.id === q.agent && a.trades);
+    if (!agent) throw new Refused("no_agent", "There is no such trading agent here.", 404);
+    const pay = { sub: String(q.pay?.sub) };
+    const s = await this.subFor(agent, pay.sub);
+    const question = { market: this.c.market.id, owner: this.owner.address, agent: agent.id, pay, nonce: q.nonce, text: SEE_CALLS };
+    const { who } = await this.holder(s, (address) => verifyQuestion(address, question, q.sig));
+    this.subs.nonce(`sub:${pay.sub}:${who}:calls`, q.nonce);
+    const got = await this.callsFor(agent, s.id, who);
+    const key = randomBytes(32).toString("hex");
+    this.renters.set(key, { agent, sub: s.id, who });
+    if (this.renters.size > 5000) this.renters.delete(this.renters.keys().next().value!);
+    return { key, ...got };
+  }
+  /** The same person again, with the key they got. */
+  async newCalls(key: string): Promise<RentedCalls> {
+    const r = this.renters.get(key);
+    if (!r) throw new Refused("sign_again", "Sign again to see the calls.", 401);
+    return { key, ...(await this.callsFor(r.agent, r.sub, r.who)) };
+  }
+  private async callsFor(agent: Agent, id: bigint, who: string): Promise<Omit<RentedCalls, "key">> {
+    const all = this.subsOf(agent, await this.allSubs(10_000));
+    const sub = all.find((s) => s.id === id) ?? (await this.c.market.sub(id));
+    // a place in a split can be sold: what counts is who holds it now
+    if (this.c.split && sub.subscriber === this.c.split.id && !(await this.splitOf(id)).members.some((m) => m.address === who)) throw new Refused("no_seat", "Your place in this subscription is someone else's now.", 403);
+    const t = now();
+    const period = this.subs.admit({ sub, all: all.includes(sub) ? all : [...all, sub], seats: agent.seats, calls: Infinity, now: t });
+    const calls = (this.calls?.of(agent.id) ?? []).slice(0, CALLS_SHOWN);
+    // a period is earned only by a call its renter saw before it ended
+    for (const m of calls) if (m.endsAt > t && this.subs.sawCall(id, period, m)) this.say({ kind: "answered", text: `${agent.name}  call ${m.index} seen by ${nobody(who)}` });
+    return { until: endOf(sub), calls };
+  }
+
   /** A tool starts, then ends: the owner sees which one, and what the sandbox refused. */
   private step(live: Live, e: Extract<AnswerEvent, { type: "tool" }>) {
     const { type: _, ...step } = e;
@@ -366,6 +450,7 @@ export class Desk {
   /** Every half minute: note which agents are online, close idle or closing channels, claim periods that ended. */
   async tick() {
     if (this.owner.setup) return;
+    await this.findRecords();
     for (const a of this.agents) {
       await a.look?.();
       if (this.state(a).state === "online") this.subs.beat(a.id, now());
@@ -465,7 +550,7 @@ export class Desk {
       seats,
       /** Periods that have ended, were used, and aren't claimed yet. */
       due: sum((all ? this.subs.due(all.filter((s) => s.provider === this.owner.address), this.agentOfPlan, now()) : []).map((d) => String(d.sub.pricePerPeriod))),
-      answered: Object.values(uses).flat().length,
+      answered: Object.values(uses).flat().filter((u) => u.ending !== "seen").length,
       claims: claims.slice(-10).reverse(),
       closed: closed.filter((b) => b.closed!.hash).map((b) => ({ channel: b.signed.channel, ...b.closed! })).slice(-10).reverse(),
     };

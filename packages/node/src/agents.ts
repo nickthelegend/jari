@@ -4,8 +4,10 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync, symlinkSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { toUnits, type AgentCard, type AgentModel, type AgentState } from "@jari/sdk";
+import { RECORD, toUnits, type AgentCard, type AgentModel, type AgentState, type Trades } from "@jari/sdk";
 import { CLAUDE, SPENT, type Claude } from "./claude.js";
+import { localDir } from "./files.js";
+import { running } from "./home.js";
 import type { LocalModel, Said } from "./local-model.js";
 import { OpenModel, localAddress } from "./open-model.js";
 import type { Proofreader } from "./proofread.js";
@@ -42,6 +44,10 @@ export interface Agent {
   maxChars: number;
   /** What it may do besides talk. */
   tools: string[];
+  /** It makes calls instead of answers. A program of its own seals them (packages/trader) and hands them over here. */
+  trades?: Omit<Trades, "record">;
+  /** false: this computer has nothing of it, so it isn't shown or sold. */
+  here(): boolean;
   state(): { state: AgentState; reason?: string; download?: AgentCard["download"] };
   /** Looks for a model that runs in another program. */
   look?(): Promise<void>;
@@ -59,7 +65,9 @@ export const WEEK = 7n * 86400n;
 
 // ---------------------------------------------------------------- AGENT.md
 const KEYS = ["name", "job", "model", "address", "tools", "price", "hour", "week", "seats", "placeholder", "sample", "caution", "edits"] as const;
-type Key = (typeof KEYS)[number];
+/** What a trading agent's file says: `kind: trades`, and when its calls come. */
+const TRADES = ["kind", "name", "job", "every", "hold", "hour", "week", "seats"] as const;
+type Key = (typeof KEYS)[number] | (typeof TRADES)[number];
 export interface AgentFile {
   id: string;
   dir: string;
@@ -77,6 +85,7 @@ export interface AgentFile {
   caution?: string;
   edits: boolean;
   instructions: string;
+  trades?: Omit<Trades, "record">;
 }
 /** Every mistake names its file and line, and says what to write instead. */
 export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.md")): AgentFile {
@@ -87,12 +96,14 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
   const end = lines.indexOf("---", 1);
   if (lines[0].trim() !== "---" || end < 0) wrong(1, "it has to begin with its settings between two lines of ---");
   const got: Partial<Record<Key, { v: string; line: number }>> = {};
+  const trades = lines.slice(1, end).some((l) => /^kind:\s*trades\s*$/.test(l));
+  const keys: readonly string[] = trades ? TRADES : KEYS;
   for (let i = 1; i < end; i++) {
     const l = lines[i];
     if (!l.trim() || l.startsWith("#")) continue;
     const m = /^([a-z]+):\s*(.*)$/.exec(l);
     if (!m) wrong(i + 1, `"${l.slice(0, 40)}" isn't a setting`);
-    if (!KEYS.includes(m![1] as Key)) wrong(i + 1, `there is no setting "${m![1]}"; there are ${KEYS.join(", ")}`);
+    if (!keys.includes(m![1])) wrong(i + 1, m![1] === "kind" ? "the only kind is trades; leave the line out for an agent that answers" : `there is no setting "${m![1]}"${trades ? " for a trading agent" : ""}; there are ${keys.join(", ")}`);
     if (m![2].trim()) got[m![1] as Key] = { v: m![2].trim(), line: i + 1 };
   }
   const need = (k: Key, max: number) => {
@@ -112,14 +123,31 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
     return { price: money(m[1], line, k), calls: Number(m[2]) };
   };
   const id = basename(resolve(dir)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || wrong(0, "its folder needs a name with letters in it");
+  const seats = Number(got.seats?.v ?? 3);
+  if (!Number.isInteger(seats) || seats < 1 || seats > 50) wrong(got.seats!.line, "seats is a whole number from 1 to 50");
+  const instructions = lines.slice(end + 1).join("\n").trim();
+  if (trades) {
+    const minutes = (k: "every" | "hold", re: RegExp, like: string) => {
+      need(k, 40);
+      const { v, line } = got[k]!;
+      return { m: re.exec(v) ?? wrong(line, `${k} is written like ${like}`), line };
+    };
+    const { m: e, line } = minutes("every", /^(\d{1,4}) min from (\d\d):(\d\d)$/, "120 min from 00:01");
+    const every = Number(e[1]) * 60;
+    const from = Number(e[2]) * 3600 + Number(e[3]) * 60;
+    if (every < 300 || 86_400 % every || from >= every) wrong(line, "every has to fit into a day a whole number of times, and start within its first stretch");
+    const { m: h, line: at } = minutes("hold", /^(\d{1,3}) min$/, "120 min");
+    const hold = Number(h[1]) * 60;
+    if (hold < RECORD.minHold || hold > RECORD.maxHold || hold % RECORD.tick) wrong(at, `hold is ${RECORD.minHold / 60} to ${RECORD.maxHold / 60} min, in steps of 5`);
+    // the plan on chain needs a number of calls: how many are due in the time, and at least one
+    const per = (k: "hour" | "week", secs: number): PlanTerms => (need(k, 20), { price: money(got[k]!.v, got[k]!.line, k), calls: Math.max(1, Math.floor(secs / every)) });
+    return { id, dir, name: need("name", 32), job: need("job", 60), model: "", tools: [], unitPrice: 0n, hour: per("hour", 3600), week: per("week", 7 * 86_400), seats, placeholder: "", edits: false, instructions, trades: { every, from, hold } };
+  }
   need("price", 20);
   const per100 = money(got.price!.v, got.price!.line, "price");
   if (per100 % 10n) wrong(got.price!.line, "price is for 100 words and is split in ten, so it can have at most 6 decimals");
   const tools = (got.tools?.v ?? "").split(",").map((t) => t.trim()).filter(Boolean);
   for (const t of tools) if (!TOOLS[t]) wrong(got.tools!.line, `there is no tool "${t}"; there are ${Object.keys(TOOLS).join(", ")}`);
-  const seats = Number(got.seats?.v ?? 3);
-  if (!Number.isInteger(seats) || seats < 1 || seats > 50) wrong(got.seats!.line, "seats is a whole number from 1 to 50");
-  const instructions = lines.slice(end + 1).join("\n").trim();
   if (instructions.length < 20) wrong(end + 2, "write its instructions under the settings");
   let address: string | undefined;
   try {
@@ -171,12 +199,34 @@ function knowledge(dir: string): { said: string; files: string[]; long: boolean 
   return { said, files, long };
 }
 
+/** Its calls are sealed by packages/trader, in a program of its own that keeps its folder in `<data folder>/trader/`. */
+function trading(f: AgentFile, trades: Omit<Trades, "record">): Agent {
+  const { id, name, job, hour, week, seats } = f;
+  const dir = resolve(localDir(), "trader", id);
+  return {
+    id, name, job, hour, week, seats, trades,
+    model: { id: "own", name: "Its own rule", runs: "computer" },
+    unitPrice: 0n,
+    edits: false,
+    placeholder: "",
+    lane: "computer",
+    maxChars: 0,
+    tools: [],
+    here: () => existsSync(dir),
+    state: () => (running(dir) ? { state: "online" } : { state: "offline", reason: "Its trading program is off" }),
+    run: () => {
+      throw new Error(`${name} makes calls and answers no questions`);
+    },
+  };
+}
+
 export function makeAgent(f: AgentFile, on: Engines): Agent {
+  if (f.trades) return trading(f, f.trades);
   const knows = knowledge(f.dir);
   const names = [...new Set([...f.tools, ...(knows.long ? ["read_file"] : [])])];
   const tools: Tool[] = names.map((t) => TOOLS[t]);
   const system = `${f.instructions}${knows.said}\n\n${RULES}`;
-  const base = { id: f.id, name: f.name, job: f.job, unitPrice: f.unitPrice, hour: f.hour, week: f.week, seats: f.seats, edits: f.edits, placeholder: f.placeholder, sample: f.sample, caution: f.caution, tools: names };
+  const base = { id: f.id, name: f.name, job: f.job, unitPrice: f.unitPrice, hour: f.hour, week: f.week, seats: f.seats, edits: f.edits, placeholder: f.placeholder, sample: f.sample, caution: f.caution, tools: names, here: () => true };
   const boxed = tools.some((t) => t.boxed);
   const walled = (state: Agent["state"]): Agent["state"] => () => (boxed && !sandbox().kind ? { state: "offline", reason: `It runs commands, and this computer has no sandbox: ${sandbox().why}` } : state());
   /** One folder in the sandbox for one question, gone when the answer is done. */

@@ -8,6 +8,7 @@
  * On a plan nothing is metered: the subscriber's key signs each question, and the server checks the subscription.
  */
 import { Keypair, hash } from "@stellar/stellar-sdk";
+import type { AgentRef, CallMessage, SavedEvent } from "./record.js";
 
 export const WORDS_PER_UNIT = 10;
 /** Units an agent writes ahead of the last signature before it waits. */
@@ -103,6 +104,31 @@ export interface AgentModel {
   /** "computer": an open model on the owner's machine. "api": the owner's own paid key. */
   runs: "computer" | "api";
 }
+/** A trading agent makes calls instead of answers. All of it is seconds; `from` counts from midnight UTC. */
+export interface Trades {
+  every: number;
+  from: number;
+  hold: number;
+  /** Its record on chain, once it has one. */
+  record: AgentRef | null;
+}
+/** The next time one of its calls is due. */
+export const nextCall = (t: Pick<Trades, "every" | "from">, now: number) => (Math.floor((now - t.from) / t.every) + 1) * t.every + t.from;
+/** GET /record/<agent>: its events, which the public servers forget after a week, and its reasons for the calls that are open. */
+export interface SavedRecord {
+  events: SavedEvent[];
+  why: Record<number, string>;
+}
+/** What a renter gets: the key to ask again without signing, and the calls, newest first. */
+export interface RentedCalls {
+  key: string;
+  /** Seconds: when the seat ends. */
+  until: number;
+  calls: CallMessage[];
+}
+/** The text a renter signs to see the calls. */
+export const SEE_CALLS = "Show me this agent's calls";
+
 export type AgentState = "online" | "needs-model" | "getting-model" | "offline";
 export interface AgentCard {
   id: string;
@@ -128,6 +154,8 @@ export interface AgentCard {
   sample?: string;
   /** The model can miss things; the page says so. */
   caution?: string;
+  /** It trades: it is rented for its calls and can't be asked anything. */
+  trades?: Trades;
 }
 export interface NodeInfo {
   jari: 1;

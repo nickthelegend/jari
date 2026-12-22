@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
-import { commitPublicKeyHex, signCommitment, type Channel, type Sub } from "@jari/sdk";
+import { commitPublicKeyHex, signCommitment, type CallMessage, type Channel, type Sub } from "@jari/sdk";
 import { afterAll, describe, expect, it } from "vitest";
 import { Channels, Line, MIN_REFUND_WAIT, Pipe, Refused, Subs, Weights, checkChannel, fromHere, type Signed } from "../../src/index.js";
 import { costUsd } from "../../src/claude.js";
@@ -147,6 +147,23 @@ describe("subscriptions", () => {
     expect(s.due([sub(1)], agentOf, T + 4000)).toEqual([]);
     s.beat("p", T);
     expect(s.due([sub(1), sub(2), sub(3)], agentOf, T + 4000).map((d) => d.sub.id)).toEqual([1n]);
+  });
+  it("divides a split one's answers by seat, so a seat that was sold keeps only what was left in it", () => {
+    const s = book();
+    const x = sub(1);
+    const admit = (seat: number, now = T + 60) => code(() => s.admit({ sub: x, all: [x], seats: 2, calls: 5, now, share: { seat, calls: 2 } }));
+    for (let i = 0; i < 2; i++) s.add(1n, { ...use(0), seat: 0 });
+    expect([admit(0), admit(1), admit(0, T + 3601)]).toEqual(["no_answers_left", "accepted", "accepted"]);
+    expect([s.used(1n, 0, 0), s.used(1n, 0, 1), s.used(1n, 0)]).toEqual([2, 0, 2]);
+  });
+  it("earns a period of a trading agent with the first call its renter saw, and counts each call once", () => {
+    const s = book();
+    s.beat("p", T);
+    const seen = (index: number, period = 0) => s.sawCall(1n, period, { index, hash: "ab".repeat(32) } as CallMessage);
+    expect(s.due([sub(1)], agentOf, T + 3600)).toEqual([]);
+    expect([seen(4), seen(4), seen(5), seen(5, 1)]).toEqual([true, false, true, true]);
+    expect(s.used(1n, 0)).toBe(2);
+    expect(s.due([sub(1)], agentOf, T + 3600).map((d) => d.period)).toEqual([0]);
   });
   it("answers each signed question once", () => {
     const s = book();

@@ -125,7 +125,9 @@ export function useNodes(): Nodes {
   }, [busy]);
   return s;
 }
-export const rowsOf = (n: Nodes): AgentRow[] => n.owners.flatMap((owner) => (owner.info?.agents ?? []).map((card) => ({ owner, card })));
-export const findAgent = (n: Nodes, owner: string, agent: string): AgentRow | null => rowsOf(n).find((r) => r.owner.address === owner && r.card.id === agent) ?? null;
+const everyRow = (n: Nodes): AgentRow[] => n.owners.flatMap((owner) => (owner.info?.agents ?? []).map((card) => ({ owner, card })));
+/** The ones that take questions. Trading agents have their own pages. */
+export const rowsOf = (n: Nodes): AgentRow[] => everyRow(n).filter((r) => !r.card.trades);
+export const findAgent = (n: Nodes, owner: string, agent: string): AgentRow | null => everyRow(n).find((r) => r.owner.address === owner && r.card.id === agent) ?? null;
 export const agentPath = (r: { owner: { address: string }; card: { id: string } }) => `/agents/${r.owner.address}/${r.card.id}`;
 export const chatPath = (r: { owner: { address: string }; card: { id: string } }) => `/chat/${r.owner.address}/${r.card.id}`;

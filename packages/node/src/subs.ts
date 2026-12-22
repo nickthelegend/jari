@@ -3,7 +3,7 @@
  * is stricter: it claims a period only after it has ended, only if it answered at least one question in it, and never
  * for someone it had no seat for or who bought while the agent was offline.
  */
-import { periodAt, seated, type Sub } from "@jari/sdk";
+import { SEE_CALLS, periodAt, seated, type CallMessage, type Sub } from "@jari/sdk";
 import { readJson, sha256, writeJson } from "./files.js";
 import { Refused } from "./channels.js";
 
@@ -15,6 +15,8 @@ export interface Use {
   questionHash: string;
   answerHash: string;
   at: string;
+  /** Which seat of a split subscription asked, counted from 0. Whoever buys the seat takes over what is left in it. */
+  seat?: number;
 }
 interface State {
   /** sub id -> what was answered on it */
@@ -48,17 +50,28 @@ export class Subs {
     return (this.state.online[agent] ?? []).some(([a, b]) => at >= a - 5 && at <= b + GAP);
   }
 
-  /** Can this subscription ask now? Returns the period it is in. */
-  admit(o: { sub: Sub; all: Sub[]; seats: number; calls: number; now: number }): number {
+  /**
+   * Can this subscription ask now? Returns the period it is in. `share` is one seat of a split one, and how many of the
+   * answers are its own.
+   */
+  admit(o: { sub: Sub; all: Sub[]; seats: number; calls: number; now: number; share?: { seat: number; calls: number } }): number {
     const { sub, now } = o;
     const period = periodAt(sub, now);
     if (period === null) throw new Refused("sub_over", "This subscription is over.", 402);
     if (!seated(o.all, o.seats).some((s) => s.id === sub.id)) throw new Refused("no_seat", "Every seat was taken when this subscription was bought. Cancel it to get the rest back; its owner won't claim it.", 409);
-    if (this.used(sub.id, period) >= o.calls) throw new Refused("no_answers_left", `All ${o.calls} answers of this period are used. The next one starts ${new Date((Number(sub.start) + Number(sub.periodSecs) * (period + 1)) * 1000).toISOString()}.`, 402);
+    const [used, most] = o.share ? [this.used(sub.id, period, o.share.seat), o.share.calls] : [this.used(sub.id, period), o.calls];
+    if (used >= most) throw new Refused("no_answers_left", `${o.share ? `Your ${most}` : `All ${most}`} answers of this period are used. The next one starts ${new Date((Number(sub.start) + Number(sub.periodSecs) * (period + 1)) * 1000).toISOString()}.`, 402);
     return period;
   }
-  used(sub: bigint, period: number) {
-    return (this.state.uses[String(sub)] ?? []).filter((u) => u.period === period).length;
+  used(sub: bigint, period: number, seat?: number) {
+    return (this.state.uses[String(sub)] ?? []).filter((u) => u.period === period && (seat === undefined || u.seat === seat)).length;
+  }
+  /** A renter saw a call before its outcome. That is what a period of a trading agent is paid for. Counted once for each call. */
+  sawCall(sub: bigint, period: number, m: CallMessage) {
+    const job = `call-${m.index}`;
+    if (this.state.uses[String(sub)]?.some((u) => u.period === period && u.job === job)) return false;
+    this.add(sub, { job, period, words: 0, ending: "seen", questionHash: sha256(SEE_CALLS), answerHash: m.hash, at: new Date().toISOString() });
+    return true;
   }
   add(sub: bigint, u: Use) {
     (this.state.uses[String(sub)] ??= []).push(u);

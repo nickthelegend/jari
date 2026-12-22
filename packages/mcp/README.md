@@ -17,7 +17,7 @@ node /path/to/jari/packages/cli/dist/main.js connect --budget 1.00
 | `ask`, `stop` | the words are paid as they arrive, inside that limit |
 | `take_back` | the agent's owner is paid, the rest goes back to the budget: one transaction |
 
-The contract, not this server, keeps your agent inside the budget. Its key can open limits up to the daily amount and nothing else: no withdrawing, no subscribing, no other payments. `jari budget --revoke` ends it at once.
+The contract, not this server, keeps your agent inside the budget. Its key can open limits, for no more than is in the budget, and nothing else: no withdrawing and no subscribing. Whoever steals that key could set a limit on an agent of their own, so put in only what you can lose. `jari budget --revoke` ends it at once.
 
 `JARI_MCP_TOOLS=earlier` serves the older job, swap and plan tools instead; `src/earlier.ts` lists what they need.
 

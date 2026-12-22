@@ -183,7 +183,7 @@ async function main() {
         return line(`${s.text}${s.tx ? `  ${txLink(s.tx)}` : ""}`);
       }
       const s = await b.status();
-      line(`${bold(`${s.in_it_usdc} USDC`)}  ${dim(s.revoked ? "revoked" : s.today_usdc)}`);
+      line(`${bold(`${s.in_it_usdc} USDC`)}  ${dim(s.revoked ? "revoked" : "in the budget")}`);
       for (const l of s.limits) line(`${l.agent}: ${l.left_usdc} of ${l.limit_usdc} USDC left`);
       return;
     }
@@ -192,7 +192,7 @@ async function main() {
       const all = await owners(c);
       for (const { url, info: n } of all) {
         line(`${bold(n.name)}  ${dim(`${short(n.owner)}  ${url}`)}`);
-        for (const a of n.agents) line(`  ${a.state === "online" ? "●" : dim("○")} ${a.name}  ${dim(a.state === "online" ? `${a.job}. ${fromUnits(BigInt(a.unitPrice) * 10n)} USDC for 100 words, ${a.seats.total - a.seats.taken} of ${a.seats.total} seats free` : (a.reason ?? "offline"))}`);
+        for (const a of n.agents) line(`  ${a.state === "online" ? "●" : dim("○")} ${a.name}  ${dim(a.state === "online" ? a.trades ? `${a.job}. A call every ${a.trades.every / 60} min, for the people who rent it` : `${a.job}. ${fromUnits(BigInt(a.unitPrice) * 10n)} USDC for 100 words, ${a.seats.total - a.seats.taken} of ${a.seats.total} seats free` : (a.reason ?? "offline"))}`);
       }
       if (!all.length) line("Nobody is online. Put yours online: jari start");
       return;

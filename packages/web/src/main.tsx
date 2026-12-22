@@ -22,6 +22,7 @@ import "./styles/plans.css";
 import "./styles/ava.css";
 import "./styles/proof.css";
 import "./styles/jari.css";
+import "./styles/traders.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router";
@@ -32,6 +33,8 @@ import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
 import { Agents } from "./routes/Agents";
 import { AgentPage } from "./routes/Agent";
+import { TraderPage } from "./routes/Trader";
+import { Traders } from "./routes/Traders";
 import { Chat, ChatHome } from "./routes/Chat";
 import { Mine } from "./routes/Mine";
 import { Earlier } from "./routes/Earlier";
@@ -57,6 +60,8 @@ const router = createBrowserRouter([
       { path: "/", element: <Landing /> },
       { path: "/agents", element: <Agents /> },
       { path: "/agents/:owner/:agent", element: <AgentPage /> },
+      { path: "/traders", element: <Traders /> },
+      { path: "/traders/:owner/:agent", element: <TraderPage /> },
       { path: "/chat", element: <ChatHome /> },
       { path: "/chat/:owner/:agent", element: <Chat /> },
       { path: "/my-agent", element: <Mine /> },

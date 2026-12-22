@@ -1,27 +1,60 @@
-/** Money that reached agent owners, read from the market contract: limits that were settled and seats that were claimed. */
+/**
+ * Money that reached agent owners, newest first. The amounts come from the market contract. Its plan says which agent it
+ * was, and the network's events say when and in which transaction.
+ */
+import { newestEvents, type JariEvent } from "@jari/sdk";
 import { JARI, P } from "./chain";
+import { runs } from "./recorded";
 
 /** The first payment channel made by Jari; the ones before belong to the earlier work. */
 const FIRST = 3n;
 const SHOWN = 5;
 export interface Paid {
   id: string;
-  what: string;
+  agent: string;
+  how: string;
   paid: bigint;
-  back: bigint | null;
-  at: bigint;
+  back: bigint;
+  /** Seconds. */
+  at: number;
+  tx: string;
 }
 const range = (from: bigint, to: bigint) => Array.from({ length: Math.max(0, Number(to - from)) }, (_, i) => from + BigInt(i));
+const agentOf = (plan: string) => plan.replace(/, by the (hour|week)$/, "");
+
+/** Visits saved in runs/: they outlast the seven days the network keeps its events. */
+const saved = new Map(
+  runs
+    .filter((r) => r.data.kind === "jari-ask")
+    .map((r) => r.data as any)
+    .map((d) => [d.metered.channel as string, { agent: d.agent.name as string, tx: d.metered.closed.hash as string, at: Date.parse(d.at) / 1000 }]),
+);
 
 export async function ledger(): Promise<Paid[]> {
-  const [n, subs] = await Promise.all([P.market.channelCount(), P.market.allSubs()]);
-  const from = n - 40n > FIRST ? n - 40n : FIRST;
-  const ids = range(from, n);
-  const channels = await P.market.channels(ids);
+  const none = () => [] as JariEvent[];
+  const [n, subs, closed, claims] = await Promise.all([P.market.channelCount(), P.market.allSubs(), newestEvents(P.chain, P.market.id, "channel.closed", 12).catch(none), newestEvents(P.chain, P.market.id, "sub.claim", 4).catch(none)]);
+  const channels = (await P.market.channels(range(n - 40n > FIRST ? n - 40n : FIRST, n))).filter((c) => c.status === "Closed" && c.settled > 0n);
+  // agents sell by the hour and the week; other lengths are our tests
+  const seats = subs.filter((s) => s.plan >= JARI.plan && (s.periodSecs === 3600n || s.periodSecs === 604_800n) && Object.keys(s.claimed).length);
+  const ids = [...new Set([...channels.flatMap((c) => (c.plan === null ? [] : [c.plan])), ...seats.map((s) => s.plan)])];
+  const names = new Map((await P.market.plans(ids)).map((p) => [p.id, agentOf(p.name)]));
+  const event = (list: JariEvent[], id: bigint) => list.find((e) => BigInt(e.fields.id) === id);
+  const when = (e: JariEvent) => ({ tx: e.txHash, at: Date.parse(e.closedAt) / 1000 });
   return [
-    ...channels.filter((c) => c.status === "Closed" && c.settled > 0n).map((c) => ({ id: `c${c.id}`, what: "Paid by the word", paid: c.settled, back: c.refunded, at: c.createdAt })),
-    ...subs.filter((s) => s.plan >= JARI.plan && Object.keys(s.claimed).length).map((s) => ({ id: `s${s.id}`, what: `A seat, ${Object.keys(s.claimed).length} of ${s.periods} ${s.periodSecs === 3600n ? "hours" : "periods"}`, paid: s.pricePerPeriod * BigInt(Object.keys(s.claimed).length), back: s.refunded, at: s.createdAt })),
+    ...channels.flatMap((c) => {
+      const kept = saved.get(String(c.id));
+      const e = event(closed, c.id);
+      const agent = (c.plan !== null && names.get(c.plan)) || kept?.agent;
+      const at = e ? when(e) : kept;
+      return agent && at ? [{ id: `c${c.id}`, agent, how: "by the word", paid: c.settled, back: c.refunded, at: at.at, tx: at.tx }] : [];
+    }),
+    ...seats.flatMap((s) => {
+      const e = event(claims, s.id);
+      const got = Object.keys(s.claimed).length;
+      const every = s.periodSecs === 3600n ? "hour" : "week";
+      return e ? [{ id: `s${s.id}`, agent: names.get(s.plan)!, how: got === 1 ? `a seat, one ${every}` : `a seat, ${got} ${every}s`, paid: s.pricePerPeriod * BigInt(got), back: s.refunded, ...when(e) }] : [];
+    }),
   ]
-    .sort((a, b) => Number(b.at - a.at))
+    .sort((a, b) => b.at - a.at)
     .slice(0, SHOWN);
 }

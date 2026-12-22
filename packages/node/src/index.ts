@@ -1,11 +1,12 @@
 export * from "./agents.js";
+export * from "./calls.js";
 export * from "./channels.js";
 export * from "./claude.js";
 export * from "./desk.js";
 export * from "./gate.js";
-export { REPO, localDir, readJson, readPointedKey, writeJson, writeSecret } from "./files.js";
+export { REPO, localDir, lock, readJson, readPointedKey, writeJson, writeSecret } from "./files.js";
 export * from "./home.js";
-export { LocalModel } from "./local-model.js";
+export { LocalModel, threads } from "./local-model.js";
 export * from "./owner.js";
 export * from "./pipe.js";
 export * from "./proofread.js";

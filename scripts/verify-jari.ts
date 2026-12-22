@@ -1,0 +1,98 @@
+/**
+ * Every recorded Jari run, checked again without a key (part of pnpm verify; alone: pnpm verify:jari).
+ *
+ * Paid by the word: the answer saved in the run hashes to its receipt, its words add up to the price on the receipt, the
+ * person's last signature is valid for the channel's key and for exactly that amount, and the contract paid out that
+ * much and returned the rest. Seats: the contract has the subscription, what came back and what was claimed. Taken back
+ * alone: the contract paid only after the full wait. /jari: the payer is a budget contract, and it can only open limits.
+ */
+import { pathToFileURL } from "node:url";
+import { BudgetClient, Meter, countWords, fromUnits, horizonTx, sha256Hex, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
+import { ROOT, jari, readJson } from "./lib.ts";
+import { runFiles, type RecordedTx } from "./runs.ts";
+
+const runs = () => runFiles().map((f) => ({ file: f.slice(ROOT.length), d: readJson(f) })).filter(({ d }) => typeof d.kind === "string" && d.kind.startsWith("jari-"));
+
+export function jariTxs(): RecordedTx[] {
+  const out: RecordedTx[] = [];
+  for (const { file, d } of runs()) {
+    const add = (label: string, hash?: string) => hash && out.push({ file, label, hash, ledger: 0, expect: "success" });
+    const m = d.metered;
+    add("a new wallet buys test USDC", m?.usdcTx);
+    add(`limit set, channel ${m?.channel ?? d.channel}`, m?.openTx ?? d.openTx);
+    add(`limit closed, channel ${m?.channel ?? d.channel}`, m?.closed?.hash ?? d.closeTx);
+    add(`subscription ${d.seat?.sub} bought`, d.seat?.subscribeTx);
+    add(`subscription ${d.seat?.sub} cancelled`, d.seat?.cancelTx);
+    add(`subscription ${d.seat?.sub} claimed by the owner`, d.seat?.claimTx);
+    add(`channel ${d.channel}: the wait begins`, d.closeStartTx);
+    add(`channel ${d.channel}: taken back alone`, d.finalizeTx);
+  }
+  return out;
+}
+
+/** The answer put together again from the events that carried it, the way the page and the server both count it. */
+function said(a: any): string {
+  if (typeof a.answer === "string") return a.answer;
+  const m = new Meter();
+  for (const [, e] of a.events as [number, any][]) {
+    if (e.type === "part") m.part();
+    if (e.type === "text") m.add(e.delta);
+  }
+  return m.text;
+}
+
+export async function verifyJari(check: (ok: boolean, what: string) => void) {
+  const p = jari();
+  const usd = (v: bigint | string) => fromUnits(BigInt(v));
+  for (const { file, d } of runs()) {
+    if (d.metered) {
+      const m = d.metered;
+      const ch = await p.market.channel(BigInt(m.channel));
+      const text = said(m);
+      check(sha256Hex(text) === m.receipt.answerHash && countWords(text) === m.receipt.words, `${file} channel ${m.channel}: the saved answer hashes to its receipt, ${m.receipt.words} words`);
+      const calls = m.signed.calls as number;
+      check(calls <= unitsFinished(text) + 1 && BigInt(m.receipt.total) === BigInt(calls) * ch.pricePerCall, `${file} channel ${m.channel}: ${calls} tens of words x ${usd(ch.pricePerCall)} = ${usd(m.receipt.total)} USDC`);
+      check(verifyCommitment(ch.commitKey, d.market, ch.id, BigInt(m.signed.cumulative), calls, Buffer.from(m.signed.sig, "hex")), `${file} channel ${m.channel}: the person signed for exactly ${usd(m.signed.cumulative)} USDC`);
+      check(
+        ch.status === "Closed" && ch.payer === d.payer && ch.payee === d.owner && ch.settled === BigInt(m.signed.cumulative) && ch.refunded === ch.deposit - ch.settled && String(ch.settled) === m.closed.paid && String(ch.refunded) === m.closed.back,
+        `${file} channel ${m.channel} on chain: ${usd(ch.settled)} paid, ${usd(ch.refunded)} of ${usd(ch.deposit)} USDC back`,
+      );
+    }
+    if (d.seat) {
+      const s = await p.market.sub(BigInt(d.seat.sub));
+      check(s.subscriber === d.payer && s.provider === d.owner && String(s.plan) === d.seat.plan && String(s.pricePerPeriod) === d.seat.pricePerPeriod, `${file} subscription ${s.id}: plan ${s.plan}, ${usd(s.pricePerPeriod)} USDC a period`);
+      if (d.seat.cancelTx) check(s.status === "Cancelled" && String(s.refunded) === d.seat.back && s.refunded === s.paid - s.pricePerPeriod * BigInt(s.periods), `${file} subscription ${s.id}: cancelled, ${usd(s.refunded)} of ${usd(s.paid)} USDC back`);
+      if (d.seat.claimTx) {
+        const tx = await horizonTx(d.seat.claimTx);
+        const over = Number(s.start) + Number(s.periodSecs);
+        check(!!s.claimed[0] && !!tx && Date.parse(tx.created_at) / 1000 >= over, `${file} subscription ${s.id}: the owner claimed the first period after it was over (${new Date(over * 1000).toISOString()})`);
+      }
+    }
+    if (d.kind === "jari-alone") {
+      const ch = await p.market.channel(BigInt(d.channel));
+      const [from, to] = await Promise.all([horizonTx(d.closeStartTx), horizonTx(d.finalizeTx)]);
+      const waited = from && to ? (Date.parse(to.created_at) - Date.parse(from.created_at)) / 1000 : 0;
+      check(ch.status === "Closed" && ch.payer === d.payer && String(ch.refunded) === d.refunded && ch.refunded === ch.deposit - ch.settled && waited >= Number(ch.refundWait), `${file} channel ${ch.id}: ${usd(ch.refunded)} USDC back without the owner, ${Math.round(waited / 60)} minutes after asking`);
+    }
+    if (d.kind === "jari-command") {
+      const ch = await p.market.channel(BigInt(d.channel));
+      const b = await new BudgetClient(p.chain, d.budget).status();
+      check(ch.payer === d.budget && ch.status === "Closed" && String(ch.settled) === d.settled && ch.refunded === ch.deposit - ch.settled, `${file} channel ${ch.id}: the budget contract paid ${usd(ch.settled)} USDC and got ${usd(ch.refunded)} back`);
+      check(b.agent === d.agent && b.owner === d.owner && Object.keys(b.caps.perKind).join() === "channel", `${file} budget ${d.budget.slice(0, 8)}…: its agent can open limits and nothing else`);
+    }
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let bad = 0;
+  const check = (ok: boolean, what: string) => {
+    if (!ok) bad++;
+    console.log(`${ok ? "ok  " : "FAIL"}  ${what}`);
+  };
+  for (const t of jariTxs()) {
+    const h = await horizonTx(t.hash);
+    check(h?.successful === true, `${t.hash.slice(0, 10)}…  ${t.label}`);
+  }
+  await verifyJari(check);
+  process.exit(bad ? 1 : 0);
+}

@@ -1,37 +1,89 @@
-/** Your own agents: what they are doing, what they earned. Everything here is read from your computer, by your computer. */
-import { useEffect, useState } from "react";
+/** The owner's side: who sits in the seats, what is being written now, what the sandbox refused, and what it paid. Everything here is read from your computer, by your computer. */
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { call } from "@jari/sdk";
-import { Chair, State, sitter } from "../ui/Seat";
-import { Copy, TxLink } from "../ui/primitives";
-import { usd } from "../data/format";
-import { HERE, agentPath, useNodes } from "../data/nodes";
+import { call, type AgentCard, type DeskView } from "@jari/sdk";
+import { Chair, Seats, State, sitter } from "../ui/Seat";
+import { Copy, Icon, TxLink } from "../ui/primitives";
+import { ago, short, usd } from "../data/format";
+import { HERE, agentPath, refreshNodes, useNodes } from "../data/nodes";
 import { GetModel } from "./Agent";
+import { accountUrl } from "../data/recorded";
 
-interface Desk {
-  working: number;
-  jobs: { job: string; agent: string; words: number; units: number; cost: string; ending: string; at: string; who: string; pay: { channel?: string; sub?: string } }[];
-  earned: { answers: string; plans: string };
-  signed: string;
-  claims: { sub: string; period: number; amount: string; hash: string; at: string }[];
-  closed: { channel: string; hash: string; paid: string; back: string; at: string }[];
+const when = (iso: string) => ago(Date.parse(iso) / 1000);
+const clock = (secs: number) => new Date(secs * 1000).toTimeString().slice(0, 5);
+/** "ls: /Users: Operation not permitted" */
+const refused = (s: string) => s.replace(/^(?:\/\S+\/)?(?:sh|bash|zsh): (?:line \d+: )?/, "");
+const Who = ({ a }: { a: string }) => (
+  <a className="tx-link mono" href={accountUrl(a)} target="_blank" rel="noreferrer">
+    {short(a)}
+  </a>
+);
+
+function OnOff({ card, onDone }: { card: AgentCard; onDone: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const paused = card.reason === "Its owner switched it off";
+  const on = card.state === "online";
+  if (!on && !paused) return null;
+  return (
+    <>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={`${card.name} takes questions`}
+        className="j-switch"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError("");
+          await call(`${HERE}/desk/switch`, { agent: card.id, on: !on }).then(onDone, (e: Error) => setError(e.message));
+          setBusy(false);
+        }}
+      >
+        <span />
+      </button>
+      {error ? <p className="j-warn">{error}</p> : null}
+    </>
+  );
 }
-const ago = (iso: string) => {
-  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
-  return s < 60 ? "now" : s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h` : `${Math.floor(s / 86400)} d`;
-};
+
+function Claim({ due, onDone }: { due: string; onDone: () => Promise<void> }) {
+  const [state, setState] = useState<"" | "busy" | string>("");
+  if (due === "0") return null;
+  return (
+    <div className="j-claim">
+      <button
+        type="button"
+        className="btn btn-primary btn-xl"
+        disabled={state === "busy"}
+        onClick={async () => {
+          setState("busy");
+          const left = await call<{ left: number }>(`${HERE}/desk/claim`, {}, 90_000).then((r) => (r.left ? "Not all of it went through. It is tried again in five minutes." : ""), (e: Error) => e.message);
+          await onDone();
+          setState(left);
+        }}
+      >
+        {state === "busy" ? "Claiming" : `Claim ${usd(due, 2)} USDC`}
+      </button>
+      {state && state !== "busy" ? <p className="j-warn">{state}</p> : null}
+    </div>
+  );
+}
 
 export function Mine() {
   const n = useNodes();
   const me = n.owners.find((o) => o.here && o.info);
-  const [desk, setDesk] = useState<Desk | null>(null);
+  const [desk, setDesk] = useState<DeskView | null>(null);
+  const read = useCallback(() => call<DeskView>(`${HERE}/desk`).then(setDesk, () => setDesk(null)), []);
+  const both = useCallback(async () => void (await Promise.all([read(), refreshNodes()])), [read]);
+  const busy = !!desk?.live.length;
   useEffect(() => {
     if (!me) return;
-    const read = () => void call<Desk>(`${HERE}/desk`).then(setDesk, () => setDesk(null));
-    read();
-    const t = setInterval(() => document.visibilityState === "visible" && read(), 3000);
+    void read();
+    const t = setInterval(() => document.visibilityState === "visible" && void read(), busy ? 700 : 2000);
     return () => clearInterval(t);
-  }, [me?.address]);
+  }, [me?.address, busy, read]);
   if (!me)
     return (
       <div className="j-page wrap">
@@ -40,72 +92,123 @@ export function Mine() {
           <h1>{n.loaded ? "Put your agent to work." : "Looking for your agent"}</h1>
           {n.loaded ? (
             <p className="j-cmd">
-              <code>pnpm agents</code>
-              <Copy text="pnpm agents" label="Copy the command" />
+              <code>pnpm jari start</code>
+              <Copy text="pnpm jari start" label="Copy the command" />
             </p>
           ) : null}
         </div>
       </div>
     );
   const info = me.info!;
+  const nameOf = (id: string) => info.agents.find((a) => a.id === id)?.name ?? id;
   const paid = desk ? BigInt(desk.earned.answers) + BigInt(desk.earned.plans) : 0n;
+  const seats = desk ? Object.entries(desk.seats).flatMap(([agent, s]) => s.map((x) => ({ ...x, agent }))) : [];
+  const money = desk
+    ? [...desk.claims.map((c) => ({ hash: c.hash, at: c.at, what: "A seat", amount: c.amount })), ...desk.closed.map((c) => ({ hash: c.hash, at: c.at, what: "By the word", amount: c.paid }))].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 5)
+    : [];
   return (
     <div className="j-page j-mine wrap">
       <header>
         <h1 className="j-h1">My agent</h1>
         <div className="j-earned">
           <b>{usd(paid, 3)}</b>
-          <span>USDC earned</span>
+          <span>USDC earned{desk && desk.today.earned !== "0" ? `, ${usd(desk.today.earned, 3)} today` : ""}</span>
         </div>
+        {desk ? <Claim due={desk.due} onDone={both} /> : null}
       </header>
       {info.setup ? <p className="j-warn">{info.setup}</p> : null}
       <ul className="j-crew">
         {info.agents.map((card) => (
-          <li key={card.id}>
+          <li key={card.id} data-off={card.state === "offline" ? "" : undefined}>
             <Link to={agentPath({ owner: me, card })}>
               <Chair {...sitter(card)} />
               <span>{card.name}</span>
             </Link>
-            <State s={card.state} />
-            {card.state === "offline" ? <p>{card.model.runs === "api" ? "Add ANTHROPIC_API_KEY to .env and start again." : card.reason}</p> : card.state === "online" ? null : <GetModel r={{ owner: me, card }} />}
+            <div className="j-crew-row">
+              <State s={card.state} />
+              {card.state === "online" ? <Seats {...card.seats} /> : null}
+              <OnOff card={card} onDone={both} />
+            </div>
+            {card.state === "offline" ? card.reason ? <p>{card.reason}</p> : null : card.state === "online" ? null : <GetModel r={{ owner: me, card }} />}
           </li>
         ))}
       </ul>
-      <section aria-label="Work">
-        <h2>{desk?.working ? "Working now" : "Last answers"}</h2>
-        {desk?.jobs.length ? (
-          <ul className="j-jobs">
-            {desk.jobs.slice(0, 6).map((j) => (
-              <li key={j.job}>
-                <span>{info.agents.find((a) => a.id === j.agent)?.name}</span>
-                <span>{j.words} words</span>
-                <b>{j.pay.sub ? "Plan" : `${usd(j.cost, 4)} USDC`}</b>
-                <span>{ago(j.at)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="j-fine">Nobody has asked yet.</p>
-        )}
-      </section>
-      {desk && desk.claims.length + desk.closed.length ? (
-        <section aria-label="Paid to you">
-          <h2>Paid to you</h2>
-          <ul className="j-jobs">
-            {[...desk.claims.map((c) => ({ ...c, name: `Seat ${c.sub}, period ${c.period + 1}` })), ...desk.closed.map((c) => ({ ...c, name: `Limit ${c.channel}`, amount: c.paid }))]
-              .sort((a, b) => (a.at < b.at ? 1 : -1))
-              .slice(0, 6)
-              .map((c) => (
-                <li key={c.hash}>
-                  <span>{c.name}</span>
-                  <TxLink hash={c.hash} label="Stellar" />
-                  <b>{usd(c.amount, 4)} USDC</b>
-                  <span>{ago(c.at)}</span>
-                </li>
+      <div className="j-books">
+        <section className="j-feed" aria-label="Work" aria-live="polite">
+          <h2>{busy ? "Working now" : "Last answers"}</h2>
+          {desk?.live.map((l) => (
+            <article key={l.id} data-live="">
+              <h3>
+                {nameOf(l.agent)} <Who a={l.who} />
+                <span>{l.words} words</span>
+              </h3>
+              <ul className="j-steps">
+                {l.steps.map((s) => (
+                  <li key={s.id} data-state={s.denied ? "no" : s.ok === undefined ? "on" : s.ok ? "ok" : "no"}>
+                    {s.denied ? `Refused: ${refused(s.denied)}` : s.note}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+          {desk?.jobs.slice(0, busy ? 4 : 6).map((j) => (
+            <article key={j.job}>
+              <h3>
+                {nameOf(j.agent)} <Who a={j.who} />
+                <span>{when(j.at)}</span>
+              </h3>
+              <p>
+                {j.words} words, {"sub" in j.pay ? "from a seat" : `${usd(j.cost, 4)} USDC`}
+              </p>
+              {j.denied?.map((d, i) => (
+                <p key={i} className="j-refused">
+                  <Icon name="lock" size={16} weight="bold" /> Refused: {refused(d)}
+                </p>
               ))}
-          </ul>
+            </article>
+          ))}
+          {desk && !desk.jobs.length && !busy ? <p className="j-fine">Nobody has asked yet.</p> : null}
         </section>
-      ) : null}
+        <div>
+          <section aria-label="In your seats">
+            <h2>In your seats</h2>
+            {seats.length ? (
+              <ul className="j-sat">
+                {seats.map((s) => (
+                  <li key={s.sub}>
+                    <span>
+                      {nameOf(s.agent)} <Who a={s.who} />
+                    </span>
+                    <b>{s.pays === "0" ? "Hasn't asked" : `${usd(s.pays, 2)} USDC at ${clock(s.ends)}`}</b>
+                    <span className="j-used" role="meter" aria-label="Answers used" aria-valuemin={0} aria-valuemax={s.calls} aria-valuenow={s.used}>
+                      <i style={{ transform: `scaleX(${Math.min(1, s.used / s.calls)})` }} />
+                    </span>
+                    <small>
+                      {s.used} of {s.calls}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="j-fine">Every seat is free.</p>
+            )}
+          </section>
+          {money.length ? (
+            <section aria-label="Paid to you">
+              <h2>Paid to you</h2>
+              <ul className="j-jobs">
+                {money.map((c) => (
+                  <li key={c.hash}>
+                    <b>{usd(c.amount, 4)} USDC</b>
+                    <span>{c.what}</span>
+                    <TxLink hash={c.hash} label={when(c.at)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
