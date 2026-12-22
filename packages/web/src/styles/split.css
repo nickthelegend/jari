@@ -7,6 +7,8 @@ html:has(.s-page) { --ground: #0d0d0d; }
 .s-list { list-style: none; margin: clamp(22px, 3vw, 38px) 0 0; padding: 0; display: grid; gap: 10px; }
 .s-home h2 + .s-list { margin-top: 18px; }
 .s-list .t-line { grid-template-columns: 76px minmax(0, 1fr) auto 24px; padding-block: 16px; font-size: 17px; }
+.s-list .t-line[data-off] { grid-template-columns: 76px minmax(0, 1fr) auto; background: #111; color: #8f8f8f; }
+.s-list .t-line[data-off] b { color: #a8a8a8; }
 .s-list .t-line .chair { width: 76px; height: 92px; }
 .s-list .t-line b { font-size: 26px; letter-spacing: -0.04em; }
 

@@ -1,6 +1,6 @@
 /**
  * Three people in three browsers split a trading agent, through the page, on Stellar testnet: one starts, one joins, one
- * buys the first one's place. Every page a member opens on the way has to work. Nothing is mocked: the test puts a new
+ * buys the first one's place. Every page a member opens on the way has to work, and nobody can pay while the agent is away. Nothing is mocked: the test puts a new
  * owner online with the real `jari` command and the real trading agent, and the wallets are the ones the page makes.
  * Needs Chrome. About three minutes.
  */
@@ -35,6 +35,7 @@ async function until<T>(what: string, look: () => Promise<T | null | undefined |
 
 let browser: Browser;
 let agent: string;
+let server: ChildProcess;
 const broken: string[] = [];
 const open = new Map<string, Page>();
 async function person(name: string, width = 1280, height = 800): Promise<Page> {
@@ -53,7 +54,7 @@ beforeAll(async () => {
   const built = run([vite, "build", "--outDir", join(dir, "web"), "--emptyOutDir", "--logLevel", "error"], { VITE_JARI_NODE: `http://localhost:${NODE}` }, web);
   await new Promise<void>((ok, no) => built.once("exit", (c) => (c === 0 ? ok() : no(new Error(log)))));
   run([vite, "preview", "--outDir", join(dir, "web"), "--port", String(WEB), "--strictPort"], {}, web);
-  run([resolve(ROOT, "packages/cli/dist/main.js"), "start", resolve(ROOT, "agents/snapback"), "--port", String(NODE)], env);
+  server = run([resolve(ROOT, "packages/cli/dist/main.js"), "start", resolve(ROOT, "agents/snapback"), "--port", String(NODE)], env);
   const info = () => fetch(`http://localhost:${NODE}/agents`).then((r) => r.json() as Promise<{ owner: string; setup?: string; agents: { id: string; state: string; plans: unknown[] }[] }>);
   await until("the owner's wallet is open", async () => !(await info()).setup, 180);
   run([resolve(ROOT, "packages/trader/dist/main.js"), "snapback"], env);
@@ -144,6 +145,31 @@ describe("splitting a trading agent", () => {
       await says(p, "USDC is back.");
     }
   }, 480_000);
+
+  it("while its owner's computer is off nobody can pay for it, and a member still gets their money back", async () => {
+    const site = new URL(agent).origin;
+    await cy.goto(agent);
+    await cy.locator("#split .btn").waitFor({ timeout: 120_000 });
+    await cy.locator("#split label").first().click();
+    await press(cy, /^Start a split/);
+    await cy.waitForURL(/\/split\/\d+$/, { timeout: 180_000 });
+    await ben.goto(cy.url());
+    await ben.getByRole("button", { name: /^I'm in/ }).waitFor({ timeout: 60_000 });
+
+    await new Promise((r) => (server.once("exit", r), server.kill("SIGINT")));
+    const off = (p: Page) => p.getByRole("button", { name: "Offline now" }).first();
+    await off(ben).waitFor({ timeout: 90_000 });
+    expect(await off(ben).isDisabled()).toBe(true);
+    await ben.goto(agent);
+    await off(ben).waitFor({ timeout: 90_000 });
+    expect(await ben.getByRole("button", { name: /^(Rent|Start a split)/ }).count()).toBe(0);
+    await ben.goto(`${site}/split`);
+    await ben.getByRole("heading", { name: "Pick an agent to split" }).waitFor();
+    expect(await ben.locator(".s-list a[href*='#split']").count()).toBe(0);
+
+    await press(cy, /^Leave/);
+    await says(cy, "USDC is back.");
+  }, 600_000);
 
   it("no page threw an error", () => expect(broken).toEqual([]));
 });

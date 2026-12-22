@@ -12,7 +12,7 @@ import { outOfReach, useReach } from "../data/reach";
 import { usd, when } from "../data/format";
 import { agentPath, anyRows, chatPath, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat, wallet } from "../data/seat";
-import { PART, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
+import { PART, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
 import { isTrader } from "../data/traders";
 
 export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
@@ -30,20 +30,22 @@ function Choice({ r }: { r: AgentRow }) {
   useEffect(() => void (id && loadPlans([id]).catch(() => {})), [id]);
   const plan = id ? plans[id] : undefined;
   if (most < 2) return null;
+  const on = r.card.state === "online";
+  const Line = on ? Link : "span";
   return (
     <li>
-      <Link to={`${pathOf(r)}#split`} className="t-line">
+      <Line to={on ? `${pathOf(r)}#split` : (undefined as never)} className="t-line" data-off={on ? undefined : ""}>
         <Chair {...sitter(r.card)} />
         <span>
           <b>{r.card.name}</b>
-          {r.card.state === "online" ? r.card.job : "Offline"}
+          {on ? r.card.job : "Offline now"}
         </span>
         <span>
           <b>{plan ? usd((plan.pricePerPeriod + BigInt(most) - 1n) / BigInt(most), 2) : "…"}</b>
           USDC a week each
         </span>
-        <Icon name="arrow" size={18} />
-      </Link>
+        {on ? <Icon name="arrow" size={18} /> : null}
+      </Line>
     </li>
   );
 }
@@ -55,7 +57,9 @@ export function SplitHome() {
   const { plans } = useSeat();
   const ids = (mine.data ?? []).map((s) => String(s.plan)).join();
   useEffect(() => void (ids && loadPlans(ids.split(",")).catch(() => {})), [ids]);
-  const rows = anyRows(n).filter((r) => r.card.plans.length && !r.card.wordOnly);
+  const rows = anyRows(n)
+    .filter((r) => r.card.plans.length && !r.card.wordOnly)
+    .sort((a, b) => Number(b.card.state === "online") - Number(a.card.state === "online"));
   return (
     <div className="j-page wrap s-home">
       <h1 className="j-h1">Pick an agent to split</h1>
@@ -149,13 +153,16 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   const plan = seat.plans[String(s.plan)];
   const r = plan ? rowOfPlan(n, s.plan, plan.provider) : null;
   const me = iAmIn(s);
+  /** Paying in stops while the agent is away. What a member can do doesn't. */
+  const on = r?.card.state === "online";
+  const away = n.loaded && !on;
   const name = r?.card.name ?? plan?.name ?? `Plan ${s.plan}`;
   const link = location.origin + splitPath(s.id);
   /** Money that comes back: leaving, a split that didn't fill, or a share after a cancel. */
   const take = (usdc: bigint, note: string, did: string) => void doing.run(async () => onTook({ usdc, hash: await onSplit(note, did, step, (c) => c.take(wallet(), s.id)) }));
   const act = (job: () => Promise<unknown>) => void doing.run(async () => (await job(), again()));
   const { busy, step } = doing;
-  const fee = useCost(s.state === "waiting" && !me && !busy ? `join:${s.id}:${s.members.length}` : null, () => joinOp(s.id));
+  const fee = useCost(s.state === "waiting" && !me && !busy && on ? `join:${s.id}:${s.members.length}` : null, () => joinOp(s.id));
   const reach = useReach(fee);
   const over = s.state === "running" && holds?.running === false;
   const later = s.state === "running" && !over && me;
@@ -199,8 +206,8 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               {r?.card.trades ? "You see every call." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
             </p>
             <Short reach={busy ? null : reach} trades={Boolean(r?.card.trades)} />
-            <Big disabled={busy || outOfReach(reach)} onClick={() => act(() => joinSplit(s, step))}>
-              {busy ? "Paying" : `I'm in, ${usd(s.part, 2)} USDC`}
+            <Big disabled={busy || !on || outOfReach(reach)} onClick={() => act(() => joinSplit(s, r, step))}>
+              {busy ? "Paying" : away ? "Offline now" : `I'm in, ${usd(s.part, 2)} USDC`}
             </Big>
             <Most fee={fee} />
             <p className="j-fine">Not full by {when(s.until)}? You take it all back.</p>
@@ -246,8 +253,8 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
           ? forSale.map((m) => (
               <div key={m.address} className="s-buy">
                 <Holds d={d} now={now} />
-                <Big disabled={busy} onClick={() => act(() => onSplit("Buying the place", "It's yours", step, (c) => c.buy(wallet(), s.id, m.address, m.asks!), m.asks!))}>
-                  {busy ? "Buying" : `Buy it, ${usd(m.asks!, 2)} USDC`}
+                <Big disabled={busy || !on} onClick={() => act(() => buyPlace(s, m.address, m.asks!, r, step))}>
+                  {busy ? "Buying" : away ? "Offline now" : `Buy it, ${usd(m.asks!, 2)} USDC`}
                 </Big>
               </div>
             ))

@@ -86,8 +86,9 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
   const offered = r.card.plans.find((p) => p.every === every);
   const plan: Plan | undefined = offered && seat.plans[offered.id];
   const good = plan && plan.provider === r.owner.address;
+  const away = r.card.state !== "online";
   const mine = seatWith(seat, r, now);
-  const fee = useCost(good && !mine && !busy ? `seat:${plan.id}:${n}` : null, () => seatOp(plan!.id, n));
+  const fee = useCost(good && !mine && !busy && !away ? `seat:${plan.id}:${n}` : null, () => seatOp(plan!.id, n));
   const reach = useReach(fee);
   if (mine) {
     const split = sharedBy(seat, mine);
@@ -151,8 +152,8 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
           </div>
           <p className="j-fine">{good ? `${rent ? "You see each call the moment it is sealed." : `${plan.callsPerPeriod} answers each ${every}.`}${rent && n < 2 ? "" : ` Cancel returns the ${every}s that haven't begun.`}` : offered ? "Reading the price" : "Its plans are being listed"}</p>
           <Short reach={busy ? null : reach} trades={rent} />
-          <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy || outOfReach(reach)} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
-            {busy ? (rent ? "Renting" : "Subscribing") : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
+          <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
+            {away && !busy ? "Offline now" : busy ? (rent ? "Renting" : "Subscribing") : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
           </button>
           <Most usdc={rent ? undefined : total === null ? "…" : usd(total, 2)} fee={fee} />
         </>
@@ -293,6 +294,9 @@ export function AgentPage() {
           <>
             <div className="j-need">
               <h2>{card.reason}</h2>
+              <button type="button" className="btn btn-primary btn-xl" disabled>
+                Offline now
+              </button>
             </div>
             <YourSeat r={r} />
             <Past agent={card.id} />

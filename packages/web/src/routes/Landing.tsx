@@ -89,7 +89,9 @@ function Before({ t, c }: { t: Trader; c: Call }) {
           <b>{signed(c.resultPct ?? -100)}</b>
         </motion.p>
         <p className="j-fine">
-          <Link to={traderPath(t)}>{t.name}</Link>, call {c.index + 1}
+          <span>
+            <Link to={traderPath(t)}>{t.name}</Link>, call {c.index + 1}
+          </span>
           <button type="button" className="j-quiet" onClick={() => again(from + 1)}>
             <Icon name="play" size={16} weight="bold" /> Again
           </button>

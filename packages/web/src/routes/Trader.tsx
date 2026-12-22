@@ -237,7 +237,10 @@ function Rent({ t }: { t: Trader }) {
   return (
     <div className="j-need">
       <h2>{row?.card.reason ?? "Its computer is off"}</h2>
-      <p>You can't rent it now. Its record is on Stellar.</p>
+      <p>Its record is on Stellar.</p>
+      <button type="button" className="btn btn-primary btn-xl" disabled>
+        Offline now
+      </button>
     </div>
   );
 }

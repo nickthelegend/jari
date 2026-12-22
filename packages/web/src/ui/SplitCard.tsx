@@ -23,7 +23,8 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
   const [picked, pick] = useState("4");
   const seats = Math.min(Number(picked), most);
   const each = plan && most ? partOf(plan.pricePerPeriod, n, seats) : null;
-  const fee = useCost(each && !doing.busy ? `split:${id}:${n}:${seats}` : null, () => startOp(plan!.id, n, seats));
+  const away = r.card.state !== "online";
+  const fee = useCost(each && !doing.busy && !away ? `split:${id}:${n}:${seats}` : null, () => startOp(plan!.id, n, seats));
   const reach = useReach(fee);
   // only where its owner allows it, and there is a place to share
   if (most < 2 || !plan || seatWith(seat, r) || r.card.seats.taken >= r.card.seats.total) return null;
@@ -38,8 +39,8 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
       <Pick label="How many of you" hide big value={String(seats)} onChange={pick} options={SEATS.filter((s) => Number(s) <= most).map((s) => [s, Number(s) === seats ? `${s} people` : s] as const)} />
       <p className="j-fine">{r.card.trades ? "Each of you sees every call." : `${answersEach(plan.callsPerPeriod, seats)} answers each, every ${every}.`}</p>
       <Short reach={doing.busy ? null : reach} trades={Boolean(r.card.trades)} />
-      <button type="button" className="btn btn-outline btn-xl" disabled={doing.busy || outOfReach(reach)} onClick={() => void doing.run(async () => go(splitPath(await startSplit(r, plan, n, seats, doing.step))))}>
-        {doing.busy ? "Starting" : `Start a split, ${usd(each!, 2)} USDC`}
+      <button type="button" className="btn btn-outline btn-xl" disabled={doing.busy || away || outOfReach(reach)} onClick={() => void doing.run(async () => go(splitPath(await startSplit(r, plan, n, seats, doing.step))))}>
+        {doing.busy ? "Starting" : away ? "Offline now" : `Start a split, ${usd(each!, 2)} USDC`}
       </button>
       <Most fee={fee} />
       <Progress r={doing} />
