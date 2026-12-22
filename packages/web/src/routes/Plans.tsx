@@ -1,18 +1,19 @@
 /** /plans: plans, subscriptions and resale (Stripe-like plan cards + a royalty ledger). Plans and channels read live; settles from the recorded runs. */
 import { Link } from "react-router";
-import { allocation, channels, plans, subCount, useChain, type Plan } from "../data/chain";
+import { agentAnyRole, allocation, channels, plans, subCount, useChain, type Plan } from "../data/chain";
 import { RoyaltyRow } from "../ui/Rows";
 import { Addr, Avatar, BtnIco, Icon, Status, TeamRun, Tilt, TxLink } from "../ui/primitives";
 import { SceneHead } from "../ui/SceneHead";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
 import { units } from "../data/format";
-import { D, PROOF, ROYALTIES, mainE2E, nameOf } from "../data/recorded";
+import { D, PROOF, ROYALTIES, isTeam, mainE2E, nameOf } from "../data/recorded";
 
 const RELAY: string = D.agents.relay.address;
 const RESALE_REFUSALS = PROOF.filter((p) => p.area === "Plans" && p.expect !== "success");
 
 function Alloc({ plan }: { plan: Plan }) {
   const a = useChain(`alloc:${RELAY}:${plan.id}`, () => allocation(RELAY, plan.id));
+  if (a.data === 0) return null;
   return (
     <span className="mono small">
       {a.status === "ok" ? `${a.data} wholesale calls left with Relay` : a.status === "error" ? "allocation read failed" : "reading allocation…"}
@@ -21,13 +22,15 @@ function Alloc({ plan }: { plan: Plan }) {
 }
 
 function PlanCard({ p }: { p: Plan }) {
+  const agent = useChain(`agent:${p.provider}`, () => agentAnyRole(p.provider)).data?.info;
+  const name = agent?.name ?? nameOf(p.provider);
   return (
     <Tilt as="article" className={`plan-card ${p.resale ? "resale" : ""}`}>
       <div className="plan-top">
         <span className="row">
-          <Avatar name={nameOf(p.provider) ?? "?"} size={32} />
+          <Avatar name={name ?? "?"} size={32} />
           <span>
-            <span className="strong">{nameOf(p.provider) ?? p.provider.slice(0, 6)}</span> <TeamRun />
+            <span className="strong">{name ?? p.provider.slice(0, 6)}</span> {(agent?.runByTeam ?? isTeam(p.provider)) ? <TeamRun /> : null}
             <br />
             <span className="small muted">Plan {p.id.toString()}</span>
           </span>
