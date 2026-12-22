@@ -170,3 +170,47 @@ export type AnswerEvent =
   | { type: "owed"; units: number }
   | { type: "done"; receipt: AnswerReceipt }
   | { type: "error"; code: string; message: string };
+
+// ---------------------------------------------------------------- the owner's desk
+export interface DeskJob extends AnswerReceipt {
+  who: string;
+  /** What the sandbox refused while it ran, in the system's words. */
+  denied?: string[];
+}
+/** One answer while it is being written. */
+export interface Live {
+  id: string;
+  agent: string;
+  who: string;
+  since: string;
+  words: number;
+  steps: { id: string; name: string; note: string; ok?: boolean; ms?: number; denied?: string }[];
+}
+export interface SeatNow {
+  sub: string;
+  who: string;
+  every: "hour" | "week";
+  /** Answers used in this period, of how many. */
+  used: number;
+  calls: number;
+  /** Seconds: when this period ends, and when the seat does. */
+  ends: number;
+  until: number;
+  /** What this period pays once it ends; "0" until the agent has answered in it. */
+  pays: string;
+}
+/** What an owner sees about their own agents: GET /desk, from their own computer only. Amounts are contract units of USDC. */
+export interface DeskView {
+  live: Live[];
+  jobs: DeskJob[];
+  today: { answers: number; earned: string };
+  earned: { answers: string; plans: string };
+  /** Signed on limits that are still open. */
+  signed: string;
+  seats: Record<string, SeatNow[]>;
+  /** Periods that have ended, were used, and aren't claimed yet. */
+  due: string;
+  answered: number;
+  claims: { sub: string; period: number; amount: string; receiptHash: string; hash: string; at: string }[];
+  closed: { channel: string; hash: string; paid: string; back: string; at: string }[];
+}

@@ -5,7 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
-import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub } from "@jari/sdk";
+import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub, type DeskJob, type DeskView, type Live, type SeatNow } from "@jari/sdk";
 import type { Agent } from "./agents.js";
 import { SPENT } from "./claude.js";
 import { Channels, Refused, checkChannel, type Closed, type Signed } from "./channels.js";
@@ -32,9 +32,6 @@ interface Job {
   had: number | null;
   done: Promise<void>;
 }
-export interface DeskJob extends AnswerReceipt {
-  who: string;
-}
 
 /** Something the owner may want to see while it happens. Never the question or the answer; a link or a command its agent used, yes. */
 export interface Happening {
@@ -47,28 +44,6 @@ export interface Happening {
 }
 export type Say = (h: Happening) => void;
 
-/** One answer while it is being written. */
-export interface Live {
-  id: string;
-  agent: string;
-  who: string;
-  since: string;
-  words: number;
-  steps: { id: string; name: string; note: string; ok?: boolean; ms?: number; denied?: string }[];
-}
-export interface SeatNow {
-  sub: string;
-  who: string;
-  every: "hour" | "week";
-  /** Answers used in this period, of how many. */
-  used: number;
-  calls: number;
-  /** Seconds: when this period ends, and when the seat does. */
-  ends: number;
-  until: number;
-  /** What this period pays once it ends; "0" until the agent has answered in it. */
-  pays: string;
-}
 
 const PAY_WAIT_MS = 10_000;
 const IDLE_CLOSE_MS = 10 * 60_000;
@@ -311,7 +286,8 @@ export class Desk {
       };
       if (sub && meter.words > 0 && ending !== "error")
         this.subs.add(sub.id, { job: job.id, period: sub.period, words: meter.words, ending, questionHash: receipt.questionHash, answerHash: receipt.answerHash, at: receipt.at });
-      this.recent = [{ ...receipt, who }, ...this.recent].slice(0, 200);
+      const denied = live.steps.flatMap((s) => s.denied ?? []).slice(0, 3);
+      this.recent = [{ ...receipt, who, ...(denied.length ? { denied } : {}) }, ...this.recent].slice(0, 200);
       writeJson(this.recentFile, this.recent);
       this.say({ kind: failed ? "trouble" : "answered", job: job.id, text: `${failed ?? ENDED[ending]}  ${meter.words} words${channel !== null ? `, ${fromUnits(receipt.cost)} USDC signed` : ""}` });
       if (failed) emit({ type: "error", code: "agent_failed", message: failed });
@@ -461,7 +437,7 @@ export class Desk {
   }
 
   /** What the owner sees about their own agents. No names, no texts. */
-  async view() {
+  async view(): Promise<DeskView> {
     const books = Object.values(this.channels.books);
     const sum = (x: string[]) => String(x.reduce((a, b) => a + BigInt(b), 0n));
     const today = new Date().toISOString().slice(0, 10);

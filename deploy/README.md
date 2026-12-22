@@ -16,7 +16,7 @@ Stop `jari start` on the old computer. Then, before the first `up` on the server
 pnpm -s jari move | ssh <server> 'docker compose -f /opt/hk/jari/app/deploy/compose.yaml run --build --rm -T --no-deps agents take'
 ```
 
-The key, the books and what the trading agents keep go through SSH and are never printed or written in between. Then the same `up` command as above starts them there.
+The key, the books and everything the trading agents keep (`trader/`) go through SSH and are never printed or written in between. Anything else in the old folder is named and stops the move, until you add `--leave name,name`. So does a trading agent that still runs, and a sealed call that has to be opened within the hour: not opened in time, it would count as a missed call for good. Then the same `up` command as above starts them there.
 
 From that moment the old folder refuses to start. The wallet's own Stellar account names the one folder that runs it (the data entry `jari-home`), and each running copy checks that every 30 seconds, so a copy made by hand can't run beside it either: the older one stops, and the newer one waits until it has. If the wallet never arrived, `pnpm jari move --undo` on the old computer gives it back, unless the server has already started with it.
 

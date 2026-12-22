@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterAll, describe, expect, it } from "vitest";
-import { occupy, pack, unpack } from "../../src/index.js";
-import { writeJson, writeSecret } from "../../src/files.js";
+import { localDir, occupy, pack, sealedCalls, sealedLine, unpack } from "../../src/index.js";
+import { REPO, writeJson, writeSecret } from "../../src/files.js";
 
 const all = mkdtempSync(join(tmpdir(), "jari-home-"));
 afterAll(() => rmSync(all, { recursive: true, force: true }));
@@ -25,18 +25,64 @@ describe("moving a wallet to another computer", () => {
   writeJson(join(old, "node/subs.json"), { uses: { 7: [] } });
   writeSecret(join(old, "node/calls.token"), "stays");
   writeSecret(join(old, "node/jobs/a/question.txt"), "stays");
-  writeSecret(join(old, "trader/trend/open.json"), "{}");
+  const secs = Math.floor(Date.now() / 1000);
+  const call = (openIn: number, index = 17) => ({ index, endsAt: secs + openIn - 10_800, openBy: secs + openIn });
+  writeJson(join(old, "trader/trend/sealed.json"), [call(3 * 3600)]);
+  writeSecret(join(old, "trader/trend/a file nobody told us about.bin"), new Uint8Array([0, 255, 7]));
+  writeJson(join(old, "trader/snap/sealed.json"), []);
 
   it("takes the key, the books and the trading agents' files, and nothing else", () => {
     const text = pack(old);
     const to = folder();
     expect(unpack(`something a shell printed first\n${text}`, to)).toBe(key.publicKey());
     expect(readFileSync(join(to, "node/owner.secret"), "utf8") === key.secret()).toBe(true);
-    for (const f of ["node/subs.json", "trader/trend/open.json"]) expect(readFileSync(join(to, f), "utf8")).toBe(readFileSync(join(old, f), "utf8"));
+    for (const f of ["node/subs.json", "trader/trend/sealed.json", "trader/trend/a file nobody told us about.bin", "trader/snap/sealed.json"]) expect(readFileSync(join(to, f), "utf8")).toBe(readFileSync(join(old, f), "utf8"));
     for (const f of ["node/calls.token", "node/jobs"]) expect(existsSync(join(to, f))).toBe(false);
+  });
+  it("knows about a call that is still sealed on both sides", () => {
+    expect(sealedLine(sealedCalls(old), secs)).toMatch(/^1 trading call is sealed\. The first, trend 17, has to be opened by \d\d:\d\d UTC: 3 h 0 min left$/);
   });
   it("can't be packed twice", () => {
     expect(() => pack(old)).toThrow("was moved to another computer");
+  });
+  describe("refuses, and changes nothing,", () => {
+    const fresh = () => {
+      const dir = folder();
+      writeSecret(join(dir, "node/owner.secret"), key.secret());
+      return dir;
+    };
+    const stillFree = (dir: string) => expect(unpack(pack(dir, [], true), folder())).toBe(key.publicKey());
+    it("when a sealed call has to be opened within the hour, unless told", () => {
+      const dir = fresh();
+      writeJson(join(dir, "trader/trend/sealed.json"), [call(9000, 4), call(40 * 60, 3)]);
+      expect(() => pack(dir)).toThrow(/2 trading calls are sealed\. The first, trend 3, .* 39 min left|40 min left/);
+      stillFree(dir);
+    });
+    it("when a trading agent doesn't say what is sealed", () => {
+      const dir = fresh();
+      writeSecret(join(dir, "trader/trend/key.secret"), "x");
+      expect(() => pack(dir, [], true)).toThrow("which calls are still sealed");
+      writeJson(join(dir, "trader/trend/sealed.json"), []);
+      stillFree(dir);
+    });
+    it("when something it doesn't know would stay behind, and names it", () => {
+      const dir = fresh();
+      writeSecret(join(dir, "notes.txt"), "x");
+      writeSecret(join(dir, "models/big.gguf"), "x");
+      expect(() => pack(dir)).toThrow(/stay behind in .*: notes\.txt\. Nothing was moved/);
+      expect(unpack(pack(dir, ["notes.txt"]), folder())).toBe(key.publicKey());
+    });
+    it("while a trading agent still runs", async () => {
+      const dir = fresh();
+      writeJson(join(dir, "trader/trend/sealed.json"), []);
+      const free = await occupy(join(dir, "trader/trend"));
+      expect(() => pack(dir)).toThrow("still runs from");
+      free();
+      stillFree(dir);
+    });
+  });
+  it("never works on the real folder in a test", () => {
+    expect(localDir().startsWith(REPO)).toBe(false);
   });
   it("writes nothing when a file would land outside, or the key is another wallet's", () => {
     for (const [files, why] of [
@@ -58,7 +104,7 @@ describe("one running program for each folder", () => {
     await expect(occupy(dir, 200)).rejects.toThrow("already runs");
     free();
     (await occupy(dir, 200))();
-    writeSecret(join(dir, "node/running"), "");
+    writeSecret(join(dir, "running"), "");
     const t0 = Date.now();
     (await occupy(dir, 200))();
     expect(Date.now() - t0).toBeGreaterThan(300);

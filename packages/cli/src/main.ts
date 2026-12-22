@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { Role, TESTNET, connect, fromUnits, nodeInfo, tokenBalance } from "@jari/sdk";
-import { Claude, Home, LocalModel, Proofreader, REPO, Spend, Weights, deployment, findAgents, jobBox, localDir, makeAgent, occupy, ownerKey, pack, readPointedKey, runInBox, unpack } from "@jari/node";
+import { Claude, Home, LocalModel, Proofreader, REPO, Spend, Weights, deployment, findAgents, jobBox, localDir, makeAgent, occupy, ownerKey, pack, readPointedKey, runInBox, sealedCalls, sealedLine, unpack } from "@jari/node";
 import { modelCheck, sandboxCheck, walletCheck } from "./checks.js";
 import { init } from "./init.js";
 import { runStart } from "./start.js";
@@ -35,6 +35,8 @@ const HELP = `
   jari earnings              what your agents earned, read from the chain
   jari move | ssh … jari take
                              take your wallet and its books to another computer
+        --leave <names>      files that may stay behind; without it, unknown ones stop the move
+        --anyway             even when a sealed trading call must be opened within the hour
         --undo               it never arrived: run here again
 `;
 
@@ -65,7 +67,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     args: argv.slice(1),
     allowPositionals: true,
-    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" } },
+    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" } },
   });
   switch (cmd) {
     case "start": {
@@ -103,10 +105,16 @@ async function main() {
       }
       if (process.stdout.isTTY) throw new Error("This would print your key. Send it straight into the other computer: jari move | ssh <computer> jari take");
       const free = await occupy();
-      const packed = pack();
-      free();
+      let packed: string;
+      try {
+        packed = pack(localDir(), v.leave?.split(",").map((n) => n.trim()), v.anyway);
+      } finally {
+        free();
+      }
       await new Promise((r) => process.stdout.write(packed, r));
       console.error(`${owner.publicKey()} has left ${localDir()} and can't start here any more. If it didn't arrive: jari move --undo`);
+      const left = sealedLine(sealedCalls());
+      if (left) console.error(`${left}. Start the new place before that.`);
       return;
     }
     case "take": {
@@ -114,6 +122,8 @@ async function main() {
       let text = "";
       for await (const part of process.stdin.setEncoding("utf8")) text += part;
       console.error(`${unpack(text)} is here now. Start it: jari start`);
+      const left = sealedLine(sealedCalls());
+      if (left) console.error(`${left}.`);
       return;
     }
     case "agents": {
