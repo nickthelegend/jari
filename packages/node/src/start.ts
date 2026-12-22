@@ -18,6 +18,8 @@ export interface StartOptions {
   /** Where others reach this server. With one, the owner is put in the public registry; without, only this computer can ask. */
   url?: string;
   runByTeam?: boolean;
+  /** Sell answers by the word only, and list no plans (JARI_PLANS=off). */
+  wordOnly?: boolean;
   /** false keeps this owner out of the public registry (tests). */
   listed?: boolean;
   log?: (s: string) => void;
@@ -32,7 +34,7 @@ export async function start(o: StartOptions = {}) {
   const haiku = new Haiku(new Spend(resolve(localDir(), "node/spend.json")));
   const agents: Agent[] = jariAgents(proof, haiku);
   const port = o.port ?? Number(process.env.JARI_NODE_PORT ?? 8790);
-  const where = { name: o.name ?? process.env.JARI_NAME ?? "Jari", endpoint: (o.url ?? process.env.JARI_NODE_URL ?? "").replace(/\/$/, ""), runByTeam: o.runByTeam ?? process.env.JARI_TEAM === "1", log };
+  const where = { name: o.name ?? process.env.JARI_NAME ?? "Jari", endpoint: (o.url ?? process.env.JARI_NODE_URL ?? "").replace(/\/$/, ""), runByTeam: o.runByTeam ?? process.env.JARI_TEAM === "1", wordOnly: o.wordOnly ?? process.env.JARI_PLANS === "off", log };
   const owner = new Owner(c, ownerKey(), where);
   const desk = new Desk(c, owner, agents, log);
   const server = serve(desk, weights);
@@ -52,7 +54,7 @@ export async function start(o: StartOptions = {}) {
       try {
         await owner.open();
         if (o.listed ?? open) await owner.list(agents);
-        for (const a of agents) if (a.state().state === "online" || a.id === agents[0].id) await owner.sell(a);
+        if (!where.wordOnly) for (const a of agents) if (a.state().state === "online" || a.id === agents[0].id) await owner.sell(a);
         return;
       } catch (e) {
         log(`Stellar testnet: ${(e as Error).message}. Trying again in ${wait / 1000} s.`);

@@ -117,6 +117,8 @@ export interface AgentCard {
   /** Contract units of USDC for ten words. */
   unitPrice: string;
   plans: { id: string; every: "hour" | "week" }[];
+  /** The owner sells answers by the word and no seats. */
+  wordOnly?: true;
   seats: { total: number; taken: number };
   /** The agent marks changes in the person's own text. */
   edits: boolean;

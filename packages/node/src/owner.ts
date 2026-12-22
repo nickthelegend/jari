@@ -38,7 +38,7 @@ export class Owner {
   constructor(
     readonly c: Jari,
     readonly key: Keypair,
-    readonly o: { name: string; endpoint: string; runByTeam: boolean; log: (s: string) => void },
+    readonly o: { name: string; endpoint: string; runByTeam: boolean; wordOnly?: boolean; log: (s: string) => void },
   ) {
     this.address = key.publicKey();
     this.saved = readJson<Saved>(this.file) ?? { plans: {} };

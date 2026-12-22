@@ -101,6 +101,7 @@ export class Desk extends EventEmitter {
           ...(this.owner.setup && s.state === "online" ? { state: "offline" as const, reason: this.owner.setup } : s),
           unitPrice: String(a.unitPrice),
           plans: (["hour", "week"] as const).flatMap((every) => (plans[every] === undefined ? [] : [{ id: plans[every]!, every }])),
+          ...(this.owner.o.wordOnly ? { wordOnly: true as const } : {}),
           seats: { total: a.seats, taken: seated(this.subsOf(a, all), a.seats).filter((x) => endOf(x) > now()).length },
           edits: a.edits,
           placeholder: a.placeholder,
