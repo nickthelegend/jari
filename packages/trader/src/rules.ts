@@ -25,6 +25,8 @@ export interface Agent {
   sizePct: number;
   /** Starts only when it is asked for by name. */
   off?: true;
+  /** A setting it can't work without. Nothing is started, or opened on chain, while it is missing. */
+  needs?: "ANTHROPIC_API_KEY";
   decide(prices: Prices): Promise<Idea>;
 }
 
@@ -61,7 +63,7 @@ export const AGENTS: Agent[] = [
   // at half past every hour, for one hour
   { name: "snapback", every: 3_600, offset: 1_860, hold: 3_600, sizePct: 10, decide: async (p) => snapBack(await p.recent()) },
   // on every odd hour, for two hours
-  { name: "hunch", every: 7_200, offset: 3_660, hold: 7_200, sizePct: 10, off: true, decide: hunch },
+  { name: "hunch", every: 7_200, offset: 3_660, hold: 7_200, sizePct: 10, off: true, needs: "ANTHROPIC_API_KEY", decide: hunch },
 ];
 
 /** The last time a call was due, and the next. */
