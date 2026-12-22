@@ -13,7 +13,7 @@ import { loadPlans, useSeat, wallet } from "../data/seat";
 import { PART, iAmIn, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
 import { isTrader } from "../data/traders";
 
-const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
+export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
 const faceOfRow = (r: AgentRow | null) => (r ? sitter(r.card) : { who: "other" });
 const span = (n: number, secs: bigint) => {
   const every = secs === 604_800n ? "week" : secs === 3600n ? "hour" : null;
@@ -94,7 +94,7 @@ export function SplitHome() {
 }
 
 // ---------------------------------------------------------------- one split
-const FRIENDS = ["friend-1", "friend-2", "friend-3", "friend-4"];
+export const FRIENDS = ["friend-1", "friend-2", "friend-3", "friend-4"];
 /** Who has paid. Empty stands are the seats that are still free. */
 function Row({ s, me }: { s: SplitT; me: SplitMember | null }) {
   return (
