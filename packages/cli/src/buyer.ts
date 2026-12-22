@@ -13,7 +13,7 @@ import {
   BudgetClient, TESTNET, ask, buyUsdc, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, fromUnits, toUnits, tokenBalance,
   type AnswerReceipt, type Asking, type Jari,
 } from "@jari/sdk";
-import { localDir, readJson, writeJson, writeSecret } from "@jari/node";
+import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node";
 import { agents, pick, type OnlineAgent } from "./online.js";
 
 const REFUND_WAIT = 3600n;
@@ -70,17 +70,29 @@ const left = (l: Limit) => BigInt(l.deposit) - BigInt(l.calls) * BigInt(l.unitPr
 
 export class Buyer {
   private readonly file: string;
-  private saved: Saved | null;
   private readonly running = new Map<string, Running>();
   constructor(
     readonly c: Jari,
     private readonly dir = resolve(localDir(), "buyer"),
   ) {
     this.file = resolve(dir, "buyer.json");
-    this.saved = readJson<Saved>(this.file);
   }
-  private save() {
-    writeJson(this.file, this.saved);
+  /** Read from the file each time: Claude Code and a terminal may use the same budget at once. */
+  private get saved(): Saved | null {
+    return readJson<Saved>(this.file);
+  }
+  private change(f: (s: Saved) => void) {
+    const free = lock(resolve(this.dir, "lock"));
+    try {
+      const s = this.me;
+      f(s);
+      writeJson(this.file, s);
+    } finally {
+      free();
+    }
+  }
+  private patch(channel: string, f: (l: Limit) => void) {
+    this.change((s) => s.limits.filter((l) => l.channel === channel).forEach(f));
   }
   private key(name: "owner" | "agent"): Keypair {
     const f = resolve(this.dir, `${name}.secret`);
@@ -99,9 +111,19 @@ export class Buyer {
 
   /** The owner's step, once: two testnet wallets, a budget contract with one kind of spending in it, and the money. */
   async connect(usdc: string, say: (s: Step) => void): Promise<Saved> {
-    if (this.saved) return this.saved;
     const amount = toUnits(usdc);
     if (amount <= 0n) throw new Error("--budget is an amount of USDC, like 1.00");
+    const had = this.saved;
+    if (had) {
+      const s = await this.contract.status();
+      if (!s.revoked) {
+        // the last run may have stopped between making it and filling it
+        if (s.balance === 0n && !had.limits.length) await this.fill(amount, say);
+        else say({ text: `your budget ${had.budget} is here already, with ${usd(s.balance)} USDC in it` });
+        return this.me;
+      }
+      if (s.channels.length) throw new Error("Your last budget is revoked, and some of its limits are still open. Get that money back first: jari budget --sweep");
+    }
     const wasmHash = Object.values(this.c.deployment.contracts.budgets)[0]?.wasmHash;
     if (!wasmHash) throw new Error("The deployment has no budget code to use.");
     const [owner, agent] = [this.key("owner"), this.key("agent")];
@@ -115,11 +137,13 @@ export class Buyer {
     const caps = { perDay: amount, perProviderDay: amount, perKind: { channel: amount } };
     const made = await deployBudgetContract(this.c.chain, owner, { wasmHash, owner: owner.publicKey(), agent: agent.publicKey(), token: TESTNET.usdc.sac, caps });
     say({ text: `the budget ${made.returnValue}: ${usdc} USDC a day, for pay-as-you-go limits only`, tx: made.hash });
-    this.saved = { budget: made.returnValue, owner: owner.publicKey(), agent: agent.publicKey(), limits: [] };
-    this.save();
-    const fund = await this.contract.fund(owner, amount);
-    say({ text: `${usdc} USDC put in it, the most your agent can ever spend`, tx: fund.hash });
-    return this.saved;
+    writeJson(this.file, { budget: made.returnValue, owner: owner.publicKey(), agent: agent.publicKey(), limits: [] } satisfies Saved);
+    await this.fill(amount, say);
+    return this.me;
+  }
+  private async fill(amount: bigint, say: (s: Step) => void) {
+    const fund = await this.contract.fund(this.key("owner"), amount);
+    say({ text: `${usd(amount)} USDC put in it, the most your agent can ever spend`, tx: fund.hash });
   }
   async status() {
     const s = await this.contract.status();
@@ -167,8 +191,7 @@ export class Buyer {
       (v) => String(v),
     );
     const l: Limit = { owner: a.owner, agent: a.card.id, name: a.card.name, url: a.url, channel: tx.returnValue, seed: seed.toString("hex"), unitPrice: a.card.unitPrice, deposit: String(deposit), calls: 0, openTx: tx.hash };
-    this.me.limits.push(l);
-    this.save();
+    this.change((s) => s.limits.push(l));
     return { agent: a.id, limit_usdc: usd(deposit), left_usdc: usd(deposit), transaction: tx.hash, link: `${TESTNET.explorer}/tx/${tx.hash}` };
   }
   private payer = (l: Limit) => ({ channel: l.channel, commitKey: commitKeyFromSeed(Buffer.from(l.seed, "hex")), unitPrice: BigInt(l.unitPrice), calls: l.calls });
@@ -179,7 +202,7 @@ export class Buyer {
     if (a.card.state !== "online") throw new Error(`${a.card.name} isn't online: ${a.card.reason ?? "try again later"}. Nothing was paid.`);
     const limit = this.openLimit(a);
     if (!limit) throw new Error(`Set a limit for ${a.card.name} first.`);
-    if ([...this.running.values()].some((r) => r.limit === limit && !r.receipt && !r.error)) throw new Error(`${a.card.name} is still writing the last answer.`);
+    if ([...this.running.values()].some((r) => r.limit.channel === limit.channel && !r.receipt && !r.error)) throw new Error(`${a.card.name} is still writing the last answer.`);
     if (a.card.maxChars && question.length > a.card.maxChars) throw new Error(`${a.card.name} takes up to ${a.card.maxChars} characters; this is ${question.length}. Nothing was sent.`);
     const r: Running = { id: randomUUID().slice(0, 8), limit, text: "", steps: [], wake: [], asking: undefined as unknown as Asking };
     const change = () => r.wake.splice(0).forEach((w) => w());
@@ -190,8 +213,8 @@ export class Buyer {
       text: question,
       payer: this.payer(limit),
       onSigned: (s) => {
-        limit.calls = s.calls;
-        this.save();
+        limit.calls = Math.max(limit.calls, s.calls);
+        this.patch(limit.channel, (l) => (l.calls = Math.max(l.calls, s.calls)));
       },
       onEvent: (e) => {
         if (e.type === "tool" && e.ok !== undefined) r.steps.push(e.denied ? `${e.note}: refused, ${e.denied}` : e.note);
@@ -256,13 +279,13 @@ export class Buyer {
       const ch = await this.c.market.channel(BigInt(l.channel));
       return ch.status === "Closed" ? { hash: "", paid: String(ch.settled), back: String(ch.refunded) } : null;
     };
-    l.closed = await closeChannel(l.url, commit(this.payer(l), this.c.market.id, l.calls)).catch(async (e: Error) => {
+    const closed = await closeChannel(l.url, commit(this.payer(l), this.c.market.id, l.calls)).catch(async (e: Error) => {
       // its owner may have closed it already
       const done = await ended().catch(() => null);
       if (!done) throw new Error(`${e.message} Its owner can settle later, and you can get the rest back without them: jari budget --revoke`);
       return done;
     });
-    this.save();
-    return { agent: l.name, paid_usdc: usd(l.closed.paid), back_usdc: usd(l.closed.back), ...(l.closed.hash ? { transaction: l.closed.hash, link: `${TESTNET.explorer}/tx/${l.closed.hash}` } : {}) };
+    this.patch(l.channel, (x) => (x.closed = closed));
+    return { agent: l.name, paid_usdc: usd(closed.paid), back_usdc: usd(closed.back), ...(closed.hash ? { transaction: closed.hash, link: `${TESTNET.explorer}/tx/${closed.hash}` } : {}) };
   }
 }
