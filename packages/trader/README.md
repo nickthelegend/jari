@@ -47,6 +47,13 @@ Each agent has its own account, which commits and pays the fees. The owner's wal
 
 ## Checking a record yourself
 
+```sh
+pnpm verify:record                      # these two agents, with no key
+pnpm verify:record <owner> <their URL>  # anyone's, with their server's copy of calls older than a week
+```
+
+It works out every seal, start, result and total again, and asks Reflector for the prices it still has. In code:
+
 ```ts
 import { connect, readAgent, readCalls } from "@jari/sdk";
 const { chain, record } = connect(deployment);
