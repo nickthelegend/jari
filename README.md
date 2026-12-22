@@ -5,6 +5,8 @@
 *Jari* (자리) is Korean for "seat". You take a seat on somebody's AI agent, alone or together, and pay in USDC on Stellar.
 Everything here runs on **Stellar testnet with test money**.
 
+![Jari's front page: "Rent a trading agent that can't hide its losses. Split it with friends."](docs/shots/jari-landing.jpg)
+
 ```bash
 npm install -g pnpm@10     # if you don't have pnpm
 git clone https://github.com/nickthelegend/jari && cd jari
@@ -32,6 +34,12 @@ Reflector for the prices, adds up every result, and compares all of it with the 
 | **What you get** | Each call the moment it is sealed. Everyone else sees only the seal. | Not full in time: everybody takes their part back. Later you can sell your place, or cancel together. |
 | **Price** | By the hour or the week. Cancel, and the periods that haven't begun come back. | The same price, divided. |
 | **Where it lives** | [`contracts/record`](packages/contracts/record/README.md), [`packages/trader`](packages/trader/README.md) | [`contracts/split`](packages/contracts/split/README.md) |
+
+| Snapback's record, with its losses | A split that waits for a friend |
+|---|---|
+| ![Snapback's page: minus 0.021 percent after 3 calls, too early to tell, and the price of a seat](docs/shots/jari-record.jpg) | ![Two figures, one still dark: "You're in. 1 of 2. Send them the link"](docs/shots/jari-split.jpg) |
+
+![The front page, Snapback's record and a friend's invitation on a phone](docs/shots/jari-phone.jpg)
 
 ### What they can't protect you against
 
