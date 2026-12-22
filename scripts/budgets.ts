@@ -4,10 +4,10 @@
  * Used by scripts/new-budget.ts (the long-lived demo budget) and by the e2e
  * (a fresh budget per run, so Revoke can always be shown).
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { Address, Operation, xdr, type Keypair } from "@stellar/stellar-sdk";
-import { BudgetClient, capsScVal, sv, toUnits, type Caps, type Chain } from "../packages/sdk/src/index.ts";
+import { Operation, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { BudgetClient, demoCaps, deployBudgetContract, type Caps, type Chain } from "../packages/sdk/src/index.ts";
 import { ROOT } from "./lib.ts";
 
 export const BUDGET_WASM = `${ROOT}packages/contracts/target/wasm32v1-none/release/pumasi_budget.wasm`;
@@ -34,15 +34,7 @@ export interface NewBudget {
   funded?: string;
 }
 
-/** Caps of the demo budgets, in 7-decimal USDC units. */
-export function demoCaps(): Caps {
-  const U = toUnits;
-  return {
-    perDay: U("20"),
-    perProviderDay: U("8"),
-    perKind: { job: U("4"), swap: U("5"), channel: U("2"), sub: U("1"), task: U("1"), buy: U("1") },
-  };
-}
+export { demoCaps };
 
 async function codeOnChain(chain: Chain, hashHex: string): Promise<boolean> {
   const key = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hashHex, "hex") }));
@@ -68,17 +60,8 @@ export async function deployBudget(
   o: { deployer: Keypair; owner: Keypair; agent: string; token: string; caps: Caps; fund?: bigint; known?: { wasmHash: string; uploadTx: string; uploadLedger: number } },
 ): Promise<NewBudget> {
   const up = await uploadBudgetWasm(chain, o.deployer, o.known);
-  const dep = await chain.submit(
-    o.deployer,
-    Operation.createCustomContract({
-      address: new Address(o.deployer.publicKey()),
-      wasmHash: Buffer.from(up.wasmHash, "hex"),
-      salt: randomBytes(32),
-      constructorArgs: [sv.address(o.owner.publicKey()), sv.address(o.agent), sv.address(o.token), capsScVal(o.caps)],
-    }),
-    { label: "budget: deploy" },
-  );
-  const contract = Address.fromScVal(dep.returnValue).toString();
+  const dep = await deployBudgetContract(chain, o.deployer, { wasmHash: up.wasmHash, owner: o.owner.publicKey(), agent: o.agent, token: o.token, caps: o.caps });
+  const contract = dep.returnValue;
   const b: NewBudget = {
     contract,
     ...up,

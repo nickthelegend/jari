@@ -80,7 +80,7 @@ try {
   console.log("Starting the agent server and the two keyless workers…");
   run("The agent server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, () => true);
   run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_PUMASI_API: apiUrl }, (l) => /error/i.test(l));
-  await Promise.all([waitFor(`${apiUrl}/api/workers`, "the agent server"), waitFor(webUrl, "the web app")]);
+  await Promise.all([waitFor(`${apiUrl}/api/workers`, "the agent server", 300), waitFor(webUrl, "the web app")]);
   const h: any = await (await fetch(`${apiUrl}/api/health`)).json();
   console.log(`
   Pumasi is running:  ${webUrl}

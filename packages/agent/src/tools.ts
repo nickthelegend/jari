@@ -7,7 +7,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Keypair } from "@stellar/stellar-sdk";
+import { scValToNative, type Keypair } from "@stellar/stellar-sdk";
 import {
   MilestoneKind,
   Role,
@@ -20,11 +20,14 @@ import {
   signCommitment,
   spendCalls,
   strictSendQuote,
+  sv,
   toUnits,
   type MilestoneIn,
 } from "@pumasi/sdk";
+import { PairGraph, plan } from "@pumasi/solver-sdk";
 import { CATALOG, PROVIDERS, SETUP_REQUIRED, X402, byId, type ProviderId, type VerifierId } from "./catalog.js";
 import { CONFIG, PKG_ROOT, anthropicReady, hasKey } from "./config.js";
+import { sha256 } from "./content.js";
 import type { Ctx } from "./ctx.js";
 import { Refused, codaFile, schemaText, type AttestResult, type JobSpec, type WorkResult } from "./services.js";
 
@@ -84,8 +87,8 @@ export const TOOL_DEFS = [
   { name: "job_status", description: "Read an escrow job from chain: milestones, verdicts, released / refunded amounts.", input_schema: { type: "object", properties: { job: { type: "string" } }, required: ["job"], additionalProperties: false } },
   {
     name: "post_swap_intent",
-    description: "Swap USDC to XLM through the budget as an intent: Horizon's strict-send quote is signed as the floor (its sha256 goes on chain), registered solvers bid, the winner settles through Soroswap; the solver is paid only from surplus over max(router quote, floor).",
-    input_schema: { type: "object", properties: { amount_usdc: { type: "number" } }, required: ["amount_usdc"], additionalProperties: false },
+    description: "Swap USDC to XLM through the budget as an intent: a floor is signed (its record's sha256 goes on chain), registered solvers bid, the winner settles through Soroswap; the solver is paid only from surplus over max(router quote, floor).",
+    input_schema: { type: "object", properties: { amount_usdc: { type: "number" }, floor: { type: "string", enum: ["horizon", "pool"], description: "horizon (default): the best price of Stellar's classic exchange. If no route a contract can walk reaches it, nothing is posted and you are told both prices. pool: what one ordinary Soroswap pool pays right now; use it only when the owner agreed to a price under Horizon's." } }, required: ["amount_usdc"], additionalProperties: false },
   },
   { name: "list_bids", description: "Bids on a swap intent.", input_schema: { type: "object", properties: { intent: { type: "string" } }, required: ["intent"], additionalProperties: false } },
   {
@@ -140,6 +143,8 @@ export interface ToolOptions {
   buyer: () => Keypair;
   /** The owner's key, only where the caller holds the owner role. */
   owner?: () => Keypair;
+  /** Told about every swap posted here (the server's own solver bids on it). */
+  onSwap?: (intent: bigint) => void;
 }
 
 export class Tools {
@@ -184,7 +189,7 @@ export class Tools {
       case "job_status":
         return this.jobStatus(String(input.job));
       case "post_swap_intent":
-        return this.postSwap(Number(input.amount_usdc));
+        return this.postSwap(Number(input.amount_usdc), { floor: input.floor === "pool" ? "pool" : "horizon" });
       case "list_bids":
         return this.listBids(String(input.intent));
       case "settle_status":
@@ -213,10 +218,11 @@ export class Tools {
   async listProviders() {
     const r = this.c.p.registry;
     const addrs = await r.list(Role.Provider);
+    const mine = (a: string) => CATALOG.some((x) => this.c.d.agents?.[x.id]?.address === a);
+    // this server's own providers first: they are the ones it can hire
+    const read = await Promise.all([...addrs.filter(mine), ...addrs.filter((a) => !mine(a))].map(async (a) => ({ a, info: await r.get(a, Role.Provider), rep: await r.rep(a) })));
     const rows = [];
-    for (const a of addrs) {
-      const info = await r.get(a, Role.Provider);
-      const rep = await r.rep(a);
+    for (const { a, info, rep } of read) {
       const cat = CATALOG.find((x) => this.c.d.agents?.[x.id]?.address === a);
       const live = cat ? hasKey(cat.id) && anthropicReady() : false;
       rows.push({
@@ -229,7 +235,7 @@ export class Tools {
         runByTeam: info?.runByTeam ?? false,
         service: cat?.service ?? null,
         disclosure: cat?.disclosure ?? null,
-        status: cat ? (live ? "live" : `Setup required (${hasKey(cat.id) ? "ANTHROPIC_API_KEY" : "provider key"})`) : "outside provider (not run by Pumasi)",
+        status: cat ? (live ? "live" : `Setup required (${hasKey(cat.id) ? "ANTHROPIC_API_KEY" : "provider key"})`) : "run by someone else: this server cannot hire it",
         reputation: { passed: rep.passed, failed: rep.failed, royaltiesEarned: `${fromUnits(rep.royalties)} USDC` },
       });
     }
@@ -381,10 +387,42 @@ export class Tools {
   }
 
   // ------------------------------------------------------------ swaps
-  async postSwap(amountUsdc: number, opts: { solverBps?: number; bidLedgers?: number; fillLedgers?: number } = {}) {
+  /** The live Soroswap pools, read again when older than three minutes. */
+  graph?: PairGraph;
+  private get pools() {
+    return (this.graph ??= new PairGraph(this.c.p.chain.server, this.c.d.external.soroswapFactory, 180_000));
+  }
+
+  /**
+   * The floor to sign. Horizon's price counts classic pools a contract cannot
+   * walk, so a floor no route reaches would only lock the money until it
+   * expires: that is refused here, with both prices, before any transaction.
+   */
+  private async swapFloor(amountIn: bigint, kind: "horizon" | "pool") {
+    const d = this.c.d;
+    const direct = [d.tokens.usdc, d.tokens.xlm];
+    const horizon = await strictSendQuote({ code: TESTNET.usdc.code, issuer: TESTNET.usdc.issuer }, amountIn, "native");
+    const pool = await this.c.p.chain.read<bigint>(d.external.soroswapRouter, "router_get_amounts_out", [sv.i128(amountIn), sv.addresses(direct)], (v) => BigInt((scValToNative(v) as bigint[])[1]));
+    if (kind === "pool") {
+      const raw = JSON.stringify({ source: "Soroswap router_get_amounts_out", router: d.external.soroswapRouter, path: direct, amountIn: s(amountIn), amountOut: s(pool), readAt: new Date().toISOString() });
+      return { min: pool, raw, sha256: sha256(raw), path: ["one Soroswap pool"], url: null as string | null, horizon: horizon.destAmount };
+    }
+    await this.pools.load();
+    const best = plan(this.pools, "graph", direct[0], direct[1], amountIn, direct).expectedOut;
+    if (best < horizon.destAmount)
+      throw new Refused(
+        "floor_out_of_reach",
+        `Nothing was posted. Horizon's classic exchange pays ${fromUnits(horizon.destAmount)} XLM for ${fromUnits(amountIn)} USDC, but the best route a contract can walk pays ${fromUnits(best)} XLM today, so no solver could meet that floor. With floor "pool" the signed minimum is ${fromUnits(pool)} XLM and solvers compete above it. Ask the owner before using it, unless they already agreed.`,
+        409,
+      );
+    return { min: horizon.destAmount, raw: horizon.raw, sha256: horizon.sha256, path: horizon.path.length ? horizon.path : ["direct"], url: horizon.url as string | null, horizon: horizon.destAmount };
+  }
+
+  async postSwap(amountUsdc: number, opts: { solverBps?: number; bidLedgers?: number; fillLedgers?: number; floor?: "horizon" | "pool" } = {}) {
     const amountIn = U(amountUsdc);
     this.guard(amountIn, CONFIG.caps.swapIn, "post_swap_intent");
-    const q = await strictSendQuote({ code: TESTNET.usdc.code, issuer: TESTNET.usdc.issuer }, amountIn, "native");
+    const floor = opts.floor ?? "horizon";
+    const q = await this.swapFloor(amountIn, floor);
     const sha = await this.remote.putContent(q.raw);
     if (sha !== q.sha256) throw new Error("stored quote does not re-hash");
     const d = this.c.d;
@@ -392,7 +430,7 @@ export class Tools {
       tokenIn: d.tokens.usdc,
       tokenOut: d.tokens.xlm,
       amountIn,
-      signedMin: q.destAmount,
+      signedMin: q.min,
       quoteHash: q.sha256,
       refPath: [d.tokens.usdc, d.tokens.xlm],
       solverBps: opts.solverBps ?? 3000,
@@ -402,13 +440,16 @@ export class Tools {
     const r = await this.c.budget.spend(this.o.buyer(), call, (x) => BigInt(x), { label: "budget.spend(swap) -> intents.post_swap" });
     this.spent(amountIn);
     const id = r.returnValue.toString();
-    this.c.record({ label: `Ava posts swap intent #${id}: ${fromUnits(amountIn)} USDC -> XLM through the budget (floor ${fromUnits(q.destAmount)} XLM)`, hash: r.hash, ledger: r.ledger, latencyMs: r.latencyMs, by: "Ava" });
+    this.c.record({ label: `Ava posts swap intent #${id}: ${fromUnits(amountIn)} USDC -> XLM through the budget (floor ${fromUnits(q.min)} XLM)`, hash: r.hash, ledger: r.ledger, latencyMs: r.latencyMs, by: "Ava" });
+    this.o.onSwap?.(BigInt(id));
     const i = await this.c.p.intents.intent(BigInt(id));
     return {
       intent: id,
       amountIn: `${fromUnits(amountIn)} USDC`,
-      signedMin: `${fromUnits(q.destAmount)} XLM`,
-      horizonPath: q.path.length ? q.path : ["direct"],
+      floor,
+      signedMin: `${fromUnits(q.min)} XLM`,
+      horizonPays: `${fromUnits(q.horizon)} XLM`,
+      floorPath: q.path,
       quoteSha256: q.sha256,
       quoteUrl: q.url,
       solverShareOfSurplus: `${(opts.solverBps ?? 3000) / 100}%`,
@@ -440,6 +481,8 @@ export class Tools {
       fillUntil: i.fillUntil,
       bids: i.bidCount,
       winner: i.winner ? this.c.nameOf(i.winner) ?? i.winner : null,
+      // known when this server's own solver settled it; otherwise the receipt page finds it
+      settleTx: this.c.txs.find((t) => t.label.endsWith(`settles swap intent #${intent}`))?.hash ?? null,
       bestPromise: `${fromUnits(i.bestOut)} XLM`,
       receipt: rc && {
         soroswapQuote: `${fromUnits(rc.quote)} XLM`,

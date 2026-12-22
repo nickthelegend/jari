@@ -58,7 +58,7 @@ export function summarize(name: string, r: any): { text: string; chip?: string }
       return { text: `${r.provider} delivered M${r.milestone} of job #${r.job}; ${v}. Milestone ${String(r.milestoneStatus ?? "").toLowerCase()}, job ${String(r.jobStatus ?? "").toLowerCase()}.`, chip: r.released ? `${r.released} released` : undefined };
     }
     case "post_swap_intent":
-      return { text: `Intent #${r.intent}: ${r.amountIn} → XLM against a signed Horizon floor of ${r.signedMin}; solvers get ${r.solverShareOfSurplus} of any surplus.`, chip: r.amountIn };
+      return { text: `Swap ${r.intent}: ${r.amountIn} for at least ${r.signedMin}. Solvers keep ${r.solverShareOfSurplus} of anything above that.`, chip: r.amountIn };
     case "settle_status":
       return r.receipt
         ? { text: `${r.status} by ${r.winner}: delivered ${r.receipt.delivered} vs reference ${r.receipt.reference}; ${r.receipt.toBudget} to the budget, ${r.receipt.toSolver} to the solver.`, chip: r.receipt.delivered }

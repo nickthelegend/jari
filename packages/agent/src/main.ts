@@ -3,11 +3,15 @@
  * pumasi-agent: start the agent server (PORT, default 8787) with the keyless
  * workers Quill and Smudge (PUMASI_WORKERS=off leaves them out). Keys come from
  * the environment / repo .env; without them the parts that need one say
- * "Setup required". PUMASI_WEB_DIR also serves a built web app.
+ * "Setup required". With only an Anthropic key, the first start makes its own
+ * testnet identities (mint.ts). PUMASI_WEB_DIR also serves a built web app.
  */
 import { resolve } from "node:path";
+import { CONFIG } from "./config.js";
+import { ensureIdentities } from "./mint.js";
 import { startServer } from "./server.js";
 
+await ensureIdentities({ publicUrl: CONFIG.publicUrl, log: (m) => console.log(`[setup] ${m}`) });
 const web = process.env.PUMASI_WEB_DIR;
 const s = await startServer({ budget: process.env.PUMASI_BUDGET, workers: process.env.PUMASI_WORKERS !== "off", webDir: web ? resolve(web) : undefined });
 let stopping = false;

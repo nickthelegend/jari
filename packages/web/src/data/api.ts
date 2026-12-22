@@ -3,6 +3,7 @@
  * revoke route. VITE_PUMASI_API, default http://localhost:8787 (the port `pnpm agent` listens on). When it is not
  * reachable the UI shows "Setup required: start the agent server (pnpm agent)".
  */
+import { NAMES } from "./recorded";
 import { useCallback, useEffect, useState } from "react";
 
 export const API = ((import.meta.env.VITE_PUMASI_API as string | undefined) ?? "http://localhost:8787").replace(/\/$/, "");
@@ -17,6 +18,9 @@ export interface Health {
   ownerRoute?: string;
   keys: Record<string, string>;
   notLive: string[];
+  minted?: boolean;
+  agents?: Record<string, { address?: string; name: string }>;
+  people?: Record<string, string>;
 }
 export type HealthState = { state: "checking" } | { state: "up"; health: Health } | { state: "down"; error: string };
 
@@ -28,7 +32,12 @@ async function fetchHealth(): Promise<HealthState> {
   try {
     const r = await fetch(`${API}/api/health`, { signal: ctl.signal });
     if (!r.ok) return { state: "down", error: `GET ${API}/api/health answered HTTP ${r.status}` };
-    return { state: "up", health: (await r.json()) as Health };
+    const health = (await r.json()) as Health;
+    // a server that made its own identities tells us their names
+    for (const [a, n] of Object.entries(health.people ?? {})) NAMES[a] ??= n;
+    for (const x of Object.values(health.agents ?? {})) if (x.address) NAMES[x.address] ??= x.name;
+    if (health.contracts?.budget) NAMES[health.contracts.budget] ??= "Ava's budget";
+    return { state: "up", health };
   } catch (e) {
     const msg = (e as Error).name === "AbortError" ? "no answer within 4 s" : (e as Error).message;
     return { state: "down", error: `${API} is not reachable (${msg})` };

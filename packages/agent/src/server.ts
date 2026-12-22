@@ -21,6 +21,7 @@ import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Role, TESTNET, explorer, fromUnits, readEvents, type PumasiEvent } from "@pumasi/sdk";
 import { paywall, type Paywall } from "@pumasi/pay";
+import { PairGraph } from "@pumasi/solver-sdk";
 import { CATALOG, PROVIDERS, SETUP_REQUIRED, VERIFIERS, X402, byId, envName, type ProviderId, type VerifierId } from "./catalog.js";
 import { CONFIG, REPO_ROOT, SetupRequired, anthropicReady, hasKey, loadEnv } from "./config.js";
 import { Ctx, ctx as getCtx } from "./ctx.js";
@@ -31,6 +32,7 @@ import { Tools } from "./tools.js";
 import { chat, describeError, type ChatEvent } from "./ava.js";
 import { sha256 } from "./content.js";
 import { Workers } from "./workers.js";
+import { HouseSolver } from "./house-solver.js";
 import { sendFile, staticFile } from "./static.js";
 
 const json = (res: http.ServerResponse, status: number, body: unknown) => {
@@ -94,7 +96,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
   const services = new Services(c);
   const remote = new HttpRemote(base);
   const relaySigner = () => c.key("relay");
-  const relay = new Relay(c, null, async (input) => {
+  const relay = new Relay(c, c.d.resalePlan ? BigInt(c.d.resalePlan) : null, async (input) => {
     // Relay -> Scout over Scout's wholesale endpoint, signed by Relay's key
     const plan = relay.scoutPlan;
     if (plan === null) throw new Refused("no_plan", "Relay has no Scout plan configured");
@@ -111,7 +113,9 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
     if (!res.ok) throw new Refused(out.code ?? "scout_failed", `Scout refused Relay's wholesale call: ${out.error ?? res.status}`, res.status);
     return out;
   });
-  const tools = new Tools(c, remote, { buyer: () => c.key("ava"), owner: () => c.key("owner") });
+  let house: HouseSolver | null = null;
+  const tools = new Tools(c, remote, { buyer: () => c.key("ava"), owner: () => c.key("owner"), onSwap: (id) => house?.fill(id) });
+  if (hasKey("hana") && process.env.PUMASI_SOLVER !== "off") house = new HouseSolver(c, (tools.graph ??= new PairGraph(c.p.chain.server, c.d.external.soroswapFactory, 180_000)), o.quiet);
   const paywalls = new Map<ProviderId, Paywall>();
   const paywallFor = (id: ProviderId) => {
     let p = paywalls.get(id);
@@ -170,6 +174,11 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         owner: hasKey("owner") ? "ready" : `Setup required: ${envName("owner")}`,
         ownerRoute: process.env.PUMASI_OWNER_TOKEN ? "owner token" : "this machine only",
         keys: Object.fromEntries(CATALOG.map((x) => [x.id, hasKey(x.id) ? "ready" : `Setup required: ${envName(x.id)}`])),
+        minted: Boolean(c.d.minted),
+        // who this server speaks for, so the web app can name them (public keys only)
+        agents: Object.fromEntries(CATALOG.map((x) => [x.id, { address: c.d.agents?.[x.id]?.address, name: c.d.minted ? c.d.agents?.[x.id]?.name : x.name }])),
+        people: { [c.address("owner")]: "Owner", [c.address("ava")]: "Ava", [c.address("hana")]: "Hana" },
+        solver: house ? "ready" : `Setup required: ${envName("hana")}`,
         notLive: [...SETUP_REQUIRED.map((x) => `${x.name}: Setup required (${x.env})`), `x402 rail: Setup required (${X402.env})`],
       };
     },

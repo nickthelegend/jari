@@ -8,6 +8,9 @@
  * - PUMASI_BUDGET           budget contract Ava spends through (default: deployments `ava`)
  * - PUMASI_PUBLIC_URL       URL the registry endpoints point at (default http://localhost:8787)
  * - PORT                    default 8787
+ *
+ * With an Anthropic key and no team key, mint.ts makes testnet identities on
+ * the first start (PUMASI_MINT=off turns that off).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -30,6 +33,9 @@ export function loadEnvFile(file: string) {
   }
 }
 
+/** Private local files: worker keys, minted identities. Gitignored. */
+export const localDir = () => process.env.PUMASI_LOCAL_DIR ?? resolve(REPO_ROOT, ".pumasi");
+
 let loaded = false;
 export function loadEnv() {
   if (loaded) return;
@@ -48,7 +54,7 @@ export function deploymentFile(): string {
   return process.env.PUMASI_DEPLOYMENT ?? resolve(REPO_ROOT, "deployments/testnet.json");
 }
 
-export function readDeployment(): Deployment & { agents?: Record<string, any>; retired?: any[] } {
+export function readDeployment(): Deployment & { agents?: Record<string, any>; retired?: any[]; minted?: boolean; resalePlan?: string } {
   return JSON.parse(readFileSync(deploymentFile(), "utf8"));
 }
 

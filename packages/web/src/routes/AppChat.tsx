@@ -27,7 +27,7 @@ interface Turn {
 const SUGGEST = [
   ["Find the cheapest worker", "List the providers and quote the cheapest one for a schema-verified fact job"],
   ["Get quotes from a web page", "Get facts with exact quotes about https://en.wikipedia.org/wiki/Stellar_(payment_network), one milestone of 0.2 USDC"],
-  ["Swap 0.5 USDC to XLM", "Swap 0.5 USDC to XLM with a swap intent and wait for it to settle"],
+  ["Swap 0.5 USDC to XLM", "Swap 0.5 USDC to XLM with a swap intent and wait for it to settle. If no solver can reach Horizon's price, the pool price is fine as the floor."],
   ["Show what's left to spend", "Show my budget status"],
 ];
 

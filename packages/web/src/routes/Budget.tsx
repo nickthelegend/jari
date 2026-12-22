@@ -9,17 +9,18 @@ import { useHealth } from "../data/api";
 import { units } from "../data/format";
 import { AVA_BUDGET, D, OFFCHAIN_REFUSALS, PROOF, REVOKES, REVOKE_STORY, SPENDS, nameOf } from "../data/recorded";
 
-const PROVIDERS: string[] = ["scout", "coda", "hazy", "relay"].map((k) => D.agents[k].address);
+const PROVIDER_IDS = ["scout", "coda", "hazy", "relay"];
+const PROVIDERS: string[] = PROVIDER_IDS.map((k) => D.agents[k].address);
 const BUDGET_REFUSALS = PROOF.filter((p) => p.area === "Budget" && p.expect !== "success");
-const CLI = `stellar contract invoke --id ${AVA_BUDGET} --source pumasi-owner --network testnet -- revoke`;
+const cli = (id: string) => `stellar contract invoke --id ${id} --source pumasi-owner --network testnet -- revoke`;
 
-function PerProvider({ id, cap }: { id: string; cap: bigint }) {
-  const q = useChain(`budget:${id}:by`, () => budgetSpentBy(id, PROVIDERS));
+function PerProvider({ id, cap, providers }: { id: string; cap: bigint; providers: string[] }) {
+  const q = useChain(`budget:${id}:by`, () => budgetSpentBy(id, providers));
   if (q.status === "loading") return <LoadingRows rows={2} height={40} label="Reading spend per provider…" />;
   if (q.status === "error") return <ErrorState title="Per-provider read failed" error={q.error} retry={q.retry} />;
   return (
     <ul className="caps caps-solo">
-      {PROVIDERS.map((p) => (
+      {providers.map((p) => (
         <li key={p} className="cap-row">
           <div className="cap-top">
             <span className="cap-label">{nameOf(p) ?? p.slice(0, 6)}</span>
@@ -37,7 +38,11 @@ function PerProvider({ id, cap }: { id: string; cap: bigint }) {
 
 export function Budget() {
   const health = useHealth();
-  const q = useChain(`budget:${AVA_BUDGET}`, () => budget(AVA_BUDGET));
+  // the server on this machine may have made a budget of its own
+  const up = health.state === "up" ? health.health : null;
+  const id = up?.contracts?.budget ?? AVA_BUDGET;
+  const providers = PROVIDER_IDS.map((k, i) => up?.agents?.[k]?.address ?? PROVIDERS[i]);
+  const q = useChain(`budget:${id}`, () => budget(id));
   const s = q.data?.status;
   return (
     <div className="page">
@@ -50,7 +55,7 @@ export function Budget() {
             <a href="#revoke" className="btn btn-primary">
               Stop Ava <BtnIco />
             </a>
-            <a href={`https://stellar.expert/explorer/testnet/contract/${AVA_BUDGET}`} target="_blank" rel="noreferrer" className="btn btn-outline">
+            <a href={`https://stellar.expert/explorer/testnet/contract/${id}`} target="_blank" rel="noreferrer" className="btn btn-outline">
               Budget contract <Icon name="ext" size={16} />
             </a>
           </>
@@ -104,7 +109,7 @@ export function Budget() {
           <aside className="budget-side">
             <section className="card" aria-label="Per provider">
               <h2 className="h3">Per agent today</h2>
-              {s ? <PerProvider id={AVA_BUDGET} cap={s.caps.perProviderDay} /> : <LoadingRows rows={2} height={40} />}
+              {s ? <PerProvider id={id} providers={providers} cap={s.caps.perProviderDay} /> : <LoadingRows rows={2} height={40} />}
             </section>
             <section id="revoke" className="card revoke-card" aria-label="Revoke">
               <h2 className="h3">One transaction stops Ava</h2>
@@ -113,9 +118,9 @@ export function Budget() {
                 <li>Idle USDC goes back to the owner in the same tx.</li>
                 <li>Every channel the budget opened starts closing; payees can settle the last signed state during the refund wait, then the rest comes back.</li>
               </ol>
-              {s ? <RevokeButton budgetId={AVA_BUDGET} owner={s.owner} health={health} disabled={s.revoked} /> : null}
+              {s ? <RevokeButton budgetId={id} owner={s.owner} health={health} disabled={s.revoked} /> : null}
               <p className="small muted">The browser never holds the owner key. Without the agent server's owner route this is the command:</p>
-              <pre className="cmd mono break">{CLI}</pre>
+              <pre className="cmd mono break">{cli(id)}</pre>
             </section>
           </aside>
         </div>

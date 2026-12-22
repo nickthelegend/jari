@@ -1,6 +1,7 @@
-import { type Keypair, type xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, type xdr } from "@stellar/stellar-sdk";
 import { BaseClient, none } from "./base.js";
-import type { Chain, SubmitOptions } from "../tx.js";
+import type { Chain, SubmitOptions, Submitted } from "../tx.js";
+import { toUnits } from "../network.js";
 import { big, native, sv } from "../scval.js";
 import { toBudgetStatus, type BudgetStatus, type Caps, type SpendKind } from "../types.js";
 
@@ -10,6 +11,30 @@ export const capsScVal = (c: Caps) =>
     per_provider_day: sv.i128(c.perProviderDay),
     per_kind: sv.symbolMapI128(c.perKind as Record<string, bigint>),
   });
+
+/** Caps of the demo budgets, in 7-decimal USDC units. */
+export function demoCaps(): Caps {
+  const U = toUnits;
+  return {
+    perDay: U("20"),
+    perProviderDay: U("8"),
+    perKind: { job: U("4"), swap: U("5"), channel: U("2"), sub: U("1"), task: U("1"), buy: U("1") },
+  };
+}
+
+/** Deploy a fresh owner -> agent budget from budget code that is already on chain. */
+export async function deployBudgetContract(chain: Chain, deployer: Keypair, o: { wasmHash: string; owner: string; agent: string; token: string; caps: Caps }): Promise<Submitted<string>> {
+  return chain.submit(
+    deployer,
+    Operation.createCustomContract({
+      address: new Address(deployer.publicKey()),
+      wasmHash: Buffer.from(o.wasmHash, "hex"),
+      salt: Keypair.random().rawPublicKey(),
+      constructorArgs: [sv.address(o.owner), sv.address(o.agent), sv.address(o.token), capsScVal(o.caps)],
+    }),
+    { label: "budget: deploy", decode: (v) => Address.fromScVal(v).toString() },
+  );
+}
 
 export interface SpendCall {
   kind: SpendKind;

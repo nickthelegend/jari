@@ -7,10 +7,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "n
 import { dirname, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { RefereeWorker, WORKERS, ensureFunded, explorer, type WorkerEvent, type WorkerId } from "@pumasi/sdk";
-import { REPO_ROOT } from "./config.js";
+import { localDir } from "./config.js";
 import type { Ctx } from "./ctx.js";
-
-export const LOCAL_DIR = () => process.env.PUMASI_LOCAL_DIR ?? resolve(REPO_ROOT, ".pumasi");
 
 /** Read or create a private JSON file of name -> secret. Never logs a value. */
 export function localKeys<T extends string>(file: string, names: readonly T[]): Record<T, Keypair> {
@@ -56,7 +54,7 @@ export class Workers {
     readonly quiet = false,
   ) {
     const ids = Object.keys(WORKERS) as WorkerId[];
-    const keys = localKeys(resolve(LOCAL_DIR(), "workers.json"), ids);
+    const keys = localKeys(resolve(localDir(), "workers.json"), ids);
     this.list = ids.map((id) => ({ ...WORKERS[id], address: keys[id].publicKey(), state: "funding", answered: 0, gaveUp: {} }));
     this.loops = this.list.map((w) => this.run(w, keys[w.id]));
   }
