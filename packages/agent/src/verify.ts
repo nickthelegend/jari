@@ -129,7 +129,8 @@ export async function testsCheck(codeText: string, testFile: string, timeoutMs =
   try {
     writeFileSync(join(dir, "solution.mjs"), codeText);
     writeFileSync(join(dir, "check.test.mjs"), testFile);
-    const args = ["--permission", `--allow-fs-read=${dir}`, "--test-isolation=none", "--test", "check.test.mjs"];
+    // run the file itself: node:test then stays in this one locked-down process on every Node from 22.13
+    const args = ["--permission", `--allow-fs-read=${dir}`, "check.test.mjs"];
     const t0 = performance.now();
     const r = await new Promise<{ code: number | null; out: string; err: string; timedOut: boolean }>((res) => {
       const child = spawn(process.execPath, args, { cwd: dir, env: {}, stdio: ["ignore", "pipe", "pipe"] });

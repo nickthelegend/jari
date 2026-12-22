@@ -312,7 +312,7 @@ Motion (`motion/react`) through `LazyMotion`, with `MotionConfig reducedMotion="
 
 ## Run it
 
-Prerequisites: Node ≥ 22.12, pnpm 10. For contracts: Rust with the `wasm32v1-none` target (we use 1.94) and the
+Prerequisites: Node ≥ 22.13, pnpm 10. For contracts: Rust with the `wasm32v1-none` target (we use 1.94) and the
 stellar CLI 30.x (we use 30.1.0). No keys are needed for anything in the first block.
 
 ```bash

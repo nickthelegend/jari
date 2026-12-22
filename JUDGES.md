@@ -6,7 +6,7 @@ reference). Everything below works without keys.
 
 ## 1. Clone, install, check (about 2 minutes)
 
-Node ≥ 22.12 and pnpm 10.
+Node ≥ 22.13 and pnpm 10.
 
 ```bash
 git clone https://github.com/nickthelegend/pumasi && cd pumasi   # public after Nick pushes
