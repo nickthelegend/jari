@@ -5,7 +5,7 @@ import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { RECORD, nextCall, type Call, type CallMessage } from "@jari/sdk";
 import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
-import { Icon, TxLink } from "../ui/primitives";
+import { Copy, Icon, TxLink } from "../ui/primitives";
 import { day, when } from "../data/format";
 import { refreshSubs, seatWith, useSeat } from "../data/seat";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
@@ -47,12 +47,29 @@ function Record({ t, list }: { t: Trader; list: List | null }) {
   );
 }
 
+/** The best proof there is: work it all out again, from public data and without a key. */
+function Check({ t }: { t: Trader }) {
+  const cmd = `pnpm verify:record${t.ours ? "" : ` ${t.ref.owner}${t.row ? ` ${t.row.owner.url}` : ""}`}`;
+  return (
+    <section className="t-check">
+      <h2>Check it yourself</h2>
+      <p className="t-cmd">
+        <code>{cmd}</code>
+        <Copy text={cmd} label="Copy the command" />
+      </p>
+    </section>
+  );
+}
+
+/** When its next call is due. Nothing is promised for one that isn't running. */
+export const dueAt = (t: Trader, now: number) => (t.row?.card.state === "online" && t.row.card.trades ? nextCall(t.row.card.trades, now) : null);
+
 /** Before its first result there is no curve to show: only the call that waits, and when it can be read. */
 function First({ t, now }: { t: Trader; now: number }) {
   const c = t.record.open[0];
-  const due = t.row?.card.state === "online" && t.row.card.trades ? nextCall(t.row.card.trades, now) : null;
+  const due = dueAt(t, now);
   return (
-    <section className="t-stage t-first" aria-label="Its record">
+    <section className="t-stage t-first" aria-label="Its record" data-none={c ? undefined : ""}>
       <Capsule s="sealed" eager />
       <div>
         <h2>{c ? "Its first call is sealed." : "No calls yet"}</h2>
@@ -150,7 +167,7 @@ function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) 
     <section className="t-calls">
       <header>
         <h2>Calls</h2>
-        {list?.proven ? (
+        {list?.proven && list.calls.length ? (
           <span className="t-proven" title="The list adds up to the hash the contract keeps">
             <Icon name="check" size={16} weight="bold" /> Nothing left out
           </span>
@@ -263,6 +280,7 @@ export function TraderPage() {
       </aside>
       <div className="t-rest">
         <Calls t={t} list={list} now={now} />
+        <Check t={t} />
         {others.length ? (
           <section className="t-others">
             <h2>Same owner</h2>
