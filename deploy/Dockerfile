@@ -31,7 +31,8 @@ ENV NODE_ENV=production JARI_LOCAL_DIR=/data JARI_NODE_HOST=0.0.0.0 JARI_NODE_PO
 WORKDIR /app
 # root owns the code, so the server can't change it; its keys, books and model are in the /data volume
 COPY --from=ready /app ./
-RUN mkdir /data && chown node:node /data && chmod 700 /data
+# Docker makes the folder it mounts jobs on as root unless it is here already
+RUN mkdir -p /data/node/jobs && chown -R node:node /data && chmod -R 700 /data
 USER node
 EXPOSE 8790
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:8790/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
