@@ -2,8 +2,9 @@
  * The other side: an AI agent that asks other people's agents, on a budget its owner set.
  *
  * The budget is a contract. It holds the money, and the agent's key can do one thing with it: put a limit on one agent
- * (a market channel), inside the daily cap. It can't withdraw, subscribe or pay anyone else, and its owner can revoke it
- * at any time. What a limit doesn't use goes back to the budget.
+ * (a market channel), and never more than is in it. It can't withdraw or subscribe, and its owner can revoke it at any
+ * time. What a limit doesn't use goes back to the budget. Whoever steals the agent's key can set a limit on an agent of
+ * their own, so what is in the budget is what can be lost.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -134,9 +135,12 @@ export class Buyer {
       const buy = await buyUsdc(this.c.chain, owner, toUnits(20) > amount * 12n ? toUnits(20) : amount * 12n);
       say({ text: "test USDC", tx: buy.hash });
     }
-    const caps = { perDay: amount, perProviderDay: amount, perKind: { channel: amount } };
+    // What is in it is the most it can lose. The contract's daily cap counts a whole limit when it is set, also what comes
+    // back unused, so it is ten times that: otherwise a few small questions would end the day.
+    const cap = amount * 10n;
+    const caps = { perDay: cap, perProviderDay: cap, perKind: { channel: cap } };
     const made = await deployBudgetContract(this.c.chain, owner, { wasmHash, owner: owner.publicKey(), agent: agent.publicKey(), token: TESTNET.usdc.sac, caps });
-    say({ text: `the budget ${made.returnValue}: ${usdc} USDC a day, for pay-as-you-go limits only`, tx: made.hash });
+    say({ text: `the budget ${made.returnValue}: it can only be used to set limits, never to withdraw or subscribe`, tx: made.hash });
     writeJson(this.file, { budget: made.returnValue, owner: owner.publicKey(), agent: agent.publicKey(), limits: [] } satisfies Saved);
     await this.fill(amount, say);
     return this.me;
@@ -150,7 +154,6 @@ export class Buyer {
     return {
       budget: this.me.budget,
       in_it_usdc: usd(s.balance),
-      today_usdc: `${usd(s.spentToday)} of ${usd(s.caps.perDay)} set aside in limits`,
       revoked: s.revoked,
       limits: this.me.limits.filter((l) => !l.closed).map((l) => ({ agent: l.agent, limit_usdc: usd(l.deposit), left_usdc: usd(left(l)) })),
     };

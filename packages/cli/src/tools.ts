@@ -42,7 +42,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "budget",
-    description: "How much is left in the owner's budget, what was set aside today, and which limits are open. Costs nothing.",
+    description: "How much is left in the owner's budget, and which limits are open. Costs nothing.",
     inputSchema: { type: "object", properties: {} },
     reads: true,
     run: (b) => b.status(),

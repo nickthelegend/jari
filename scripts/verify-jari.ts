@@ -78,7 +78,7 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
       const ch = await p.market.channel(BigInt(d.channel));
       const b = await new BudgetClient(p.chain, d.budget).status();
       check(ch.payer === d.budget && ch.status === "Closed" && String(ch.settled) === d.settled && ch.refunded === ch.deposit - ch.settled, `${file} channel ${ch.id}: the budget contract paid ${usd(ch.settled)} USDC and got ${usd(ch.refunded)} back`);
-      check(b.agent === d.agent && b.owner === d.owner && Object.keys(b.caps.perKind).join() === "channel", `${file} budget ${d.budget.slice(0, 8)}…: its agent can open limits, up to ${usd(b.caps.perDay)} USDC a day, and nothing else`);
+      check(b.agent === d.agent && b.owner === d.owner && Object.keys(b.caps.perKind).join() === "channel", `${file} budget ${d.budget.slice(0, 8)}…: its agent can open limits and nothing else`);
     }
   }
 }

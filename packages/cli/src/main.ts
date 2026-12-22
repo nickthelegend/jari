@@ -183,7 +183,7 @@ async function main() {
         return line(`${s.text}${s.tx ? `  ${txLink(s.tx)}` : ""}`);
       }
       const s = await b.status();
-      line(`${bold(`${s.in_it_usdc} USDC`)}  ${dim(s.revoked ? "revoked" : s.today_usdc)}`);
+      line(`${bold(`${s.in_it_usdc} USDC`)}  ${dim(s.revoked ? "revoked" : "in the budget")}`);
       for (const l of s.limits) line(`${l.agent}: ${l.left_usdc} of ${l.limit_usdc} USDC left`);
       return;
     }
