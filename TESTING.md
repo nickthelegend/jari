@@ -28,7 +28,7 @@ file says how and at which ledger).
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet; `JARI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **9/9** |
 | `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
-| Proof check | `pnpm verify` | nothing (no keys) | **241/241** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 38 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
+| Proof check | `pnpm verify` | nothing (no keys) | **243/243** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 41 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
 | Keyless hires | `pnpm hire` | testnet | jobs #18 to #21: two paid, two refused, one second check refused |
 | Guest solver | `pnpm solver:try` | testnet | intent #6 settled in 53 s |
