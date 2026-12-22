@@ -1,6 +1,6 @@
 # One container = the agent server, the two keyless workers and the web app on :8787.
 #   docker compose up --build
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 RUN npm install -g pnpm@10.29.2
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -17,7 +17,7 @@ RUN pnpm run build:node && VITE_PUMASI_API=same-origin pnpm --filter @pumasi/web
 RUN rm -rf node_modules packages/*/node_modules packages/contracts packages/web/src packages/web/public \
   && pnpm install --frozen-lockfile --prod --filter "@pumasi/agent..."
 
-FROM node:22-slim
+FROM node:26-slim
 ENV NODE_ENV=production PORT=8787 PUMASI_WEB_DIR=/app/packages/web/dist PUMASI_LOCAL_DIR=/data/local
 WORKDIR /app
 COPY --from=build --chown=node:node /app ./
