@@ -1,0 +1,1259 @@
+{
+ "kind": "jari-ask",
+ "network": "testnet",
+ "at": "2026-12-22T13:26:48.135Z",
+ "note": "Recorded by scripts/record-run.ts: a new wallet, real agents, real testnet USDC. Event times are milliseconds after the question was sent.",
+ "market": "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5",
+ "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+ "payer": "GDXRXIZYIRU54Q3WL66PQHGFV4LYGZYL564UQ3YEWBE2V33CBJIFSRPB",
+ "agent": {
+  "id": "proofreader",
+  "name": "Proofreader",
+  "model": {
+   "id": "Qwen3.5-2B-Q4_K_M",
+   "name": "Qwen3.5-2B",
+   "runs": "computer"
+  },
+  "unitPrice": "10000",
+  "edits": true
+ },
+ "metered": {
+  "limit": "1000000",
+  "channel": "10",
+  "commitKey": "0c4a4e0dfe0f9b62483ab9848b10e7a6ea1da6096a15c0aa000f59558b98b8c7",
+  "usdcTx": "5edd616187a8d710eaaa486686de5df0e6e77a38fe8fd413b0153ee75a665b4e",
+  "openTx": "57bfc819d9579a0bd5a1f3d63767b821617046361429abfdbca944cdb8549e3d",
+  "asked": "last year me and my brother has open a small bakery near to the station. in the beginning nobody come, honestly we was thinking to close it before the winter. then one morning a lady buy twelve croissant for her office and the next day she come back with her boss.\n\nnow we are sell out before 9 every day and i still not believe it. my brother wake up at 3 and i am there at 4, its hard but we is happy. the only problem are the oven, it is very old and it make a strange noise since monday.\n\nif you comes to the station please say hello to us. we has coffee too, and on friday there is always some cinnamon rolls who my mother make at home. she dont want to tell us the recipe.",
+  "events": [
+   [
+    1001,
+    {
+     "type": "start",
+     "job": "023c22ac69a21f3d606d05d7cb1dc7bd",
+     "ahead": 0
+    }
+   ],
+   [
+    1001,
+    {
+     "type": "part",
+     "index": 0,
+     "total": 3,
+     "source": "last year me and my brother has open a small bakery near to the station. in the beginning nobody come, honestly we was thinking to close it before the winter. then one morning a lady buy twelve croissant for her office and the next day she come back with her boss.",
+     "sep": "\n\n"
+    }
+   ],
+   [
+    5251,
+    {
+     "type": "text",
+     "delta": "Last"
+    }
+   ],
+   [
+    5270,
+    {
+     "type": "text",
+     "delta": " year"
+    }
+   ],
+   [
+    5287,
+    {
+     "type": "text",
+     "delta": ","
+    }
+   ],
+   [
+    5303,
+    {
+     "type": "text",
+     "delta": " me"
+    }
+   ],
+   [
+    5320,
+    {
+     "type": "text",
+     "delta": " and"
+    }
+   ],
+   [
+    5336,
+    {
+     "type": "text",
+     "delta": " my"
+    }
+   ],
+   [
+    5353,
+    {
+     "type": "text",
+     "delta": " brother"
+    }
+   ],
+   [
+    5369,
+    {
+     "type": "text",
+     "delta": " opened"
+    }
+   ],
+   [
+    5385,
+    {
+     "type": "text",
+     "delta": " a"
+    }
+   ],
+   [
+    5402,
+    {
+     "type": "text",
+     "delta": " small"
+    }
+   ],
+   [
+    5418,
+    {
+     "type": "text",
+     "delta": " bakery"
+    }
+   ],
+   [
+    5435,
+    {
+     "type": "signed",
+     "calls": 1
+    }
+   ],
+   [
+    5435,
+    {
+     "type": "text",
+     "delta": " near"
+    }
+   ],
+   [
+    5450,
+    {
+     "type": "text",
+     "delta": " the"
+    }
+   ],
+   [
+    5466,
+    {
+     "type": "text",
+     "delta": " station"
+    }
+   ],
+   [
+    5482,
+    {
+     "type": "text",
+     "delta": "."
+    }
+   ],
+   [
+    5498,
+    {
+     "type": "text",
+     "delta": " In"
+    }
+   ],
+   [
+    5514,
+    {
+     "type": "text",
+     "delta": " the"
+    }
+   ],
+   [
+    5530,
+    {
+     "type": "text",
+     "delta": " beginning"
+    }
+   ],
+   [
+    5546,
+    {
+     "type": "text",
+     "delta": ","
+    }
+   ],
+   [
+    5563,
+    {
+     "type": "text",
+     "delta": " nobody"
+    }
+   ],
+   [
+    5579,
+    {
+     "type": "text",
+     "delta": " came"
+    }
+   ],
+   [
+    5595,
+    {
+     "type": "text",
+     "delta": ";"
+    }
+   ],
+   [
+    5611,
+    {
+     "type": "text",
+     "delta": " honestly"
+    }
+   ],
+   [
+    5627,
+    {
+     "type": "text",
+     "delta": ","
+    }
+   ],
+   [
+    5644,
+    {
+     "type": "text",
+     "delta": " we"
+    }
+   ],
+   [
+    5660,
+    {
+     "type": "signed",
+     "calls": 2
+    }
+   ],
+   [
+    5660,
+    {
+     "type": "text",
+     "delta": " were"
+    }
+   ],
+   [
+    5676,
+    {
+     "type": "text",
+     "delta": " thinking"
+    }
+   ],
+   [
+    5692,
+    {
+     "type": "text",
+     "delta": " to"
+    }
+   ],
+   [
+    5708,
+    {
+     "type": "text",
+     "delta": " close"
+    }
+   ],
+   [
+    5724,
+    {
+     "type": "text",
+     "delta": " it"
+    }
+   ],
+   [
+    5740,
+    {
+     "type": "text",
+     "delta": " before"
+    }
+   ],
+   [
+    5757,
+    {
+     "type": "text",
+     "delta": " winter"
+    }
+   ],
+   [
+    5773,
+    {
+     "type": "text",
+     "delta": "."
+    }
+   ],
+   [
+    5789,
+    {
+     "type": "text",
+     "delta": " Then"
+    }
+   ],
+   [
+    5805,
+    {
+     "type": "text",
+     "delta": " one"
+    }
+   ],
+   [
+    5821,
+    {
+     "type": "text",
+     "delta": " morning"
+    }
+   ],
+   [
+    5837,
+    {
+     "type": "text",
+     "delta": ","
+    }
+   ],
+   [
+    5854,
+    {
+     "type": "signed",
+     "calls": 3
+    }
+   ],
+   [
+    5854,
+    {
+     "type": "text",
+     "delta": " a"
+    }
+   ],
+   [
+    5870,
+    {
+     "type": "text",
+     "delta": " lady"
+    }
+   ],
+   [
+    5886,
+    {
+     "type": "text",
+     "delta": " bought"
+    }
+   ],
+   [
+    5902,
+    {
+     "type": "text",
+     "delta": " twelve"
+    }
+   ],
+   [
+    5919,
+    {
+     "type": "text",
+     "delta": " cro"
+    }
+   ],
+   [
+    5935,
+    {
+     "type": "text",
+     "delta": "issants"
+    }
+   ],
+   [
+    5951,
+    {
+     "type": "text",
+     "delta": " for"
+    }
+   ],
+   [
+    5967,
+    {
+     "type": "text",
+     "delta": " her"
+    }
+   ],
+   [
+    5983,
+    {
+     "type": "text",
+     "delta": " office"
+    }
+   ],
+   [
+    5999,
+    {
+     "type": "text",
+     "delta": ","
+    }
+   ],
+   [
+    6015,
+    {
+     "type": "text",
+     "delta": " and"
+    }
+   ],
+   [
+    6031,
+    {
+     "type": "text",
+     "delta": " the"
+    }
+   ],
+   [
+    6048,
+    {
+     "type": "signed",
+     "calls": 4
+    }
+   ],
+   [
+    6048,
+    {
+     "type": "text",
+     "delta": " next"
+    }
+   ],
+   [
+    6064,
+    {
+     "type": "text",
+     "delta": " day"
+    }
+   ],
+   [
+    6081,
+    {
+     "type": "text",
+     "delta": " she"
+    }
+   ],
+   [
+    6097,
+    {
+     "type": "text",
+     "delta": " came"
+    }
+   ],
+   [
+    6113,
+    {
+     "type": "text",
+     "delta": " back"
+    }
+   ],
+   [
+    6129,
+    {
+     "type": "text",
+     "delta": " with"
+    }
+   ],
+   [
+    6145,
+    {
+     "type": "text",
+     "delta": " her"
+    }
+   ],
+   [
+    6162,
+    {
+     "type": "text",
+     "delta": " boss"
+    }
+   ],
+   [
+    6180,
+    {
+     "type": "text",
+     "delta": "."
+    }
+   ],
+   [
+    6197,
+    {
+     "type": "text",
+     "delta": ""
+    }
+   ],
+   [
+    6198,
+    {
+     "type": "part",
+     "index": 1,
+     "total": 3,
+     "source": "now we are sell out before 9 every day and i still not believe it. my brother wake up at 3 and i am there at 4, its hard but we is happy. the only problem are the oven, it is very old and it make a strange noise since monday.",
+     "sep": "\n\n"
+    }
+   ],
+   [
+    6405,
+    {
+     "type": "text",
+     "delta": "Now"
+    }
+   ],
+   [
+    6422,
+    {
+     "type": "text",
+     "delta": " we"
+    }
+   ],
+   [
+    6440,
+    {
+     "type": "signed",
+     "calls": 5
+    }
+   ],
+   [
+    6441,
+    {
+     "type": "text",
+     "delta": " are"
+    }
+   ],
+   [
+    6456,
+    {
+     "type": "text",
+     "delta": " sold"
+    }
+   ],
+   [
+    6473,
+    {
+     "type": "text",
+     "delta": " out"
+    }
+   ],
+   [
+    6489,
+    {
+     "type": "text",
+     "delta": " before"
+    }
+   ],
+   [
+    6505,
+    {
+     "type": "text",
+     "delta": " "
+    }
+   ],
+   [
+    6521,
+    {
+     "type": "text",
+     "delta": "9"
+    }
+   ],
+   [
+    6537,
+    {
+     "type": "text",
+     "delta": " every"
+    }
+   ],
+   [
+    6553,
+    {
+     "type": "text",
+     "delta": " day"
+    }
+   ],
+   [
+    6569,
+    {
+     "type": "text",
+     "delta": " and"
+    }
+   ],
+   [
+    6586,
+    {
+     "type": "text",
+     "delta": " I"
+    }
+   ],
+   [
+    6602,
+    {
+     "type": "text",
+     "delta": " still"
+    }
+   ],
+   [
+    6620,
+    {
+     "type": "signed",
+     "calls": 6
+    }
+   ],
+   [
+    6620,
+    {
+     "type": "text",
+     "delta": " can"
+    }
+   ],
+   [
+    6620,
+    {
+     "type": "stop"
+    }
+   ],
+   [
+    6639,
+    {
+     "type": "owed",
+     "units": 6
+    }
+   ],
+   [
+    6639,
+    {
+     "type": "done",
+     "receipt": {
+      "job": "023c22ac69a21f3d606d05d7cb1dc7bd",
+      "agent": "proofreader",
+      "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+      "model": "Qwen3.5-2B-Q4_K_M",
+      "pay": {
+       "channel": "10"
+      },
+      "words": 61,
+      "units": 6,
+      "cost": "60000",
+      "total": "60000",
+      "ending": "stopped",
+      "secs": 1.37,
+      "questionHash": "2e9948bf9e5bfab81d99737dc77a19aed25086941eaf4db93f228f5d7858c29d",
+      "answerHash": "de575d35610fcdf671b8460b9bffcc7e00b1b62dcf6699304483b440f559238a",
+      "at": "2026-12-22T13:26:30.484Z"
+     }
+    }
+   ]
+  ],
+  "receipt": {
+   "job": "023c22ac69a21f3d606d05d7cb1dc7bd",
+   "agent": "proofreader",
+   "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+   "model": "Qwen3.5-2B-Q4_K_M",
+   "pay": {
+    "channel": "10"
+   },
+   "words": 61,
+   "units": 6,
+   "cost": "60000",
+   "total": "60000",
+   "ending": "stopped",
+   "secs": 1.37,
+   "questionHash": "2e9948bf9e5bfab81d99737dc77a19aed25086941eaf4db93f228f5d7858c29d",
+   "answerHash": "de575d35610fcdf671b8460b9bffcc7e00b1b62dcf6699304483b440f559238a",
+   "at": "2026-12-22T13:26:30.484Z"
+  },
+  "signed": {
+   "channel": "10",
+   "calls": 6,
+   "cumulative": "60000",
+   "sig": "9a02b4c3ee0aa40526f9abf88559bc7c0c0df4c2f73d9cf7f7bf5ed58814a41686a05c9ed60ebc51e34091d9de6512a83e8d36254f04671f7a6868b071ba5000"
+  },
+  "closed": {
+   "hash": "0474fa0669df0e60bcfaeaa68afcb81bff1a442b3f857c7cbee1e4935aeb11b4",
+   "paid": "60000",
+   "back": "940000",
+   "at": "2026-12-22T13:26:33.852Z"
+  }
+ },
+ "seat": {
+  "plan": "13",
+  "periods": 3,
+  "pricePerPeriod": "500000",
+  "sub": "7",
+  "subscribeTx": "0b6d2e9342906d8cd6e071c39ff61647358e8522aea0362e724af641c7b22a4a",
+  "finished": {
+   "asked": "hi mina, thank you for the invite but me and jun is working late on friday. can we come at 9 instead of 7? we will brings the cake.",
+   "events": [
+    [
+     869,
+     {
+      "type": "start",
+      "job": "f7489c55996fa7f65506531538640e72",
+      "ahead": 0
+     }
+    ],
+    [
+     869,
+     {
+      "type": "part",
+      "index": 0,
+      "total": 1,
+      "source": "hi mina, thank you for the invite but me and jun is working late on friday. can we come at 9 instead of 7? we will brings the cake.",
+      "sep": ""
+     }
+    ],
+    [
+     1112,
+     {
+      "type": "text",
+      "delta": "Hi"
+     }
+    ],
+    [
+     1133,
+     {
+      "type": "text",
+      "delta": " Mina"
+     }
+    ],
+    [
+     1150,
+     {
+      "type": "text",
+      "delta": ","
+     }
+    ],
+    [
+     1166,
+     {
+      "type": "text",
+      "delta": " thank"
+     }
+    ],
+    [
+     1183,
+     {
+      "type": "text",
+      "delta": " you"
+     }
+    ],
+    [
+     1200,
+     {
+      "type": "text",
+      "delta": " for"
+     }
+    ],
+    [
+     1217,
+     {
+      "type": "text",
+      "delta": " the"
+     }
+    ],
+    [
+     1234,
+     {
+      "type": "text",
+      "delta": " invite"
+     }
+    ],
+    [
+     1250,
+     {
+      "type": "text",
+      "delta": ","
+     }
+    ],
+    [
+     1267,
+     {
+      "type": "text",
+      "delta": " but"
+     }
+    ],
+    [
+     1283,
+     {
+      "type": "text",
+      "delta": " me"
+     }
+    ],
+    [
+     1300,
+     {
+      "type": "text",
+      "delta": " and"
+     }
+    ],
+    [
+     1316,
+     {
+      "type": "text",
+      "delta": " Jun"
+     }
+    ],
+    [
+     1333,
+     {
+      "type": "text",
+      "delta": " are"
+     }
+    ],
+    [
+     1349,
+     {
+      "type": "text",
+      "delta": " working"
+     }
+    ],
+    [
+     1365,
+     {
+      "type": "text",
+      "delta": " late"
+     }
+    ],
+    [
+     1382,
+     {
+      "type": "text",
+      "delta": " on"
+     }
+    ],
+    [
+     1398,
+     {
+      "type": "text",
+      "delta": " Friday"
+     }
+    ],
+    [
+     1414,
+     {
+      "type": "text",
+      "delta": "."
+     }
+    ],
+    [
+     1431,
+     {
+      "type": "text",
+      "delta": " Can"
+     }
+    ],
+    [
+     1448,
+     {
+      "type": "text",
+      "delta": " we"
+     }
+    ],
+    [
+     1465,
+     {
+      "type": "text",
+      "delta": " come"
+     }
+    ],
+    [
+     1481,
+     {
+      "type": "text",
+      "delta": " at"
+     }
+    ],
+    [
+     1497,
+     {
+      "type": "text",
+      "delta": " "
+     }
+    ],
+    [
+     1514,
+     {
+      "type": "text",
+      "delta": "9"
+     }
+    ],
+    [
+     1530,
+     {
+      "type": "text",
+      "delta": " instead"
+     }
+    ],
+    [
+     1546,
+     {
+      "type": "text",
+      "delta": " of"
+     }
+    ],
+    [
+     1563,
+     {
+      "type": "text",
+      "delta": " "
+     }
+    ],
+    [
+     1579,
+     {
+      "type": "text",
+      "delta": "7"
+     }
+    ],
+    [
+     1595,
+     {
+      "type": "text",
+      "delta": "?"
+     }
+    ],
+    [
+     1611,
+     {
+      "type": "text",
+      "delta": " We"
+     }
+    ],
+    [
+     1627,
+     {
+      "type": "text",
+      "delta": " will"
+     }
+    ],
+    [
+     1643,
+     {
+      "type": "text",
+      "delta": " bring"
+     }
+    ],
+    [
+     1659,
+     {
+      "type": "text",
+      "delta": " the"
+     }
+    ],
+    [
+     1675,
+     {
+      "type": "text",
+      "delta": " cake"
+     }
+    ],
+    [
+     1691,
+     {
+      "type": "text",
+      "delta": "."
+     }
+    ],
+    [
+     1709,
+     {
+      "type": "text",
+      "delta": ""
+     }
+    ],
+    [
+     1709,
+     {
+      "type": "done",
+      "receipt": {
+       "job": "f7489c55996fa7f65506531538640e72",
+       "agent": "proofreader",
+       "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+       "model": "Qwen3.5-2B-Q4_K_M",
+       "pay": {
+        "sub": "7"
+       },
+       "words": 29,
+       "units": 0,
+       "cost": "0",
+       "total": "0",
+       "ending": "finished",
+       "secs": 0.597,
+       "questionHash": "f8860b69960507b281f477e32790e3721574803b98752cd20e0cb233517be496",
+       "answerHash": "814bbd4109765bab9b9257c6cf0401ba35d7c6d946756d262d9d149d2fa9c6bf",
+       "at": "2026-12-22T13:26:41.960Z"
+      }
+     }
+    ]
+   ],
+   "receipt": {
+    "job": "f7489c55996fa7f65506531538640e72",
+    "agent": "proofreader",
+    "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+    "model": "Qwen3.5-2B-Q4_K_M",
+    "pay": {
+     "sub": "7"
+    },
+    "words": 29,
+    "units": 0,
+    "cost": "0",
+    "total": "0",
+    "ending": "finished",
+    "secs": 0.597,
+    "questionHash": "f8860b69960507b281f477e32790e3721574803b98752cd20e0cb233517be496",
+    "answerHash": "814bbd4109765bab9b9257c6cf0401ba35d7c6d946756d262d9d149d2fa9c6bf",
+    "at": "2026-12-22T13:26:41.960Z"
+   },
+   "signed": null
+  },
+  "stopped": {
+   "asked": "last year me and my brother has open a small bakery near to the station. in the beginning nobody come, honestly we was thinking to close it before the winter. then one morning a lady buy twelve croissant for her office and the next day she come back with her boss.\n\nnow we are sell out before 9 every day and i still not believe it. my brother wake up at 3 and i am there at 4, its hard but we is happy. the only problem are the oven, it is very old and it make a strange noise since monday.\n\nif you comes to the station please say hello to us. we has coffee too, and on friday there is always some cinnamon rolls who my mother make at home. she dont want to tell us the recipe.",
+   "events": [
+    [
+     784,
+     {
+      "type": "start",
+      "job": "9971938abf295c5da5ad38a50eec9997",
+      "ahead": 0
+     }
+    ],
+    [
+     784,
+     {
+      "type": "part",
+      "index": 0,
+      "total": 3,
+      "source": "last year me and my brother has open a small bakery near to the station. in the beginning nobody come, honestly we was thinking to close it before the winter. then one morning a lady buy twelve croissant for her office and the next day she come back with her boss.",
+      "sep": "\n\n"
+     }
+    ],
+    [
+     999,
+     {
+      "type": "text",
+      "delta": "Last"
+     }
+    ],
+    [
+     1019,
+     {
+      "type": "text",
+      "delta": " year"
+     }
+    ],
+    [
+     1036,
+     {
+      "type": "text",
+      "delta": ","
+     }
+    ],
+    [
+     1054,
+     {
+      "type": "text",
+      "delta": " me"
+     }
+    ],
+    [
+     1072,
+     {
+      "type": "text",
+      "delta": " and"
+     }
+    ],
+    [
+     1090,
+     {
+      "type": "text",
+      "delta": " my"
+     }
+    ],
+    [
+     1108,
+     {
+      "type": "text",
+      "delta": " brother"
+     }
+    ],
+    [
+     1125,
+     {
+      "type": "text",
+      "delta": " opened"
+     }
+    ],
+    [
+     1142,
+     {
+      "type": "text",
+      "delta": " a"
+     }
+    ],
+    [
+     1161,
+     {
+      "type": "text",
+      "delta": " small"
+     }
+    ],
+    [
+     1179,
+     {
+      "type": "text",
+      "delta": " bakery"
+     }
+    ],
+    [
+     1199,
+     {
+      "type": "text",
+      "delta": " near"
+     }
+    ],
+    [
+     1216,
+     {
+      "type": "text",
+      "delta": " the"
+     }
+    ],
+    [
+     1233,
+     {
+      "type": "text",
+      "delta": " station"
+     }
+    ],
+    [
+     1250,
+     {
+      "type": "text",
+      "delta": "."
+     }
+    ],
+    [
+     1267,
+     {
+      "type": "text",
+      "delta": " In"
+     }
+    ],
+    [
+     1284,
+     {
+      "type": "text",
+      "delta": " the"
+     }
+    ],
+    [
+     1302,
+     {
+      "type": "text",
+      "delta": " beginning"
+     }
+    ],
+    [
+     1320,
+     {
+      "type": "text",
+      "delta": ","
+     }
+    ],
+    [
+     1339,
+     {
+      "type": "text",
+      "delta": " nobody"
+     }
+    ],
+    [
+     1357,
+     {
+      "type": "text",
+      "delta": " came"
+     }
+    ],
+    [
+     1376,
+     {
+      "type": "text",
+      "delta": ";"
+     }
+    ],
+    [
+     1394,
+     {
+      "type": "text",
+      "delta": " honestly"
+     }
+    ],
+    [
+     1412,
+     {
+      "type": "text",
+      "delta": ","
+     }
+    ],
+    [
+     1431,
+     {
+      "type": "text",
+      "delta": " we"
+     }
+    ],
+    [
+     1431,
+     {
+      "type": "stop"
+     }
+    ],
+    [
+     1452,
+     {
+      "type": "done",
+      "receipt": {
+       "job": "9971938abf295c5da5ad38a50eec9997",
+       "agent": "proofreader",
+       "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+       "model": "Qwen3.5-2B-Q4_K_M",
+       "pay": {
+        "sub": "7"
+       },
+       "words": 20,
+       "units": 0,
+       "cost": "0",
+       "total": "0",
+       "ending": "stopped",
+       "secs": 0.432,
+       "questionHash": "2e9948bf9e5bfab81d99737dc77a19aed25086941eaf4db93f228f5d7858c29d",
+       "answerHash": "b522f89c3f7bd705e3aa5f874683c22446d474e15943e55cc7884595191af4b3",
+       "at": "2026-12-22T13:26:43.410Z"
+      }
+     }
+    ]
+   ],
+   "receipt": {
+    "job": "9971938abf295c5da5ad38a50eec9997",
+    "agent": "proofreader",
+    "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+    "model": "Qwen3.5-2B-Q4_K_M",
+    "pay": {
+     "sub": "7"
+    },
+    "words": 20,
+    "units": 0,
+    "cost": "0",
+    "total": "0",
+    "ending": "stopped",
+    "secs": 0.432,
+    "questionHash": "2e9948bf9e5bfab81d99737dc77a19aed25086941eaf4db93f228f5d7858c29d",
+    "answerHash": "b522f89c3f7bd705e3aa5f874683c22446d474e15943e55cc7884595191af4b3",
+    "at": "2026-12-22T13:26:43.410Z"
+   },
+   "signed": null
+  },
+  "cancelTx": "9ea20177c928a9a3030dfffc6de23307b21a423e0e85030f11ad0537879f0a30",
+  "back": "1000000"
+ }
+}

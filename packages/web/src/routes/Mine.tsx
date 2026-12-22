@@ -98,7 +98,7 @@ export function Mine() {
               .map((c) => (
                 <li key={c.hash}>
                   <span>{c.name}</span>
-                  <TxLink hash={c.hash} />
+                  <TxLink hash={c.hash} label="Stellar" />
                   <b>{usd(c.amount, 4)} USDC</b>
                   <span>{ago(c.at)}</span>
                 </li>

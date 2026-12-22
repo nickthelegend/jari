@@ -69,6 +69,7 @@ function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
           {t.error.message}
         </p>
       ) : null}
+      {t.receipt && !t.receipt.words ? <p className="j-fine">Stopped before the first word. Nothing to pay.</p> : null}
       {t.receipt && t.receipt.words ? <Receipt turn={t} limit={limit} model={r.card.model.name} /> : null}
     </li>
   );
@@ -164,7 +165,10 @@ export function Chat() {
   }, [turns.length, last?.text, last?.state, last?.steps.length]);
 
   const tabs = useRef<HTMLElement>(null);
-  useEffect(() => tabs.current?.querySelector(".active")?.scrollIntoView({ block: "nearest", inline: "center" }), [key, n.loaded]);
+  useEffect(() => {
+    // braces on purpose: in new browsers scrollIntoView returns a promise, and an effect must not
+    tabs.current?.querySelector(".active")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [key, n.loaded]);
 
   const rows = rowsOf(n);
   if (!r) {

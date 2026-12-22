@@ -94,7 +94,8 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-backlink svg, .j-who-back svg { transform: rotate(180deg); }
 @media (max-width: 899px) {
   .j-agent { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
-  .j-stage { position: relative; top: 0; height: min(36svh, 330px); }
+  .j-stage { position: relative; top: 0; height: min(32svh, 290px); }
+  .j-try .j-box textarea { max-height: 150px; }
   .j-side { padding-top: 20px; gap: 20px; }
   .j-seat, .j-need { padding: 20px; }
 }
@@ -150,6 +151,8 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-steps li[data-state="ok"]::before { box-shadow: none; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23020202' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9.4l2.7 2.7L13 6.6'/%3E%3C/svg%3E") center / contain; }
 .j-steps li[data-state="no"]::before { background: linear-gradient(45deg, transparent 44%, var(--ink-2) 44% 56%, transparent 56%); }
 .j-steps .tx-link { margin-left: auto; }
+.j-jobs .tx-link, .j-money .tx-link { min-height: 44px; }
+.foot-links a { min-width: 44px; }
 @keyframes j-spin { to { transform: rotate(1turn); } }
 .j-wait { font-size: 17px; color: #a8a8a8; animation: j-breathe 0.9s ease-in-out infinite alternate; }
 .j-dock { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 8px; padding: 10px 0 16px; background: linear-gradient(180deg, transparent, #0d0d0d 22%); }
@@ -189,8 +192,10 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-mark del { color: #9b9b9b; text-decoration-thickness: 1.5px; }
 .j-mark ins { text-decoration: none; background: var(--ink); color: #020202; border-radius: 5px; padding: 0 4px; margin: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .j-mark del + ins { margin-left: 4px; }
+.j-mark ins[data-small] { background: none; color: var(--ink); padding: 0; margin: 0; text-decoration: underline 2px var(--ink); text-underline-offset: 5px; }
+.j-edits-t [data-ahead] { color: #8f8f8f; }
 .j-mark > span { text-decoration: underline dotted 2px #9b9b9b; text-underline-offset: 5px; }
-.j-mark:hover ins { background: #dcdcdc; }
+.j-mark:hover ins:not([data-small]) { background: #dcdcdc; }
 .j-ask { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 2px 3px 2px 12px; margin: 2px 4px; border-radius: 16px; background: #262626; font-size: 16px; line-height: 1.4; vertical-align: middle; white-space: normal; }
 .j-ask-t { display: inline-flex; align-items: center; gap: 6px; font-weight: 640; margin-right: 6px; }
 .j-ask button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; font-size: 15px; font-weight: 580; position: relative; }

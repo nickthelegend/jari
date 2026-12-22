@@ -9,6 +9,10 @@ const own = (t: Turn, part: number): Record<number, boolean> =>
   Object.fromEntries(Object.entries(t.decided ?? {}).filter(([k]) => k.startsWith(`${part}:`)).map(([k, v]) => [Number(k.split(":")[1]), v]));
 export const finalText = (t: Turn) => marksOf(t).map((p, i) => applyMarks(p.marks, own(t, i)) + p.sep).join("");
 
+/** "my" to "My", "station" to "station,": the word itself stays, so striking it out would only be noise. */
+const bare = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const small = (m: { from: string; to: string }) => bare(m.from) === bare(m.to);
+
 function One({ m, used, asked, onSet }: { m: Exclude<Mark, { kind: "same" }>; used: boolean; asked: boolean; onSet: (use: boolean) => void }) {
   // a question the person hasn't answered: nothing is changed yet
   if (m.kind === "ask" && !asked)
@@ -26,11 +30,11 @@ function One({ m, used, asked, onSet }: { m: Exclude<Mark, { kind: "same" }>; us
       </span>
     );
   return (
-    <button type="button" className="j-mark" data-used={used ? "" : undefined} aria-pressed={used} onClick={() => onSet(!used)} title={used ? "Click to keep yours" : "Click to use the change"}>
+    <button type="button" className="j-mark" data-used={used ? "" : undefined} aria-pressed={used} onClick={() => onSet(!used)} title={used ? `Yours: ${m.from.trim() || "nothing here"}. Click to keep it` : `Click to change it to: ${m.to.trim() || "nothing"}`}>
       {used ? (
         <>
-          {m.from.trim() ? <del>{m.from}</del> : null}
-          {m.to ? <ins>{m.to}</ins> : null}
+          {m.from.trim() && !small(m) ? <del>{m.from}</del> : null}
+          {m.to ? <ins data-small={small(m) ? "" : undefined}>{m.to}</ins> : null}
         </>
       ) : (
         <span>{m.from || "‸"}</span>
@@ -39,7 +43,8 @@ function One({ m, used, asked, onSet }: { m: Exclude<Mark, { kind: "same" }>; us
   );
 }
 
-export function Edits({ chat, turn }: { chat: string; turn: Turn }) {
+/** `still` is for a recording: the changes are shown, nothing can be decided. */
+export function Edits({ chat, turn, still = false }: { chat: string; turn: Turn; still?: boolean }) {
   const parts = marksOf(turn);
   const [copied, setCopied] = useState(false);
   const done = turn.state === "done" || turn.state === "failed";
@@ -47,7 +52,7 @@ export function Edits({ chat, turn }: { chat: string; turn: Turn }) {
   const questions = all.filter((x) => x.m.kind === "ask" && turn.decided?.[x.k] === undefined).length;
   return (
     <div className="j-edits">
-      <div className="j-edits-t">
+      <div className="j-edits-t" inert={still}>
         {parts.map((p, i) => (
           <span key={i} data-ahead={p.open ? "" : undefined}>
             {p.marks.map((m, j) => {
@@ -59,7 +64,7 @@ export function Edits({ chat, turn }: { chat: string; turn: Turn }) {
           </span>
         ))}
       </div>
-      {done && all.length ? (
+      {still ? null : done && all.length ? (
         <div className="j-edits-row">
           <span>
             {all.length} {all.length === 1 ? "change" : "changes"}

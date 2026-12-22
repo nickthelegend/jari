@@ -70,7 +70,7 @@ function Replay() {
       </h2>
       <div className="ln-run-in">
         <div className="ln-paper">
-          {run.edits ? <Edits chat="recorded" turn={now.turn} /> : <Said text={now.turn.text} />}
+          {run.edits ? <Edits chat="recorded" turn={now.turn} still /> : <Said text={now.turn.text} />}
           <span className="j-stop ln-fake" data-hit={now.stopped ? "" : undefined} aria-hidden="true">
             <span />
             {now.stopped ? "Stopped" : "Stop"}

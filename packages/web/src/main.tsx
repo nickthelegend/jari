@@ -47,11 +47,12 @@ import { Plans } from "./routes/Plans";
 import { Budget } from "./routes/Budget";
 import { Proof } from "./routes/Proof";
 import { Docs } from "./routes/Docs";
-import { NotFound } from "./routes/NotFound";
+import { Broken, NotFound } from "./routes/NotFound";
 
 const router = createBrowserRouter([
   {
     element: <Layout />,
+    errorElement: <Broken />,
     children: [
       { path: "/", element: <Landing /> },
       { path: "/agents", element: <Agents /> },
