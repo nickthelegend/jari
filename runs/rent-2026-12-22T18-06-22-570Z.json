@@ -1,0 +1,47 @@
+{
+ "kind": "jari-rent",
+ "network": "testnet",
+ "at": "2026-12-22T18:06:22.570Z",
+ "note": "Recorded by scripts/record-rent.ts: a new wallet rented a trading agent, saw a call while it was sealed, and the agent opened the same call later.",
+ "market": "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5",
+ "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+ "payer": "GBY62Q34LFSBV7N7MEP6OIWA24EZHTPUTURZMW2VSWAHBAZVBYL5XZVP",
+ "record": {
+  "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+  "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+  "n": 1
+ },
+ "agent": {
+  "id": "snapback",
+  "name": "Snapback"
+ },
+ "seat": {
+  "plan": "29",
+  "sub": "15",
+  "pricePerPeriod": "1000000",
+  "usdcTx": "ae40e9ae007112a323ed57ec24c649d8738b92b9f4ebe18cdcc823dc9e0b48ce",
+  "subscribeTx": "b94596092067a4f6493f307bf0ee19fbcc2eb9bf1d73168cf9e0f59b3a95e8b7",
+  "ends": "2026-12-22T18:05:57.000Z",
+  "claimed": true
+ },
+ "stranger": {
+  "code": "bad_signature",
+  "message": "That isn't signed by the one who pays."
+ },
+ "call": {
+  "index": 0,
+  "seenAt": "2026-12-22T17:06:00.072Z",
+  "startsAt": "2026-12-22T16:45:00.000Z",
+  "endsAt": "2026-12-22T17:45:00.000Z",
+  "seal": "277ae6e505cee303676ce96f806eebae8a9ff95b60066b2decfff9e1fe78765b",
+  "salt": "2073fef26c7c569994ccf4f0e50e882c426241679d358c3000295f360885e52e",
+  "coin": "XLM",
+  "up": true,
+  "why": "XLM fell 0.69% in half an hour, the largest move of the four for its size. I expect part of it back.",
+  "commitTx": "5b2a60200c83a6ae0aaa5a02df1d0d66143ae327e14703c040ca3c1a1aa3cb23",
+  "openTx": "d4dedb32ba45ce5b7847b3f50faac5860079206cc3fcd73a86c8b9a1f70e5eb2",
+  "startPrice": 0.1105915653236,
+  "endPrice": 0.11029441129919,
+  "resultPct": -0.37
+ }
+}

@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, trading-record]
+    branches: [main, trading-record, jari-work]
   pull_request:
 
 permissions:
@@ -28,13 +28,16 @@ jobs:
           key: cargo-${{ runner.os }}-1.94.0-${{ hashFiles('packages/contracts/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-1.94.0-
       - name: Contract tests
-        run: cargo test --release --locked
+        shell: bash # a failing test must not hide behind the pipe
+        run: cargo test --release --locked 2>&1 | tee ../../cargo.txt
         working-directory: packages/contracts
         env:
           # same tests and overflow checks as the release profile, without the slow size optimisation
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "256"
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
+      - name: TESTING.md has the same counts
+        run: node scripts/test-counts.mjs contracts cargo.txt --check
 
   app:
     runs-on: ubuntu-latest
@@ -55,8 +58,8 @@ jobs:
           # Ubuntu 24.04 switches user namespaces off for programs it has no profile for
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           bwrap --unshare-all --ro-bind / / true
-      - name: Unit tests
-        run: pnpm test
+      - name: Unit tests, and TESTING.md has the same counts
+        run: pnpm run build:node && node scripts/test-counts.mjs unit --check
       - name: Typecheck
         run: pnpm run typecheck
       - name: Build the web app

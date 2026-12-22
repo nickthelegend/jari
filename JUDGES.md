@@ -79,7 +79,7 @@ the page shows her last recorded session and says that it is a recording.
 5. [`packages/contracts/budget/src/lib.rs`](packages/contracts/budget/src/lib.rs), `spend` and `revoke`.
 6. [SECURITY.md](SECURITY.md) for the threat model and known limits, [TESTING.md](TESTING.md) for the counts.
 
-`pnpm test` (141 unit tests, no network) and `pnpm test:contracts` (83 contract tests against Soroswap's and Blend's
+`pnpm test` (the unit tests, no network) and `pnpm test:contracts` (the contract tests against Soroswap's and Blend's
 real wasm; needs Rust) run the suites.
 
 ## Honest limits, in one place

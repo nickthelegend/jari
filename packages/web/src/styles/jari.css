@@ -18,11 +18,12 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .nav::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(var(--nav-h) + 22px); background: linear-gradient(180deg, var(--ground) calc(100% - 24px), transparent); }
 .nav-inner { position: relative; }
 .nav-links { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; }
-.nav-link { font-size: 16px; padding: 0 18px; }
+.nav-link { font-size: 16px; padding: 0 18px; white-space: nowrap; }
 .j-wallet { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: var(--ink); color: #020202; font-size: 15px; font-weight: 640; white-space: nowrap; }
 .j-wallet:hover { background: #fff; }
 .j-tabs { display: none; }
 @media (max-width: 1099px) { .nav-links { display: flex; } }
+@media (max-width: 899px) { .nav-net { display: none; } .nav-link { padding: 0 14px; } }
 @media (max-width: 767px) {
   .nav-links { display: none; }
   .nav-inner { padding: 0 8px 0 14px; }
@@ -364,7 +365,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .ln-say h1 { font-size: clamp(44px, min(5.1vw, 8.4svh), 100px); font-weight: 650; letter-spacing: -0.056em; line-height: 0.96; }
 .ln-say h1 span { display: block; }
 .ln-say p { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.ln-hero small { position: absolute; z-index: 1; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 15px; color: #a8a8a8; }
+.ln-hero small { display: block; position: absolute; z-index: 1; left: 0; right: 0; bottom: 22px; font-size: 15px; color: #a8a8a8; }
 .ln-call { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr); grid-template-rows: auto 1fr; gap: clamp(20px, 3vw, 44px) clamp(28px, 5vw, 80px); }
 .ln-call h2 { align-self: end; }
 .ln-call .t-opening { grid-column: 2; grid-row: 1 / 3; justify-self: center; height: clamp(420px, 80svh, 780px); }
@@ -430,8 +431,8 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
   .ln-ledger li a { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 16px 0; }
   .ln-ledger li a > span:not(.ln-who) { font-size: 16px; }
   .ln-say h1 { font-size: clamp(36px, min(11.2vw, 5.4svh), 60px); }
-  .ln-say { gap: 18px; padding-top: calc(var(--nav-h) + 14px); }
-  .ln-hero small { bottom: 96px; }
+  .ln-say { gap: 18px; padding-top: calc(var(--nav-h) + 30px); }
+  .ln-hero small { position: relative; bottom: auto; margin-top: 16px; text-align: center; }
   .ln-say p { width: 100%; }
   .ln-say p .btn { flex: 1; padding-inline: 12px; }
 }

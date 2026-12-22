@@ -169,13 +169,18 @@ export interface Sealed {
   endsAt: number;
   openBy: number;
 }
-/** Each trading agent keeps its sealed calls in trader/<name>/sealed.json, [] when there are none. */
+/**
+ * Each trading agent keeps its sealed calls in trader/<name>/sealed.json, [] when there are none. One that was stopped before
+ * its first look has no such file yet: nothing was sealed there, as long as calls.json, written before any commit, and
+ * events.json are missing too.
+ */
 export function sealedCalls(dir = localDir()): Sealed[] {
   const out: Sealed[] = [];
   for (const top of readdirSync(dir).filter((n) => n.startsWith("trader")))
     for (const e of readdirSync(join(dir, top), { withFileTypes: true })) {
       if (!e.isDirectory()) continue;
       const f = join(dir, top, e.name, "sealed.json");
+      if (!["sealed.json", "calls.json", "events.json"].some((x) => existsSync(join(dir, top, e.name, x)))) continue;
       const got = readJson<Omit<Sealed, "agent">[]>(f);
       if (!Array.isArray(got) || got.some((c) => !Number.isInteger(c.openBy) || !Number.isInteger(c.index))) throw new Error(`${f} doesn't say which calls are still sealed, so a move could miss one. Nothing was moved.`);
       out.push(...got.map((c) => ({ agent: e.name, index: c.index, endsAt: c.endsAt, openBy: c.openBy })));

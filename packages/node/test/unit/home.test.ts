@@ -79,9 +79,15 @@ describe("moving a wallet to another computer", () => {
     });
     it("when a trading agent doesn't say what is sealed", () => {
       const dir = fresh();
-      writeSecret(join(dir, "trader/trend/key.secret"), "x");
+      writeJson(join(dir, "trader/trend/calls.json"), []); // a salt is written here before its commit is sent
       expect(() => pack(dir, [], true)).toThrow("which calls are still sealed");
       writeJson(join(dir, "trader/trend/sealed.json"), []);
+      stillFree(dir);
+    });
+    it("but not over an agent that was stopped before it ever sealed a call", () => {
+      const dir = fresh();
+      writeSecret(join(dir, "trader/trend/agent.secret"), "x");
+      expect(sealedCalls(dir)).toEqual([]);
       stillFree(dir);
     });
     it("when something it doesn't know would stay behind, and names it", () => {

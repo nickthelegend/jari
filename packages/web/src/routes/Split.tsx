@@ -1,5 +1,5 @@
 /** Splitting a subscription: pick an agent, or open the page a friend sent you. */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { answersEach, type Split as SplitT, type SplitMember } from "@jari/sdk";
 import { Chair, State, sitter } from "../ui/Seat";
@@ -114,15 +114,17 @@ const Big = ({ children, disabled, onClick, plain = false }: { children: ReactNo
 );
 
 /** What a place still holds. Everyone who sells or buys one sees this first. */
-function Holds({ d, now }: { d: Shared; now: number }) {
+function Holds({ d, now, mine = false }: { d: Shared; now: number; mine?: boolean }) {
   const h = d.holds;
   if (!h) return null;
   return (
     <dl className="s-holds">
-      <div>
-        <dt>Time left</dt>
-        <dd>{h.running ? clock(Math.max(0, h.endsAt - now)) : "None"}</dd>
-      </div>
+      {mine ? null : (
+        <div>
+          <dt>Time left</dt>
+          <dd>{h.running ? clock(Math.max(0, h.endsAt - now)) : "None"}</dd>
+        </div>
+      )}
       <div>
         <dt>Back if cancelled now</dt>
         <dd>{usd(h.ifCancelled, 2)} USDC</dd>
@@ -157,6 +159,10 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   const wants = s.members.filter((m) => m.wantsOut).length;
   const back = s.share ?? 0n;
   const buying = price(ask);
+  // somebody bought this place while its owner was looking
+  const asked = useRef<bigint | null>(null);
+  if (me) asked.current = me.asks;
+  const sold = !me && s.state === "running" ? asked.current : null;
 
   const title =
     s.state === "waiting" ? (me ? `You're in. ${s.members.length} of ${s.seats}.` : `Take ${PART[s.seats]} of this seat.`)
@@ -164,6 +170,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
     : s.state === "cancelled" ? "It was cancelled."
     : over ? "It has ended."
     : me ? "Everyone's in."
+    : sold ? `Sold, ${usd(sold, 2)} USDC.`
     : forSale.length ? "A place is for sale."
     : "It's full.";
   return (
@@ -221,7 +228,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
         {s.state === "running" && !over && me && r ? (
           <>
             <p className="s-facts">
-              <b className="j-num">{clock(Math.max(0, (holds?.endsAt ?? now) - now))}</b>
+              <b className="j-num">{clock(Math.max(0, (holds?.endsAt ?? now) - now))} left</b>
               {r.card.trades ? "You see every call." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
             </p>
             <Link to={isTrader(r) ? pathOf(r) : chatPath(r)} className="btn btn-primary btn-xl">
@@ -244,10 +251,10 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
             Start your own
           </Link>
         ) : null}
-        <Progress r={doing} />
+        {sold ? null : <Progress r={doing} />}
         {later ? (
           <section className="j-seat s-later" aria-label="Your place">
-            <Holds d={d} now={now} />
+            <Holds d={d} now={now} mine />
             {me.asks === null ? (
               <form
                 className="s-sell"

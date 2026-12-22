@@ -315,8 +315,8 @@ contracts store an admin but expose no admin-only function.
 
 ## Not audited
 
-No third party has reviewed these contracts or the agent server. The tests (83 contract tests against Soroswap's
-and Blend's real wasm, 137 unit tests, 33 live tests) and `pnpm verify` are our own.
+No third party has reviewed these contracts or the agent server. The tests ([counts](TESTING.md)) and
+`pnpm verify` are our own.
 
 ## Reporting
 
