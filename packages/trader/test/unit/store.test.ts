@@ -1,10 +1,11 @@
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { mkdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Keypair } from "@stellar/stellar-sdk";
+import { pack, unpack } from "@jari/node";
 import type { CallMessage } from "@jari/sdk";
 import { Store, post, tell, type Secret } from "../../src/index.js";
 
@@ -21,9 +22,10 @@ describe("an agent's folder", () => {
     s.keep(secret(0));
     s.saveEvents([]);
     s.saveOutbox({ next: 1, waiting: [] });
+    s.saveSealed([]);
     expect(new Store(s.dir).key().publicKey()).toBe(key);
     const files = readdirSync(s.dir);
-    expect(files.sort()).toEqual(["agent.secret", "calls.json", "events.json", "outbox.json"]);
+    expect(files.sort()).toEqual(["agent.secret", "calls.json", "events.json", "outbox.json", "sealed.json"]);
     for (const f of files) expect(statSync(join(s.dir, f)).mode & 0o777).toBe(0o600);
     expect(statSync(s.dir).mode & 0o777).toBe(0o700);
   });
@@ -32,6 +34,33 @@ describe("an agent's folder", () => {
     s.keep(secret(0, "a"));
     s.keep(secret(0, "b"));
     expect(new Store(dir).secrets().map((x) => x.seal)).toEqual(["a", "b"]);
+  });
+});
+
+describe("a move to another computer", () => {
+  const at = Math.floor(Date.now() / 1000);
+  const owned = () => {
+    mkdirSync(join(dir, "node"));
+    writeFileSync(join(dir, "node/owner.secret"), Keypair.random().secret(), { mode: 0o600 });
+    const s = new Store(join(dir, "trader/trend"));
+    const key = s.key().publicKey();
+    s.keep(secret(7));
+    s.saveOutbox({ next: 7, waiting: [message(6)] });
+    return { s, key };
+  };
+  it("carries the key, the salts and what the renters still have to hear", () => {
+    const { s, key } = owned();
+    s.saveEvents([{ kind: "commit", data: "AAAA", tx: "ab", ledger: 9 }]);
+    s.saveSealed([{ index: 7, endsAt: at + 7200, openBy: at + 18_000 }]);
+    const there = join(dir, "there");
+    unpack(pack(dir, ["there"]), there);
+    const t = new Store(join(there, "trader/trend"));
+    expect(t.key().publicKey()).toBe(key);
+    expect([t.secrets(), t.events(), t.outbox()]).toEqual([s.secrets(), s.events(), s.outbox()]);
+  });
+  it("is held up while a call has to be opened within the hour, and names it", () => {
+    owned().s.saveSealed([{ index: 7, endsAt: at - 9000, openBy: at + 1800 }]);
+    expect(() => pack(dir)).toThrow(/The first, trend 7,/);
   });
 });
 

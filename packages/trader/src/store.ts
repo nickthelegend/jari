@@ -54,6 +54,12 @@ export class Store {
   /** Added, never replaced: a commit that looked lost may still have landed, and then its salt is needed. */
   keep = (s: Secret) => this.write("calls.json", JSON.stringify([...this.secrets(), s], null, 1));
 
+  /** The calls that still have to be opened. `jari move` reads this file, and warns when there is little time left. */
+  saveSealed(calls: { index: number; endsAt: number; openBy: number }[]) {
+    const now = JSON.stringify(calls.map(({ index, endsAt, openBy }) => ({ index, endsAt, openBy })));
+    if (JSON.stringify(this.read("sealed.json", null)) !== now) this.write("sealed.json", now);
+  }
+
   events = (): SavedEvent[] => this.read("events.json", []);
   saveEvents = (e: SavedEvent[]) => this.write("events.json", JSON.stringify(e, null, 1));
 

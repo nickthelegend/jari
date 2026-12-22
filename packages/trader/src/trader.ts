@@ -6,7 +6,7 @@
 import { randomBytes } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  JariError, RECORD, agentsOf, ensureFunded, foldEvents, readAgent, readCalls, sealOf,
+  JariError, RECORD, agentsOf, ensureFunded, foldEvents, readAgent, readCalls, sealOf, startOf,
   type AgentRecord, type AgentRef, type Call, type CallMessage, type Hex, type RecordClient,
 } from "@jari/sdk";
 import type { Prices } from "./prices.js";
@@ -114,6 +114,8 @@ export class Trader {
     s.seal = sealOf({ ...ref, ...s });
     // on the disk first: whoever has this folder can open the call, whatever happens to this program next
     store.keep(s);
+    const endsAt = startOf(this.now()) + this.agent.hold;
+    store.saveSealed([...a.open, { index: s.index, endsAt, openBy: endsAt + RECORD.openFor }]);
     const r = await record.commit(this.key, { ...ref, index: s.index, seal: s.seal, size, hold: this.agent.hold });
     say(`sealed call ${s.index}`, r.hash);
   }
@@ -142,6 +144,7 @@ export class Trader {
   /** Keep a copy of the events, which the public server drops after a week, and line up what the renters have to hear. */
   private async save(ref: AgentRef, a: AgentRecord) {
     const { record, store, say } = this.p;
+    store.saveSealed(a.open);
     if (foldEvents(store.events()) === a.chain) return;
     const { calls, events, proven } = await readCalls(record.chain, ref, store.events(), this.now());
     // not proven: the public server is a ledger behind, or older events are gone. The next look tries again
