@@ -16,6 +16,7 @@ import "./styles/jobs.css";
 import "./styles/job.css";
 import "./styles/market.css";
 import "./styles/swap.css";
+import "./styles/proof.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router";
@@ -35,6 +36,7 @@ import { Solvers } from "./routes/Solvers";
 import { Plans } from "./routes/Plans";
 import { Budget } from "./routes/Budget";
 import { Proof } from "./routes/Proof";
+import { Docs } from "./routes/Docs";
 import { NotFound } from "./routes/NotFound";
 
 const router = createBrowserRouter([
@@ -55,6 +57,7 @@ const router = createBrowserRouter([
       { path: "/plans", element: <Plans /> },
       { path: "/budget", element: <Budget /> },
       { path: "/proof", element: <Proof /> },
+      { path: "/docs", element: <Docs /> },
       { path: "*", element: <NotFound /> },
     ],
   },

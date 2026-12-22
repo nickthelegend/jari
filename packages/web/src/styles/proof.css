@@ -1,0 +1,117 @@
+/* The record, counted in fives the way the logo does. */
+.pf { width: min(1320px, 100% - 2 * var(--margin)); margin: 0 auto; padding: 16px 0 80px; }
+.pf-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 26px; }
+.pf-top h1 { margin: 0; font-size: clamp(34px, 4vw, 58px); line-height: 0.8; font-weight: 720; letter-spacing: -0.055em; }
+.pf-top h1 b { font-size: clamp(110px, 14.6vw, 214px); font-weight: 750; letter-spacing: -0.08em; margin-right: 0.04em; }
+.pf-key { display: flex; gap: 8px; }
+.pf-key button { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 20px; border: 0; border-radius: 99px; background: #1b1b1b; color: var(--ink-2); font: 600 17px/1 var(--font-sans); letter-spacing: -0.025em; cursor: pointer; }
+.pf-key b { color: var(--ink); font-weight: 700; }
+.pf-key [aria-pressed="true"] { background: #f3f3f1; color: #020202; }
+.pf-key [aria-pressed="true"] b { color: #020202; }
+.pf-key i { width: 6px; height: 22px; border-radius: 3px; background: currentColor; }
+.pf-key i[data-no] { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+.pfw { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 20px 26px; padding: 18px 0 0; }
+.pfw svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pfw path { fill: none; stroke: #f3f3f1; stroke-width: 4.2; stroke-linecap: round; transition: stroke var(--dur-1) var(--ease); }
+.pfw .hit { stroke: transparent; stroke-width: 9; }
+.pfw [data-no] path:not(.hit) { stroke-width: 4.8; }
+.pfw [data-no] path.core { stroke: #020202; stroke-width: 2.7; }
+.pfw [data-dim] path:not(.hit):not(.core) { stroke: #2a2a2a; }
+@media (hover: hover) and (pointer: fine) { .pfw a:hover path:not(.hit):not(.core) { stroke: #fff; stroke-width: 6.2; } }
+.pf-tip { grid-column: 1 / -1; margin: 0; min-height: 30px; font-size: 18px; font-weight: 560; letter-spacing: -0.02em; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.pf-list { padding-top: 20px; scroll-margin-top: 80px; }
+.pf-bar { display: flex; gap: 10px; margin-bottom: 14px; }
+.pf-find { flex: 1; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 24px; border-radius: 99px; background: #171717; }
+.pf-find:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+.pf-find input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--ink); font: 560 20px/1.2 var(--font-sans); letter-spacing: -0.025em; }
+.pf-find input::placeholder { color: var(--muted); }
+.pf-bar .select { min-height: 60px; max-width: 250px; border-radius: 99px; background-color: #171717; border: 0; padding-left: 22px; font-size: 17px; }
+.pfr { list-style: none; margin: 0 0 26px; padding: 0; }
+.pfr li { border-top: 1px solid var(--line-2); }
+.pfr a { display: grid; grid-template-columns: 112px minmax(0, 1fr) 120px 150px 92px 20px; align-items: center; gap: 22px; min-height: 76px; padding: 14px 0; color: var(--ink); text-decoration: none; }
+.pfr a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .pfr a:hover { background: #0e0e0e; } }
+.pfr-n { font-size: 17px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pfr-what { font-size: 19px; line-height: 1.32; font-weight: 580; letter-spacing: -0.022em; overflow-wrap: anywhere; }
+.pfr-what small { display: block; margin-top: 3px; font-size: 16px; font-weight: 480; color: var(--ink-2); letter-spacing: -0.01em; }
+.pfr-c { font-size: 17px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pfr-c::first-letter { text-transform: uppercase; }
+.pfr-a { font-size: 19px; font-weight: 680; letter-spacing: -0.035em; text-align: right; font-variant-numeric: tabular-nums; }
+.pf-none { padding: 60px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.pf-none p { margin: 0; font-size: 54px; line-height: 1; font-weight: 720; letter-spacing: -0.055em; }
+
+.pf-sec { padding-top: 120px; scroll-margin-top: 0; }
+.pf-sec h2 { margin: 0 0 34px; font-size: clamp(48px, 6.6vw, 96px); line-height: 0.92; font-weight: 740; letter-spacing: -0.065em; }
+.pf-contracts { list-style: none; margin: 0; padding: 0; }
+.pf-contracts li { border-top: 1px solid var(--line-2); }
+.pf-contracts a { display: grid; grid-template-columns: 260px minmax(0, 1fr) 24px; align-items: center; gap: 20px; min-height: 82px; color: var(--ink); text-decoration: none; }
+.pf-contracts b { font-size: 30px; font-weight: 700; letter-spacing: -0.05em; text-transform: none; }
+.pf-contracts b::first-letter { text-transform: uppercase; }
+.pf-contracts .mono { font-size: 16px; color: var(--ink-2); overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) { .pf-contracts a:hover { background: #0e0e0e; } }
+.pf-own { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; }
+.pf-own h3 { margin: 0 0 12px; font-size: 26px; font-weight: 700; letter-spacing: -0.045em; }
+.pf-own ul { list-style: none; margin: 0; padding: 0; }
+.pf-own li { padding: 14px 0; border-top: 1px solid var(--line-2); font-size: 17px; line-height: 1.45; color: var(--ink-2); }
+.pf-code { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+.pf-pre { position: relative; border-radius: 26px; background: #121212; }
+.pf-pre pre { margin: 0; padding: 30px 28px; font-size: 15px; line-height: 1.8; overflow-x: auto; }
+.pf-pre button { position: absolute; right: 12px; top: 12px; background: #121212; }
+
+/* ---------------------------------------- docs */
+.dc { width: min(1320px, 100% - 2 * var(--margin)); margin: 0 auto; padding: 24px 0 90px; }
+.dc header { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: 40px; padding-bottom: 64px; }
+.dc h1 { margin: 0; font-size: clamp(110px, 19.5vw, 282px); line-height: 1; font-weight: 800; letter-spacing: -0.015em; white-space: nowrap; }
+.dc header p { margin: 0 0 1.4em; font-size: 25px; line-height: 1.34; font-weight: 580; letter-spacing: -0.032em; text-wrap: pretty; }
+.dc-cols { display: grid; grid-template-columns: 260px minmax(0, 720px); gap: 0 90px; border-top: 1px solid var(--line-2); padding-top: 50px; }
+.dc nav { position: sticky; top: calc(var(--nav-h) + 24px); align-self: start; display: flex; flex-direction: column; }
+.dc nav a { min-height: 44px; display: flex; align-items: center; font-size: 18px; font-weight: 600; letter-spacing: -0.028em; color: var(--ink-2); text-decoration: none; }
+.dc nav a:hover { color: var(--ink); }
+.dc section { scroll-margin-top: calc(var(--nav-h) + 24px); padding-bottom: 66px; }
+.dc h2 { margin: 0 0 18px; font-size: 54px; line-height: 1; font-weight: 740; letter-spacing: -0.06em; }
+.dc section p { margin: 0 0 16px; font-size: 20px; line-height: 1.55; letter-spacing: -0.012em; color: #dcdcda; text-wrap: pretty; }
+.dc section a, .dc-law a { color: var(--ink); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.dc dl { margin: 26px 0; }
+.dc dt { padding-top: 16px; border-top: 1px solid var(--line-2); font-size: 20px; font-weight: 680; letter-spacing: -0.032em; }
+.dc dd { margin: 4px 0 16px; font-size: 18px; line-height: 1.5; color: var(--ink-2); }
+.dc-law { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding-top: 26px; border-top: 1px solid var(--line-2); font-size: 17px; color: var(--ink-2); }
+.dc-law a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+
+@media (max-width: 1100px) {
+  .pfr a { grid-template-columns: 96px minmax(0, 1fr) 130px 86px 20px; gap: 14px; }
+  .pfr-c { display: none; }
+  .pf-own { grid-template-columns: 1fr; }
+  .dc-cols { grid-template-columns: 180px minmax(0, 1fr); gap: 0 40px; }
+}
+@media (max-width: 767px) {
+  .pf { padding-top: 10px; }
+  .pf-top { grid-template-columns: 1fr; gap: 16px; }
+  .pf-top h1 { font-size: 30px; line-height: 1; }
+  .pf-top h1 b { display: block; font-size: 148px; line-height: 0.8; margin-bottom: 14px; }
+  .pf-key button { flex: 1; min-height: 52px; padding: 0 12px; gap: 7px; font-size: 15px; justify-content: center; white-space: nowrap; }
+  .pfw { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px 9px; padding-top: 4px; }
+  .pf-tip { display: none; }
+  .pf-bar { flex-wrap: wrap; }
+  .pf-find { flex: 1 1 100%; min-height: 54px; }
+  .pf-bar .select { flex: 1 1 40%; min-width: 0; max-width: none; min-height: 52px; font-size: 16px; }
+  .pfr a { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .pfr-n { order: 3; font-size: 16px; }
+  .pfr-what { font-size: 17px; }
+  .pfr-a { font-size: 17px; }
+  .pfr-s { order: 4; text-align: right; }
+  .pfr svg { display: none; }
+  .pf-sec { padding-top: 84px; }
+  .pf-contracts a { grid-template-columns: minmax(0, 1fr) 24px; gap: 4px 12px; padding: 16px 0; }
+  .pf-contracts .mono { grid-row: 2; grid-column: 1; font-size: 15px; }
+  .pf-code { grid-template-columns: minmax(0, 1fr); }
+  .pf-pre pre { padding: 56px 18px 22px; font-size: 14px; }
+  .dc header { grid-template-columns: 1fr; gap: 12px; padding-bottom: 34px; }
+  .dc h1 { font-size: 29vw; }
+  .dc header p { font-size: 20px; margin: 0; }
+  .dc-cols { grid-template-columns: minmax(0, 1fr); padding-top: 16px; }
+  .dc nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 0 20px; padding-bottom: 34px; }
+  .dc h2 { font-size: 42px; }
+  .dc section p { font-size: 18px; }
+  .dc section { padding-bottom: 46px; }
+}

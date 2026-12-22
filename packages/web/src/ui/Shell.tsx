@@ -110,7 +110,7 @@ function Nav() {
   );
 }
 
-const FOOT = [["/app", "Hire"], ["/app?tab=ava", "Ava"], ...LINKS, ["/proof#on-chain", "On chain"]] as const;
+const FOOT = [["/app", "Hire"], ["/app?tab=ava", "Ava"], ...LINKS, ["/proof#on-chain", "On chain"], ["/docs", "Docs"]] as const;
 
 /** The front page closes with the whole product, one big word each. Every other page gets one line. */
 function Footer({ big }: { big: boolean }) {
@@ -120,7 +120,7 @@ function Footer({ big }: { big: boolean }) {
       <div className="wrap foot">
         <Logo />
         <div className="foot-links">
-          {(big ? FOOT.filter(([to]) => to.startsWith("/app") || to.includes("#")) : FOOT).map(([to, label]) => (
+          {(big ? FOOT.filter(([to]) => to.startsWith("/app") || to.includes("#") || to === "/docs") : FOOT).map(([to, label]) => (
             <Link key={to} to={to}>
               {label}
             </Link>
