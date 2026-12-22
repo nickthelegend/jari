@@ -17,6 +17,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { Deployment } from "@jari/sdk";
+import { readPointedKey } from "@jari/node/files";
 import { envName } from "./catalog.js";
 
 export const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,12 +51,7 @@ export function loadEnv() {
   loaded = true;
   loadEnvFile(resolve(REPO_ROOT, ".env"));
   adoptOldNames();
-  // Only ANTHROPIC_API_KEY is taken from the pointed-at file.
-  const f = process.env.ANTHROPIC_ENV_FILE?.replace(/^~/, process.env.HOME ?? "~");
-  if (!process.env.ANTHROPIC_API_KEY && f && existsSync(f)) {
-    const m = /^\s*(?:export\s+)?ANTHROPIC_API_KEY\s*=\s*["']?([^"'\s]+)/m.exec(readFileSync(f, "utf8"));
-    if (m) process.env.ANTHROPIC_API_KEY = m[1];
-  }
+  readPointedKey();
 }
 
 export function deploymentFile(): string {

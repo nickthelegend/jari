@@ -31,6 +31,7 @@
     "agents:setup": "tsx scripts/agents-setup.ts",
     "e2e": "pnpm run build:node >/dev/null && tsx scripts/e2e.ts",
     "verify:job": "pnpm run build:node >/dev/null && tsx scripts/verify-job.ts",
+    "record": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/record-run.ts",
     "agents": "pnpm run build:node >/dev/null && node --env-file-if-exists=.env packages/node/dist/main.js",
     "model": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/main.js --get-model",
     "proof": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/proof.js",

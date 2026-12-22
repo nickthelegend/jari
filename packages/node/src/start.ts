@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { connect, type Deployment } from "@jari/sdk";
 import { jariAgents, type Agent } from "./agents.js";
 import { Desk } from "./desk.js";
-import { REPO, localDir } from "./files.js";
+import { REPO, localDir, readPointedKey } from "./files.js";
 import { Haiku, Spend } from "./haiku.js";
 import { Owner, ownerKey } from "./owner.js";
 import { Proofreader } from "./proofread.js";
@@ -15,7 +15,7 @@ import { SIZE_LINE, WEIGHTS, Weights } from "./weights.js";
 export interface StartOptions {
   port?: number;
   name?: string;
-  /** Where others reach this server; the registry shows it. */
+  /** Where others reach this server. With one, the owner is put in the public registry; without, only this computer can ask. */
   url?: string;
   runByTeam?: boolean;
   /** false keeps this owner out of the public registry (tests). */
@@ -25,6 +25,7 @@ export interface StartOptions {
 
 export async function start(o: StartOptions = {}) {
   const log = o.log ?? ((s: string) => console.log(`${new Date().toTimeString().slice(0, 8)}  ${s}`));
+  readPointedKey();
   const c = connect(JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? resolve(REPO, "deployments/testnet.json"), "utf8")) as Deployment);
   const weights = new Weights();
   const proof = new Proofreader(weights);
@@ -37,10 +38,12 @@ export async function start(o: StartOptions = {}) {
   const server = serve(desk, weights);
   await new Promise<void>((ok, no) => server.once("error", no).listen(port, process.env.JARI_NODE_HOST ?? "127.0.0.1", ok));
   const here = `http://localhost:${(server.address() as AddressInfo).port}`;
+  const open = Boolean(where.endpoint);
   where.endpoint ||= here;
   log(`your agents answer at ${here}, paid to ${owner.address}`);
   if (weights.state === "missing") log(`the Proofreader needs its model first: ${WEIGHTS.name}, ${SIZE_LINE}. Get it from the app's page or run: pnpm model`);
   if (!haiku.ready) log("the Page watcher and the Code reviewer are offline: no ANTHROPIC_API_KEY in .env");
+  if (!open) log("only this computer can reach them. Set JARI_NODE_URL to the address others can use, and they are listed in the registry");
 
   let over = false;
   /** Account, listing and plans; a testnet hiccup is said and tried again. */
@@ -48,7 +51,7 @@ export async function start(o: StartOptions = {}) {
     for (let wait = 10_000; !over; wait = Math.min(wait * 2, 300_000)) {
       try {
         await owner.open();
-        if (o.listed !== false) await owner.list(agents);
+        if (o.listed ?? open) await owner.list(agents);
         for (const a of agents) if (a.state().state === "online" || a.id === agents[0].id) await owner.sell(a);
         return;
       } catch (e) {

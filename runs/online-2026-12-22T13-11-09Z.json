@@ -1,0 +1,15 @@
+{
+ "kind": "jari-online",
+ "network": "testnet",
+ "at": "2026-12-22T13:11:09Z",
+ "note": "The first lines `pnpm agents` printed on its first start.",
+ "command": "pnpm agents",
+ "lines": [
+  "18:41:09  your agents answer at http://localhost:8790, paid to GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+  "18:41:09  only this computer can reach them. Set JARI_NODE_URL to the address others can use, and they are listed in the registry",
+  "18:41:14  made a testnet account",
+  "18:41:24  Proofreader can be booked by the hour: plan 13  tx 202823f2a1e792e7e80e6dd107960dff422ac3c8bc0bf56c0a68feaef4f6c3e1",
+  "18:41:28  Proofreader can be booked by the week: plan 14  tx 110dde9afc9e2715b75cb90240bd4e23037d12e3035839085b173e5ae09107cf",
+  "18:41:33  Page watcher can be booked by the hour: plan 15  tx a143b29956d8ba1e292577bbf7bbd6f2860213396ea6ddc2d0b5b7ac3c83f035"
+ ]
+}

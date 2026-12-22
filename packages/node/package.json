@@ -8,6 +8,7 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./files": { "types": "./dist/files.d.ts", "default": "./dist/files.js" },
     "./page": { "types": "./dist/page.d.ts", "default": "./dist/page.js" }
   },
   "bin": { "jari-node": "./dist/main.js" },

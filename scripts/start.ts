@@ -1,11 +1,10 @@
 /**
  * pnpm start: the whole product with one command and no key.
  *
- * Builds the workspace packages, starts the agent server (with the keyless
- * workers Quill and Smudge) and the web app on free ports, and prints one URL.
- * The page opens as soon as the web app is up: it reads public Stellar data by
- * itself, so a testnet that refuses writes, or an agent server that cannot
- * start, never keeps it closed. Ctrl-C stops both.
+ * Builds the workspace packages, puts this folder's agents online (packages/node),
+ * starts the web app on a free port and prints one URL. The page opens as soon as
+ * the web app is up. The server behind the earlier work (packages/agent) starts
+ * too; nothing waits for it. Ctrl-C stops all of them.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
@@ -55,8 +54,8 @@ function run(name: string, args: string[], cwd: string, env: Record<string, stri
   children.push({ name, proc });
 }
 
-async function waitFor(url: string, secs: number, go = () => true): Promise<boolean> {
-  for (let i = 0; i < secs * 2 && !stopping && go(); i++) {
+async function waitFor(url: string, secs: number): Promise<boolean> {
+  for (let i = 0; i < secs * 2 && !stopping; i++) {
     try {
       if ((await fetch(url)).ok) return true;
     } catch {
@@ -76,13 +75,15 @@ await new Promise<void>((done, fail) => {
 });
 
 const api = await freePort(Number(process.env.PORT ?? 8787));
+const node = await freePort(Number(process.env.JARI_NODE_PORT ?? 8790));
 const web = await freePort(Number(process.env.JARI_WEB_PORT ?? 5188));
 const apiUrl = `http://localhost:${api}`;
+const nodeUrl = `http://localhost:${node}`;
 const webUrl = `http://localhost:${web}`;
-let serverUp = true;
-console.log("Starting the agent server, the two keyless workers and the web app…");
-run("The agent server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, () => true, () => (serverUp = false));
-run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_JARI_API: apiUrl }, (l) => /error/i.test(l));
+console.log("Starting your agents and the web app…\n");
+run("Your agents", ["--env-file-if-exists=.env", "packages/node/dist/main.js"], ROOT, { JARI_NODE_PORT: String(node) }, () => true, () => console.error("The page still opens, but no agent on this computer answers."));
+run("The earlier work's server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, (l) => /error|cannot|failed/i.test(l), () => {});
+run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_JARI_API: apiUrl, VITE_JARI_NODE: nodeUrl }, (l) => /error/i.test(l));
 if (!(await waitFor(webUrl, 60))) {
   if (!stopping) console.error(`\nThe web app did not answer on ${webUrl} in 60 s.`);
   await stop(1);
@@ -90,13 +91,8 @@ if (!(await waitFor(webUrl, 60))) {
 console.log(`
   Jari is running:  ${webUrl}
 
-  Hire a worker, no key needed:  ${webUrl}/app
-  Run a solver, no key needed:   ${webUrl}/solvers
+  Ask an agent:     ${webUrl}/agents
+  Your own agents:  ${webUrl}/my-agent
 
   Ctrl-C stops everything.
 `);
-if (await waitFor(`${apiUrl}/api/workers`, 300, () => serverUp)) {
-  const h: any = await fetch(`${apiUrl}/api/health`).then((r) => r.json(), () => null);
-  const ava = h?.anthropic !== "ready" ? "Setup required (ANTHROPIC_API_KEY)" : h.owner !== "ready" ? "waiting for testnet to make her accounts; start again to retry" : "ready";
-  console.log(`  Ava, the Claude buyer agent:  ${ava}`);
-} else if (!stopping) console.error("  The agent server is not up. The page still works: it reads the chain and hires by itself. Only Ava needs the server.");

@@ -8,6 +8,14 @@ export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
 export const localDir = () => process.env.JARI_LOCAL_DIR ?? resolve(REPO, ".jari");
 export const sha256 = (b: string | Uint8Array) => createHash("sha256").update(b).digest("hex");
 
+/** ANTHROPIC_ENV_FILE may point at a file outside the repo that holds the key. Only that one line is read from it. */
+export function readPointedKey() {
+  const f = process.env.ANTHROPIC_ENV_FILE?.replace(/^~/, process.env.HOME ?? "~");
+  if (process.env.ANTHROPIC_API_KEY || !f || !existsSync(f)) return;
+  const m = /^\s*(?:export\s+)?ANTHROPIC_API_KEY\s*=\s*["']?([^"'\s]+)/m.exec(readFileSync(f, "utf8"));
+  if (m) process.env.ANTHROPIC_API_KEY = m[1];
+}
+
 export function readJson<T>(file: string): T | null {
   if (!existsSync(file)) return null;
   return JSON.parse(readFileSync(file, "utf8")) as T;
