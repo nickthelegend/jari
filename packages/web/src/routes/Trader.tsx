@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { RECORD, nextCall, type Call, type CallMessage } from "@jari/sdk";
+import { Capsule } from "../ui/Capsule";
 import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink } from "../ui/primitives";
@@ -15,8 +16,6 @@ import { TakeSeat, clock, useNow, useTerms } from "./Agent";
 /** Our agents have a face of their own; a name is easy to copy. */
 export const faceOf = (t: Trader) => (t.ours ? t.id : "other");
 
-/** The capsule a call is sealed in. */
-const Capsule = ({ s, eager = false }: { s: "sealed" | "open" | "missed"; eager?: boolean }) => <img className="t-capsule" src={`/art/call-${s}.webp`} alt="" width={s === "open" ? 603 : 386} height={s === "open" ? 748 : 645} loading={eager ? "eager" : "lazy"} decoding="async" />;
 const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up" : "down"}`;
 const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
 

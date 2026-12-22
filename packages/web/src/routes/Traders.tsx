@@ -1,6 +1,7 @@
 /** Every trading agent there is a record of, with its curve. The newest and the losing ones too. */
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
+import { Capsule } from "../ui/Capsule";
 import { Curve, signed } from "../ui/Curve";
 import { Chair } from "../ui/Seat";
 import { day, when } from "../data/format";
@@ -25,7 +26,7 @@ export function TraderTile({ t, now, i = 0 }: { t: Trader; now: number; i?: numb
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}
         </span>
-        {r.finished ? <Curve calls={done} small /> : <img className="t-capsule" data-none={r.open.length ? undefined : ""} src="/art/call-sealed.webp" alt="" width={386} height={645} />}
+        {r.finished ? <Curve calls={done} small /> : <Capsule s="sealed" dim={!r.open.length} eager={i < 3} />}
         <span className="t-tile-row">
           <span>
             <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : due ? when(due) : "New"}</b>

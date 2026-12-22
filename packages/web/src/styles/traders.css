@@ -41,6 +41,13 @@ html:has(.t-page) { --ground: #0d0d0d; }
 .t-first .j-num { font-size: 56px; }
 .t-capsule { object-fit: contain; }
 .t-capsule[data-none], [data-none] > .t-capsule { opacity: 0.32; }
+/* 845 x 1200 is the open picture; the locked one is cut from the same camera, 90 and 190 points in */
+.t-opening { position: relative; aspect-ratio: 845 / 1200; }
+.t-opening .t-capsule { position: absolute; transition: opacity 340ms var(--ease); }
+.t-opening [data-s="open"] { inset: 0; width: 100%; height: 100%; opacity: 0; }
+.t-opening [data-s="sealed"] { left: 10.65%; top: 15.83%; width: 88.76%; height: 81.67%; }
+.t-opening[data-open] [data-s="open"] { opacity: 1; }
+.t-opening[data-open] [data-s="sealed"] { opacity: 0; }
 .t-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; margin: 0; padding: 18px 28px; border-radius: 28px; background: #171717; }
 .t-figures dt { font-size: 15px; color: #a8a8a8; }
 .t-figures dd { margin: 4px 0 0; font-size: 28px; font-weight: 640; letter-spacing: -0.04em; line-height: 1.1; }

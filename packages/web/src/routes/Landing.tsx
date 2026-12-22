@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { partOf, type Call } from "@jari/sdk";
 import { Chair, Pick } from "../ui/Seat";
+import { Capsule, Opening } from "../ui/Capsule";
 import { signed } from "../ui/Curve";
 import { Icon, TxLink, useInView } from "../ui/primitives";
 import { TraderTile } from "./Traders";
@@ -71,10 +72,7 @@ function Before({ t, c }: { t: Trader; c: Call }) {
   return (
     <section className="ln-call wrap" ref={ref}>
       <h2>Written down before it happens.</h2>
-      <div className="ln-caps">
-        <motion.img src="/art/call-sealed.webp" alt="The call, locked" className="ln-cap" initial={false} animate={{ opacity: at < 2 ? 1 : 0 }} transition={{ duration: 0.35 }} />
-        <motion.img src="/art/call-open.webp" alt="The call, open" className="ln-cap" initial={false} animate={{ opacity: at < 2 ? 0 : 1 }} transition={{ duration: 0.35 }} />
-      </div>
+      <Opening open={at === 2} />
       <div className="ln-steps">
         <ol>
           {steps.map(([secs, what, tx], i) => (
@@ -106,9 +104,7 @@ function Locked({ t }: { t: Trader | null }) {
   return (
     <section className="ln-call wrap">
       <h2>Written down before it happens.</h2>
-      <div className="ln-caps">
-        <img src="/art/call-sealed.webp" alt="A locked call" className="ln-cap" />
-      </div>
+      <Opening open={false} />
       {t && c ? (
         <div className="ln-steps">
           <p className="ln-result">
@@ -135,7 +131,7 @@ function Records() {
       <section className="ln-missed wrap">
         <header>
           <h2>A missed call is a loss.</h2>
-          <img src="/art/call-missed.webp" alt="" className="ln-cap" loading="lazy" />
+          <Capsule s="missed" />
         </header>
         <ul className="t-tiles">
           {traders.slice(0, 3).map((t, i) => (
