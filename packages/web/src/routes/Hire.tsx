@@ -5,16 +5,16 @@
  */
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { LIMITS, SAMPLE_CONTRACT, SAMPLE_INVOICES, SAMPLE_MATCH, candidates, judge, solve, utf8, type QuoteTask, type RefAnswer, type RefTask } from "@pumasi/sdk";
+import { FEE_MARGIN, LIMITS, SAMPLE_CONTRACT, SAMPLE_INVOICES, SAMPLE_MATCH, TESTNET, answerScVal, candidates, judge, solve, sv, utf8, type QuoteTask, type RefAnswer, type RefTask } from "@pumasi/sdk";
 import { Counter, CREW } from "../ui/Counter";
 import { Pick } from "../ui/Pick";
 import { lineName, money2 } from "../ui/Paper";
 import { StampedPaper } from "../ui/Papers";
 import { BtnIco, Icon, TxLink } from "../ui/primitives";
 import { PAYS, useHire, useWallet, type HireState, type HireWorker } from "../data/hire";
-import { useChain } from "../data/chain";
+import { P, useChain, useCost } from "../data/chain";
 import { recentVerdicts } from "../data/judged";
-import { accountUrl, nameOf } from "../data/recorded";
+import { D, accountUrl, nameOf } from "../data/recorded";
 import { units } from "../data/format";
 
 const nameFor = (w?: HireState["worker"]) => CREW.find((c) => c.id === w)?.name ?? "The worker";
@@ -268,8 +268,18 @@ export function HireDesk() {
     }
   }, [task]);
   const edit = mine ?? suggested;
-  const short = drafting && wallet.balance !== null && wallet.balance < BigInt(pay + 2) * 10_000_000n;
-  const problem = d.problem ?? (short ? `Only ${units(wallet.balance!, 2)} XLM left. Pick a smaller amount.` : null);
+  // the next signature and what the network takes for it, before anyone presses
+  const next = drafting ? (d.problem ? null : `post:${pay}:${JSON.stringify(d.task, (_, v) => (typeof v === "bigint" ? String(v) : v))}`) : st.phase === "yours" && edit ? `hand:${st.job?.id}:${JSON.stringify(edit)}` : st.phase === "answered" ? `check:${st.job?.id}` : st.phase === "expired" && st.job?.status === "Open" ? `back:${st.job.id}` : null;
+  const quote = useCost(next, () => {
+    if (st.phase === "yours") return P.referee.op("hand_in", [sv.address(st.job!.provider), sv.u64(st.job!.id), sv.u32(0), answerScVal(edit!)]);
+    if (st.phase === "answered") return P.referee.op("check", [sv.u64(st.job!.id), sv.u32(0)]);
+    if (st.phase === "expired") return P.escrow.op("refund_expired", [sv.u64(st.job!.id)]);
+    // the wallet may not exist yet, so the simulation borrows a public account that does
+    return P.referee.op("post", P.referee.postArgs({ buyer: P.chain.readAccount, provider: D.accounts.hazy, token: TESTNET.xlm, amount: BigInt(pay) * 10_000_000n, task: d.task, deadline: BigInt(Math.floor(Date.now() / 1000) + 3600) }));
+  });
+  const cost = st.cost ?? quote.cost;
+  const short = drafting && wallet.balance !== null && wallet.balance < BigInt(pay + 1) * 10_000_000n + (cost ?? 10_000_000n) + FEE_MARGIN;
+  const problem = d.problem ?? (quote.tooMuch ? "Testnet storage costs too much right now." : short ? `Only ${units(wallet.balance!, 2)} XLM left. Pick a smaller amount.` : null);
 
   const go = () => {
     if (problem || !drafting) return;
@@ -379,9 +389,16 @@ export function HireDesk() {
           ) : null}
           <div className="hd-btns">{act}</div>
           <Trail st={st} />
-          <a className="hd-wallet" href={accountUrl(wallet.address)} target="_blank" rel="noreferrer">
-            Test wallet {wallet.balance !== null ? <b>{units(wallet.balance, 0)} XLM</b> : null}
-          </a>
+          <div className="hd-money">
+            {cost !== null ? (
+              <span>
+                Network <b>{units(cost, 1)} XLM</b>
+              </span>
+            ) : null}
+            <a className="hd-wallet" href={accountUrl(wallet.address)} target="_blank" rel="noreferrer">
+              Test wallet {wallet.balance !== null ? <b>{units(wallet.balance, 0)} XLM</b> : null}
+            </a>
+          </div>
         </div>
       </div>
       {st.phase === "yours" && edit && mine ? (

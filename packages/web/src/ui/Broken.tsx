@@ -3,7 +3,11 @@ import type { ReactNode } from "react";
 
 /** One line for what went wrong and what to do about it. */
 export const plain = (error: string) =>
-  /insufficient|underfunded|not enough/i.test(error)
+  /a transaction can carry 429/.test(error)
+    ? "Testnet storage costs too much right now."
+    : /storage price rose/.test(error)
+      ? "The network price just rose. Try again."
+      : /insufficient|underfunded|not enough/i.test(error)
     ? "Not enough XLM. Pick a smaller amount."
     : /NotFound|not found/.test(error)
       ? "There is no such job."

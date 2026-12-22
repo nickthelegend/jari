@@ -40,6 +40,8 @@ const rec = (label: string, r: { hash: string; ledger: number }, by: string) => 
   console.log(`  ${label}\n    ${explorer.tx(r.hash)}`);
 };
 
+const cost = { onCost: (c: bigint) => console.log(`  signing: the network takes about ${fromUnits(c)} XLM`) };
+
 const [buyer, quill, smudge, stranger] = await Promise.all(
   [0, 1, 2, 3].map(async () => {
     const k = Keypair.random();
@@ -82,7 +84,7 @@ for (const { w, name, task } of plan) {
   const who = WORKERS[w].name;
   console.log(`\n${name}, ${who}, ${fromUnits(PAY)} XLM`);
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600);
-  const post = await p.referee.post(buyer, { provider: keys[w].publicKey(), token: TESTNET.xlm, amount: PAY, task, deadline });
+  const post = await p.referee.post(buyer, { provider: keys[w].publicKey(), token: TESTNET.xlm, amount: PAY, task, deadline }, cost);
   const id = post.returnValue;
   rec(`referee.post job #${id}: ${name}, buyer locks ${fromUnits(PAY)} XLM for ${who}`, post, "buyer");
   for (let i = 0; !handed.has(id.toString()); i++) {
@@ -94,7 +96,7 @@ for (const { w, name, task } of plan) {
 
   const before = await tokenBalance(p.chain, TESTNET.xlm, keys[w].publicKey());
   const again = await p.chain.simulate(stranger.publicKey(), p.referee.op("check", [sv.u64(id), sv.u32(0)]));
-  const check = await p.referee.check(stranger, id);
+  const check = await p.referee.check(stranger, id, 0, cost);
   const v = check.returnValue;
   rec(`referee.check job #${id}: the contract ${v.pass ? `pays ${who}` : "refunds the buyer"} (${verdictText(v, task)})`, check, "stranger");
   const [after, job] = await Promise.all([tokenBalance(p.chain, TESTNET.xlm, keys[w].publicKey()), p.escrow.job(id)]);

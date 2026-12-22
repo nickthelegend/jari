@@ -85,6 +85,8 @@ export interface HireState {
   worker?: HireWorker | "other";
   txs: { post?: string; handIn?: string; check?: string };
   error?: string;
+  /** What the network takes for the transaction being signed (stroops, simulated just before). */
+  cost?: bigint;
   /** Said by a worker running in this page (a busy RPC, a dropped connection). */
   note?: string;
 }
@@ -209,14 +211,14 @@ export function useHire(wallet: ReturnType<typeof useWallet>, openJob: string | 
         void wallet.refresh();
         patch(n, { phase: "posting" });
         const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600);
-        const r = await P.referee.post(wallet.key, { provider: to, token: XLM, amount: BigInt(xlm) * 10_000_000n, task, deadline });
+        const r = await P.referee.post(wallet.key, { provider: to, token: XLM, amount: BigInt(xlm) * 10_000_000n, task, deadline }, { onCost: (cost) => patch(n, { cost }) });
         const id = r.returnValue;
         from.current = r.ledger;
         opened.current = id.toString();
         if (n === run.current) onJob(id.toString());
         forget("jobs", "jobs:tasks");
         const job = await P.escrow.job(id);
-        patch(n, { phase: worker === "you" ? "yours" : "working", job, txs: { post: r.hash } });
+        patch(n, { cost: undefined, phase: worker === "you" ? "yours" : "working", job, txs: { post: r.hash } });
         void wallet.refresh();
         if (worker !== "you") await watch(n, id, job.deadline);
       } catch (e) {
@@ -232,8 +234,8 @@ export function useHire(wallet: ReturnType<typeof useWallet>, openJob: string | 
       const n = run.current;
       patch(n, { phase: "handing", error: undefined, answer });
       try {
-        const r = await P.referee.handIn((you.current ??= localKey("you")), job.id, 0, answer);
-        patch(n, (s) => ({ phase: "answered", txs: { ...s.txs, handIn: r.hash } }));
+        const r = await P.referee.handIn((you.current ??= localKey("you")), job.id, 0, answer, { onCost: (cost) => patch(n, { cost }) });
+        patch(n, (s) => ({ cost: undefined, phase: "answered", txs: { ...s.txs, handIn: r.hash } }));
       } catch (e) {
         patch(n, { phase: "yours", error: errText(e) });
       }
@@ -248,9 +250,9 @@ export function useHire(wallet: ReturnType<typeof useWallet>, openJob: string | 
       patch(n, { phase: "checking", error: undefined });
       try {
         await ensureFunded(P.chain, wallet.address);
-        const r = await P.referee.check(wallet.key, job.id);
+        const r = await P.referee.check(wallet.key, job.id, 0, { onCost: (cost) => patch(n, { cost }) });
         const after = await P.escrow.job(job.id);
-        patch(n, (s) => ({ phase: "done", verdict: r.returnValue, job: after, txs: { ...s.txs, check: r.hash } }));
+        patch(n, (s) => ({ cost: undefined, phase: "done", verdict: r.returnValue, job: after, txs: { ...s.txs, check: r.hash } }));
         forget("jobs", "jobs:tasks", `job:${job.id}`, `receipt:${job.id}`);
         void wallet.refresh();
       } catch (e) {
@@ -269,8 +271,8 @@ export function useHire(wallet: ReturnType<typeof useWallet>, openJob: string | 
       const n = run.current;
       patch(n, { error: undefined });
       try {
-        await P.escrow.refundExpired(wallet.key, job.id);
-        patch(n, { job: await P.escrow.job(job.id) });
+        await P.escrow.refundExpired(wallet.key, job.id, { onCost: (cost) => patch(n, { cost }) });
+        patch(n, { cost: undefined, job: await P.escrow.job(job.id) });
         forget("jobs", "jobs:tasks", `job:${job.id}`, `receipt:${job.id}`);
         void wallet.refresh();
       } catch (e) {

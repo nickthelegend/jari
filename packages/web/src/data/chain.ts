@@ -4,7 +4,7 @@
  * loading / ok / error with the RPC error verbatim.
  */
 import { useCallback, useEffect, useState } from "react";
-import { BudgetClient, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@pumasi/sdk";
+import { BudgetClient, PumasiError, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@pumasi/sdk";
 import { D } from "./recorded";
 
 export const P = connect(D);
@@ -59,6 +59,35 @@ export function useChain<T>(key: string | null, fn: () => Promise<T>): Q<T> {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, n]);
   return { ...(st as any), retry };
+}
+
+/**
+ * What the network would take for the next signature, in stroops: simulated a
+ * moment after the call stops changing, and again every 30 s. null = not known
+ * (the chain is busy or would refuse the call; sending it says why).
+ */
+export function useCost(key: string | null, op: () => Parameters<typeof P.chain.cost>[0]): { cost: bigint | null; tooMuch: boolean } {
+  const [st, setSt] = useState<{ cost: bigint | null; tooMuch: boolean }>({ cost: null, tooMuch: false });
+  useEffect(() => {
+    if (!key) return setSt({ cost: null, tooMuch: false });
+    let live = true;
+    const read = () =>
+      Promise.resolve()
+        .then(() => P.chain.cost(op()))
+        .then(
+          (cost) => live && setSt({ cost, tooMuch: false }),
+          (e) => live && setSt({ cost: null, tooMuch: e instanceof PumasiError && e.detail.stage === "fee" }),
+        );
+    const t = setTimeout(read, 400);
+    const every = setInterval(read, 30_000);
+    return () => {
+      live = false;
+      clearTimeout(t);
+      clearInterval(every);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return st;
 }
 
 /** Run `fn` over ids with at most `k` in flight (public RPC is shared; be polite). */
