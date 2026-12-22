@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # a server in CI has its own wallet, and is never put in the public registry or on sale
-export JARI_LISTED=off JARI_PLANS=off JARI_ENV_FILE=/dev/null
+export JARI_LISTED=off JARI_PLANS=off JARI_ENV_FILE=/dev/null JARI_WALLET=new
 C="docker compose -f deploy/compose.yaml"
 HOST=jari-api.201-18-198-162.sslip.io
 fail() { echo "FAIL: $*"; exit 1; }
@@ -15,6 +15,12 @@ refuses)
   out=$(docker run --rm -e JARI_LISTED=off -e JARI_PLANS=off hk-jari start --url https://example.com 2>&1) && fail "it started without a sandbox: $out"
   echo "$out"
   grep -q "Not going online: a public agent needs a sandbox" <<<"$out" || fail "it stopped for another reason"
+  # As compose.yaml has it, and nothing was moved in: it must not make a second owner by accident.
+  for command in start doctor; do
+    out=$(env -u JARI_WALLET $C run --rm -T --no-deps agents "$command" 2>&1) && fail "it went on without a wallet: $out"
+    grep "No wallet has been moved into /data yet" <<<"$out" || fail "it stopped for another reason: $out"
+  done
+  [ -z "$($C run --rm -T --no-deps --entrypoint find agents /data -name owner.secret)" ] || fail "it made a wallet"
   ;;
 serves)
   $C up -d agents
@@ -50,6 +56,16 @@ for a in d["agents"]: print("  ", a["name"], a["state"], a.get("reason", ""), fi
   [ "$owner" = "$again" ] || fail "the wallet changed from $owner to $again"
   echo "$again"
   docker rm -f proxy >/dev/null
+  echo "--- the trading agents beside it, and again after the server was started anew without them"
+  $C up -d traders
+  works() { [ "$(docker logs jari-traders-1 2>&1 | grep -c "trend and snapback at work for $owner")" -ge "$1" ]; }
+  for _ in $(seq 30); do works 1 && break; sleep 2; done
+  works 1 || fail "the trading agents don't run: $(docker logs jari-traders-1 2>&1 | tail -5)"
+  docker restart -t 60 jari-agents-1 >/dev/null
+  for _ in $(seq 60); do works 2 && break; sleep 5; done
+  works 2 || fail "they didn't come back: $(docker logs jari-traders-1 2>&1 | tail -5)"
+  docker exec jari-traders-1 node -e "fetch('http://127.0.0.1:8790/health').then((r) => r.json()).then((h) => { if (h.owner !== '$owner') process.exit(1); console.log('they reach the server of', h.owner); }, () => process.exit(1))" || fail "they can't reach the server"
+  $C stop traders >/dev/null 2>&1
   ;;
 moves)
   # the wallet goes from one data volume to another, as it does from a laptop to the server through SSH

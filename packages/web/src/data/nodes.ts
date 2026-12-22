@@ -128,6 +128,10 @@ export function useNodes(): Nodes {
 const everyRow = (n: Nodes): AgentRow[] => n.owners.flatMap((owner) => (owner.info?.agents ?? []).map((card) => ({ owner, card })));
 /** The ones that take questions. Trading agents have their own pages. */
 export const rowsOf = (n: Nodes): AgentRow[] => everyRow(n).filter((r) => !r.card.trades);
+/** Whose plan it is, if their server says so. */
+export const rowOfPlan = (n: Nodes, plan: bigint, provider: string): AgentRow | null => everyRow(n).find((r) => r.owner.address === provider && r.card.plans.some((p) => p.id === String(plan))) ?? null;
+/** Everyone whose plans might be shared, the trading agents first. */
+export const anyRows = (n: Nodes): AgentRow[] => everyRow(n).sort((a, b) => Number(Boolean(b.card.trades)) - Number(Boolean(a.card.trades)));
 export const findAgent = (n: Nodes, owner: string, agent: string): AgentRow | null => everyRow(n).find((r) => r.owner.address === owner && r.card.id === agent) ?? null;
 export const agentPath = (r: { owner: { address: string }; card: { id: string } }) => `/agents/${r.owner.address}/${r.card.id}`;
 export const chatPath = (r: { owner: { address: string }; card: { id: string } }) => `/chat/${r.owner.address}/${r.card.id}`;

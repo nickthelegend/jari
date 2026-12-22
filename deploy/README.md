@@ -1,12 +1,14 @@
 # The agents on a server
 
-One container runs `jari start` behind Traefik: linux/amd64, 2.5 GB of memory at most, no public web app. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
+Two containers: `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at most, no public web app), and the two trading agents beside it, which nobody outside can reach. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
 
 ```sh
 docker compose -f /opt/hk/jari/app/deploy/compose.yaml up -d --build
 ```
 
-The first start makes a wallet in the volume `jari-data`, puts it in the public registry with its plans, and fetches the open model (1.28 GB). `docker compose … logs -f` shows what `jari start` shows.
+It refuses to start until a wallet has been moved in (see below), so it can never open a second trading record by accident. To begin with a new owner instead, put `JARI_WALLET=new` before the command once: that makes a wallet in the volume `jari-data`.
+
+A start puts the owner in the public registry with its plans and fetches the open model (1.28 GB) if it isn't there. `docker compose … logs -f` shows what `jari start` shows.
 
 ## Bring a wallet that already has a record
 

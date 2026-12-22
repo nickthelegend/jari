@@ -1,0 +1,45 @@
+/** Two to four friends pay for one place together. It stands beside the price for one, with the same weight. */
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { answersEach, partOf } from "@jari/sdk";
+import { Pick } from "./Seat";
+import { Progress, useRun } from "./Run";
+import { usd } from "../data/format";
+import { useCost } from "../data/chain";
+import type { AgentRow } from "../data/nodes";
+import { seatWith, useSeat } from "../data/seat";
+import { SEATS, splitPath, startOp, startSplit, useAllowed } from "../data/splits";
+import { Most, type Terms } from "../routes/Agent";
+
+export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
+  const seat = useSeat();
+  const go = useNavigate();
+  const doing = useRun();
+  const { every, n } = terms;
+  const id = r.card.plans.find((p) => p.every === every)?.id;
+  const plan = id ? seat.plans[id] : undefined;
+  const most = useAllowed(id);
+  const [picked, pick] = useState("4");
+  const seats = Math.min(Number(picked), most);
+  const each = plan && most ? partOf(plan.pricePerPeriod, n, seats) : null;
+  const fee = useCost(each && !doing.busy ? `split:${id}:${n}:${seats}` : null, () => startOp(plan!.id, n, seats));
+  // only where its owner allows it, and there is a place to share
+  if (most < 2 || !plan || seatWith(seat, r) || r.card.seats.taken >= r.card.seats.total) return null;
+  return (
+    <section className="j-seat s-card" id="split" aria-label="Split it">
+      <div className="j-terms">
+        <h2>Split it</h2>
+        <p className="j-price">
+          <b>{usd(each!, 2)}</b> USDC each
+        </p>
+      </div>
+      <Pick label="How many of you" hide big value={String(seats)} onChange={pick} options={SEATS.filter((s) => Number(s) <= most).map((s) => [s, `${s} people`] as const)} />
+      <p className="j-fine">{r.card.trades ? "Each of you sees every call." : `${answersEach(plan.callsPerPeriod, seats)} answers each, every ${every}.`}</p>
+      <button type="button" className="btn btn-outline btn-xl" disabled={doing.busy} onClick={() => void doing.run(async () => go(splitPath(await startSplit(r, plan, n, seats, doing.step))))}>
+        {doing.busy ? "Starting" : `Start a split, ${usd(each!, 2)} USDC`}
+      </button>
+      <Most fee={fee} />
+      <Progress r={doing} />
+    </section>
+  );
+}

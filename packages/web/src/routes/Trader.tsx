@@ -3,19 +3,19 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { RECORD, nextCall, type Call, type CallMessage } from "@jari/sdk";
+import { Capsule } from "../ui/Capsule";
 import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink } from "../ui/primitives";
 import { day, when } from "../data/format";
 import { refreshSubs, seatWith, useSeat } from "../data/seat";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
-import { TakeSeat, clock, useNow } from "./Agent";
+import { SplitCard } from "../ui/SplitCard";
+import { TakeSeat, clock, useNow, useTerms } from "./Agent";
 
 /** Our agents have a face of their own; a name is easy to copy. */
 export const faceOf = (t: Trader) => (t.ours ? t.id : "other");
 
-/** The capsule a call is sealed in. */
-const Capsule = ({ s, eager = false }: { s: "sealed" | "open" | "missed"; eager?: boolean }) => <img className="t-capsule" src={`/art/call-${s}.webp`} alt="" width={s === "open" ? 603 : 386} height={s === "open" ? 748 : 645} loading={eager ? "eager" : "lazy"} decoding="async" />;
 const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up" : "down"}`;
 const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
 
@@ -32,7 +32,7 @@ function Record({ t, list }: { t: Trader; list: List | null }) {
           <>
             <h2>Too early to tell</h2>
             <p>
-              <b>{signed(r.resultPct)}</b> after {r.finished} of {RECORD.enough} calls
+              <b>{signed(r.resultPct)}</b> after {r.finished === 1 ? "one call" : `${r.finished} calls`}
             </p>
           </>
         ) : (
@@ -72,11 +72,11 @@ function First({ t, now }: { t: Trader; now: number }) {
     <section className="t-stage t-first" aria-label="Its record" data-none={c ? undefined : ""}>
       <Capsule s="sealed" eager />
       <div>
-        <h2>{c ? "Its first call is sealed." : "No calls yet"}</h2>
+        <h2>{c ? "Locked. Nobody can change it." : "No calls yet"}</h2>
         {c ? (
           <p>
             <b className="j-num">{now < c.endsAt ? clock(c.endsAt - now) : when(c.endsAt)}</b>
-            {now < c.endsAt ? `opens at ${when(c.endsAt)}` : "It has ended, and waits to be opened."}
+            {now < c.endsAt ? `Its first call opens at ${when(c.endsAt)}` : "It has ended, and waits to be opened."}
           </p>
         ) : due ? (
           <p>
@@ -92,8 +92,9 @@ function First({ t, now }: { t: Trader; now: number }) {
 function Figures({ t }: { t: Trader }) {
   const { record: r } = t;
   const rows: [string, string][] = [
-    ["Calls", String(r.made)],
-    ["Won", String(r.won)],
+    // nothing is won or lost while every call is still sealed
+    ["Calls", r.finished || !r.open.length ? String(r.made) : `${r.open.length} sealed`],
+    ["Won", r.finished ? String(r.won) : "–"],
     ["Missed", String(r.missed)],
     ["Worst fall", r.finished ? `${r.worstFallPct.toFixed(2)}%` : "–"],
     ...(r.noPrice ? [["No price", String(r.noPrice)] as [string, string]] : []),
@@ -117,7 +118,8 @@ function Waiting({ c, mine, now }: { c: Pick<Call, "index" | "startsAt" | "endsA
     <motion.li layout={!reduce} className="t-now" data-mine={mine ? "" : undefined} initial={reduce ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 280, damping: 32 }}>
       <Capsule s={mine ? "open" : "sealed"} />
       <div>
-        <h3>{mine ? coinLine(mine) : "Sealed"}</h3>
+        <h3>{mine ? coinLine(mine) : "Locked"}</h3>
+        {mine ? null : <p>Nobody can change it.</p>}
         {mine?.why ? <p>{mine.why}</p> : null}
         {mine ? (
           <p className="t-yours">
@@ -131,7 +133,7 @@ function Waiting({ c, mine, now }: { c: Pick<Call, "index" | "startsAt" | "endsA
       </p>
       <p className="t-size">
         {c.sizePct === undefined ? null : <span>Size {Math.round(c.sizePct)}%</span>}
-        {c.commitTx ? <TxLink hash={c.commitTx} label={when(c.committedAt!)} /> : null}
+        {c.commitTx ? <TxLink hash={c.commitTx} label={`Sealed ${when(c.committedAt!)}`} /> : null}
       </p>
     </motion.li>
   );
@@ -217,13 +219,17 @@ export function TraderLine({ t, now }: { t: Trader; now: number }) {
 
 function Rent({ t }: { t: Trader }) {
   const { row } = t;
+  const terms = useTerms(true);
   const held = Boolean(seatWith(useSeat(), row ?? NOBODY));
   if (row && held) return <TakeSeat r={row} />;
   if (row?.card.state === "online")
     return (
-      <section className="j-seat" aria-label="Rent it">
-        <TakeSeat r={row} />
-      </section>
+      <>
+        <section className="j-seat" aria-label="Rent it">
+          <TakeSeat r={row} terms={terms} />
+        </section>
+        <SplitCard r={row} terms={terms} />
+      </>
     );
   return (
     <div className="j-need">
@@ -276,7 +282,9 @@ export function TraderPage() {
         <Figures t={t} />
       </div>
       <aside className="t-side">
-        <Rent t={t} />
+        <div>
+          <Rent t={t} />
+        </div>
       </aside>
       <div className="t-rest">
         <Calls t={t} list={list} now={now} />

@@ -7,6 +7,7 @@ import { D } from "../data/recorded";
 
 const LINKS = [
   ["/traders", "Traders"],
+  ["/split", "Split"],
   ["/agents", "Agents"],
   ["/my-agent", "My agent"],
 ] as const;
@@ -76,7 +77,7 @@ function Nav() {
   );
 }
 
-const FOOT = [["/traders", "Traders"], ["/agents", "Agents"], ["/chat", "Chat"], ["/my-agent", "My agent"], ["/docs", "Docs"], ["/earlier", "Earlier work"]] as const;
+const FOOT = [["/traders", "Traders"], ["/split", "Split"], ["/agents", "Agents"], ["/chat", "Chat"], ["/my-agent", "My agent"], ["/docs", "Docs"], ["/earlier", "Earlier work"]] as const;
 function Footer() {
   return (
     <footer className="foot-sm">
