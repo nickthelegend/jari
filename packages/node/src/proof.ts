@@ -4,6 +4,7 @@
  * network, no key.
  */
 import { applyMarks, markEdits } from "@jari/sdk";
+import { LocalModel } from "./local-model.js";
 import { Proofreader } from "./proofread.js";
 import { SIZE_LINE, WEIGHTS, Weights } from "./weights.js";
 
@@ -59,7 +60,7 @@ if (weights.state !== "ready") {
   console.error(`This needs the model: ${WEIGHTS.name}, ${SIZE_LINE}. Run: pnpm model`);
   process.exit(1);
 }
-const p = new Proofreader(weights);
+const p = new Proofreader(new LocalModel(weights));
 const t0 = Date.now();
 const missed: string[] = [];
 const touched: string[] = [];

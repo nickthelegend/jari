@@ -8,6 +8,7 @@ import { Desk } from "./desk.js";
 import { REPO, localDir, readPointedKey } from "./files.js";
 import { Haiku, Spend } from "./haiku.js";
 import { Owner, ownerKey } from "./owner.js";
+import { LocalModel } from "./local-model.js";
 import { Proofreader } from "./proofread.js";
 import { serve } from "./server.js";
 import { SIZE_LINE, WEIGHTS, Weights } from "./weights.js";
@@ -30,7 +31,7 @@ export async function start(o: StartOptions = {}) {
   readPointedKey();
   const c = connect(JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? resolve(REPO, "deployments/testnet.json"), "utf8")) as Deployment);
   const weights = new Weights();
-  const proof = new Proofreader(weights);
+  const proof = new Proofreader(new LocalModel(weights));
   const haiku = new Haiku(new Spend(resolve(localDir(), "node/spend.json")));
   const agents: Agent[] = jariAgents(proof, haiku);
   const port = o.port ?? Number(process.env.JARI_NODE_PORT ?? 8790);

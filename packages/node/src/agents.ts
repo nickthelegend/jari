@@ -132,7 +132,7 @@ function short(u: string) {
 }
 
 export function jariAgents(proof: Proofreader, haiku: Haiku): Agent[] {
-  const w = proof.weights;
+  const w = proof.model.weights;
   const onKey = (): { state: AgentState; reason?: string } =>
     !haiku.ready ? { state: "offline", reason: "Its owner hasn't set a model key" } : haiku.spend.over ? { state: "offline", reason: "It reached its owner's limit for today" } : { state: "online" };
   const model: AgentModel = { id: HAIKU, name: "Claude Haiku 5.5", runs: "api" };
