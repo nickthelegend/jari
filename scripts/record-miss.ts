@@ -33,10 +33,12 @@ if (!owner) {
   say(`it ends at ${iso(call.endsAt)} and can be opened until ${iso(call.openBy)}. After that: pnpm record:miss ${ref.owner}`);
 } else {
   const ref: AgentRef = { contract: record.id, owner, n: 0 };
-  const before = await readAgent(c.chain, ref);
-  const call = before?.open[0];
-  if (!before || !call) throw new Error("this owner's agent 0 has no call that waits");
-  if (Date.now() / 1000 <= call.openBy) throw new Error(`its agent can still open call ${call.index}, until ${iso(call.openBy)}`);
+  // too late to open: the record counts it as missed already, but nobody has posted that. The oldest goes first
+  const call = (await readCalls(c.chain, ref)).calls.filter((x) => x.state === "missed" && !x.closeTx).at(-1);
+  if (!call) {
+    const waits = (await readAgent(c.chain, ref))?.open[0];
+    throw new Error(waits ? `its agent can still open call ${waits.index}, until ${iso(waits.openBy)}` : "this owner's agent 0 has no missed call that nobody has posted");
+  }
   const stranger = Keypair.random();
   await ensureFunded(c.chain, stranger.publicKey());
   const posted = await record.miss(stranger, { owner, n: 0 });
