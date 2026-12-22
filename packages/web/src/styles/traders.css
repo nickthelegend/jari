@@ -168,5 +168,6 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-tile-top { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 14px; }
   .t-tile-top .chair { width: 92px; height: 92px; }
   .t-tile-row { gap: 8px; font-size: 14px; }
+  .t-tile-row span:first-child b { font-size: 34px; }
   .t-tile-row { flex-wrap: wrap; }
 }
