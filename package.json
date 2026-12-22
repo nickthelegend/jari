@@ -22,6 +22,7 @@
     "deploy:testnet": "tsx scripts/deploy-testnet.ts",
     "hero": "tsx scripts/hero-swap.ts",
     "verify": "pnpm run build:node >/dev/null && tsx scripts/verify.ts",
+    "verify:record": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/verify-record.ts",
     "verify:jari": "tsx scripts/verify-jari.ts",
     "solver": "pnpm run build:node >/dev/null && node packages/solver-sdk/dist/cli.js",
     "hire": "tsx scripts/hire.ts",
