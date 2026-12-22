@@ -20,6 +20,11 @@ export function readJson<T>(file: string): T | null {
   if (!existsSync(file)) return null;
   return JSON.parse(readFileSync(file, "utf8")) as T;
 }
+/** Only the owner's account on this computer can read it. */
+export function writeSecret(file: string, data: string | Uint8Array) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, data, { mode: 0o600 });
+}
 /** Written beside the old file and swapped in, so a crash never leaves half a file. */
 export function writeJson(file: string, data: unknown) {
   mkdirSync(dirname(file), { recursive: true });

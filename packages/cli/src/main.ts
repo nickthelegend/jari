@@ -6,12 +6,13 @@
  * jari sandbox [-- command] what a stranger's job is refused; or run one the way it would run
  * jari agents               who is online
  * jari earnings             what your agents have earned, from the chain
+ * jari move | jari take     take the wallet and its books to another computer
  */
 import { parseArgs } from "node:util";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { Role, TESTNET, connect, fromUnits, nodeInfo, tokenBalance } from "@jari/sdk";
-import { Claude, LocalModel, Proofreader, REPO, Spend, Weights, deployment, findAgents, jobBox, localDir, makeAgent, ownerKey, readPointedKey, runInBox } from "@jari/node";
+import { Claude, Home, LocalModel, Proofreader, REPO, Spend, Weights, deployment, findAgents, jobBox, localDir, makeAgent, occupy, ownerKey, pack, readPointedKey, runInBox, unpack } from "@jari/node";
 import { modelCheck, sandboxCheck, walletCheck } from "./checks.js";
 import { init } from "./init.js";
 import { runStart } from "./start.js";
@@ -32,6 +33,9 @@ const HELP = `
   jari sandbox -- <command>  run a command the way a stranger's job runs
   jari agents                who is online now
   jari earnings              what your agents earned, read from the chain
+  jari move | ssh … jari take
+                             take your wallet and its books to another computer
+        --undo               it never arrived: run here again
 `;
 
 /** The folders to serve: the ones named, or this folder if it is an agent, or the ones that come with Jari. */
@@ -61,7 +65,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     args: argv.slice(1),
     allowPositionals: true,
-    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" } },
+    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" } },
   });
   switch (cmd) {
     case "start": {
@@ -86,6 +90,30 @@ async function main() {
       await Promise.all(agents.map((a) => a.look?.()));
       const ok = [await sandboxCheck(), modelCheck(agents, claude), await walletCheck()];
       process.exitCode = ok.every(Boolean) ? 0 : 1;
+      return;
+    }
+    case "move": {
+      if (!existsSync(resolve(localDir(), "node/owner.secret"))) throw new Error(`There is no wallet in ${localDir()}.`);
+      const c = connect(deployment());
+      const owner = ownerKey();
+      if (v.undo) {
+        await new Home(c.chain, owner.publicKey(), (job) => job(owner)).undo();
+        console.error("This folder has its wallet back. jari start works here again.");
+        return;
+      }
+      if (process.stdout.isTTY) throw new Error("This would print your key. Send it straight into the other computer: jari move | ssh <computer> jari take");
+      const free = await occupy();
+      const packed = pack();
+      free();
+      await new Promise((r) => process.stdout.write(packed, r));
+      console.error(`${owner.publicKey()} has left ${localDir()} and can't start here any more. If it didn't arrive: jari move --undo`);
+      return;
+    }
+    case "take": {
+      if (process.stdin.isTTY) throw new Error("It reads a moved wallet: jari move | ssh <computer> jari take");
+      let text = "";
+      for await (const part of process.stdin.setEncoding("utf8")) text += part;
+      console.error(`${unpack(text)} is here now. Start it: jari start`);
       return;
     }
     case "agents": {
@@ -120,6 +148,7 @@ async function main() {
   }
 }
 main().catch((e: Error) => {
-  line(red(e.message));
+  // not where `jari move` writes the wallet
+  console.error(`  ${red(e.message)}`);
   process.exit(1);
 });

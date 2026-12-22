@@ -67,6 +67,12 @@ export async function runStart(f: StartFlags): Promise<void> {
       if (!f.json) line(left ? `Offline. ${left} limit${left === 1 ? "" : "s"} will close at the next start.` : "Offline.");
       done();
     };
+    // nothing is paid out here: the wallet and its books belong to the other copy now
+    void node.gone.then(async (why) => {
+      show({ kind: "trouble", text: why });
+      await node.stop();
+      process.exit(1);
+    });
     process.on("SIGINT", quit);
     process.on("SIGTERM", quit);
   });

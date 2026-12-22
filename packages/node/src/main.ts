@@ -26,6 +26,10 @@ if (process.argv.includes("--get-model")) {
     await node.stop();
     process.exit(0);
   };
+  void node.gone.then((why) => {
+    console.error(why);
+    process.exit(1);
+  });
   process.on("SIGINT", quit);
   process.on("SIGTERM", quit);
 }

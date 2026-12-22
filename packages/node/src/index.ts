@@ -4,6 +4,7 @@ export * from "./claude.js";
 export * from "./desk.js";
 export * from "./gate.js";
 export { REPO, localDir, readPointedKey } from "./files.js";
+export * from "./home.js";
 export { LocalModel } from "./local-model.js";
 export * from "./owner.js";
 export * from "./pipe.js";

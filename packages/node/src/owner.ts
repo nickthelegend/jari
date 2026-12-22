@@ -9,6 +9,7 @@ import { Role, TESTNET, ensureFunded, fromUnits, trustUsdc, type Jari, type Subm
 import { HOUR, WEEK, type Agent } from "./agents.js";
 import { localDir, readJson, writeJson } from "./files.js";
 import type { Say } from "./desk.js";
+import { Home } from "./home.js";
 import { Line } from "./pipe.js";
 
 export interface PlanIds {
@@ -30,6 +31,8 @@ export function ownerKey(): Keypair {
 
 export class Owner {
   readonly address: string;
+  /** The rule that this wallet runs in one place. */
+  readonly home: Home;
   /** Set until the account can be paid. */
   setup: string | null = "Making its account on Stellar";
   private readonly file = resolve(localDir(), "node/plans.json");
@@ -42,6 +45,7 @@ export class Owner {
     readonly o: { name: string; endpoint: string; runByTeam: boolean; wordOnly?: boolean; say: Say },
   ) {
     this.address = key.publicKey();
+    this.home = new Home(c.chain, this.address, this.send);
     this.saved = readJson<Saved>(this.file) ?? { plans: {} };
   }
   send = <T>(job: (key: Keypair) => Promise<Submitted<T>>): Promise<Submitted<T>> => this.line.run(() => job(this.key));
@@ -57,6 +61,10 @@ export class Owner {
       const lines = await fetch(`${TESTNET.horizonUrl}/accounts/${this.address}`).then((r) => (r.ok ? r.json() : null));
       const has = (lines as any)?.balances?.some((b: any) => b.asset_code === TESTNET.usdc.code && b.asset_issuer === TESTNET.usdc.issuer);
       if (!has) await this.send((k) => trustUsdc(this.c.chain, k));
+      await this.home.enter(() => {
+        this.setup = "Moving in. It opens in a minute";
+        this.o.say({ kind: "note", text: "this wallet may still be running somewhere else, so it waits a minute for that to stop" });
+      });
       this.setup = null;
     } catch (e) {
       this.setup = `Its account isn't ready: ${(e as Error).message}`;

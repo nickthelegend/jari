@@ -37,6 +37,8 @@ jobs:
         run: bash deploy/check.sh refuses
       - name: It runs behind Traefik as on the server
         run: bash deploy/check.sh serves
+      - name: Its wallet can move in from another computer
+        run: bash deploy/check.sh moves
       - name: The open model on two CPUs
         run: bash deploy/check.sh speed
       - name: What it said

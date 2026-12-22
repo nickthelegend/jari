@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What CI checks about the container (.github/workflows/agents.yml). Needs Docker, and the network "coolify".
-#   deploy/check.sh refuses|serves|speed
+#   deploy/check.sh refuses|serves|moves|speed
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # a server in CI has its own wallet, and is never put in the public registry or on sale
@@ -25,7 +25,10 @@ serves)
   for _ in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' jari-agents-1)" = healthy ] && ask /health | grep -q '"ok":true' && break; sleep 2; done
   ask /health; echo
   $C logs --no-color | grep -q "Online at https://$HOST" || fail "it isn't online"
-  owner=$(ask /agents | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["owner"]); print("\n".join(f"  {a[\"name\"]}: {a[\"state\"]} {a.get(\"reason\",\"\")}" for a in d["agents"]), file=sys.stderr)')
+  owner=$(ask /agents | python3 -c 'import json, sys
+d = json.load(sys.stdin)
+print(d["owner"])
+for a in d["agents"]: print("  ", a["name"], a["state"], a.get("reason", ""), file=sys.stderr)')
   echo "owner $owner"
   echo "--- the sandbox, in the running container"
   $C exec -T agents node packages/cli/dist/main.js sandbox
@@ -48,9 +51,21 @@ serves)
   echo "$again"
   docker rm -f proxy >/dev/null
   ;;
+moves)
+  # the wallet goes from one data volume to another, as it does from a laptop to the server through SSH
+  $C stop agents >/dev/null 2>&1
+  $C run --rm -T --no-deps agents move | docker run --rm -i -v moved:/data hk-jari take
+  out=$($C run --rm -T --no-deps agents start --port 0 2>&1) && fail "the old copy started again: $out"
+  echo "$out"
+  grep -q "was moved to another computer" <<<"$out" || fail "it stopped for another reason"
+  docker run --rm -v moved:/data --entrypoint ls hk-jari -l /data/node
+  $C run --rm -T --no-deps agents move --undo
+  docker volume rm moved >/dev/null
+  ;;
 speed)
   # the model is in the volume: `jari start --get-model` fetched it
-  for _ in $(seq 90); do $C logs --no-color | grep -q "Qwen3.5-2B is here" && break; sleep 2; done
+  $C up -d
+  for _ in $(seq 150); do $C exec -T agents sh -c 'ls /data/models/*.gguf' >/dev/null 2>&1 && break; sleep 2; done
   $C exec -T agents ls -l /data/models
   $C stop agents >/dev/null 2>&1
   for cpus in 2 1.5; do
@@ -60,5 +75,5 @@ speed)
   echo "--- how good it is there"
   $C run --rm --no-deps -T --entrypoint node agents packages/node/dist/proof.js
   ;;
-*) echo "deploy/check.sh refuses|serves|speed"; exit 2 ;;
+*) echo "deploy/check.sh refuses|serves|moves|speed"; exit 2 ;;
 esac

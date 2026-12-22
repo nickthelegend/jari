@@ -6,6 +6,7 @@ import { connect, type Deployment } from "@jari/sdk";
 import { findAgents, makeAgent, type Agent } from "./agents.js";
 import { Claude, Spend } from "./claude.js";
 import { Desk, type Say } from "./desk.js";
+import { GoneError, occupy } from "./home.js";
 import { REPO, localDir, readPointedKey } from "./files.js";
 import { LocalModel } from "./local-model.js";
 import { Owner, ownerKey } from "./owner.js";
@@ -36,6 +37,15 @@ export const plainSay: Say = (h) => console.log(`${new Date().toTimeString().sli
 export async function start(o: StartOptions = {}) {
   const say = o.say ?? plainSay;
   readPointedKey();
+  const free = await occupy();
+  try {
+    return await open(o, say, free);
+  } catch (e) {
+    free();
+    throw e;
+  }
+}
+async function open(o: StartOptions, say: Say, free: () => void) {
   const c = connect(deployment());
   c.chain.onTopUp = (i, of) => say({ kind: "note", text: `Getting more test XLM${of > 1 ? `, ${i} of ${of}` : ""}` });
   const weights = new Weights();
@@ -48,11 +58,14 @@ export async function start(o: StartOptions = {}) {
   const port = o.port ?? Number(process.env.JARI_NODE_PORT ?? 8790);
   const where = { name: o.name ?? process.env.JARI_NAME ?? "Jari", endpoint: (o.url ?? process.env.JARI_NODE_URL ?? "").replace(/\/$/, ""), runByTeam: o.runByTeam ?? process.env.JARI_TEAM === "1", wordOnly: o.wordOnly ?? process.env.JARI_PLANS === "off", say };
   const owner = new Owner(c, ownerKey(), where);
+  await owner.home.look().catch((e) => {
+    if (e instanceof GoneError) throw e;
+  });
   const desk = new Desk(c, owner, agents, say);
   const server = serve(desk, weights);
   await new Promise<void>((ok, no) => server.once("error", no).listen(port, process.env.JARI_NODE_HOST ?? "127.0.0.1", ok));
   const here = `http://localhost:${(server.address() as AddressInfo).port}`;
-  const open = Boolean(where.endpoint);
+  const outside = Boolean(where.endpoint);
   where.endpoint ||= here;
   // another program can hold the same port on this computer's other address, and would get the questions
   const mine = await fetch(`${here}/health`, { signal: AbortSignal.timeout(8000) }).then((r) => r.json() as Promise<{ owner?: string }>, () => null);
@@ -62,16 +75,22 @@ export async function start(o: StartOptions = {}) {
   }
 
   let over = false;
+  let leave!: (why: string) => void;
+  const gone = new Promise<string>((r) => (leave = r));
   /** Account, listing and plans; a testnet hiccup is said and tried again. */
   const setUp = (async () => {
     for (let wait = 10_000; !over; wait = Math.min(wait * 2, 300_000)) {
       try {
         await owner.open();
-        if (o.listed ?? open) await owner.list(agents);
+        if (o.listed ?? outside) await owner.list(agents);
         // an agent that can't work yet isn't put on sale: every plan costs a fee
         if (!where.wordOnly) for (const a of agents) if (a.state().state !== "offline") await owner.sell(a);
         return true;
       } catch (e) {
+        if (e instanceof GoneError) {
+          leave(e.message);
+          return false;
+        }
         say({ kind: "trouble", text: `Stellar testnet: ${(e as Error).message}. Trying again in ${wait / 1000} s.` });
         await new Promise((r) => setTimeout(r, wait).unref());
       }
@@ -82,6 +101,10 @@ export async function start(o: StartOptions = {}) {
   const timer = setInterval(async () => {
     if (ticking) return;
     ticking = true;
+    if (!owner.setup && !(await owner.home.still().catch(() => true))) {
+      owner.setup = "Its wallet runs somewhere else now";
+      return leave(await owner.home.look().then(() => owner.setup!, (e: Error) => e.message));
+    }
     await desk.tick().catch((e) => say({ kind: "trouble", text: `could not read the chain: ${(e as Error).message}` }));
     // a model that was switched on after the start: its plans go up now
     if (!where.wordOnly && !owner.setup) for (const a of agents) if (a.state().state === "online" && !owner.plans(a.id).week) await owner.sell(a).catch((e) => say({ kind: "trouble", text: `${a.name} isn't on sale yet: ${(e as Error).message}` }));
@@ -100,7 +123,9 @@ export async function start(o: StartOptions = {}) {
     server,
     here,
     /** Others can reach it. */
-    open,
+    open: outside,
+    /** Resolves with the reason when this wallet started somewhere else: stop at once, and don't send anything more. */
+    gone,
     setUp,
     port: (server.address() as AddressInfo).port,
     stop: async () => {
@@ -109,6 +134,8 @@ export async function start(o: StartOptions = {}) {
       server.closeAllConnections();
       await new Promise((r) => server.close(r));
       await local.unload();
+      if (!owner.setup) await owner.home.leave().catch(() => {});
+      free();
     },
   };
 }

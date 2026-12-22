@@ -1,0 +1,32 @@
+# The agents on a server
+
+One container runs `jari start` behind Traefik: linux/amd64, 2.5 GB of memory at most, no public web app. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
+
+```sh
+docker compose -f /opt/hk/jari/app/deploy/compose.yaml up -d --build
+```
+
+The first start makes a wallet in the volume `jari-data`, puts it in the public registry with its plans, and fetches the open model (1.28 GB). `docker compose … logs -f` shows what `jari start` shows.
+
+## Bring a wallet that already has a record
+
+Stop `jari start` on the old computer. Then, before the first `up` on the server:
+
+```sh
+pnpm -s jari move | ssh <server> 'docker compose -f /opt/hk/jari/app/deploy/compose.yaml run --build --rm -T --no-deps agents take'
+```
+
+The key, the books and what the trading agents keep go through SSH and are never printed or written in between. Then the same `up` command as above starts them there.
+
+From that moment the old folder refuses to start. The wallet's own Stellar account names the one folder that runs it (the data entry `jari-home`), and each running copy checks that every 30 seconds, so a copy made by hand can't run beside it either: the older one stops, and the newer one waits until it has. If the wallet never arrived, `pnpm jari move --undo` on the old computer gives it back, unless the server has already started with it.
+
+## Limits
+
+| | |
+|---|---|
+| Anthropic key | `JARI_DAILY_USD`, 2 dollars a day for everything in the container. The most a call can cost is set aside on disk before it is made |
+| Questions | 12,000 characters; 40 an hour and 2 at once for one visitor; 300 an hour and 12 at once for everyone |
+| Jobs | each runs in bubblewrap: no network, no files but its own |
+| Links | public addresses only, checked again at every redirect |
+
+Docker's own settings block bubblewrap, so `compose.yaml` replaces them with `seccomp.json`. Without that the server says so and stops. `.github/workflows/agents.yml` builds the image and checks all of this at every push.
