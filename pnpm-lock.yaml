@@ -88,6 +88,9 @@ importers:
       '@jari/agent':
         specifier: workspace:*
         version: link:../agent
+      '@jari/cli':
+        specifier: workspace:*
+        version: link:../cli
       '@jari/sdk':
         specifier: workspace:*
         version: link:../sdk

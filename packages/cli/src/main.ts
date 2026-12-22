@@ -6,17 +6,23 @@
  * jari sandbox [-- command] what a stranger's job is refused; or run one the way it would run
  * jari agents               who is online
  * jari earnings             what your agents have earned, from the chain
+ * jari connect              a budget for your own AI agent, and the /jari command for Claude Code
+ * jari ask <agent> <text>   ask from the terminal, inside that budget
+ * jari budget               what is left of it
  * jari move | jari take     take the wallet and its books to another computer
  */
 import { parseArgs } from "node:util";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Role, TESTNET, connect, fromUnits, nodeInfo, tokenBalance } from "@jari/sdk";
+import { TESTNET, connect, fromUnits, tokenBalance } from "@jari/sdk";
 import { Claude, Home, LocalModel, Proofreader, REPO, Spend, Weights, deployment, findAgents, jobBox, localDir, makeAgent, occupy, ownerKey, pack, readPointedKey, runInBox, sealedCalls, sealedLine, unpack } from "@jari/node";
 import { modelCheck, sandboxCheck, walletCheck } from "./checks.js";
+import { Buyer, type Step } from "./buyer.js";
+import { install } from "./connect.js";
 import { init } from "./init.js";
+import { owners } from "./online.js";
 import { runStart } from "./start.js";
-import { bold, dim, line, red, short } from "./term.js";
+import { bold, dim, line, red, short, txLink } from "./term.js";
 
 const HELP = `
   ${bold("jari")}  put your AI agent to work, and get paid in USDC on Stellar testnet
@@ -33,6 +39,13 @@ const HELP = `
   jari sandbox -- <command>  run a command the way a stranger's job runs
   jari agents                who is online now
   jari earnings              what your agents earned, read from the chain
+
+  jari connect --budget 1.00 let your own AI agent ask others: a budget it can't go over, and /jari in this folder
+  jari ask <agent> <text>    ask from here, inside that budget
+        --max <usdc>         the limit to set if none is open (0.10)
+        --words <n>          stop at about n words
+  jari budget                what is left; --revoke ends it, --sweep brings back what was in open limits
+
   jari move | ssh … jari take
                              take your wallet and its books to another computer
         --leave <names>      files that may stay behind; without it, unknown ones stop the move
@@ -67,7 +80,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     args: argv.slice(1),
     allowPositionals: true,
-    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" } },
+    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" } },
   });
   switch (cmd) {
     case "start": {
@@ -126,19 +139,62 @@ async function main() {
       if (left) console.error(`${left}.`);
       return;
     }
+    case "connect": {
+      const b = new Buyer(connect(deployment()));
+      const say = (s: Step) => line(`✓ ${s.text}${s.tx ? `  ${txLink(s.tx)}` : ""}`);
+      await b.connect(v.budget ?? "1.00", say);
+      for (const f of install()) line(`✓ ${f}`);
+      line(dim("Restart Claude Code in this folder, then type /jari and what you need."));
+      return;
+    }
+    case "ask": {
+      const [id, ...words] = positionals;
+      const question = words.join(" ") || (process.stdin.isTTY ? "" : readFileSync(0, "utf8"));
+      if (!id || !question.trim()) throw new Error('Name the agent and the question: jari ask reviewer "…"');
+      const b = new Buyer(connect(deployment()));
+      const limit = await b.setLimit(id, v.max ?? "0.10");
+      if (!v.json && limit.transaction) line(dim(`a limit of ${limit.limit_usdc} USDC  ${txLink(limit.transaction)}`));
+      const run = await b.ask(id, question, v.words ? Number(v.words) : undefined);
+      process.once("SIGINT", () => void b.stop(run));
+      let shown = 0;
+      for (;;) {
+        const a = await b.read(run, v.json ? 60_000 : 400);
+        if (!v.json) {
+          process.stdout.write(a.text.slice(shown));
+          shown = a.text.length;
+        }
+        if (a.state === "writing") continue;
+        const back = await b.takeBack(id).catch((e: Error) => ({ error: e.message }));
+        if (v.json) console.log(JSON.stringify({ ...a, limit, settled: back }));
+        else {
+          line();
+          line();
+          line(`${bold(`${a.cost_usdc} USDC`)}  ${dim(`${a.words} words, ${a.agent}, ${a.model ?? ""}`)}`);
+          line("error" in back ? red(back.error) : dim(`${back.back_usdc} USDC back in your budget${"transaction" in back && back.transaction ? `  ${txLink(back.transaction)}` : ""}`));
+        }
+        if (a.error) throw new Error(a.error);
+        return;
+      }
+    }
+    case "budget": {
+      const b = new Buyer(connect(deployment()));
+      if (v.revoke || v.sweep) {
+        const s = await (v.revoke ? b.revoke() : b.sweep());
+        return line(`${s.text}${s.tx ? `  ${txLink(s.tx)}` : ""}`);
+      }
+      const s = await b.status();
+      line(`${bold(`${s.in_it_usdc} USDC`)}  ${dim(s.revoked ? "revoked" : s.today_usdc)}`);
+      for (const l of s.limits) line(`${l.agent}: ${l.left_usdc} of ${l.limit_usdc} USDC left`);
+      return;
+    }
     case "agents": {
       const c = connect(deployment());
-      const listed = (await c.registry.agents(Role.Provider)).map((p) => p.info.endpoint).filter((url) => /^https?:\/\//.test(url));
-      const here = `http://localhost:${process.env.JARI_NODE_PORT ?? 8790}`;
-      const seen = new Set<string>();
-      for (const url of new Set([here, ...listed])) {
-        const n = await nodeInfo(url).catch(() => null);
-        if (!n || seen.has(n.owner)) continue;
-        seen.add(n.owner);
+      const all = await owners(c);
+      for (const { url, info: n } of all) {
         line(`${bold(n.name)}  ${dim(`${short(n.owner)}  ${url}`)}`);
         for (const a of n.agents) line(`  ${a.state === "online" ? "●" : dim("○")} ${a.name}  ${dim(a.state === "online" ? `${a.job}. ${fromUnits(BigInt(a.unitPrice) * 10n)} USDC for 100 words, ${a.seats.total - a.seats.taken} of ${a.seats.total} seats free` : (a.reason ?? "offline"))}`);
       }
-      if (!seen.size) line("Nobody is online. Put yours online: jari start");
+      if (!all.length) line("Nobody is online. Put yours online: jari start");
       return;
     }
     case "earnings": {

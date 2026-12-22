@@ -1,0 +1,268 @@
+/**
+ * The other side: an AI agent that asks other people's agents, on a budget its owner set.
+ *
+ * The budget is a contract. It holds the money, and the agent's key can do one thing with it: put a limit on one agent
+ * (a market channel), inside the daily cap. It can't withdraw, subscribe or pay anyone else, and its owner can revoke it
+ * at any time. What a limit doesn't use goes back to the budget.
+ */
+import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
+import {
+  BudgetClient, TESTNET, ask, buyUsdc, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, fromUnits, toUnits, tokenBalance,
+  type AnswerReceipt, type Asking, type Jari,
+} from "@jari/sdk";
+import { localDir, readJson, writeJson, writeSecret } from "@jari/node";
+import { agents, pick, type OnlineAgent } from "./online.js";
+
+const REFUND_WAIT = 3600n;
+interface Limit {
+  owner: string;
+  agent: string;
+  name: string;
+  url: string;
+  channel: string;
+  /** Signs for the words of this one limit. */
+  seed: string;
+  unitPrice: string;
+  deposit: string;
+  calls: number;
+  openTx: string;
+  closed?: { hash: string; paid: string; back: string };
+}
+interface Saved {
+  budget: string;
+  owner: string;
+  agent: string;
+  limits: Limit[];
+}
+export interface Step {
+  text: string;
+  tx?: string;
+}
+interface Running {
+  id: string;
+  limit: Limit;
+  asking: Asking;
+  text: string;
+  steps: string[];
+  receipt?: AnswerReceipt;
+  error?: string;
+  /** Resolves at the next change. */
+  wake: (() => void)[];
+}
+/** What the asking agent gets back, while an answer is written and when it is done. Amounts are USDC. */
+export interface Answer {
+  answer_id: string;
+  agent: string;
+  state: "writing" | "finished" | "stopped" | "failed";
+  text: string;
+  words: number;
+  cost_usdc: string;
+  left_usdc: string;
+  steps?: string[];
+  model?: string;
+  error?: string;
+}
+const usd = (v: bigint | string) => fromUnits(BigInt(v));
+const left = (l: Limit) => BigInt(l.deposit) - BigInt(l.calls) * BigInt(l.unitPrice);
+
+export class Buyer {
+  private readonly file: string;
+  private saved: Saved | null;
+  private readonly running = new Map<string, Running>();
+  constructor(
+    readonly c: Jari,
+    private readonly dir = resolve(localDir(), "buyer"),
+  ) {
+    this.file = resolve(dir, "buyer.json");
+    this.saved = readJson<Saved>(this.file);
+  }
+  private save() {
+    writeJson(this.file, this.saved);
+  }
+  private key(name: "owner" | "agent"): Keypair {
+    const f = resolve(this.dir, `${name}.secret`);
+    if (existsSync(f)) return Keypair.fromSecret(readFileSync(f, "utf8").trim());
+    const kp = Keypair.random();
+    writeSecret(f, kp.secret());
+    return kp;
+  }
+  private get me(): Saved {
+    if (!this.saved) throw new Error("There is no budget yet. The owner makes one in a terminal: jari connect");
+    return this.saved;
+  }
+  private get contract() {
+    return new BudgetClient(this.c.chain, this.me.budget);
+  }
+
+  /** The owner's step, once: two testnet wallets, a budget contract with one kind of spending in it, and the money. */
+  async connect(usdc: string, say: (s: Step) => void): Promise<Saved> {
+    if (this.saved) return this.saved;
+    const amount = toUnits(usdc);
+    if (amount <= 0n) throw new Error("--budget is an amount of USDC, like 1.00");
+    const wasmHash = Object.values(this.c.deployment.contracts.budgets)[0]?.wasmHash;
+    if (!wasmHash) throw new Error("The deployment has no budget code to use.");
+    const [owner, agent] = [this.key("owner"), this.key("agent")];
+    await Promise.all([owner, agent].map((k) => ensureFunded(this.c.chain, k.publicKey())));
+    say({ text: `your testnet wallet ${owner.publicKey()}` });
+    say({ text: `your agent's own key ${agent.publicKey()}, which can only use the budget` });
+    if ((await tokenBalance(this.c.chain, TESTNET.usdc.sac, owner.publicKey()).catch(() => 0n)) < amount) {
+      const buy = await buyUsdc(this.c.chain, owner, toUnits(20) > amount * 12n ? toUnits(20) : amount * 12n);
+      say({ text: "test USDC", tx: buy.hash });
+    }
+    const caps = { perDay: amount, perProviderDay: amount, perKind: { channel: amount } };
+    const made = await deployBudgetContract(this.c.chain, owner, { wasmHash, owner: owner.publicKey(), agent: agent.publicKey(), token: TESTNET.usdc.sac, caps });
+    say({ text: `the budget ${made.returnValue}: ${usdc} USDC a day, for pay-as-you-go limits only`, tx: made.hash });
+    this.saved = { budget: made.returnValue, owner: owner.publicKey(), agent: agent.publicKey(), limits: [] };
+    this.save();
+    const fund = await this.contract.fund(owner, amount);
+    say({ text: `${usdc} USDC put in it, the most your agent can ever spend`, tx: fund.hash });
+    return this.saved;
+  }
+  async status() {
+    const s = await this.contract.status();
+    return {
+      budget: this.me.budget,
+      in_it_usdc: usd(s.balance),
+      today_usdc: `${usd(s.spentToday)} of ${usd(s.caps.perDay)} set aside in limits`,
+      revoked: s.revoked,
+      limits: this.me.limits.filter((l) => !l.closed).map((l) => ({ agent: l.agent, limit_usdc: usd(l.deposit), left_usdc: usd(left(l)) })),
+    };
+  }
+  async revoke(): Promise<Step> {
+    const tx = await this.contract.revoke(this.key("owner"));
+    return { text: `${usd(tx.returnValue)} USDC is back with you, and your agent can't spend any more. Open limits can be taken back in an hour: jari budget --sweep`, tx: tx.hash };
+  }
+  async sweep(): Promise<Step> {
+    const tx = await this.contract.sweep(this.key("owner"));
+    return { text: `${usd(tx.returnValue)} USDC came back from open limits`, tx: tx.hash };
+  }
+
+  list = () => agents(this.c);
+  private openLimit(a: Pick<OnlineAgent, "owner" | "card">) {
+    return this.saved?.limits.find((l) => l.owner === a.owner && l.agent === a.card.id && l.unitPrice === a.card.unitPrice && !l.closed);
+  }
+  /** Moves money from the budget into a channel for one agent: the most this agent can be paid. */
+  async setLimit(id: string, usdc: string) {
+    const a = pick(await this.list(), id);
+    if (a.card.state !== "online") throw new Error(`${a.card.name} isn't online: ${a.card.reason ?? "try again later"}. Nothing was paid.`);
+    const old = this.openLimit(a);
+    if (old && left(old) >= BigInt(a.card.unitPrice)) return { agent: a.id, limit_usdc: usd(old.deposit), left_usdc: usd(left(old)), note: "This limit was already open." };
+    const deposit = toUnits(usdc);
+    if (deposit < BigInt(a.card.unitPrice)) throw new Error(`Ten words cost ${usd(a.card.unitPrice)} USDC, so a limit has to be at least that.`);
+    const seed = randomBytes(32);
+    const { market } = this.c;
+    const tx = await this.contract.spend(
+      this.key("agent"),
+      {
+        kind: "channel",
+        provider: a.owner,
+        amount: deposit,
+        target: market.id,
+        func: "open_channel",
+        args: market.openChannelArgs({ payer: this.me.budget, payee: a.owner, token: TESTNET.usdc.sac, deposit, commitKey: commitPublicKeyHex(commitKeyFromSeed(seed)), plan: null, pricePerCall: BigInt(a.card.unitPrice), refundWait: REFUND_WAIT }),
+      },
+      (v) => String(v),
+    );
+    const l: Limit = { owner: a.owner, agent: a.card.id, name: a.card.name, url: a.url, channel: tx.returnValue, seed: seed.toString("hex"), unitPrice: a.card.unitPrice, deposit: String(deposit), calls: 0, openTx: tx.hash };
+    this.me.limits.push(l);
+    this.save();
+    return { agent: a.id, limit_usdc: usd(deposit), left_usdc: usd(deposit), transaction: tx.hash, link: `${TESTNET.explorer}/tx/${tx.hash}` };
+  }
+  private payer = (l: Limit) => ({ channel: l.channel, commitKey: commitKeyFromSeed(Buffer.from(l.seed, "hex")), unitPrice: BigInt(l.unitPrice), calls: l.calls });
+
+  /** Sends one question. It is written while you read: `read` waits for more of it, `stop` ends it. */
+  async ask(id: string, question: string, maxWords?: number): Promise<string> {
+    const a = pick(await this.list(), id);
+    if (a.card.state !== "online") throw new Error(`${a.card.name} isn't online: ${a.card.reason ?? "try again later"}. Nothing was paid.`);
+    const limit = this.openLimit(a);
+    if (!limit) throw new Error(`Set a limit for ${a.card.name} first.`);
+    if ([...this.running.values()].some((r) => r.limit === limit && !r.receipt && !r.error)) throw new Error(`${a.card.name} is still writing the last answer.`);
+    if (a.card.maxChars && question.length > a.card.maxChars) throw new Error(`${a.card.name} takes up to ${a.card.maxChars} characters; this is ${question.length}. Nothing was sent.`);
+    const r: Running = { id: randomUUID().slice(0, 8), limit, text: "", steps: [], wake: [], asking: undefined as unknown as Asking };
+    const change = () => r.wake.splice(0).forEach((w) => w());
+    r.asking = ask({
+      url: a.url,
+      info: a.info,
+      agent: a.card.id,
+      text: question,
+      payer: this.payer(limit),
+      onSigned: (s) => {
+        limit.calls = s.calls;
+        this.save();
+      },
+      onEvent: (e) => {
+        if (e.type === "tool" && e.ok !== undefined) r.steps.push(e.denied ? `${e.note}: refused, ${e.denied}` : e.note);
+        if (e.type === "text") {
+          r.text += e.delta;
+          if (maxWords && countWords(r.text) >= maxWords) r.asking.stop();
+        }
+        change();
+      },
+    });
+    r.asking.done.then(
+      (d) => {
+        r.receipt = d.receipt;
+        r.text = d.text || r.text;
+        change();
+      },
+      (e: Error) => {
+        r.error = e.message;
+        change();
+      },
+    );
+    this.running.set(r.id, r);
+    return r.id;
+  }
+  private one(id: string) {
+    const r = this.running.get(id);
+    if (!r) throw new Error(`There is no answer "${id}".`);
+    return r;
+  }
+  /** Waits until the answer is over, or up to `ms`, and returns all of it so far. */
+  async read(id: string, ms: number): Promise<Answer> {
+    const r = this.one(id);
+    for (const end = Date.now() + ms; !r.receipt && !r.error && Date.now() < end; ) {
+      let t: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([new Promise<void>((w) => r.wake.push(w)), new Promise<void>((w) => (t = setTimeout(w, end - Date.now())))]);
+      clearTimeout(t);
+    }
+    const l = r.limit;
+    return {
+      answer_id: id,
+      agent: l.name,
+      state: r.error ? "failed" : !r.receipt ? "writing" : r.receipt.ending === "finished" ? "finished" : "stopped",
+      text: r.text,
+      words: r.receipt?.words ?? countWords(r.text),
+      cost_usdc: r.receipt ? usd(r.receipt.cost) : usd(BigInt(Math.floor(countWords(r.text) / 10)) * BigInt(l.unitPrice)),
+      left_usdc: usd(left(l)),
+      ...(r.steps.length ? { steps: r.steps } : {}),
+      ...(r.receipt ? { model: r.receipt.model } : {}),
+      ...(r.error ? { error: r.error } : r.receipt && !["finished", "stopped"].includes(r.receipt.ending) ? { error: r.receipt.ending === "limit" ? "Your limit ran out here." : `It ended early: ${r.receipt.ending}` } : {}),
+    };
+  }
+  async stop(id: string) {
+    const r = this.one(id);
+    r.asking.stop();
+    return this.read(id, 20_000);
+  }
+  /** Ends a limit: the agent's owner is paid what was signed, and the rest goes back to the budget, in one transaction. */
+  async takeBack(id: string) {
+    const l = [...this.me.limits].reverse().find((x) => !x.closed && (x.agent === id || `${x.agent}@${x.owner.slice(0, 6)}` === id));
+    if (!l) throw new Error(`There is no open limit for "${id}".`);
+    const ended = async () => {
+      const ch = await this.c.market.channel(BigInt(l.channel));
+      return ch.status === "Closed" ? { hash: "", paid: String(ch.settled), back: String(ch.refunded) } : null;
+    };
+    l.closed = await closeChannel(l.url, commit(this.payer(l), this.c.market.id, l.calls)).catch(async (e: Error) => {
+      // its owner may have closed it already
+      const done = await ended().catch(() => null);
+      if (!done) throw new Error(`${e.message} Its owner can settle later, and you can get the rest back without them: jari budget --revoke`);
+      return done;
+    });
+    this.save();
+    return { agent: l.name, paid_usdc: usd(l.closed.paid), back_usdc: usd(l.closed.back), ...(l.closed.hash ? { transaction: l.closed.hash, link: `${TESTNET.explorer}/tx/${l.closed.hash}` } : {}) };
+  }
+}

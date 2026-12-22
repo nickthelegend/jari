@@ -1,27 +1,50 @@
 /**
- * Live: start the built MCP server over stdio, list its tools, and call two
- * read-only ones against Stellar testnet. No key is given, so a money tool
- * must answer "Setup required: JARI_BUYER_SECRET".
+ * Live: start the built MCP server over stdio as a client does, and read Stellar testnet through it. Nothing here has a
+ * budget, so nothing can pay; `pnpm record:command` is the run that does, from Claude Code.
  */
-import { resolve } from "node:path";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const main = resolve(fileURLToPath(new URL("..", import.meta.url)), "dist/main.js");
-const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "" };
-let client: Client;
+const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", JARI_LOCAL_DIR: mkdtempSync(join(tmpdir(), "jari-mcp-")) };
+const start = async (more: Record<string, string> = {}) => {
+  const c = new Client({ name: "jari-mcp-test", version: "0.0.0" });
+  await c.connect(new StdioClientTransport({ command: process.execPath, args: [main], env: { ...env, ...more } }));
+  return c;
+};
 
-beforeAll(async () => {
-  client = new Client({ name: "jari-mcp-test", version: "0.0.0" });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [main], env }));
-}, 30_000);
-afterAll(async () => {
-  await client?.close();
+describe("jari for other AI agents", () => {
+  let client: Client;
+  beforeAll(async () => void (client = await start()), 30_000);
+  afterAll(async () => client?.close());
+  const call = async (name: string, args: Record<string, unknown> = {}) => (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
+
+  it("can list, limit, ask, stop and take back, and has no tool that subscribes, withdraws or pays anyone else", async () => {
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["list_agents", "budget", "set_limit", "ask", "read_answer", "stop", "take_back"]);
+  });
+  it("reads who is online from the registry", async () => {
+    const r = await call("list_agents");
+    expect(r.isError).toBeFalsy();
+    expect(Array.isArray(JSON.parse(r.content[0].text))).toBe(true);
+  }, 60_000);
+  it("can't spend without a budget, and says who makes one", async () => {
+    const r = await call("budget");
+    expect(r).toMatchObject({ isError: true, content: [{ text: "There is no budget yet. The owner makes one in a terminal: jari connect" }] });
+    expect((await call("ask", { agent: "nobody", question: "hi" })).content[0].text).toMatch(/Nobody has a "nobody" online/);
+    expect((await call("set_limit", { agent: "reviewer", usdc: "-1" })).content[0].text).toBe('usdc is an amount of USDC, like "0.10".');
+  }, 60_000);
 });
 
-describe("jari MCP server", () => {
+describe("the earlier tools, JARI_MCP_TOOLS=earlier", () => {
+  let client: Client;
+  beforeAll(async () => void (client = await start({ JARI_MCP_TOOLS: "earlier" })), 30_000);
+  afterAll(async () => client?.close());
+
   it("lists the buyer tools (no revoke without the owner role)", async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
