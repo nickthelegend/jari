@@ -82,7 +82,9 @@ export function StampStage() {
   const [auto, setAuto] = useState(true);
   const [wh, setWh] = useState(0);
   const [room, setRoom] = useState({ h: 880, bar: 116, stamp: 460, top: 78 });
-  const cur: Judged | undefined = list[n % Math.max(1, list.length)];
+  // with no motion there is nothing to play, so it opens on the last word: paid
+  const i = reduce && auto ? list.length - 1 : n % Math.max(1, list.length);
+  const cur: Judged | undefined = list[i];
   const at: Step = !cur ? "feed" : reduce ? "show" : step;
 
   useLayoutEffect(() => {
@@ -103,7 +105,7 @@ export function StampStage() {
     setN(i);
     setStep("feed");
   }, []);
-  // one job: in, read, hit, show. The pair plays once on its own; after that, or once touched, it waits for you.
+  // one job: in, read, hit, show. Refused plays first, then paid, and it rests there; once touched, it waits for you.
   useEffect(() => {
     if (!cur || reduce || !seen) return;
     if (step !== "show") {
@@ -111,7 +113,7 @@ export function StampStage() {
       const id = setTimeout(() => setStep(next[step]), HOLD[step]);
       return () => clearTimeout(id);
     }
-    if (!auto || list.length < 2 || n >= list.length) return;
+    if (!auto || n >= list.length - 1) return;
     const id = setTimeout(() => feed(n + 1), SHOW);
     return () => clearTimeout(id);
   }, [cur, reduce, seen, step, auto, n, list.length, feed]);
@@ -164,8 +166,8 @@ export function StampStage() {
           <div className="ss-tray">
             {cur ? (
               <>
-                {list.map((j, i) => (
-                  <button key={j.job.id.toString()} type="button" className="ss-slip" aria-pressed={i === n % list.length} aria-label={`Stamp job ${j.job.id} again`} onClick={() => (setAuto(false), feed(i))}>
+                {list.map((j, k) => (
+                  <button key={j.job.id.toString()} type="button" className="ss-slip" aria-pressed={k === i} aria-label={`Stamp job ${j.job.id} again`} onClick={() => (setAuto(false), feed(k))}>
                     <i />
                     <i />
                     <i />

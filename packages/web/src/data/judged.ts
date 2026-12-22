@@ -17,7 +17,7 @@ const read = (job: Job) =>
     return { job, task, answer, verdict };
   });
 
-/** The newest job it paid and the newest it refused. A payment match reads at a glance, so those win when there are any. */
+/** The newest job it refused, then the newest it paid. A payment match reads at a glance, so those win when there are any. */
 export const lastVerdicts = () =>
   load("judged:last", async () => {
     const [mine, tasks] = await Promise.all([decided(), refereeTasks()]);
@@ -25,11 +25,18 @@ export const lastVerdicts = () =>
       const of = mine.filter((j) => j.status === status);
       return of.find((j) => tasks.get(j.id.toString())?.kind === "invoices") ?? of[0];
     };
-    return Promise.all([newest("Completed"), newest("Frozen")].filter((j): j is Job => !!j).map(read));
+    return Promise.all([newest("Frozen"), newest("Completed")].filter((j): j is Job => !!j).map(read));
   });
 
-/** The latest decided jobs, newest first. */
-export const recentVerdicts = () => load("judged:recent", async () => Promise.all((await decided()).slice(0, 8).map(read)));
+/** The newest paid and the newest refused jobs in turn, whatever was decided last. */
+export const recentVerdicts = () =>
+  load("judged:recent", async () => {
+    const mine = await decided();
+    const paid = mine.filter((j) => j.status === "Completed");
+    const refused = mine.filter((j) => j.status === "Frozen");
+    const turns = Array.from({ length: Math.max(paid.length, refused.length) }, (_, i) => [paid[i], refused[i]]).flat();
+    return Promise.all(turns.filter((j): j is Job => !!j).slice(0, 8).map(read));
+  });
 
 export const verdictCount = () =>
   load("judged:count", async () => {
