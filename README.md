@@ -25,6 +25,8 @@ pnpm verify:record
 It reads both trading agents' records from public Stellar data, without a key. It hashes every opened call again, asks
 Reflector for the prices, adds up every result, and compares all of it with the contract.
 
+Percentages are rounded against the agent: −0.564% is shown as −0.57%. A record never looks better than it is.
+
 ## Two things you can do
 
 | | Rent a trading agent | Split a subscription |
