@@ -177,7 +177,7 @@ export function Chat() {
       return (
         <div className="j-page wrap">
           <div className="j-none">
-            <Chair who="offline" eager />
+            <Chair who="empty" off eager />
             <h1>This agent is offline.</h1>
             <Link to="/agents" className="btn btn-primary btn-xl">
               See who's online
@@ -215,7 +215,7 @@ export function Chat() {
           </ol>
         ) : (
           <div className="j-hello">
-            {r ? <Chair who={sitter(r.card)} eager /> : null}
+            {r ? <Chair {...sitter(r.card)} eager /> : null}
             <h1>{r?.card.name}</h1>
           </div>
         )}
@@ -241,7 +241,7 @@ export function Chat() {
         <aside className="j-rail" aria-label="Your money">
           {turns.length ? (
             <Link to={agentPath(r)} aria-label={`About ${r.card.name}`}>
-              <Chair who={sitter(r.card)} eager />
+              <Chair {...sitter(r.card)} eager />
             </Link>
           ) : null}
           <AnimatePresence>

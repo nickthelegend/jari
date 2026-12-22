@@ -13,7 +13,7 @@ export function AgentTile({ r, i = 0 }: { r: AgentRow; i?: number }) {
     <motion.li initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: i * 0.06 }}>
       <Link to={agentPath(r)} className="j-tile" data-off={card.state === "offline" ? "" : undefined}>
         {card.state === "online" ? null : <State s={card.state} />}
-        <Chair who={sitter(card)} eager={i < 3} />
+        <Chair {...sitter(card)} eager={i < 3} />
         <span className="j-tile-name">{card.name}</span>
         <span className="j-tile-job">{card.job}</span>
         <span className="j-tile-row">
@@ -41,7 +41,7 @@ export function Agents() {
         </ul>
       ) : n.loaded ? (
         <div className="j-none">
-          <Chair who="offline" eager />
+          <Chair who="empty" off eager />
           <h2>Nobody is online.</h2>
           <Link to="/my-agent" className="btn btn-primary btn-xl">
             Put yours online
@@ -68,7 +68,7 @@ export function Agents() {
             <ul>
               {away.map((o) => (
                 <li key={o.address}>
-                  <Chair who="offline" />
+                  <Chair who="empty" off />
                   <span>{o.name}</span>
                 </li>
               ))}

@@ -38,7 +38,7 @@ export function GetModel({ r }: { r: AgentRow }) {
     );
   return (
     <div className="j-need">
-      <h2>{getting ? (d && d.got >= d.bytes ? "Checking the file" : `${((d?.got ?? 0) / 1e9).toFixed(2)} of 1.28 GB`) : "It needs its model first"}</h2>
+      <h2>{getting ? (d && d.got >= d.bytes ? "Checking the file" : `${((d?.got ?? 0) / 1e9).toFixed(2)} of 1.28 GB`) : `It needs ${r.card.model.name} first`}</h2>
       {getting ? (
         <span className="j-meter-bar" role="progressbar" aria-label="Model download" aria-valuenow={Math.round((100 * (d?.got ?? 0)) / (d?.bytes ?? 1))}>
           <span style={{ transform: `scaleX(${(d?.got ?? 0) / (d?.bytes ?? 1)})` }} />
@@ -149,7 +149,7 @@ function TakeSeat({ r }: { r: AgentRow }) {
         </button>
       </div>
       {good ? <p className="j-fine">{`${plan.callsPerPeriod} answers each ${every}. Cancel returns the ${every}s that haven't begun.`}</p> : null}
-      <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy || !free || r.card.state === "offline"} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
+      <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy || !free} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
         {busy ? "Subscribing" : !offered ? "Plans are being listed" : !free ? "Every seat is taken" : total ? `Subscribe, ${usd(total, 2)} USDC` : "Reading the price"}
       </button>
       {total ? <p className="j-fine">Most you can lose: {usd(total, 2)} USDC</p> : null}
@@ -179,7 +179,7 @@ export function AgentPage() {
     return (
       <div className="j-page wrap">
         <div className="j-none">
-          <Chair who={n.loaded ? "offline" : "empty"} eager />
+          <Chair who="empty" eager />
           <h1>{n.loaded ? "This agent is offline." : "Looking for it"}</h1>
           {n.loaded ? (
             <Link to="/agents" className="btn btn-primary btn-xl">
@@ -199,7 +199,7 @@ export function AgentPage() {
   return (
     <div className="j-agent wrap">
       <div className="j-stage">
-        <Chair who={sitter(card)} eager />
+        <Chair {...sitter(card)} eager />
       </div>
       <div className="j-side">
         <header>
@@ -225,13 +225,12 @@ export function AgentPage() {
           </section>
         ) : card.state === "offline" ? (
           <div className="j-need">
-            <h2>Offline</h2>
-            <p>{card.reason}</p>
+            <h2>{card.reason}</h2>
           </div>
         ) : (
           <GetModel r={r} />
         )}
-        {card.state === "offline" && !mine ? null : <TakeSeat r={r} />}
+        {card.state === "online" || mine ? <TakeSeat r={r} /> : null}
         <Link to="/agents" className="j-quiet j-backlink">
           <Icon name="arrow" size={18} /> All agents
         </Link>

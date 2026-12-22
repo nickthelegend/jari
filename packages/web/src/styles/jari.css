@@ -1,10 +1,11 @@
 /* Jari: the seat. One dark room (#0d0d0d, the colour the renders fade into), white type, one bright control per screen. */
 html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .chair { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.chair[data-off] { filter: brightness(0.32) contrast(0.9); }
 .j-h1 { font-size: clamp(44px, 6.6vw, 96px); font-weight: 640; letter-spacing: -0.05em; line-height: 0.96; }
 .j-fine { font-size: 15px; line-height: 1.45; color: #a8a8a8; }
 .j-num { font-size: 44px; font-weight: 640; letter-spacing: -0.045em; line-height: 1; }
-.j-warn { font-size: 16px; line-height: 1.45; padding: 12px 16px; border-radius: 14px; background: #1c1c1c; box-shadow: inset 3px 0 0 var(--ink); overflow-wrap: anywhere; }
+.j-warn { font-size: 16px; line-height: 1.45; padding: 12px 16px; border-radius: 14px; background: #232323; overflow-wrap: anywhere; }
 .j-ok { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
 .j-quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 16px; font-weight: 560; text-decoration: none; }
 .j-quiet:hover { background: var(--s3); color: var(--ink); }

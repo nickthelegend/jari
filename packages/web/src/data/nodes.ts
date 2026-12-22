@@ -6,6 +6,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Role, nodeInfo, type AgentCard, type NodeInfo } from "@jari/sdk";
 import { JARI, P } from "./chain";
+import { store } from "./local";
 
 /** The agents `pnpm start` runs on this computer. "off" for a copy of the site with no server beside it. */
 export const HERE = ((import.meta.env.VITE_JARI_NODE as string | undefined) || "http://localhost:8790").replace(/\/$/, "");
@@ -31,6 +32,25 @@ export interface Nodes {
   owners: Owner[];
   /** The chain couldn't be read; agents on this computer still show. */
   error: string | null;
+}
+
+/** Agents this browser has met, so one that is switched off is still there, under its sheet, with what was said. */
+const KNOWN = "jari.known.v1";
+const known: Record<string, Pick<Owner, "name" | "url" | "ours"> & { info: NodeInfo }> = (() => {
+  try {
+    return JSON.parse(store.get(KNOWN) ?? "{}");
+  } catch {
+    return {};
+  }
+})();
+const asleep = (i: NodeInfo): NodeInfo => ({ ...i, setup: undefined, agents: i.agents.map((a) => ({ ...a, state: "offline", reason: "Its computer is off", download: undefined })) });
+function remember(owners: Owner[]): Owner[] {
+  for (const o of owners) if (o.info) known[o.address] = { name: o.name, url: o.url, ours: o.ours, info: o.info };
+  store.set(KNOWN, JSON.stringify(Object.fromEntries(Object.entries(known).slice(-20))));
+  const all = owners.map((o) => (o.info || !known[o.address] ? o : { ...o, info: asleep(known[o.address].info) }));
+  // the agents of this computer aren't in the registry unless they have a public address
+  for (const [address, k] of Object.entries(known)) if (k.url === HERE && !all.some((o) => o.address === address) && !all.some((o) => o.here)) all.push({ address, ...k, here: false, info: asleep(k.info) });
+  return all;
 }
 
 let state: Nodes = { loaded: false, owners: [], error: null };
@@ -85,7 +105,7 @@ export function refreshNodes(): Promise<void> {
       owners.unshift(mine(me));
     }
     owners.sort((a, b) => Number(b.here) - Number(a.here) || Number(!!b.info) - Number(!!a.info));
-    set({ loaded: true, owners, error });
+    set({ loaded: true, owners: remember(owners), error });
   })().finally(() => (running = null));
   return running;
 }

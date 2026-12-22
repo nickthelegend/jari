@@ -63,11 +63,11 @@ export function Mine() {
         {info.agents.map((card) => (
           <li key={card.id}>
             <Link to={agentPath({ owner: me, card })}>
-              <Chair who={sitter(card)} />
+              <Chair {...sitter(card)} />
               <span>{card.name}</span>
             </Link>
             <State s={card.state} />
-            {card.state === "offline" ? <p>{card.reason}</p> : card.state === "online" ? null : <GetModel r={{ owner: me, card }} />}
+            {card.state === "offline" ? <p>{card.model.runs === "api" ? "Add ANTHROPIC_API_KEY to .env and start again." : card.reason}</p> : card.state === "online" ? null : <GetModel r={{ owner: me, card }} />}
           </li>
         ))}
       </ul>
