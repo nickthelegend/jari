@@ -35,17 +35,18 @@ export const FEE_LIMIT = 4_294_967_295n;
  */
 export const FEE_MARGIN = 5n;
 /**
- * And never less than this on top: 0.1 XLM. A call that only refreshes storage is priced near nothing, and one ledger later
- * the same call can cost seven times as much (0.005 to 0.035 XLM, seen on testnet on Dec 22).
+ * And never less than 0.1 XLM on top. A contract that pays for more storage once its entry gets old can cost 0.005 XLM
+ * in the simulation and 0.035 one ledger later, which no percentage covers.
  */
-export const FEE_FLOOR = 1_000_000n;
+export const LEAST_MARGIN = 1_000_000n;
 
 /** The fee to offer for a simulated cost. The margin never pushes a call that fits a normal transaction out of it. */
 export function feeFor(resourceFee: bigint, margin = FEE_MARGIN): { resource: bigint; cost: bigint } {
   const base = BigInt(BASE_FEE);
   const cost = resourceFee + base;
   const part = (resourceFee * margin + 99n) / 100n;
-  const resource = resourceFee + (part > FEE_FLOOR ? part : FEE_FLOOR);
+  const least = margin > 0n ? (LEAST_MARGIN * margin) / FEE_MARGIN : part;
+  const resource = resourceFee + (part > least ? part : least);
   return { resource: cost <= FEE_LIMIT && resource + base > FEE_LIMIT ? FEE_LIMIT - base : resource, cost };
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Account, FeeBumpTransaction, Keypair, Operation, SorobanDataBuilder, Transaction, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
-import { FEE_FLOOR, FEE_LIMIT, FEE_MARGIN, TESTNET, feeFor, hashesOf, isFeeShort, payWith } from "../../src/index.js";
+import { FEE_LIMIT, FEE_MARGIN, TESTNET, feeFor, hashesOf, isFeeShort, payWith } from "../../src/index.js";
 
 const XLM = 10_000_000n;
 const ran = (r: xdr.InvokeHostFunctionResult) => [xdr.OperationResult.opInner(xdr.OperationResultTr.invokeHostFunction(r))];
@@ -32,11 +32,11 @@ describe("the fee a call offers", () => {
   it("adds five percent to the simulated fee and reports the cost without it", () => {
     expect(feeFor(13n * XLM)).toEqual({ resource: (13n * XLM * (100n + FEE_MARGIN)) / 100n, cost: 13n * XLM + 100n });
   });
-  it("offers at least 0.1 XLM on top: a cheap call can cost seven times as much one ledger later", () => {
-    expect(feeFor(50_000n)).toEqual({ resource: 50_000n + FEE_FLOOR, cost: 50_100n });
-    expect(feeFor(50_000n).resource).toBeGreaterThan(350_000n);
-    expect(feeFor(2n * XLM).resource).toBe(2n * XLM + FEE_FLOOR);
-    expect(feeFor(3n * XLM).resource).toBe(3n * XLM + (3n * XLM * FEE_MARGIN) / 100n);
+  it("adds at least 0.1 XLM, so a call of 0.005 XLM survives storage that suddenly costs 0.035", () => {
+    expect(feeFor(50_000n)).toEqual({ resource: 1_050_000n, cost: 50_100n });
+    expect(feeFor(20_000_000n).resource).toBe(21_000_000n); // from 2 XLM on, five percent is as much
+    expect(feeFor(50_000n, 3n * FEE_MARGIN).resource).toBe(3_050_000n); // the second try offers three times that
+    expect(feeFor(50_000n, 0n).resource).toBe(50_000n);
   });
   it("just under 429.5 XLM: a normal transaction, offering all one can carry", () => {
     for (const asked of [427n * XLM, FEE_LIMIT - 100n]) {

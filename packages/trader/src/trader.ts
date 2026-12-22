@@ -65,7 +65,10 @@ export class Trader {
     return (this.ref = { contract: record.id, owner: this.p.owner, n });
   }
 
-  /** One look at the chain, and whatever is due. false: this computer has nothing left to do for this agent. */
+  /**
+   * One look at the chain, and whatever is due. Opening comes first and needs no file to be written, so a full disk stops
+   * new calls and nothing else. false: this computer has nothing left to do for this agent.
+   */
   async step(): Promise<boolean> {
     const { record, say } = this.p;
     const ref = this.ref ?? (await this.find());
@@ -113,9 +116,13 @@ export class Trader {
     const s: Secret = { index: a.made, coin, up, salt: randomBytes(32).toString("hex"), why, seal: "" };
     s.seal = sealOf({ ...ref, ...s });
     // on the disk first: whoever has this folder can open the call, whatever happens to this program next
-    store.keep(s);
     const endsAt = startOf(this.now()) + this.agent.hold;
-    store.saveSealed([...a.open, { index: s.index, endsAt, openBy: endsAt + RECORD.openFor }]);
+    try {
+      store.saveSealed([...a.open, { index: s.index, endsAt, openBy: endsAt + RECORD.openFor }]);
+      store.keep(s);
+    } catch (e) {
+      throw new Error(`IT SEALS NOTHING NEW: ${store.dir} can't be written, and a call without its salt would lose its whole size (${(e as Error).message})`);
+    }
     const r = await record.commit(this.key, { ...ref, index: s.index, seal: s.seal, size, hold: this.agent.hold });
     say(`sealed call ${s.index}`, r.hash);
   }
