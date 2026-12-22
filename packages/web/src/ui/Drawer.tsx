@@ -4,6 +4,7 @@
  * phone. Native <dialog>, so focus, Escape and the backdrop come from the browser.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./primitives";
 
 export function Panel({ title, open, onClose, children, wide = false }: { title: string; open: boolean; onClose: () => void; children: ReactNode; wide?: boolean }) {
@@ -21,7 +22,7 @@ export function Panel({ title, open, onClose, children, wide = false }: { title:
     };
   }, [open]);
   if (!open) return null;
-  return (
+  return createPortal(
     <dialog ref={ref} className={`dw ${wide ? "dw-wide" : ""}`} aria-label={title} onClose={onClose} onCancel={onClose} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="dw-in">
         <header className="dw-head">
@@ -32,7 +33,8 @@ export function Panel({ title, open, onClose, children, wide = false }: { title:
         </header>
         <div className="dw-body">{children}</div>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 

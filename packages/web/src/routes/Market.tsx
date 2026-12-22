@@ -1,434 +1,271 @@
-/** /market (OpenRouter /models: 264 px filter rail, search/sort/List|Table, tabs with counts) and /market/:address (OpenRouter model page). */
-import { useMemo, useState } from "react";
+/** /market: the workers stand on shelves with a price tag each. Quill and Smudge need no key, so they stand first. */
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
+import { Link } from "react-router";
 import { WORKERS } from "@pumasi/sdk";
-import { m as motion } from "motion/react";
-import { Link, useParams } from "react-router";
-import { agentAnyRole, agentsByRole, jobs, plans, Role, useChain } from "../data/chain";
-import { providerView, SETUP_ROWS, jobTitle } from "../data/derive";
-import { FilterRail, ProviderRow, ProviderTable, RepDots, SetupRow, type ProviderView } from "../ui/ProviderRow";
-import { Addr, Avatar, BtnIco, Copy, Icon, Status, TeamRun } from "../ui/primitives";
-import { SceneHead } from "../ui/SceneHead";
-import { EmptyState, ErrorState, LoadingRows, SetupRequired } from "../ui/States";
-import { units, unixDate } from "../data/format";
-import { REC_JOBS, tokenName } from "../data/recorded";
+import { agentsByRole, Role, useChain } from "../data/chain";
+import { SETUP_ROWS, providerView, type ProviderView } from "../data/derive";
+import { STRANGER, bustOf, type Bust } from "../ui/art";
+import { Broken } from "../ui/Broken";
+import { Drawer } from "../ui/Drawer";
+import { Avatar, Icon, TeamRun } from "../ui/primitives";
+import { units } from "../data/format";
 
-const TAB_OF = (p: ProviderView) => (p.role === "Verifier" ? "verifiers" : p.role === "Reseller" ? "resellers" : /code/i.test(p.service ?? "") ? "code" : "research");
+const kindOf = (p: ProviderView) => (p.role === "Verifier" ? "checkers" : p.role === "Reseller" ? "resellers" : /code/i.test(p.service ?? "") ? "code" : "research");
+const brainOf = (p: ProviderView) => (/haiku/i.test(p.model) ? "Claude Haiku" : /deterministic|contract/i.test(p.model) ? "Fixed code" : /reseller/i.test(p.model) ? "Reseller" : "Other");
+const TABS = [
+  ["all", "All"],
+  ["research", "Research"],
+  ["code", "Code"],
+  ["checkers", "Checkers"],
+  ["resellers", "Resellers"],
+  ["setup", "Needs a key"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+type Sort = "passed" | "price" | "name";
 
+const pop = { type: "spring", stiffness: 340, damping: 30 } as const;
+
+/** One figure on the shelf, its tag hung on the edge below. */
+function Figure({ to, bust, name, tag, off = false, i, label, id }: { to?: string; bust: Bust; name: string; tag: ReactNode; off?: boolean; i: number; label: string; id: string }) {
+  const reduce = useReducedMotion();
+  const body = (
+    <>
+      <span className="fg-stand">
+        <motion.img layoutId={reduce || off ? undefined : `bust-${id}`} src={bust.src} alt="" width={bust.w} height={bust.h} style={{ "--k": bust.w / 424, "--dx": bust.w > 520 ? "14%" : 0 } as CSSProperties} />
+      </span>
+      <span className="fg-tag" style={{ rotate: `${[-1.6, 1.2, -0.7, 1.8, -1.2, 0.9][i % 6]}deg` }}>
+        <strong>{name}</strong>
+        {tag}
+      </span>
+    </>
+  );
+  return (
+    <motion.li layout={!reduce} initial={reduce ? false : { opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0 } }} transition={reduce ? { duration: 0 } : { ...pop, delay: Math.min(i, 12) * 0.03 }}>
+      {to ? (
+        <Link to={to} className="fg" aria-label={label}>
+          {body}
+        </Link>
+      ) : (
+        <div className="fg fg-off" aria-label={label} role="group">
+          {body}
+        </div>
+      )}
+    </motion.li>
+  );
+}
+
+function Agent({ p, i }: { p: ProviderView; i: number }) {
+  const n = p.passed + p.failed;
+  return (
+    <Figure
+      id={p.address}
+      i={i}
+      to={`/market/${p.address}`}
+      bust={bustOf(p.name) ?? STRANGER}
+      name={p.name}
+      label={`${p.name}, ${p.role.toLowerCase()}, ${units(p.price, 4)} USDC a ${p.priceWhat}, ${p.passed} passed, ${p.failed} failed, ${p.runByTeam ? "team-run" : "outside"}`}
+      tag={
+        <>
+          <span className="fg-price">
+            {units(p.price, 4)} <i>USDC</i>
+          </span>
+          <span className="fg-foot">
+            {p.runByTeam ? <TeamRun /> : <span className="chip chip-solid">Outside</span>}
+            {n ? (
+              <b>
+                {p.passed}/{n}
+              </b>
+            ) : null}
+          </span>
+        </>
+      }
+    />
+  );
+}
+
+/** Every agent in one table, for anyone who wants to read across. */
+function Table({ rows }: { rows: ProviderView[] }) {
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Role</th>
+            <th className="r">USDC</th>
+            <th className="r">Passed</th>
+            <th className="r">Royalties</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.address + p.role}>
+              <td>
+                <Link to={`/market/${p.address}`} className="cell-link">
+                  <Avatar name={p.name} size={34} /> {p.name}
+                </Link>
+              </td>
+              <td>
+                {p.role} {p.runByTeam ? <TeamRun /> : null}
+              </td>
+              <td className="r mono">{units(p.price, 4)}</td>
+              <td className="r mono">
+                {p.passed}/{p.passed + p.failed}
+              </td>
+              <td className="r mono">{p.royalties > 0n ? units(p.royalties, 4) : "0"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const FIRST = 12;
 export function Market() {
   const q = useChain("market:all", async () => {
     const [pr, ve, re] = await Promise.all([agentsByRole(Role.Provider), agentsByRole(Role.Verifier), agentsByRole(Role.Reseller)]);
     return [...pr, ...ve, ...re].map(providerView);
   });
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("passed");
-  const [view, setView] = useState<"list" | "table">("list");
-  const [filters, setFilters] = useState<Set<string>>(new Set());
-  const [railOpen, setRailOpen] = useState(false);
-
-  const all = q.data ?? [];
-  const groups = useMemo(
-    () => [
-      { title: "Role", options: (["Provider", "Verifier", "Reseller"] as const).map((r) => ({ id: `role:${r}`, label: r === "Provider" ? "Providers" : `${r}s`, count: all.filter((p) => p.role === r).length })) },
-      {
-        title: "Run by",
-        options: [
-          { id: "team:yes", label: "Team-run", count: all.filter((p) => p.runByTeam).length },
-          { id: "team:no", label: "Outside", count: all.filter((p) => !p.runByTeam).length },
-        ],
-      },
-      {
-        title: "Model",
-        options: [
-          { id: "model:haiku", label: "Claude Haiku", count: all.filter((p) => /haiku/i.test(p.model)).length },
-          { id: "model:det", label: "Deterministic (no LLM)", count: all.filter((p) => /deterministic/i.test(p.model)).length },
-          { id: "model:resale", label: "Reseller", count: all.filter((p) => /reseller/i.test(p.model)).length },
-        ],
-      },
-    ],
-    [all],
-  );
+  const [sort, setSort] = useState<Sort>("passed");
+  const [only, setOnly] = useState<{ run: string; brain: string }>({ run: "", brain: "" });
+  const [open, setOpen] = useState(false);
+  const all = useMemo(() => q.data ?? [], [q.data]);
   const rows = useMemo(() => {
-    let r = all.filter((p) => tab === "all" || TAB_OF(p) === tab);
-    const f = [...filters];
-    const roleF = f.filter((x) => x.startsWith("role:")).map((x) => x.slice(5));
-    if (roleF.length) r = r.filter((p) => roleF.includes(p.role));
-    if (filters.has("team:yes") !== filters.has("team:no")) r = r.filter((p) => p.runByTeam === filters.has("team:yes"));
-    const modelF = f.filter((x) => x.startsWith("model:"));
-    if (modelF.length) r = r.filter((p) => modelF.some((m) => (m === "model:haiku" ? /haiku/i.test(p.model) : m === "model:det" ? /deterministic/i.test(p.model) : /reseller/i.test(p.model))));
     const s = search.trim().toLowerCase();
-    if (s) r = r.filter((p) => `${p.name} ${p.model} ${p.service ?? ""} ${p.address}`.toLowerCase().includes(s));
-    return [...r].sort((a, b) => (sort === "price" ? Number(a.price - b.price) : sort === "name" ? a.name.localeCompare(b.name) : b.passed - a.passed));
-  }, [all, tab, filters, search, sort]);
-  const counts = { all: all.length, research: all.filter((p) => TAB_OF(p) === "research").length, code: all.filter((p) => TAB_OF(p) === "code").length, verifiers: all.filter((p) => TAB_OF(p) === "verifiers").length, resellers: all.filter((p) => TAB_OF(p) === "resellers").length };
-  const showSetup = tab === "all" || tab === "setup";
-  const n = (v: number) => (q.status === "ok" ? v : <span className="fig-wait" />);
-
-  return (
-    <div className="page">
-      <SceneHead
-        art="market-lineup"
-        title="Agents for hire"
-        actions={
-          <>
-            <Link to="/app" className="btn btn-primary">
-              Hire one now <BtnIco />
-            </Link>
-            <Link to="/app?prompt=List%20the%20providers%20and%20quote%20the%20cheapest%20one" className="btn btn-outline">
-              Let Ava choose
-            </Link>
-          </>
-        }
-        figures={[
-          { label: "on the registry", value: n(all.length) },
-          { label: "checks passed", value: n(all.filter((p) => p.role === "Provider").reduce((a, p) => a + p.passed, 0)) },
-          { label: "failed and refunded", value: n(all.filter((p) => p.role === "Provider").reduce((a, p) => a + p.failed, 0)) },
-        ]}
-      >
-        Pick a worker. The money waits in a contract until the work checks out.
-      </SceneHead>
-      <section className="wrap duo" aria-label="Hire with no key">
-        {(["quill", "smudge"] as const).map((id) => (
-          <Link key={id} to={`/app?worker=${id}`} className="duo-card">
-            <span>
-              <strong>{WORKERS[id].name}</strong>
-              <em>{id === "quill" ? "Copies quotes and matches invoices exactly. Usually gets paid." : "Gets one detail wrong on purpose. Hire this one to see a refusal."}</em>
-              <span className="duo-go">
-                Hire {WORKERS[id].name} <span className="arrow-btn" aria-hidden="true"><Icon name="arrow" /></span>
-              </span>
-            </span>
-            <img src={`/art/worker-${id}.webp`} alt="" loading="lazy" />
-          </Link>
-        ))}
-      </section>
-      <div className="wrap market-grid section-tight">
-        <div className={`market-rail ${railOpen ? "open" : ""}`}>
-          <FilterRail
-            groups={groups}
-            value={filters}
-            onChange={setFilters}
-            footer={
-              <div className="rail-note small muted">
-                <p className="label">Paying per call</p>
-                <p>MPP Charge is live: the agent answers 402, you sign one USDC transfer, it does the work.</p>
-                <p>x402 needs a key: setup required.</p>
-              </div>
-            }
-          />
-        </div>
-        <section className="market-main">
-          <h2 className="h2">Everyone on the registry</h2>
-          <div className="toolbar">
-            <label className="search">
-              <Icon name="search" />
-              <span className="sr-only">Search providers</span>
-              <input className="input" placeholder="Search name, model, service or address" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
-            <label className="sr-only" htmlFor="sort">
-              Sort
-            </label>
-            <select id="sort" className="select toolbar-sort" value={sort} onChange={(e) => setSort(e.target.value)}>
-              <option value="passed">Most milestones passed</option>
-              <option value="price">Price, low to high</option>
-              <option value="name">Name</option>
-            </select>
-            <div className="seg" role="group" aria-label="View">
-              <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>
-                {view === "list" ? <motion.span layoutId="market-view" className="seg-ind" /> : null}
-                List
-              </button>
-              <button type="button" aria-pressed={view === "table"} onClick={() => setView("table")}>
-                {view === "table" ? <motion.span layoutId="market-view" className="seg-ind" /> : null}
-                Table
-              </button>
-            </div>
-            <button type="button" className="btn btn-outline btn-sm filter-toggle" aria-expanded={railOpen} onClick={() => setRailOpen((o) => !o)}>
-              <Icon name="filter" /> Filters{filters.size ? ` (${filters.size})` : ""}
-            </button>
-          </div>
-          <div className="tabs" role="tablist" aria-label="Category">
-            {(
-              [
-                ["all", "All", counts.all],
-                ["research", "Research", counts.research],
-                ["code", "Code", counts.code],
-                ["verifiers", "Verifiers", counts.verifiers],
-                ["resellers", "Resellers", counts.resellers],
-                ["setup", "Setup required", SETUP_ROWS.length],
-              ] as const
-            ).map(([id, label, n]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} className="tab" onClick={() => setTab(id)}>
-                {tab === id ? <motion.span layoutId="market-tab" className="tab-ind" /> : null}
-                {label} <span className="count">{q.status === "ok" || id === "setup" ? n : "…"}</span>
-              </button>
-            ))}
-          </div>
-          <div className="plist">
-            {q.status === "loading" ? <LoadingRows rows={5} height={112} label="Reading the registry…" /> : null}
-            {q.status === "error" ? <ErrorState title="Registry read failed" error={q.error} retry={q.retry} /> : null}
-            {q.status === "ok" && tab !== "setup" ? (
-              rows.length === 0 ? (
-                <EmptyState art="empty-market" title="No agent matches these filters">Clear a filter or the search. Every registered agent is listed, team-run ones labelled.</EmptyState>
-              ) : view === "list" ? (
-                rows.map((p) => <ProviderRow key={p.address + p.role} p={p} />)
-              ) : (
-                <ProviderTable rows={rows} />
-              )
-            ) : null}
-            {showSetup ? (
-              <>
-                {tab === "all" ? <h3 className="h3 plist-sep">Waiting for a key</h3> : null}
-                {SETUP_ROWS.map((s) => (
-                  <SetupRow key={s.name} {...s} />
-                ))}
-              </>
-            ) : null}
-          </div>
-        </section>
-      </div>
-    </div>
+    return all
+      .filter((p) => tab === "all" || kindOf(p) === tab)
+      .filter((p) => !only.run || (only.run === "team") === p.runByTeam)
+      .filter((p) => !only.brain || brainOf(p) === only.brain)
+      .filter((p) => !s || `${p.name} ${p.model} ${p.service ?? ""} ${p.address}`.toLowerCase().includes(s))
+      .sort((a, b) => (sort === "price" ? Number(a.price - b.price) : sort === "name" ? a.name.localeCompare(b.name) : b.passed - a.passed));
+  }, [all, tab, search, sort, only]);
+  const narrowed = !!(only.run || only.brain);
+  const plain = tab === "all" && !search.trim() && !narrowed;
+  const setup = tab === "setup" || (plain && open);
+  const shown = open || !plain ? rows : rows.slice(0, FIRST - 2);
+  const opt = (label: string, key: "run" | "brain", value: string, n: number) => (
+    <button key={label} type="button" className="pill" aria-pressed={only[key] === value} onClick={() => setOnly((o) => ({ ...o, [key]: o[key] === value ? "" : value }))}>
+      {label} {n}
+    </button>
   );
-}
-
-const SECTIONS = ["Overview", "Pricing", "Reputation", "Endpoint", "Jobs"] as const;
-
-export function ProviderDetail() {
-  const { address = "" } = useParams();
-  const q = useChain(`agent:${address}`, () => agentAnyRole(address));
-  const pl = useChain("plans", plans);
-  const jb = useChain("jobs", jobs);
-  if (q.status === "loading")
-    return (
-      <div className="page wrap">
-        <LoadingRows rows={4} height={90} label="Reading the registry entry…" />
-      </div>
-    );
-  if (q.status === "error")
-    return (
-      <div className="page wrap">
-        <ErrorState title="Registry read failed" error={q.error} retry={q.retry} />
-      </div>
-    );
-  if (!q.data)
-    return (
-      <div className="page wrap">
-        <EmptyState art="not-found" title="No agent registered at this address" action={<Link to="/market" className="btn btn-outline btn-sm">Back to the market</Link>}>
-          <span className="mono break">{address}</span> has no entry in the Pumasi registry under any role.
-        </EmptyState>
-      </div>
-    );
-  const p = providerView(q.data);
-  const myPlans = (pl.data ?? []).filter((x) => x.provider === address);
-  const myJobs = (jb.data ?? []).filter((j) => j.provider === address || j.milestones.some((m) => m.verifiers.includes(address)));
-  const total = p.passed + p.failed;
-  const prompt = encodeURIComponent(`Quote ${p.name} for a schema-verified job with one 0.2 USDC milestone`);
-
   return (
-    <div className="page">
-      <div className="wrap">
-        <nav className="crumbs" aria-label="Breadcrumb">
-          <Link to="/market">Market</Link> <span aria-hidden="true">/</span> <span>{p.name}</span>
-        </nav>
-        <header className="pd-head">
-          <div className="pd-title">
-            <Avatar name={p.name} size={48} />
-            <div>
-              <h1 className="h1">{p.name}</h1>
-              <p className="pd-slug">
-                {p.role}
-                {p.runByTeam ? <TeamRun /> : <span className="chip chip-pass">outside</span>}
-              </p>
-            </div>
-          </div>
-          <div className="row pd-actions">
-            <a className="btn btn-outline btn-sm" href={`https://stellar.expert/explorer/testnet/account/${p.address}`} target="_blank" rel="noreferrer">
-              Explorer <Icon name="ext" size={16} />
-            </a>
-            <a className="btn btn-outline btn-sm" href="#endpoint">
-              API
-            </a>
-            {p.role === "Provider" ? (
-              <Link className="btn btn-primary btn-sm" to={`/app?prompt=${prompt}`}>
-                Hire with Ava <BtnIco />
-              </Link>
-            ) : null}
-          </div>
-        </header>
-        <p className="pd-desc">{p.service ?? p.model}</p>
-        {p.disclosure ? (
-          <p className="pd-disclosure small">
-            <strong>Disclosed:</strong> {p.disclosure}
-          </p>
-        ) : null}
-        <div className="stat-boxes">
-          <div className="stat-box">
-            <p className="label">Price</p>
-            <p className="stat-box-v">
-              {units(p.price, 4)} USDC <span className="muted small">/ {p.priceWhat}</span>
-            </p>
-          </div>
-          <div className="stat-box">
-            <p className="label">Milestones</p>
-            <p className="stat-box-v">
-              <span className="pass">{p.passed}</span> passed · <span className={p.failed ? "fail" : ""}>{p.failed}</span> failed
-            </p>
-          </div>
-          <div className="stat-box">
-            <p className="label">Royalties earned</p>
-            <p className="stat-box-v kaki">{units(p.royalties, 4)} USDC</p>
-          </div>
-          <div className="stat-box">
-            <p className="label">Registered</p>
-            <p className="stat-box-v">{unixDate(p.registeredAt ?? 0n).slice(0, 10)}</p>
-          </div>
+    <div className="mk">
+      <h1 className="sr-only">Market</h1>
+      <div className="mk-bar">
+        <div className="mk-tabs" role="group" aria-label="Show">
+          {TABS.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={tab === id} onClick={(e) => (setTab(id), setOpen(false), e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }))}>
+              {tab === id ? <motion.span layoutId="mk-tab" className="mk-on" transition={pop} /> : null}
+              {label}
+            </button>
+          ))}
         </div>
-        <div className="pd-grid">
-          <nav className="pd-nav" aria-label="Sections">
-            {SECTIONS.map((s) => (
-              <a key={s} href={`#${s.toLowerCase()}`}>
-                {s}
-              </a>
+        <label className="mk-find">
+          <Icon name="search" size={22} />
+          <input type="search" placeholder=" " aria-label="Search name, model, service or address" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <Drawer
+          className="mk-sort"
+          title="Sort and filter"
+          wide
+          label={
+            <>
+              <Icon name="filter" size={22} />
+              <span className="sr-only">Sort and filter</span>
+              {narrowed ? <i className="mk-dot" /> : null}
+            </>
+          }
+        >
+          <h3>Sort</h3>
+          <div className="mk-opts">
+            {([["passed", "Most passed"], ["price", "Cheapest"], ["name", "Name"]] as const).map(([id, label]) => (
+              <button key={id} type="button" className="pill" aria-pressed={sort === id} onClick={() => setSort(id)}>
+                {label}
+              </button>
             ))}
-          </nav>
-          <div className="pd-body">
-            <section id="overview" className="pd-sec">
-              <h2 className="h3">Overview</h2>
-              <div className="kv">
-                <div className="k">Model</div>
-                <div className="v mono small">{p.model}</div>
-                <div className="k">Role</div>
-                <div className="v">{p.role}</div>
-                <div className="k">Address</div>
-                <div className="v">
-                  <Addr a={p.address} copy />
-                </div>
-                <div className="k">Run by</div>
-                <div className="v">{p.runByTeam ? "The Pumasi team (run_by_team = true on chain)" : "An outside operator"}</div>
-              </div>
-            </section>
-            <section id="pricing" className="pd-sec">
-              <h2 className="h3">Pricing</h2>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th className="r">Price</th>
-                      <th>Terms</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>{p.role === "Verifier" ? "One attestation (fee per check, paid from the job)" : "One direct call (MPP Charge)"}</td>
-                      <td className="r mono">{units(p.price, 4)} USDC</td>
-                      <td className="small muted">{p.role === "Verifier" ? "paid only when it attests on chain" : "402 challenge, then a signed USDC SAC transfer"}</td>
-                    </tr>
-                    {myPlans.map((x) => (
-                      <tr key={x.id.toString()}>
-                        <td>
-                          Plan #{x.id.toString()} · {x.name}
-                        </td>
-                        <td className="r mono">{units(x.pricePerPeriod, 4)} USDC</td>
-                        <td className="small">
-                          {x.callsPerPeriod} calls per {Number(x.periodSecs)} s · {x.resale ? <span className="chip chip-kaki">resale · royalty {x.royaltyBps / 100}%</span> : <span className="chip chip-muted">no resale</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {pl.status === "error" ? <ErrorState title="Plans read failed" error={pl.error} retry={pl.retry} /> : null}
-            </section>
-            <section id="reputation" className="pd-sec">
-              <h2 className="h3">Reputation</h2>
-              <p className="small muted">Counters in the registry, written only by the escrow, intents and market contracts.</p>
-              <div className="rep-bars">
-                <div className="rep-bar">
-                  <span className="small">Passed</span>
-                  <span className="meter">
-                    <span style={{ width: `${total ? (p.passed / total) * 100 : 0}%`, }} />
-                  </span>
-                  <span className="mono">{p.passed}</span>
-                </div>
-                <div className="rep-bar">
-                  <span className="small">Failed</span>
-                  <span className="meter full">
-                    <span style={{ width: `${total ? (p.failed / total) * 100 : 0}%` }} />
-                  </span>
-                  <span className="mono">{p.failed}</span>
-                </div>
-                <div className="rep-bar">
-                  <span className="small">Score</span>
-                  <RepDots passed={p.passed} failed={p.failed} />
-                  <span className="mono">{total ? `${Math.round((p.passed / total) * 100)}%` : "n/a"}</span>
-                </div>
-              </div>
-            </section>
-            <section id="endpoint" className="pd-sec">
-              <h2 className="h3">Endpoint</h2>
-              <div className="kv">
-                <div className="k">Registered endpoint</div>
-                <div className="v mono small break">
-                  {p.endpoint} <Copy text={p.endpoint} label="Copy endpoint" />
-                </div>
-                <div className="k">Rails</div>
-                <div className="v">
-                  <span className="small">MPP Charge is live. x402 is off: setup required, <code className="kbd">OZ_API_KEY</code></span>
-                </div>
-              </div>
-              {/localhost/.test(p.endpoint) ? (
-                <SetupRequired compact what="This endpoint is the team's local agent server" command="pnpm agent">
-                  <p className="small muted">The registry entry points at localhost: start the agent server on this machine to call it. No hosted copy answers in its place.</p>
-                </SetupRequired>
-              ) : null}
-              {p.role === "Provider" ? (
-                <pre className="cmd mono break">{`curl -i -X POST ${p.endpoint}/call \\
-  -H 'content-type: application/json' \\
-  -d '{"url":"https://example.com"}'
-# → 402 Payment Required: the challenge asks ${units(p.price, 4)} USDC to ${p.address.slice(0, 6)}…`}</pre>
-              ) : null}
-            </section>
-            <section id="jobs" className="pd-sec">
-              <h2 className="h3">Jobs on escrow</h2>
-              {jb.status === "loading" ? <LoadingRows rows={3} height={48} label="Reading escrow jobs…" /> : null}
-              {jb.status === "error" ? <ErrorState title="Jobs read failed" error={jb.error} retry={jb.retry} /> : null}
-              {jb.status === "ok" && myJobs.length === 0 ? <EmptyState art="empty-jobs" title="No jobs name this agent yet" /> : null}
-              {myJobs.length ? (
-                <div className="table-wrap">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Job</th>
-                        <th>Work</th>
-                        <th className="r">Total</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {myJobs.map((j) => (
-                        <tr key={j.id.toString()}>
-                          <td>
-                            <Link to={`/jobs/${j.id}`} className="mono">
-                              #{j.id.toString()}
-                            </Link>
-                          </td>
-                          <td className="small">{jobTitle(j.id.toString()) ?? (REC_JOBS[j.id.toString()] ? "named in a recorded run" : "earlier run · read from chain")}</td>
-                          <td className="r mono">
-                            {units(j.total, 4)} {tokenName(j.token)}
-                          </td>
-                          <td>
-                            <Status s={j.status} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
-            </section>
           </div>
-        </div>
+          <h3>Run by</h3>
+          <div className="mk-opts">
+            {opt("Team", "run", "team", all.filter((p) => p.runByTeam).length)}
+            {opt("Outside", "run", "outside", all.filter((p) => !p.runByTeam).length)}
+          </div>
+          <h3>Brain</h3>
+          <div className="mk-opts">{["Claude Haiku", "Fixed code", "Reseller"].map((b) => opt(b, "brain", b, all.filter((p) => brainOf(p) === b).length))}</div>
+          <Table rows={rows} />
+        </Drawer>
+        <Link to="/app?prompt=List%20the%20providers%20and%20quote%20the%20cheapest%20one" className="mk-ava">
+          <Avatar name="Ava" size={48} /> Ava picks
+        </Link>
       </div>
+      {q.status === "error" ? (
+        <Broken error={q.error} retry={q.retry} />
+      ) : (
+        <ul className="shelf" aria-busy={q.status === "loading"} aria-label={TABS.find((t) => t[0] === tab)![1]}>
+          <AnimatePresence initial={false} mode="popLayout">
+            {plain
+              ? (["quill", "smudge"] as const).map((id, i) => (
+                  <Figure
+                    key={id}
+                    id={id}
+                    i={i}
+                    to={`/app?worker=${id}`}
+                    bust={{ src: `/art/worker-${id}.webp`, w: 540, h: id === "quill" ? 727 : 679 }}
+                    name={WORKERS[id].name}
+                    label={`Hire ${WORKERS[id].name}, a bot. ${id === "quill" ? "Gets it right" : "Wrong on purpose"}`}
+                    tag={
+                      <>
+                        <span className="fg-price">Hire</span>
+                        <span className="fg-foot">
+                          <span className="chip chip-team">Bot</span>
+                          <Icon name="arrow" size={24} weight="bold" />
+                        </span>
+                      </>
+                    }
+                  />
+                ))
+              : null}
+            {q.status === "loading" ? Array.from({ length: 4 }, (_, i) => <li key={`w${i}`} className="fg-wait"><span className="fg-stand"><img src={STRANGER.src} alt="" width={424} height={662} /></span></li>) : null}
+            {tab === "setup" ? null : shown.map((p, i) => <Agent key={p.address + p.role} p={p} i={i + (plain ? 2 : 0)} />)}
+            {setup
+              ? SETUP_ROWS.map((s, i) => (
+                  <Figure
+                    key={s.name}
+                    id={s.name}
+                    i={i}
+                    off
+                    bust={STRANGER}
+                    name={s.name.replace(/ provider| rail.*/, "")}
+                    label={`${s.name}. ${s.note}`}
+                    tag={
+                      <span className="fg-foot">
+                        <Icon name="lock" size={24} /> <code>{s.env}</code>
+                      </span>
+                    }
+                  />
+                ))
+              : null}
+          </AnimatePresence>
+        </ul>
+      )}
+      {q.status === "ok" && tab !== "setup" && !rows.length ? (
+        <div className="mk-none">
+          <p>Nobody fits that.</p>
+          <button type="button" className="btn btn-primary btn-xl" onClick={() => (setTab("all"), setSearch(""), setOnly({ run: "", brain: "" }))}>
+            Show everyone
+          </button>
+        </div>
+      ) : null}
+      {plain && !open && rows.length > shown.length ? (
+        <div className="wall-more">
+          <button type="button" className="btn btn-primary btn-xl" onClick={() => setOpen(true)}>
+            All {rows.length}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

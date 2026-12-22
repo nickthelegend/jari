@@ -1,6 +1,5 @@
 /** View models: chain records joined with the labels and evidence of the recorded runs. */
 import type { AgentRow, IntentFull, Job } from "./chain";
-import type { ProviderView } from "../ui/ProviderRow";
 import type { ReceiptData } from "../ui/SurplusReceipt";
 import type { RailMilestone } from "../ui/MilestoneRail";
 import { AGENT_BY_ADDRESS, D, REC_INTENTS, REC_JOBS, chatRun, isTeam, nameOf, tokenName } from "./recorded";
@@ -20,6 +19,26 @@ export const SETUP_ROWS: { name: string; model: string; env: string; note: strin
       ];
   return [];
 })();
+
+export interface ProviderView {
+  address: string;
+  name: string;
+  role: "Provider" | "Verifier" | "Reseller" | "Solver";
+  model: string;
+  endpoint: string;
+  price: bigint;
+  priceUnit: string;
+  priceWhat: string;
+  runByTeam: boolean;
+  service?: string;
+  disclosure?: string | null;
+  passed: number;
+  failed: number;
+  wins?: number;
+  royalties: bigint;
+  surplusPaid?: bigint;
+  registeredAt?: bigint;
+}
 
 const ROLE_NAME = ["Provider", "Solver", "Verifier", "Reseller"] as const;
 export const roleName = (r: number) => ROLE_NAME[r] ?? "Agent";

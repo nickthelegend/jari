@@ -14,6 +14,7 @@ import "./styles/hire.css";
 import "./styles/shared.css";
 import "./styles/jobs.css";
 import "./styles/job.css";
+import "./styles/market.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router";
@@ -23,7 +24,8 @@ const motionFeatures = () => import("./motion-features").then((r) => r.default);
 import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
 import { AppPage } from "./routes/App";
-import { Market, ProviderDetail } from "./routes/Market";
+import { Market } from "./routes/Market";
+import { Worker } from "./routes/Worker";
 import { Jobs } from "./routes/Jobs";
 import { JobPage } from "./routes/Job";
 import { Swap, SwapDetail } from "./routes/Swap";
@@ -41,7 +43,7 @@ const router = createBrowserRouter([
       { path: "/app", element: <AppPage /> },
       { path: "/hire", element: <Navigate to="/app" replace /> },
       { path: "/market", element: <Market /> },
-      { path: "/market/:address", element: <ProviderDetail /> },
+      { path: "/market/:address", element: <Worker /> },
       { path: "/jobs", element: <Jobs /> },
       { path: "/jobs/:id", element: <JobPage /> },
       { path: "/jobs/:id/receipt", element: <JobPage /> },

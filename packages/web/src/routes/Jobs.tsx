@@ -35,13 +35,13 @@ function Tile({ children, i }: { children: ReactNode; i: number }) {
   );
 }
 
-function PaperTile({ s }: { s: Sheet }) {
+export function PaperTile({ s, still = false }: { s: Sheet; still?: boolean }) {
   const mark = markOf(s.job);
   const id = s.job.id.toString();
   const reduce = useReducedMotion();
   return (
     <Link to={mark === "open" && s.byContract ? `/app?job=${id}` : `/jobs/${id}`} className="tile" data-mark={mark} aria-label={paperLabel(s)}>
-      <motion.span layoutId={reduce ? undefined : `paper-${id}`} className="tile-back" aria-hidden="true" />
+      <motion.span layoutId={reduce || still ? undefined : `paper-${id}`} className="tile-back" aria-hidden="true" />
       <Amount v={s.job.total} token={s.job.token} />
       {s.task && s.answer ? <Drawn task={s.task} answer={s.answer} verdict={s.verdict} /> : s.byContract ? null : <Parts job={s.job} />}
       <span className="tile-mark">{MARK_WORD[mark]}</span>

@@ -47,3 +47,4 @@ html.dw-lock { overflow: hidden; }
   .pill { min-height: 50px; padding: 0 18px; }
 }
 .dw-body > .chip { align-self: flex-start; }
+.dw-body > .table-wrap { flex: none; }
