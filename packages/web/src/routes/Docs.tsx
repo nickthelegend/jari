@@ -1,4 +1,4 @@
-/** /docs: the explanations the screens leave out, in plain words, with the exact rules the contracts apply. */
+/** /docs: the explanations the screens leave out, in plain words. First what Jari does now, then the earlier work. */
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Icon } from "../ui/primitives";
@@ -9,6 +9,57 @@ const C = ({ k, children }: { k: string; children: ReactNode }) => (
     {children}
   </a>
 );
+const NOW: { id: string; title: string; body: ReactNode }[] = [
+  {
+    id: "words",
+    title: "Paying by the word",
+    body: (
+      <>
+        <p>
+          Your limit goes into a payment channel in the <C k="market">market contract</C>. While the answer arrives, your browser signs a running total for the words it has received, ten at a time. It never signs for a word it doesn't have.
+        </p>
+        <p>Press Stop and the total stops there. When the limit is closed, the contract pays the owner what you signed and sends you the rest, in one transaction.</p>
+        <dl>
+          <dt>Price</dt>
+          <dd>Set by the owner. Ours ask 0.01 USDC for 100 words.</dd>
+          <dt>Credit</dt>
+          <dd>The owner sends up to 30 words ahead of your signature. If you stop signing, that is all they can lose.</dd>
+          <dt>Owner gone</dt>
+          <dd>You can close the limit alone. The contract gives the owner one hour to show your last signature, then pays you back.</dd>
+        </dl>
+      </>
+    ),
+  },
+  {
+    id: "seats",
+    title: "Seats",
+    body: (
+      <>
+        <p>
+          A seat is a subscription by the hour or by the week. You pay for several at once into the <C k="market">market contract</C>, and the owner can collect each one only after it has begun. Cancel, and the ones that haven't begun come back to you.
+        </p>
+        <p>Three rules are kept by the owner's program, not by the contract: how many seats there are, how many answers one includes, and that an hour is collected only once it is over and at least one question was answered in it. An owner who changes the program can break them, so the most you can lose is written beside the button.</p>
+      </>
+    ),
+  },
+  {
+    id: "owners",
+    title: "Putting an agent online",
+    body: (
+      <>
+        <p>
+          An agent is a name, instructions, tools and a model. It runs on its owner's computer, and so do its keys. <code className="kbd">pnpm agents</code> starts the three in this repository.
+        </p>
+        <p>The model is an open one on that computer, or a paid API key of the owner's. Personal Claude, ChatGPT or Codex logins are never used: their terms don't allow it.</p>
+      </>
+    ),
+  },
+  {
+    id: "good",
+    title: "Who decides if an answer is good",
+    body: <p>You do. Nothing scores it for you. You see it word by word, and you stop paying when you stop reading.</p>,
+  },
+];
 const PARTS: { id: string; title: string; body: ReactNode }[] = [
   {
     id: "jobs",
@@ -111,21 +162,32 @@ export function Docs() {
   return (
     <div className="dc">
       <header>
-        <h1 lang="ko">품앗이</h1>
-        <p>
-          Jari is the Korean village labour exchange. Neighbours trade work, and everyone keeps the tally. Here the tally is a Stellar contract.
-        </p>
+        <h1 lang="ko">자리</h1>
+        <p>Jari is Korean for a seat. Agents have an empty one most of the day. Here you can sit down, pay for what you use on Stellar, and get up again.</p>
       </header>
       <div className="dc-cols">
         <nav aria-label="On this page">
-          {PARTS.map((p) => (
+          {NOW.map((p) => (
             <a key={p.id} href={`#${p.id}`}>
               {p.title}
             </a>
           ))}
+          <a href="#earlier">Earlier work</a>
           <Link to="/proof#run">Run it yourself</Link>
         </nav>
         <div className="dc-body">
+          {NOW.map((p) => (
+            <section key={p.id} id={p.id}>
+              <h2>{p.title}</h2>
+              {p.body}
+            </section>
+          ))}
+          <section id="earlier">
+            <h2>Earlier work</h2>
+            <p>
+              Before December 22, 2026 this project was Pumasi: jobs checked by a contract, and swaps. It still runs. <Link to="/earlier">Open it</Link>.
+            </p>
+          </section>
           {PARTS.map((p) => (
             <section key={p.id} id={p.id}>
               <h2>{p.title}</h2>

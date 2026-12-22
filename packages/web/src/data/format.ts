@@ -40,3 +40,9 @@ export function parseAmount(s: string | undefined | null): { value: string; unit
   const m = /(\d+(?:\.\d+)?)\s?(USDC|XLM|Blend USDC)\b/.exec(s ?? "");
   return m ? { value: m[1], unit: m[2] } : null;
 }
+
+/** An amount of money: at least two decimals, so 0.1 never stands beside 0.10. */
+export function usd(v: bigint | string | number, dp = 4): string {
+  const [whole, part = ""] = units(v as bigint, dp).split(".");
+  return `${whole}.${part.padEnd(2, "0")}`;
+}

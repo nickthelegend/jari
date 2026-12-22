@@ -115,7 +115,9 @@ export interface AgentRow {
 }
 export const latestLedger = () => load("ledger", async () => (await P.chain.server.getLatestLedger()).sequence, true);
 
-export const agentsByRole = (role: number) => load(`agents:${role}`, (): Promise<AgentRow[]> => P.registry.agents(role));
+/** Where the earlier work ends and Jari begins on the shared contracts: the first Jari plan, and the first Jari listing. */
+export const JARI = { plan: 7n, since: BigInt(Date.parse("2026-12-22T12:50:00Z") / 1000) };
+export const agentsByRole = (role: number) => load(`agents:${role}`, async (): Promise<AgentRow[]> => (await P.registry.agents(role)).filter((a) => a.info.updatedAt < JARI.since));
 
 export const agentAnyRole = (who: string) =>
   load(`agent:${who}`, async () => {
@@ -159,7 +161,8 @@ export const intentFull = (id: string) =>
 
 export const plans = () =>
   load("plans", async () => {
-    return P.market.plans(newest(await P.market.planCount()));
+    const n = await P.market.planCount();
+    return P.market.plans(newest(n < JARI.plan ? n : JARI.plan));
   });
 export const channels = () =>
   load("channels", async () => {

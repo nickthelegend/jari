@@ -1,22 +1,17 @@
-/** App shell: a floating island nav (logo, links with a gliding pill, Testnet + Open app; full-screen sheet on phone), route fade, and the footer (big on the front page only). */
-import { useEffect, useState } from "react";
+/** App shell: a floating island nav (logo, three links with a gliding pill, the wallet), a tab bar on a phone, route fade and the footer. */
+import { useEffect } from "react";
 import { Link, NavLink, useLocation, useOutlet } from "react-router";
-import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
-import { BtnIco, Icon } from "./primitives";
-import { Explore } from "./Explore";
+import { m as motion, useReducedMotion } from "motion/react";
+import { WalletButton } from "./Wallet";
 import { D } from "../data/recorded";
 
 const LINKS = [
-  ["/market", "Market"],
-  ["/jobs", "Jobs"],
-  ["/swap", "Swap"],
-  ["/solvers", "Solvers"],
-  ["/plans", "Plans"],
-  ["/budget", "Budget"],
-  ["/proof", "Proof"],
+  ["/agents", "Agents"],
+  ["/chat", "Chat"],
+  ["/my-agent", "My agent"],
 ] as const;
 
-/** The mark: a porcelain tile carved with a five-tally (four notches and the cross stroke), the village work count. */
+/** The mark: a porcelain tile with a seat carved in it, seen from the front. */
 export function Mark({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo-mark">
@@ -28,10 +23,9 @@ export function Mark({ size = 34 }: { size?: number }) {
       </defs>
       <rect x="3" y="5" width="58" height="56" rx="17" fill="#262626" />
       <rect x="3" y="3" width="58" height="55" rx="17" fill="url(#pm-face)" />
-      <g stroke="#020202" strokeWidth="4.5" strokeLinecap="round">
-        <path d="M18 18v24M27 18v24M36 18v24M45 18v24" />
-        <path d="M13 40L51 20" strokeWidth="4" />
-      </g>
+      <path d="M15 27.5C15 18.4 21.6 13 32 13s17 5.4 17 14.5V31a6 6 0 0 1-6 6H21a6 6 0 0 1-6-6z" fill="#020202" />
+      <path d="M22 26.5c0-4.3 3.6-7 10-7s10 2.7 10 7V30H22z" fill="#f3f3f1" />
+      <path d="M32 37v8M22.5 47.5h19" stroke="#020202" strokeWidth="4.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -42,85 +36,54 @@ export function Logo() {
       <Mark />
       <span className="logo-word">Jari</span>
       <span className="logo-ko" lang="ko">
-        품앗이
+        자리
       </span>
     </Link>
   );
 }
 
+function Links({ className }: { className: string }) {
+  return (
+    <nav className={className} aria-label="Main">
+      {LINKS.map(([to, label]) => (
+        <NavLink key={to} to={to} className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+          {({ isActive }) => (
+            <>
+              {isActive ? <motion.span layoutId={`${className}-pill`} className="nav-pill" transition={{ type: "spring", stiffness: 400, damping: 34 }} /> : null}
+              {label}
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 function Nav() {
-  const [open, setOpen] = useState(false);
-  const reduce = useReducedMotion();
-  const loc = useLocation();
-  useEffect(() => setOpen(false), [loc.pathname]);
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-  }, [open]);
   return (
     <header className="nav">
       <div className="nav-inner">
         <Logo />
-        <nav className="nav-links" aria-label="Main">
-          {LINKS.map(([to, label]) => (
-            <NavLink key={to} to={to} className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-              {({ isActive }) => (
-                <>
-                  {isActive ? <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 400, damping: 34 }} /> : null}
-                  {label}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
+        <Links className="nav-links" />
         <div className="nav-right">
           <span className="chip chip-muted nav-net" title={`Stellar testnet · ${D.rpc}`}>
-            <span className="dot pass" aria-hidden="true" /> Testnet
+            Testnet
           </span>
-          <Link to="/app" className="btn btn-primary btn-sm nav-cta">
-            Open app <BtnIco />
-          </Link>
-          <button type="button" className="icon-btn nav-menu" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="nav-sheet" onClick={() => setOpen((o) => !o)}>
-            <Icon name={open ? "x" : "menu"} />
-          </button>
+          <WalletButton />
         </div>
       </div>
-      <AnimatePresence>
-        {open ? (
-          <motion.div
-            id="nav-sheet"
-            className="nav-sheet"
-            initial={reduce ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={reduce ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <nav aria-label="Main (menu)">
-              {([["/app", "Hire a worker"], ["/app?tab=ava", "Ask Ava"], ...LINKS] as const).map(([to, label], i) => (
-                <motion.div key={to} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 400, damping: 34, delay: Math.min(i, 8) * 0.035 }}>
-                  <NavLink to={to} end className="nav-sheet-link">
-                    {label}
-                  </NavLink>
-                </motion.div>
-              ))}
-            </nav>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
     </header>
   );
 }
 
-const FOOT = [["/app", "Hire"], ["/app?tab=ava", "Ava"], ...LINKS, ["/proof#on-chain", "On chain"], ["/docs", "Docs"]] as const;
-
-/** The front page closes with the whole product, one big word each. Every other page gets one line. */
-function Footer({ big }: { big: boolean }) {
+const FOOT = [["/agents", "Agents"], ["/chat", "Chat"], ["/my-agent", "My agent"], ["/docs", "Docs"], ["/earlier", "Earlier work"]] as const;
+function Footer() {
   return (
-    <footer className={big ? "" : "foot-sm"}>
-      {big ? <Explore /> : null}
+    <footer className="foot-sm">
       <div className="wrap foot">
         <Logo />
         <div className="foot-links">
-          {(big ? FOOT.filter(([to]) => to.startsWith("/app") || to.includes("#") || to === "/docs") : FOOT).map(([to, label]) => (
+          {FOOT.map(([to, label]) => (
             <Link key={to} to={to}>
               {label}
             </Link>
@@ -166,7 +129,13 @@ export function Layout() {
       <main id="main">
         <RouteFade />
       </main>
-      <Footer big={loc.pathname === "/"} />
+      {/* a conversation fills the screen, and its message box takes the tab bar's place on a phone */}
+      {loc.pathname.startsWith("/chat") ? null : (
+        <>
+          <Footer />
+          <Links className="j-tabs" />
+        </>
+      )}
     </>
   );
 }

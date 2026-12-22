@@ -1,0 +1,111 @@
+/**
+ * Who is online. The registry on chain says where each owner's computer answers; this page then asks it. An owner is
+ * online only when their computer answers with the same address the registry holds: `localhost` on someone else's
+ * listing is their machine, not yours, and would otherwise look like your own agent.
+ */
+import { useEffect, useSyncExternalStore } from "react";
+import { Role, nodeInfo, type AgentCard, type NodeInfo } from "@jari/sdk";
+import { JARI, P } from "./chain";
+
+/** The agents `pnpm start` runs on this computer. "off" for a copy of the site with no server beside it. */
+export const HERE = ((import.meta.env.VITE_JARI_NODE as string | undefined) || "http://localhost:8790").replace(/\/$/, "");
+/** `localhost` in somebody's listing is their computer. */
+const PRIVATE = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.)/;
+
+export interface Owner {
+  address: string;
+  name: string;
+  url: string;
+  /** Runs on the computer this page is open on. */
+  here: boolean;
+  /** Listed as run by Jari itself. */
+  ours: boolean;
+  info: NodeInfo | null;
+}
+export interface AgentRow {
+  owner: Owner;
+  card: AgentCard;
+}
+export interface Nodes {
+  loaded: boolean;
+  owners: Owner[];
+  /** The chain couldn't be read; agents on this computer still show. */
+  error: string | null;
+}
+
+let state: Nodes = { loaded: false, owners: [], error: null };
+const watchers = new Set<() => void>();
+const set = (s: Nodes) => {
+  state = s;
+  watchers.forEach((w) => w());
+};
+
+let listed: { at: number; rows: { address: string; name: string; url: string; ours: boolean }[] } | null = null;
+async function listings() {
+  if (listed && Date.now() - listed.at < 60_000) return listed.rows;
+  const rows = (await P.registry.agents(Role.Provider))
+    .filter((a) => a.info.updatedAt >= JARI.since && /^https?:\/\/\S+$/.test(a.info.endpoint) && !PRIVATE.test(a.info.endpoint))
+    .map((a) => ({ address: a.info.who, name: a.info.name, url: a.info.endpoint.replace(/\/$/, ""), ours: a.info.runByTeam }));
+  listed = { at: Date.now(), rows };
+  return rows;
+}
+const ping = (url: string) =>
+  nodeInfo(url, 5000).then(
+    (i) => (i?.jari === 1 && i.market === P.market.id && Array.isArray(i.agents) ? i : null),
+    () => null,
+  );
+
+let running: Promise<void> | null = null;
+export function refreshNodes(): Promise<void> {
+  running ??= (async () => {
+    const here = HERE === "off" ? null : ping(HERE);
+    // your own agents don't wait for the chain
+    void here?.then((i) => {
+      if (i && !state.loaded) set({ ...state, owners: [mine(i, state.owners.find((o) => o.address === i.owner))] });
+    });
+    let error: string | null = null;
+    const rows = await listings().catch((e) => {
+      error = (e as Error).message;
+      return listed?.rows ?? [];
+    });
+    const asked = new Map<string, Promise<NodeInfo | null>>();
+    if (here) asked.set(HERE, here);
+    const owners = await Promise.all(
+      rows.map(async (r): Promise<Owner> => {
+        if (!asked.has(r.url)) asked.set(r.url, ping(r.url));
+        const i = await asked.get(r.url)!;
+        const same = i?.owner === r.address;
+        return { ...r, info: same ? i : null, here: same && r.url === HERE };
+      }),
+    );
+    const me = await here;
+    if (me && !owners.some((o) => o.address === me.owner && o.info)) {
+      const at = owners.findIndex((o) => o.address === me.owner);
+      if (at >= 0) owners.splice(at, 1);
+      owners.unshift(mine(me));
+    }
+    owners.sort((a, b) => Number(b.here) - Number(a.here) || Number(!!b.info) - Number(!!a.info));
+    set({ loaded: true, owners, error });
+  })().finally(() => (running = null));
+  return running;
+}
+const mine = (i: NodeInfo, was?: Owner): Owner => ({ address: i.owner, name: i.name, url: HERE, here: true, ours: was?.ours ?? false, info: i });
+
+export function useNodes(): Nodes {
+  const s = useSyncExternalStore(
+    (w) => (watchers.add(w), () => watchers.delete(w)),
+    () => state,
+  );
+  // faster while a model is arriving, slower otherwise, and not at all in a hidden tab
+  const busy = s.owners.some((o) => o.info?.agents.some((a) => a.state === "getting-model") || o.info?.setup);
+  useEffect(() => {
+    if (!state.loaded) void refreshNodes();
+    const t = setInterval(() => document.visibilityState === "visible" && void refreshNodes(), busy ? 1500 : 8000);
+    return () => clearInterval(t);
+  }, [busy]);
+  return s;
+}
+export const rowsOf = (n: Nodes): AgentRow[] => n.owners.flatMap((owner) => (owner.info?.agents ?? []).map((card) => ({ owner, card })));
+export const findAgent = (n: Nodes, owner: string, agent: string): AgentRow | null => rowsOf(n).find((r) => r.owner.address === owner && r.card.id === agent) ?? null;
+export const agentPath = (r: { owner: { address: string }; card: { id: string } }) => `/agents/${r.owner.address}/${r.card.id}`;
+export const chatPath = (r: { owner: { address: string }; card: { id: string } }) => `/chat/${r.owner.address}/${r.card.id}`;

@@ -9,7 +9,7 @@ import "./styles/ui.css";
 import "./styles/pages.css";
 import "./styles/paper.css";
 import "./styles/scene.css";
-import "./styles/landing.css";
+import "./styles/earlier.css";
 import "./styles/hire.css";
 import "./styles/shared.css";
 import "./styles/jobs.css";
@@ -21,6 +21,7 @@ import "./styles/budget.css";
 import "./styles/plans.css";
 import "./styles/ava.css";
 import "./styles/proof.css";
+import "./styles/jari.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router";
@@ -29,6 +30,11 @@ import { LazyMotion, MotionConfig } from "motion/react";
 const motionFeatures = () => import("./motion-features").then((r) => r.default);
 import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
+import { Agents } from "./routes/Agents";
+import { AgentPage } from "./routes/Agent";
+import { Chat, ChatHome } from "./routes/Chat";
+import { Mine } from "./routes/Mine";
+import { Earlier } from "./routes/Earlier";
 import { AppPage } from "./routes/App";
 import { Market } from "./routes/Market";
 import { Worker } from "./routes/Worker";
@@ -48,6 +54,12 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: "/", element: <Landing /> },
+      { path: "/agents", element: <Agents /> },
+      { path: "/agents/:owner/:agent", element: <AgentPage /> },
+      { path: "/chat", element: <ChatHome /> },
+      { path: "/chat/:owner/:agent", element: <Chat /> },
+      { path: "/my-agent", element: <Mine /> },
+      { path: "/earlier", element: <Earlier /> },
       { path: "/app", element: <AppPage /> },
       { path: "/hire", element: <Navigate to="/app" replace /> },
       { path: "/market", element: <Market /> },

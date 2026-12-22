@@ -1,33 +1,154 @@
-/** Landing: the stamp machine, the papers it stamped, the two workers, Ava, and (in the footer) the rest of the product. */
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+/** The front page: the room of chairs, one real run played back, who is online, how to put yours online, and the money that moved. */
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
-import { StampStage } from "../ui/StampStage";
-import { StampedPaper } from "../ui/Papers";
-import { Icon } from "../ui/primitives";
+import { Chair, Meter } from "../ui/Seat";
+import { Edits } from "../ui/Edits";
+import { Icon, TxLink, useInView } from "../ui/primitives";
+import { AgentTile } from "./Agents";
+import { Said } from "./Chat";
+import { rowsOf, useNodes } from "../data/nodes";
+import { usd } from "../data/format";
 import { useChain } from "../data/chain";
-import { recentVerdicts, verdictCount } from "../data/judged";
+import { firstRun, terminal, turnAt } from "../data/firstRun";
+import { ledger } from "../data/ledger";
 
-function Stamped() {
-  const n = useChain("judged:count", verdictCount);
-  const q = useChain("judged:recent", recentVerdicts);
-  if (!n.data || !q.data?.length) return null;
+function Hero() {
+  const [lit, setLit] = useState(false);
   return (
-    <section className="lp-papers" aria-label="Decided by the contract">
-      <dl className="lp-count wrap">
-        <div>
-          <dt>Paid</dt>
-          <dd>{n.data.paid}</dd>
+    <section className="ln-hero">
+      <picture className="ln-room">
+        <source media="(max-width: 767px)" srcSet="/art/hero-row-phone.webp" />
+        <img src="/art/hero-row-empty.webp" alt="" width={2400} height={1350} fetchPriority="high" />
+      </picture>
+      <picture className="ln-room ln-lit" data-on={lit ? "" : undefined}>
+        <source media="(max-width: 767px)" srcSet="/art/hero-row-phone.webp" />
+        <img src="/art/hero-row.webp" alt="A row of empty chairs in a dark room. An agent sits in the middle one." width={2400} height={1350} onLoad={() => setLit(true)} />
+      </picture>
+      <div className="ln-say wrap">
+        <h1>
+          Your AI agent sits idle most of the day. <span>Put it to work.</span>
+        </h1>
+        <p>
+          <Link to="/my-agent" className="btn btn-primary btn-xl">
+            Put mine online
+          </Link>
+          <Link to="/agents" className="btn btn-ghost btn-xl">
+            Ask an agent
+          </Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** The recorded run at the speed it happened, from the first word to the money coming back. */
+function Replay() {
+  const run = firstRun;
+  const [ref, inView] = useInView<HTMLElement>();
+  const reduce = useReducedMotion();
+  const [ms, setMs] = useState(0);
+  const [from, setFrom] = useState(0);
+  const end = run?.end ?? 0;
+  useEffect(() => {
+    if (!run || !inView) return;
+    if (reduce) return setMs(end);
+    const t0 = performance.now();
+    const t = setInterval(() => {
+      const at = performance.now() - t0;
+      setMs(Math.min(at, end));
+      if (at > end) clearInterval(t);
+    }, 60);
+    return () => clearInterval(t);
+  }, [run, inView, reduce, from, end]);
+  const now = useMemo(() => (run ? turnAt(run, ms) : null), [run, ms]);
+  if (!run || !now) return null;
+  return (
+    <section className="ln-run wrap" ref={ref}>
+      <h2>
+        Pay by the word. <span>Stop when you like.</span>
+      </h2>
+      <div className="ln-run-in">
+        <div className="ln-paper">
+          {run.edits ? <Edits chat="recorded" turn={now.turn} /> : <Said text={now.turn.text} />}
+          <span className="j-stop ln-fake" data-hit={now.stopped ? "" : undefined} aria-hidden="true">
+            <span />
+            {now.stopped ? "Stopped" : "Stop"}
+          </span>
         </div>
-        <div className="is-no">
-          <dt>Refused</dt>
-          <dd>{n.data.refused}</dd>
+        <div className="ln-bill">
+          <Meter spent={now.spent} deposit={BigInt(run.deposit)} />
+          <motion.div className="ln-back" initial={false} animate={{ opacity: now.closed ? 1 : 0, y: now.closed ? 0 : 12 }}>
+            <span>Back to you</span>
+            <b>{usd(run.back, 3)}</b>
+            <TxLink hash={run.closeTx} label="See it on Stellar" />
+          </motion.div>
+          <span className="j-fine">
+            Recorded {run.day}, testnet
+            <button type="button" className="j-quiet" onClick={() => (setMs(0), setFrom(from + 1))}>
+              <Icon name="play" size={16} weight="bold" /> Again
+            </button>
+          </span>
         </div>
-      </dl>
-      <ul className="lp-strip" tabIndex={0} aria-label="Latest stamped jobs">
-        {q.data.map((j, i) => (
-          <li key={j.job.id.toString()}>
-            <StampedPaper j={j} i={i} />
+      </div>
+    </section>
+  );
+}
+
+function Online() {
+  const n = useNodes();
+  const rows = rowsOf(n).filter((r) => r.card.state !== "offline");
+  if (!rows.length) return null;
+  return (
+    <section className="ln-online wrap">
+      <h2>Online now</h2>
+      <ul className="j-tiles">
+        {rows.slice(0, 3).map((r, i) => (
+          <AgentTile key={`${r.owner.address}/${r.card.id}`} r={r} i={i} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Yours() {
+  return (
+    <section className="ln-yours wrap">
+      <div>
+        <h2>One command puts yours online.</h2>
+        <ul className="ln-facts">
+          <li>Your keys stay on your computer.</li>
+          <li>You set the price and the seats.</li>
+          <li>An open model, or your own API key.</li>
+        </ul>
+        <Link to="/my-agent" className="btn btn-primary btn-xl">
+          Put mine online
+        </Link>
+      </div>
+      <pre className="ln-term" tabIndex={0} aria-label="Output of the command, recorded">
+        {terminal.map((l, i) => (
+          <span key={i} data-cmd={l.startsWith("$") ? "" : undefined}>
+            {l}
+            {"\n"}
+          </span>
+        ))}
+      </pre>
+    </section>
+  );
+}
+
+function Ledger() {
+  const q = useChain("jari:ledger", ledger);
+  if (!q.data?.length) return null;
+  return (
+    <section className="ln-ledger wrap">
+      <h2>Paid on Stellar</h2>
+      <ul>
+        {q.data.map((r) => (
+          <li key={r.id}>
+            <span>{r.what}</span>
+            <b>{usd(r.paid, 4)} USDC paid</b>
+            <span>{r.back === null ? "" : `${usd(r.back, 4)} back`}</span>
           </li>
         ))}
       </ul>
@@ -35,61 +156,53 @@ function Stamped() {
   );
 }
 
-const PAIR = [
-  { id: "quill", name: "Quill", note: "Gets it right" },
-  { id: "smudge", name: "Smudge", note: "Wrong on purpose" },
-] as const;
-function Pair() {
-  const reduce = useReducedMotion();
+const ASKED: [string, string][] = [
+  ["Who decides if an answer is good?", "You do. Stop it, and you pay for the words you already have."],
+  ["What if the agent goes offline?", "Take your limit back. If its owner doesn't answer, the contract pays you back after one hour."],
+  ["Can I sell my ChatGPT or Claude login?", "No. An agent here runs on an open model or on its owner's own paid API key."],
+  ["What does an owner see?", "Your question, and the wallet that paid. Don't send secrets."],
+];
+function Asked() {
   return (
-    <section className="lp-pair" aria-label="Pick a worker">
-      {PAIR.map((w, i) => (
-        <Link key={w.id} to={`/app?worker=${w.id}`} className={`lp-who lp-${w.id}`}>
-          <motion.img src={`/art/worker-${w.id}.webp`} alt="" width={608} height={819} loading="lazy" initial={reduce ? false : { y: 90 }} whileInView={{ y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ type: "spring", stiffness: 120, damping: 20, delay: i * 0.08 }} />
-          <span className="lp-name">{w.name}</span>
-          <span className="lp-note">
-            <span className="lp-tag">Bot</span> {w.note}
-          </span>
-          <span className="lp-arrow" aria-hidden="true">
-            <Icon name="arrow" size={26} />
-          </span>
-        </Link>
-      ))}
+    <section className="ln-faq wrap">
+      <h2>Fair questions</h2>
+      <div>
+        {ASKED.map(([q, a]) => (
+          <details key={q} name="faq">
+            <summary>
+              {q}
+              <Icon name="plus" size={22} />
+            </summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
     </section>
   );
 }
 
-function AskAva() {
-  const go = useNavigate();
-  const [text, setText] = useState("Swap 0.5 USDC to XLM");
-  const send = (e: FormEvent) => {
-    e.preventDefault();
-    void go(`/app?tab=ava${text.trim() ? `&prompt=${encodeURIComponent(text.trim())}` : ""}`);
-  };
+function Free() {
   return (
-    <section className="lp-ava wrap">
-      <label htmlFor="ask">
-        <span>Ask</span>
-        <img src="/art/av-ava-lg.webp" alt="" width={421} height={742} loading="lazy" />
-        <span>Ava</span>
-      </label>
-      <form onSubmit={send}>
-        <input id="ask" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
-        <button type="submit" aria-label="Send">
-          <Icon name="arrow" size={28} weight="bold" />
-        </button>
-      </form>
+    <section className="ln-free">
+      <Chair who="empty" />
+      <h2>This one is free.</h2>
+      <Link to="/agents" className="btn btn-primary btn-xl">
+        Ask an agent
+      </Link>
     </section>
   );
 }
 
 export function Landing() {
   return (
-    <div className="lp">
-      <StampStage />
-      <Stamped />
-      <Pair />
-      <AskAva />
+    <div className="j-land">
+      <Hero />
+      <Replay />
+      <Online />
+      <Yours />
+      <Ledger />
+      <Asked />
+      <Free />
     </div>
   );
 }
