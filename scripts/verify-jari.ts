@@ -20,7 +20,7 @@ export function jariTxs(): RecordedTx[] {
   const out: RecordedTx[] = [];
   for (const { file, d } of runs()) {
     const add = (label: string, hash?: string) => hash && out.push({ file, label, hash, ledger: 0, expect: "success" });
-    for (const [name, t] of Object.entries<any>(d.kind === "jari-split" ? d.txs : {})) add(`split ${d.split.id}, ${name}`, t.hash);
+    if (d.kind === "jari-split") for (const t of d.txs) add(t.label, t.hash);
     const m = d.metered;
     add("a new wallet buys test USDC", m?.usdcTx);
     add("a new wallet buys test USDC", d.kind === "jari-rent" ? d.seat.usdcTx : undefined);
@@ -84,12 +84,13 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
       check(!!s.claimed[0], `${file} subscription ${s.id}: the owner was paid for the hour`);
     }
     if (d.kind === "jari-split") {
-      const { txs, split: was } = d;
-      for (const [name, t] of Object.entries<any>(txs)) check(JSON.stringify(await movedIn(t.hash)) === JSON.stringify(t.moved), `${file} ${name}: ${t.moved.map((m: any) => `${m.usdc} USDC`).join(", ") || "no USDC moved"}`);
+      const { split: was } = d;
+      const tx = (name: string) => d.txs.find((t: any) => t.name === name);
+      for (const t of d.txs) check(JSON.stringify(await movedIn(t.hash)) === JSON.stringify(t.moved), `${file} ${t.label}: ${t.moved.map((m: any) => `${m.usdc} USDC`).join(", ") || "no USDC moved"}`);
       const [now, late] = await Promise.all([p.split!.split(BigInt(was.id)), p.split!.split(BigInt(d.lateId))]);
       check(now?.state === "cancelled" && now.members.length === now.seats && now.members.every((m) => m.paidBack), `${file} split ${was.id}: full, cancelled by its members, and each of the ${now?.seats} took a share back`);
-      check(now?.members.some((m) => m.address === txs.bought.from) === true && !now?.members.some((m) => m.address === txs["for sale"].from), `${file} split ${was.id}: the one who bought the place has it, the one who sold it doesn't`);
-      check(late === null && txs["late, start"].moved[0].usdc === `-${txs["late, back"].moved[0].usdc}`, `${file} split ${d.lateId}: it didn't fill, all of it went back, and the contract holds nothing of it`);
+      check(now?.members.some((m) => m.address === tx("bought").from) === true && !now?.members.some((m) => m.address === tx("for sale").from), `${file} split ${was.id}: the one who bought the place has it, the one who sold it doesn't`);
+      check(late === null && tx("late, start").moved[0].usdc === `-${tx("late, back").moved[0].usdc}`, `${file} split ${d.lateId}: it didn't fill, all of it went back, and the contract holds nothing of it`);
     }
     if (d.kind === "jari-alone") {
       const ch = await p.market.channel(BigInt(d.channel));

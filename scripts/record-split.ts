@@ -24,13 +24,13 @@ export const plain = (x: unknown) => JSON.parse(JSON.stringify(x, (_, v) => (typ
 if (import.meta.url.endsWith(process.argv[1]?.split("/").pop() ?? "-")) {
   const [id, late, ...named] = process.argv.slice(2);
   const { split } = jari();
-  const txs: Record<string, unknown> = {};
+  const txs: unknown[] = [];
   let last = "";
   for (const a of named) {
     const [name, hash] = a.split("=");
     const tx = (await horizonTx(hash)) as (Awaited<ReturnType<typeof horizonTx>> & { source_account?: string }) | null;
     if (!tx?.successful) throw new Error(`${name}: ${hash} did not succeed`);
-    txs[name] = { hash, at: tx.created_at, from: tx.source_account, moved: await movedIn(hash) };
+    txs.push({ label: `split ${name.startsWith("late") ? late : id}, ${name}`, name, hash, ledger: tx.ledger, expect: "success", at: tx.created_at, from: tx.source_account, moved: await movedIn(hash) });
     last = tx.created_at > last ? tx.created_at : last;
   }
   const file = `runs/split-${last.replace(/[:.]/g, "-")}.json`;

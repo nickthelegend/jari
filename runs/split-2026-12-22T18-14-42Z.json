@@ -27,9 +27,13 @@
     ]
   },
   "lateId": "3",
-  "txs": {
-    "start": {
+  "txs": [
+    {
+      "label": "split 4, start",
+      "name": "start",
       "hash": "09a56f1fe7782f4d1e8c17edd014428290fd6d2e8009dd853339a1a7be550e3f",
+      "ledger": 6387901,
+      "expect": "success",
       "at": "2026-12-22T18:12:42Z",
       "from": "GDXKUPTIBGIQNQWGKCPAQG2VCU6LMRSITARCZHKQEFGS2VIVJM4ZVYCW",
       "moved": [
@@ -39,8 +43,12 @@
         }
       ]
     },
-    "fills": {
+    {
+      "label": "split 4, fills",
+      "name": "fills",
       "hash": "a13f923a15f52affa06f336c126ee45485326dd636ef3ba81a566e5a361553ee",
+      "ledger": 6387907,
+      "expect": "success",
       "at": "2026-12-22T18:13:12Z",
       "from": "GDXSURGFGIPWJSVR5Y6P43OFHNVBZKMDKPLR4OCRQGRMBEVJQ2AFWVMF",
       "moved": [
@@ -50,14 +58,22 @@
         }
       ]
     },
-    "for sale": {
+    {
+      "label": "split 4, for sale",
+      "name": "for sale",
       "hash": "74fbb47e2ef0b3971f7cdb043b85666b0774b1cc16b5a2dbcf492e386680b10a",
+      "ledger": 6387914,
+      "expect": "success",
       "at": "2026-12-22T18:13:47Z",
       "from": "GDXKUPTIBGIQNQWGKCPAQG2VCU6LMRSITARCZHKQEFGS2VIVJM4ZVYCW",
       "moved": []
     },
-    "bought": {
+    {
+      "label": "split 4, bought",
+      "name": "bought",
       "hash": "0533793083b8dbfdb5ca6ff3d79da3c149665f5c55ca4ba1b44321a397376eee",
+      "ledger": 6387918,
+      "expect": "success",
       "at": "2026-12-22T18:14:07Z",
       "from": "GCDZGOWMM4GTMULGAUA5NFPSH6GUHYRELKS3A5KNYKQWVOPT46PVJ7MQ",
       "moved": [
@@ -71,20 +87,32 @@
         }
       ]
     },
-    "first vote": {
+    {
+      "label": "split 4, first vote",
+      "name": "first vote",
       "hash": "37988ed02ce5f447c5ce019b94a9d409089cc0f8f1361fe8ffdf1c7a710c9cae",
+      "ledger": 6387920,
+      "expect": "success",
       "at": "2026-12-22T18:14:17Z",
       "from": "GCDZGOWMM4GTMULGAUA5NFPSH6GUHYRELKS3A5KNYKQWVOPT46PVJ7MQ",
       "moved": []
     },
-    "second vote": {
+    {
+      "label": "split 4, second vote",
+      "name": "second vote",
       "hash": "4565de15a77e3f62a41c1f6a5aa31f319f4bfbfaeb00338aa29912fa8864361e",
+      "ledger": 6387922,
+      "expect": "success",
       "at": "2026-12-22T18:14:27Z",
       "from": "GDXSURGFGIPWJSVR5Y6P43OFHNVBZKMDKPLR4OCRQGRMBEVJQ2AFWVMF",
       "moved": []
     },
-    "one share": {
+    {
+      "label": "split 4, one share",
+      "name": "one share",
       "hash": "f1ce5ad435b04cf1f58a3583428708e5385c10c85c1da26e5cbaf6fd6a2e49a1",
+      "ledger": 6387923,
+      "expect": "success",
       "at": "2026-12-22T18:14:32Z",
       "from": "GDXSURGFGIPWJSVR5Y6P43OFHNVBZKMDKPLR4OCRQGRMBEVJQ2AFWVMF",
       "moved": [
@@ -94,8 +122,12 @@
         }
       ]
     },
-    "other share": {
+    {
+      "label": "split 4, other share",
+      "name": "other share",
       "hash": "bab90c89226ac19e24a4aecd3f29eb88fad70d6be4415d3c4fba880df0c8880a",
+      "ledger": 6387925,
+      "expect": "success",
       "at": "2026-12-22T18:14:42Z",
       "from": "GCDZGOWMM4GTMULGAUA5NFPSH6GUHYRELKS3A5KNYKQWVOPT46PVJ7MQ",
       "moved": [
@@ -105,8 +137,12 @@
         }
       ]
     },
-    "late, start": {
+    {
+      "label": "split 3, late, start",
+      "name": "late, start",
       "hash": "5bac86938eb059063452a5ff7f7353c311fa9562b2a888cc6f1ace2a2225d337",
+      "ledger": 6387573,
+      "expect": "success",
       "at": "2026-12-22T17:45:22Z",
       "from": "GAY6GDIZDIJEQCJF46NAFJW6DFKEAO2BEYWBFREOLPRPJRTWKKRWXE2R",
       "moved": [
@@ -116,8 +152,12 @@
         }
       ]
     },
-    "late, back": {
+    {
+      "label": "split 3, late, back",
+      "name": "late, back",
       "hash": "52dbe761cf530d6d50709ad3598a5907c2730b08fde5a40ea4ad09460c9e54c4",
+      "ledger": 6387622,
+      "expect": "success",
       "at": "2026-12-22T17:49:27Z",
       "from": "GAY6GDIZDIJEQCJF46NAFJW6DFKEAO2BEYWBFREOLPRPJRTWKKRWXE2R",
       "moved": [
@@ -127,5 +167,5 @@
         }
       ]
     }
-  }
+  ]
 }
