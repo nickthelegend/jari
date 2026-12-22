@@ -176,15 +176,16 @@ describe("the owner's own page", () => {
 describe("the model file", () => {
   const data = Buffer.from("not really a model, but bytes all the same".repeat(4000));
   const sha = createHash("sha256").update(data).digest("hex");
-  const host = async (bytes: Buffer, cutFirst = false) => {
+  const host = async (bytes: Buffer, first: "whole" | "cut" | "quiet" = "whole", bad = 1) => {
     let n = 0;
     const s = createServer((req, res) => {
       const from = Number(/bytes=(\d+)-/.exec(req.headers.range ?? "")?.[1] ?? 0);
       const part = bytes.subarray(from);
       res.writeHead(from ? 206 : 200, { "content-length": part.length });
-      if (cutFirst && n++ === 0) {
+      if (first !== "whole" && n++ < bad) {
         res.write(part.subarray(0, 60_000));
-        setTimeout(() => res.destroy(), 30);
+        // cut: the line breaks; quiet: it stays open and nothing more comes
+        if (first === "cut") setTimeout(() => res.destroy(), 30);
       } else res.end(part);
     });
     await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
@@ -201,15 +202,19 @@ describe("the model file", () => {
     expect(new Weights({ bytes: data.length, sha256: sha, url: h.url }, f).state).toBe("ready");
     await h.close();
   });
-  it("carries on where a broken download stopped", async () => {
-    const h = await host(data, true);
-    const w = new Weights({ bytes: data.length, sha256: sha, url: h.url }, join(dir, "m2.gguf"));
+  it.each(["cut", "quiet"] as const)("carries on by itself when the download is %s", async (how) => {
+    const h = await host(data, how, 2);
+    const w = new Weights({ bytes: data.length, sha256: sha, url: h.url, quietMs: 300, retryMs: 20 }, join(dir, `m2-${how}.gguf`));
     await w.get();
-    expect(w.state).toBe("missing");
-    expect(w.error).toBeTruthy();
-    await w.get();
-    expect([w.state, w.error]).toEqual(["ready", null]);
+    expect([w.state, w.got, w.error]).toEqual(["ready", data.length, null]);
     await h.close();
+  });
+  it("gives up when nothing arrives any more, and says so", async () => {
+    const h = await host(data);
+    await h.close();
+    const w = new Weights({ bytes: data.length, sha256: sha, url: h.url, retryMs: 5 }, join(dir, "m4.gguf"));
+    await w.get();
+    expect([w.state, w.error]).toEqual(["missing", "The connection to the model's host broke. Try again: it carries on where it stopped."]);
   });
   it("deletes a file with the right size and the wrong bytes", async () => {
     const wrong = Buffer.from(data);

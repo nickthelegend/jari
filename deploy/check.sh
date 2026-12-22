@@ -65,8 +65,13 @@ moves)
 speed)
   # the model is in the volume: `jari start --get-model` fetched it
   $C up -d
-  for _ in $(seq 150); do $C exec -T agents sh -c 'ls /data/models/*.gguf' >/dev/null 2>&1 && break; sleep 2; done
-  $C exec -T agents ls -l /data/models
+  began=$(date +%s)
+  until $C exec -T agents sh -c 'ls /data/models/*.gguf.sha256' >/dev/null 2>&1; do
+    sleep 10
+    $C exec -T agents sh -c 'du -m /data/models/* 2>/dev/null' || true
+    if [ $(($(date +%s) - began)) -gt 600 ]; then echo "the model didn't arrive in ten minutes"; $C logs --tail 20; exit 1; fi
+  done
+  echo "the model arrived in $(($(date +%s) - began)) seconds"
   $C stop agents >/dev/null 2>&1
   for cpus in 2 1.5; do
     echo "--- $cpus CPUs"
