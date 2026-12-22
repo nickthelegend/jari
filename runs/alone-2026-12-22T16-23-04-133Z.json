@@ -1,0 +1,61 @@
+{
+ "kind": "jari-alone",
+ "network": "testnet",
+ "at": "2026-12-22T16:23:04.133Z",
+ "note": "Recorded by scripts/record-alone.ts: the owner's process was killed and its key deleted before the wait began. The person signed every step alone.",
+ "market": "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5",
+ "owner": "GDTS7ZUQDHPB3TQRHZLJXDK6APF6PWMZBNPFUVUVZKYVXKQ7GVT3UEJF",
+ "payer": "GA2KIAPICUWACNZCTPIYCKEKDOUKJA6NECAOUJNWLY4M36FCYXY3TGCN",
+ "channel": "27",
+ "deposit": "1000000",
+ "signed": "20000",
+ "refundWait": 3600,
+ "minutes": 61,
+ "settled": "0",
+ "refunded": "1000000",
+ "openTx": "32bdd3e1d6a33984301102ea47e5d09ef54b2a75cee69b1d4d49641942f92a03",
+ "closeStartTx": "b2975f1e010b5e92870d33358165b424113167bc928c75c463a414a2844f1792",
+ "finalizeTx": "edae6d92f02787c6e7a591467928b1143a0113820abeaecf91d2f511d21e7a21",
+ "steps": [
+  {
+   "at": "2026-12-22T15:21:59.115Z",
+   "what": "an owner is online: GDTS7ZUQDHPB3TQRHZLJXDK6APF6PWMZBNPFUVUVZKYVXKQ7GVT3UEJF, Page watcher"
+  },
+  {
+   "at": "2026-12-22T15:22:09.545Z",
+   "what": "a new wallet: GA2KIAPICUWACNZCTPIYCKEKDOUKJA6NECAOUJNWLY4M36FCYXY3TGCN",
+   "tx": "9b3309681f472c733c7b92c3751c9c0462767fd739c8af46099ce4fcf3307ed9"
+  },
+  {
+   "at": "2026-12-22T15:22:14.041Z",
+   "what": "a limit of 0.1 USDC, channel 27",
+   "tx": "32bdd3e1d6a33984301102ea47e5d09ef54b2a75cee69b1d4d49641942f92a03"
+  },
+  {
+   "at": "2026-12-22T15:22:17.696Z",
+   "what": "21 words, stopped: signed 0.002 USDC"
+  },
+  {
+   "at": "2026-12-22T15:22:47.766Z",
+   "what": "the owner's server is killed and its key deleted"
+  },
+  {
+   "at": "2026-12-22T15:22:47.769Z",
+   "what": "asked it for the rest: The agent's computer can't be reached. It may be off."
+  },
+  {
+   "at": "2026-12-22T15:22:53.207Z",
+   "what": "the wait begins; the contract pays from 2026-12-22T16:22:52.000Z",
+   "tx": "b2975f1e010b5e92870d33358165b424113167bc928c75c463a414a2844f1792"
+  },
+  {
+   "at": "2026-12-22T15:22:53.741Z",
+   "what": "tried at once, and the contract refused: finalize: market.TooEarly (Error(Contract, #23))"
+  },
+  {
+   "at": "2026-12-22T16:23:04.132Z",
+   "what": "0.1 USDC is back, 0 went to the owner",
+   "tx": "edae6d92f02787c6e7a591467928b1143a0113820abeaecf91d2f511d21e7a21"
+  }
+ ]
+}
