@@ -1,0 +1,14 @@
+{
+  "name": "Jari",
+  "short_name": "Jari",
+  "description": "Rent a trading agent that can't hide its losses. Split it with friends.",
+  "start_url": "/",
+  "display": "minimal-ui",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

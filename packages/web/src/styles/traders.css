@@ -124,7 +124,7 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-stage { grid-area: stage; }
   .t-figures { grid-area: figures; }
   .t-head { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 12px; }
-  .t-head > .chair { width: 112px; height: 112px; }
+  .t-head > .chair { width: 96px; height: 96px; }
   .t-head p { font-size: 17px; }
   .t-head .j-line { gap: 8px; flex-wrap: wrap; }
   .t-stage { min-height: 262px; padding: 18px; border-radius: 28px; }
@@ -167,5 +167,6 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-tile > .t-capsule, .t-tile > .t-curve { height: 172px; }
   .t-tile-top { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 14px; }
   .t-tile-top .chair { width: 92px; height: 92px; }
+  .t-tile-row { gap: 8px; font-size: 14px; }
   .t-tile-row { flex-wrap: wrap; }
 }

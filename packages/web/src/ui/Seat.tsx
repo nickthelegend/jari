@@ -13,7 +13,8 @@ export function Chair({ who, off = false, eager = false, small = false }: { who:
   const art = off ? "chair-offline" : CHAIRS.has(who) ? `chair-${who}` : "bust-stranger";
   return <Pic className="chair" src={`/art/${art}${small ? "-400" : ""}.webp`} alt="" width={1254} height={1254} eager={eager} />;
 }
-export const sitter = (card: AgentCard) => ({ who: CHAIRS.has(card.id) ? card.id : "other", off: card.state === "offline" });
+/** Whoever cannot answer now is under the dust sheet, whatever the reason; the page says it in a word too. */
+export const sitter = (card: AgentCard) => ({ who: CHAIRS.has(card.id) ? card.id : "other", off: card.state === "offline" || card.state === "needs-model" });
 
 // the art: a chair 1,112 wide on a canvas of 1,400, its slices pushed 46 apart
 const CANVAS = 1400;
