@@ -35,7 +35,7 @@ spending budget and a solver (one minute, once), and Ava, the buyer agent, is li
 
 | Landing | A swap receipt | A job that failed halfway | Phone (390) |
 |---|---|---|---|
-| ![The landing page: a ticket, a stamp, a money box and a robot hand, replaying a real job](docs/shots/landing.jpg) | ![Swap 0: 45.23 XLM to beat, 385.78 delivered, split between trader and solver](docs/shots/swap-intent-0.jpg) | ![Job 17: the first milestone passed, the second failed and was refunded](docs/shots/job-17.jpg) | ![The landing page at 390 px wide](docs/shots/phone-landing.jpg) |
+| ![The landing page: a rubber stamp that has just printed PAID, replaying a real job](docs/shots/landing.jpg) | ![Swap 9: 20 XLM sold, 14.56 USDC back, 2.98 above the market price](docs/shots/swap-9.jpg) | ![Job 17: the first milestone passed, the second failed and was refunded](docs/shots/job-17.jpg) | ![The landing page at 390 px wide](docs/shots/phone-landing.jpg) |
 
 ## Proof
 
@@ -393,13 +393,12 @@ transaction `open_job`, `deliver_and_verify`, `post_swap_intent`, `subscribe`, `
 
 Vite + React. Routes: `/` landing, `/app` the hire desk and Ava's chat (her last recorded session when no agent server
 answers), `/market` and `/market/:address`, `/jobs` and `/jobs/:id` (the receipt that works out every check again),
-`/swap` and `/swap/:id`, `/solvers` (with "Run a solver"), `/plans`, `/budget` (with the revoke sheet), `/proof` (every recorded tx). Chain state is read live
+`/swap` and `/swap/:id`, `/solvers` (with "Run a solver"), `/plans`, `/budget` (with the revoke sheet), `/proof` (every recorded tx), `/docs` (how each part works). Chain state is read live
 through `@pumasi/sdk`; the recorded runs are bundled at build time and the quote files are re-hashed in the browser.
 
 The look is black, white and greys only: money, status and surplus are told apart by inversion, weight, hatching and
 words, never by colour, and refused items are hatched and labelled. Type is Wanted Sans with Monaspace Xenon for
-figures. The landing hero is a real-time react-three-fiber split coin, lazy-loaded in its own chunk (three.js is not in
-the main bundle); the generated still is shown first, and stays under reduced motion or without WebGL. Motion uses
+figures. Objects are path-traced renders and generated stills made ahead of time, so nothing 3D runs in the browser. Motion uses
 Motion (`motion/react`) through `LazyMotion`, with `MotionConfig reducedMotion="user"`.
 
 The page needs no server for any of the keyless parts: when none answers, it runs Quill and Smudge itself.
