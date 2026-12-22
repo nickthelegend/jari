@@ -7,12 +7,12 @@
  */
 import { Account, BASE_FEE, Contract, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { RECORD, agentsOf, connect, readCalls, savedRecord, sealOf, startOf, sv, type Call, type SavedEvent } from "../packages/sdk/src/index.ts";
-import { readDeployment } from "./lib.ts";
+import { OWNER, readDeployment } from "./lib.ts";
 
 const d = readDeployment();
 const { chain } = connect(d);
 const record = d.contracts.record!;
-const [owner = "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN", url] = process.argv.slice(2);
+const [owner = OWNER, url] = process.argv.slice(2);
 let bad = 0;
 const check = (ok: boolean, what: string) => void (ok || (bad++, console.log(`  WRONG  ${what}`)));
 

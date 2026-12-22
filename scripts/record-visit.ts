@@ -8,9 +8,8 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { Keypair, rpc } from "@stellar/stellar-sdk";
-import { buyUsdc, connect, ensureFunded, nodeInfo, readCalls, toUnits, type Submitted } from "../packages/sdk/src/index.ts";
+import { buyUsdc, connect, ensureFunded, nodeInfo, readCalls, storagePrice, toUnits, type Submitted } from "../packages/sdk/src/index.ts";
 import { ROOT } from "./lib.ts";
-import { storagePrice } from "./storage-price.ts";
 
 const url = (process.env.JARI_NODE_URL ?? "http://localhost:8790").replace(/\/$/, "");
 const c = connect(JSON.parse(readFileSync(`${ROOT}deployments/testnet.json`, "utf8")));
@@ -35,7 +34,7 @@ async function charge(hash: string, kb30: number): Promise<Step> {
   return { hash, at: new Date(Number(t.createdAt) * 1000).toISOString(), kb30: Math.round(kb30 * 1000) / 1000, charged: Number((t.resultXdr as any).feeCharged), rent: Number(ext?.rentFeeCharged ?? 0) };
 }
 async function step<T>(name: string, job: () => Promise<Submitted<T>>): Promise<T> {
-  const { kb30 } = await storagePrice(c.chain.server);
+  const kb30 = await storagePrice(c.chain);
   const tx = await job();
   const s = (steps[name] = await charge(tx.hash, kb30));
   console.log(`${name.padEnd(16)} ${(s.charged / 1e7).toFixed(4).padStart(10)} XLM, rent ${(s.rent / 1e7).toFixed(4)}  ${tx.hash}`);
@@ -59,7 +58,7 @@ await step("take", () => split.take(ana, id));
 for (const k of [ben, cy]) await split.take(k, id);
 
 // the last call an agent opened: what it paid to seal it, and to open it
-const { kb30 } = await storagePrice(c.chain.server);
+const kb30 = await storagePrice(c.chain);
 const snapback = { contract: record.id, owner: info.owner, n: info.agents.find((a) => a.id === "snapback")!.trades!.record!.n };
 const last = (await readCalls(c.chain, snapback)).calls.find((x) => x.closeTx)!;
 for (const [name, hash] of [["commit", last.commitTx], ["reveal", last.closeTx!]] as const) {

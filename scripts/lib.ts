@@ -74,6 +74,9 @@ export function readDeployment(): Deployment {
   return readJson<Deployment>(DEPLOYMENTS);
 }
 
+/** Our own agents' owner: the wallet of `jari start`. (`accounts.owner` in the deployment is the one of the earlier work's demo.) */
+export const OWNER = "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN";
+
 export function jari() {
   return connect(readDeployment());
 }

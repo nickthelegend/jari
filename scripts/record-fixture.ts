@@ -5,11 +5,11 @@
  */
 import { writeFileSync } from "node:fs";
 import { connect, readAgent, recordEvents, sv } from "../packages/sdk/src/index.ts";
-import { ROOT, readDeployment } from "./lib.ts";
+import { OWNER, ROOT, readDeployment } from "./lib.ts";
 
 const deployment = readDeployment();
 const { chain } = connect(deployment);
-const { contract, owner } = { contract: deployment.contracts.record!.contract, owner: "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN" };
+const { contract, owner } = { contract: deployment.contracts.record!.contract, owner: OWNER };
 const ref = { contract, owner, n: Number(process.argv[2]) };
 const read = async () => (await chain.entries(contract, [sv.vec([sv.address(owner), sv.u32(ref.n)])]))[0]!.toXDR("base64");
 
