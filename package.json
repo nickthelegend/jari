@@ -21,7 +21,7 @@
     "env": "tsx scripts/env.ts",
     "deploy:testnet": "tsx scripts/deploy-testnet.ts",
     "hero": "tsx scripts/hero-swap.ts",
-    "verify": "tsx scripts/verify.ts",
+    "verify": "pnpm run build:node >/dev/null && tsx scripts/verify.ts",
     "solver": "pnpm run build:node >/dev/null && node packages/solver-sdk/dist/cli.js",
     "hire": "tsx scripts/hire.ts",
     "solver:try": "pnpm --filter @pumasi/sdk run build >/dev/null && tsx scripts/solver-try.ts",
@@ -29,7 +29,7 @@
     "budget:new": "tsx scripts/new-budget.ts",
     "agents:setup": "tsx scripts/agents-setup.ts",
     "e2e": "pnpm run build:node >/dev/null && tsx scripts/e2e.ts",
-    "verify:job": "tsx scripts/verify-job.ts",
+    "verify:job": "pnpm run build:node >/dev/null && tsx scripts/verify-job.ts",
     "agent": "pnpm run build:node >/dev/null && node --env-file-if-exists=.env packages/agent/dist/main.js"
   },
   "devDependencies": {
