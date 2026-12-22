@@ -1,5 +1,5 @@
 /** Agent folders: what is read from them, what is refused and why, and what an agent's tools really do. */
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -70,6 +70,14 @@ describe("AGENT.md", () => {
       [{ hour: "0.10 for 20" }, "hour is an amount of USDC"],
     ] as const) expect(() => parseAgent(text(over as Record<string, string | null>), join(dir, "trend"), "AGENT.md"), JSON.stringify(over)).toThrow(why);
     expect(() => parseAgent(good({ kind: "chats" }), join(dir, "x"), "AGENT.md")).toThrow("the only kind is trades");
+  });
+  it("a trading agent says which model makes its calls, or that its own rule does", () => {
+    const label = (d: string) => makeAgent(findAgents([join(REPO, d)])[0], engines()).model;
+    expect(label("agents/trend")).toEqual({ id: "own", name: "Its own rule", runs: "computer" });
+    expect(label("agents/hunch")).toEqual({ id: "claude-haiku-5-5", name: "Claude Haiku 5.5", runs: "api" });
+    const text = readFileSync(join(REPO, "agents/hunch/AGENT.md"), "utf8");
+    expect(text).toMatch(/^job: .*Claude Haiku 5\.5 makes every call.*wrong$/m);
+    expect(() => parseAgent(text.replace("claude-haiku-5-5", "a-better-one"), join(dir, "hunch"), "AGENT.md")).toThrow("line 5: for a trading agent, model is one of claude-haiku-5-5");
   });
   it("a trading agent is on sale only where its trading program has run, and online while it runs", () => {
     const a = makeAgent(findAgents([join(REPO, "agents/trend")])[0], engines());

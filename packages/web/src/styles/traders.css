@@ -146,6 +146,12 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-now div { grid-row: 1; }
   .t-now h3 { font-size: 25px; }
   .t-now div p { grid-column: 1 / -1; font-size: 15px; }
+  /* a renter's call has a sentence to read: its name and time beside the canister, the rest across the card */
+  .t-now[data-mine] > div { display: contents; }
+  .t-now[data-mine] h3 { grid-row: 1; grid-column: 2; }
+  .t-now[data-mine] .t-until { grid-row: 1; grid-column: 3; }
+  .t-now[data-mine] > div p { grid-column: 1 / -1; margin-top: 4px; padding: 0 4px; font-size: 16px; }
+  .t-now svg { flex: none; }
   .t-until { align-self: center; }
   .t-until .j-num { font-size: 26px; }
   .t-until span { font-size: 14px; }

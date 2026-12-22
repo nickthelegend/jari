@@ -65,8 +65,8 @@ export const WEEK = 7n * 86400n;
 
 // ---------------------------------------------------------------- AGENT.md
 const KEYS = ["name", "job", "model", "address", "tools", "price", "hour", "week", "seats", "placeholder", "sample", "caution", "edits"] as const;
-/** What a trading agent's file says: `kind: trades`, and when its calls come. */
-const TRADES = ["kind", "name", "job", "every", "hold", "hour", "week", "seats"] as const;
+/** What a trading agent's file says: `kind: trades`, when its calls come, and the model that makes them if no plain rule does. */
+const TRADES = ["kind", "name", "job", "model", "every", "hold", "hour", "week", "seats"] as const;
 type Key = (typeof KEYS)[number] | (typeof TRADES)[number];
 export interface AgentFile {
   id: string;
@@ -141,7 +141,9 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
     if (hold < RECORD.minHold || hold > RECORD.maxHold || hold % RECORD.tick) wrong(at, `hold is ${RECORD.minHold / 60} to ${RECORD.maxHold / 60} min, in steps of 5`);
     // the plan on chain needs a number of calls: how many are due in the time, and at least one
     const per = (k: "hour" | "week", secs: number): PlanTerms => (need(k, 20), { price: money(got[k]!.v, got[k]!.line, k), calls: Math.max(1, Math.floor(secs / every)) });
-    return { id, dir, name: need("name", 32), job: need("job", 60), model: "", tools: [], unitPrice: 0n, hour: per("hour", 3600), week: per("week", 7 * 86_400), seats, placeholder: "", edits: false, instructions, trades: { every, from, hold } };
+    const model = got.model?.v ?? "";
+    if (model && !CLAUDE[model]) wrong(got.model!.line, `for a trading agent, model is one of ${Object.keys(CLAUDE).join(", ")}; leave the line out if a rule of its own makes the calls`);
+    return { id, dir, name: need("name", 32), job: need("job", 60), model, tools: [], unitPrice: 0n, hour: per("hour", 3600), week: per("week", 7 * 86_400), seats, placeholder: "", edits: false, instructions, trades: { every, from, hold } };
   }
   need("price", 20);
   const per100 = money(got.price!.v, got.price!.line, "price");
@@ -205,7 +207,8 @@ function trading(f: AgentFile, trades: Omit<Trades, "record">): Agent {
   const dir = resolve(localDir(), "trader", id);
   return {
     id, name, job, hour, week, seats, trades,
-    model: { id: "own", name: "Its own rule", runs: "computer" },
+    // whoever looks at it reads which model makes the calls, and that it can be wrong
+    model: f.model ? { id: f.model, name: CLAUDE[f.model].name, runs: "api" } : { id: "own", name: "Its own rule", runs: "computer" },
     unitPrice: 0n,
     edits: false,
     placeholder: "",

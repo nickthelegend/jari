@@ -8,7 +8,7 @@ import { usd } from "../data/format";
 import type { Limit, Turn } from "../data/seat";
 
 /** Art for a chair: one of our agents in it, you, someone else, or nobody. An agent that is offline sits in the dark. */
-export const CHAIRS: Record<string, string> = { proofreader: "worker-quill", watcher: "av-scout-lg", reviewer: "bust-coda", trend: "bust-dul", snapback: "bust-runner", you: "worker-you", "friend-1": "bust-hana", "friend-2": "bust-hazy", "friend-3": "bust-relay", "friend-4": "bust-verifier", other: "bust-stranger", empty: "podium" };
+export const CHAIRS: Record<string, string> = { proofreader: "worker-quill", watcher: "av-scout-lg", reviewer: "bust-coda", trend: "bust-dul", snapback: "bust-runner", you: "worker-you", "friend-1": "bust-hana", "friend-2": "bust-verifier", "friend-3": "bust-relay", "friend-4": "bust-quorum", other: "bust-stranger", empty: "podium" };
 export function Chair({ who, off = false, eager = false }: { who: string; off?: boolean; eager?: boolean }) {
   return <img className="chair" data-off={off ? "" : undefined} src={`/art/${CHAIRS[who] ?? CHAIRS.other}.webp`} alt="" width={1200} height={1200} loading={eager ? "eager" : "lazy"} decoding="async" />;
 }

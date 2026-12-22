@@ -275,6 +275,7 @@ export function TraderPage() {
             {row ? <State s={row.card.state} /> : null}
             {t.ours ? <span className="j-tag">Ours</span> : null}
             {r.firstAt ? <span className="j-fine">Since {day(r.firstAt)}</span> : null}
+            {row && row.card.model.id !== "own" ? <span className="j-fine">{row.card.model.name}</span> : null}
           </div>
           <h1 className="j-h1">{t.name}</h1>
           {row ? <p>{row.card.job}</p> : null}
