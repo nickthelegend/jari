@@ -26,7 +26,7 @@ file says how and at which ledger).
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet; `JARI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **9/9** |
 | `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
-| Proof check | `pnpm verify` | nothing (no keys) | **195/195** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 20/20 e2e checks, 8/8 referee jobs and the guest solver's intent worked out again |
+| Proof check | `pnpm verify` | nothing (no keys) | **241/241** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 38 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
 | Keyless hires | `pnpm hire` | testnet | jobs #18 to #21: two paid, two refused, one second check refused |
 | Guest solver | `pnpm solver:try` | testnet | intent #6 settled in 53 s |
@@ -38,7 +38,26 @@ All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` b
 six unit suites (**322** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
-builds the container, starts it and asks it for the app and its workers. CI has no keys, so the live suites run by hand.
+builds the container, starts it and asks it for the app and its workers. CI has no keys, so most live suites run by hand. Without a key it
+can do these: [three people split a trading agent in Chrome](.github/workflows/browser.yml), [the agents in their two
+containers](.github/workflows/agents.yml), and [a clean machine that has only this repository's README](.github/workflows/fresh-clone.yml).
+
+**On a clean machine.** GitHub cloned commit [`a0baa10`](https://github.com/nickthelegend/jari/commit/a0baa10) into an empty Linux
+container (Debian 12, Node 22, no pnpm, no Rust, no browser) and followed the README, on Dec 22 2026:
+
+| Step | Time |
+|---|---:|
+| `pnpm start`, until it prints the address | 47 s |
+| `pnpm verify:record` | 9 s |
+| `pnpm verify:jari` | 6 s |
+| `pnpm verify` | 71 s |
+| `pnpm test` | 77 s |
+| Rust, with rustup | 11 s |
+| `pnpm test:contracts` | 344 s |
+
+A second machine cloned it too, and three people split a trading agent there in Chrome. The first tries found four things, all
+fixed: `pnpm start` gave up on a page that was running, where `localhost` is an IPv6 address; needless pnpm warnings; `pnpm
+verify` said nothing while it built; and a test that failed for the root user.
 
 **Low-memory profile.** `pnpm test:contracts` is `cargo test --release -j 2` with the workspace's release profile
 (`opt-level = "z"`, LTO, one codegen unit). With little free memory, use a lighter release
