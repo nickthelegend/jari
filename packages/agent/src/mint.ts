@@ -18,7 +18,9 @@ import { REPO_ROOT, anthropicReady, loadEnv, loadEnvFile, localDir } from "./con
 
 export const ROLES = ["owner", "ava", "hana", ...CATALOG.map((c) => c.id)] as const;
 /** Accounts and money the owner hands out in one transaction. */
-const START_XLM = "200";
+/** Accounts that open jobs and settle swaps pay for the storage: 13 to 24 XLM each on Dec 22 2026. */
+const START_XLM: Record<string, string> = { ava: "2000", hana: "1000" };
+const startXlm = (r: string) => START_XLM[r] ?? "200";
 const BUDGET_USDC = "20";
 const FLOAT_USDC: Record<string, string> = { ava: "2", relay: "1" };
 
@@ -115,7 +117,7 @@ export async function mintIdentities(o: { base: any; publicUrl: string; log?: (m
       .addOperation(Operation.changeTrust({ asset: usdc }))
       .addOperation(Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax, destination: kp.owner.publicKey(), destAsset: usdc, destAmount: total, path }));
     for (const r of others) {
-      b = b.addOperation(Operation.createAccount({ destination: kp[r].publicKey(), startingBalance: START_XLM })).addOperation(Operation.changeTrust({ asset: usdc, source: kp[r].publicKey() }));
+      b = b.addOperation(Operation.createAccount({ destination: kp[r].publicKey(), startingBalance: startXlm(r) })).addOperation(Operation.changeTrust({ asset: usdc, source: kp[r].publicKey() }));
       if (FLOAT_USDC[r]) b = b.addOperation(Operation.payment({ destination: kp[r].publicKey(), asset: usdc, amount: FLOAT_USDC[r] }));
     }
     const tx = b.setTimeout(120).build();

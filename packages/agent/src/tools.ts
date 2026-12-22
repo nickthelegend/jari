@@ -22,6 +22,7 @@ import {
   strictSendQuote,
   sv,
   toUnits,
+  PumasiError,
   type MilestoneIn,
 } from "@pumasi/sdk";
 import { PairGraph, plan } from "@pumasi/solver-sdk";
@@ -275,6 +276,13 @@ export class Tools {
       perProvider: st.caps.perProviderDay - byProv,
       job: (st.caps.perKind.job ?? 0n) - onJob,
     };
+    const sample: MilestoneIn[] = plan.map((m) => ({ amount: m.amount, kind: m.kind, checkHash: "00".repeat(32), verifiers: m.verifiers.map((v) => this.c.address(v)), threshold: m.threshold, fee: m.fee }));
+    const open = spendCalls.openJob(this.c.budgetId, this.c.p.escrow, { provider, token: TESTNET.usdc.sac, specHash: "00".repeat(32), milestones: sample, deadline: BigInt(Math.floor(Date.now() / 1000) + 3600) });
+    // a job over the budget's limits is refused by the simulation too; `fits` already says so
+    const network = await this.c.p.chain.cost(this.c.budget.spendOp(open), this.c.address("ava")).catch((e) => {
+      if (e instanceof PumasiError && e.detail.kind === "budget") return null;
+      throw e;
+    });
     const fits = total <= left.perDay && total <= left.perProvider && total <= left.job && total <= CONFIG.caps.jobTotal && total <= st.balance && !st.revoked;
     return {
       provider: info?.name ?? o.provider,
@@ -283,6 +291,8 @@ export class Tools {
       total: `${fromUnits(total)} USDC`,
       budgetLeftToday: { perDay: `${fromUnits(left.perDay)} USDC`, withThisProvider: `${fromUnits(left.perProvider)} USDC`, jobs: `${fromUnits(left.job)} USDC`, balance: `${fromUnits(st.balance)} USDC` },
       serverCapPerJob: `${fromUnits(CONFIG.caps.jobTotal)} USDC`,
+      /** Storage and fees for opening the job, simulated now. Ava's own account pays it, not the budget. */
+      networkCost: network === null ? null : `${(Number(network) / 1e7).toFixed(1)} XLM`,
       fits,
     };
   }

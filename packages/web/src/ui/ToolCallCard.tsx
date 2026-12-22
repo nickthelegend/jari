@@ -51,7 +51,7 @@ export function summarize(name: string, r: any): { text: string; chip?: string }
       return { text: `${live}.${setup ? ` ${setup} more need a key.` : ""}`, chip: `${(r.providers ?? []).length} workers` };
     }
     case "quote_provider":
-      return { text: `${r.provider}, ${r.milestones?.length ?? 0} ${r.milestones?.length === 1 ? "part" : "parts"}, checking included. ${r.fits ? "It fits the budget." : "It does not fit the budget."}`, chip: r.total };
+      return { text: `${r.provider}, ${r.milestones?.length ?? 0} ${r.milestones?.length === 1 ? "part" : "parts"}, checking included. ${r.fits ? "It fits the budget." : "It does not fit the budget."}${r.networkCost ? ` Network ${r.networkCost}.` : ""}`, chip: r.total };
     case "open_job":
       return { text: `Job ${r.job} with ${r.provider}. The money is locked until the work is checked.`, chip: r.total };
     case "deliver_and_verify": {
