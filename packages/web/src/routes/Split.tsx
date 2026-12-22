@@ -16,7 +16,8 @@ import { PART, SEATS, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitP
 import { isTrader } from "../data/traders";
 
 export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
-const faceOfRow = (r: AgentRow | null) => (r ? sitter(r.card) : { who: "other" });
+/** As on the traders' page: a trading agent with one of our names but another owner doesn't get our face. */
+const faceOfRow = (r: AgentRow | null) => (r ? { ...sitter(r.card), ...(isTrader(r) && !r.owner.ours ? { who: "other" } : {}) } : { who: "other" });
 const span = (n: number, secs: bigint) => {
   const every = secs === 604_800n ? "week" : secs === 3600n ? "hour" : null;
   return every ? (n === 1 ? `One ${every}` : `${n} ${every}s`) : clock(n * Number(secs));
@@ -38,7 +39,7 @@ function Choice({ r, of, onLook }: { r: AgentRow; of: number; onLook: () => void
   return (
     <li onPointerEnter={onLook} onFocus={onLook}>
       <Line to={on ? `${pathOf(r)}#split` : (undefined as never)} {...(on ? { state: { of: n } } : {})} className="t-line" data-off={on ? undefined : ""}>
-        <Chair {...sitter(r.card)} small />
+        <Chair {...faceOfRow(r)} small />
         <span>
           <b>{r.card.name}</b>
           {on ? r.card.job : "Offline now"}
