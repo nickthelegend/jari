@@ -38,8 +38,8 @@
 
 .hd-head { text-align: center; font-size: clamp(44px, 6vw, 92px); line-height: 1; font-weight: 700; letter-spacing: -0.055em; }
 .hd-note { margin-top: 14px; text-align: center; font-size: 17px; color: var(--ink-2); }
-.hd-trouble { width: max-content; max-width: 100%; margin: 18px auto 0; padding: 14px 20px; border-radius: 18px; background: #fffffd; color: #020202; font-size: 18px; }
-.hd-trouble details { margin-top: 4px; font-size: 15px; color: #3d3d3c; }
+.hd-trouble { position: absolute; z-index: 30; right: var(--margin); bottom: 112px; width: max-content; max-width: min(420px, 100% - 2 * var(--margin)); padding: 18px 24px 14px; border-radius: 22px; background: #020202; box-shadow: 0 0 0 2px #f3f3f1; color: var(--ink); font-size: 20px; letter-spacing: -0.02em; }
+.hd-trouble details { margin-top: 4px; font-size: 16px; color: var(--ink-2); }
 .hd-trouble summary { cursor: pointer; min-height: 28px; }
 .hd-trouble p { max-width: 70ch; max-height: 9em; overflow: auto; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
 

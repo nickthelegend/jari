@@ -345,9 +345,9 @@ export function HireDesk() {
               {HEAD(st, payText, wallet.address)}
             </h2>
           )}
-          {st.error ? <Trouble error={st.error} /> : null}
           {st.note ? <p className="hd-note">Testnet is busy. Still trying.</p> : null}
         </div>
+        {st.error ? <Trouble error={st.error} /> : null}
         <Counter
           phase={st.phase}
           task={task}
