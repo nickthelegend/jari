@@ -97,6 +97,16 @@
       "deployTx": "87d7c5e429711ba88a5e47ec8dc94474383f6ede65de0f32a46293138ee49ff9",
       "deployLedger": 6374429,
       "deployedAt": "2026-12-21T23:30:03.639Z"
+    },
+    "record": {
+      "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+      "wasmHash": "2dbbc31737bafed96d4594dd766b0877afd75d1bdc8d4e6d693ff2540a0cf917",
+      "uploadTx": "1bf56ff956b8bae721dd84ae50345f0c574b8d80832f3d6a8ee8ea326a5e1748",
+      "uploadLedger": 6386761,
+      "deployTx": "93b13c6e40c0802a9b47f13bda10518446225fb83c44aaff735a756ecbc31004",
+      "deployLedger": 6386762,
+      "deployedAt": "2026-12-22T16:37:48.738Z",
+      "feed": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63"
     }
   },
   "setup": [
@@ -279,6 +289,46 @@
       "label": "budget.fund(owner -> Ava's budget, 258199999 units)",
       "hash": "cf7026d242731b6273b65cea67dabf7919f0ca5db7bb85ddd5d7cb8cb317d374",
       "ledger": 6374433
+    },
+    {
+      "label": "record: upload wasm",
+      "hash": "1bf56ff956b8bae721dd84ae50345f0c574b8d80832f3d6a8ee8ea326a5e1748",
+      "ledger": 6386761
+    },
+    {
+      "label": "record: deploy",
+      "hash": "93b13c6e40c0802a9b47f13bda10518446225fb83c44aaff735a756ecbc31004",
+      "ledger": 6386762
+    },
+    {
+      "label": "record: keep the contract to 2027-01-31",
+      "hash": "4e2d60fc61eff5f81676fc6c4e7514d6b6fce3e833de7b91da03c77b487da67b",
+      "ledger": 6386768
+    },
+    {
+      "label": "record: keep its code to 2027-01-31",
+      "hash": "2382edea9b57872d6100fd1e2ef8626bd863287411dbc567a2464e6eb9eff564",
+      "ledger": 6386773
+    },
+    {
+      "label": "record: keep trend's record to 2027-01-31",
+      "hash": "242ba0c4868aa542b6bb03a868b577ef05c8247defb1cc494903f104239c7d96",
+      "ledger": 6386774
+    },
+    {
+      "label": "record: keep snapback's record to 2027-01-31",
+      "hash": "1009d97ca1c7f1f15a5cef3019ff62f8e76f5a67fd86e8008adfbf682e6ebc50",
+      "ledger": 6386775
+    },
+    {
+      "label": "record: open trend's record",
+      "hash": "a5be54815eda3620615e595a8e792adc1d8f5189eb14ff9d77b42e5944a60435",
+      "ledger": 6386765
+    },
+    {
+      "label": "record: open snapback's record",
+      "hash": "4041e328becc4110043f0818114e4353815c4f57179b2d89e79a5cc741e207c6",
+      "ledger": 6386767
     }
   ],
   "retired": [
