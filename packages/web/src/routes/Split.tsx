@@ -95,13 +95,13 @@ export function SplitHome() {
 
 // ---------------------------------------------------------------- one split
 export const FRIENDS = ["friend-1", "friend-2", "friend-3", "friend-4"];
-/** Who has paid. Empty stands are the seats that are still free. */
+/** Who has paid, in the light. The ones who are still missing wait in the dark. */
 function Row({ s, me }: { s: SplitT; me: SplitMember | null }) {
   return (
     <ul className="s-row" data-seats={s.seats} aria-label={`${s.members.length} of ${s.seats} have paid`}>
       {Array.from({ length: s.seats }, (_, i) => (
         <li key={i} data-in={s.members[i] ? "" : undefined}>
-          <Chair who={!s.members[i] ? "empty" : s.members[i] === me ? "you" : FRIENDS[i]} eager />
+          <Chair who={s.members[i] && s.members[i] === me ? "you" : FRIENDS[i]} eager />
         </li>
       ))}
     </ul>
@@ -284,7 +284,6 @@ function SplitView({ d, again }: { d: Shared; again: () => void }) {
 export function SplitPage() {
   const { id = "" } = useParams();
   const { data, error, again } = useSplit(id);
-  useEffect(() => window.scrollTo(0, 0), [id]);
   if (data) return <SplitView d={data} again={again} />;
   return (
     <div className="j-page wrap">
