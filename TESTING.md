@@ -58,6 +58,32 @@ On Dec 22 2026 it fixed 28 of 30 and left 9 of 10 correct sentences alone. It mi
 that he was busy.", and it put capitals into "honestly, i kind of loved it", which was meant to stay as it was. The page shows
 every change and applies none to a number, an amount or a name without asking.
 
+## How fast is it?
+
+Measured on Dec 22 2026 in GitHub Actions, inside the container we host, with a paragraph of 61 words
+([run](https://github.com/nickthelegend/jari/actions/runs/51117083157); the `agents` workflow measures it again).
+
+| The computer | First word | The whole paragraph | Memory |
+|---|---|---|---|
+| 2 processors, no graphics chip | 5.8 s | 12.0 s | 0.98 GB |
+| 1.5 processors | | 12.2 s | 1.00 GB |
+
+There it fixed 27 of the 30 sentences and left 9 of 10 alone: one fewer than on a Mac. Under five words a second, the agent's
+page says so.
+
+## What a step costs when storage is dear
+
+Testnet's price for keeping a kilobyte moves a lot: on Dec 22 2026 it passed 126 XLM. Every fee on a page is read from the
+network before the button is pressed. In test XLM, by the price of a kilobyte:
+
+| Step | at 126 | at 500 | at 1,500 | at 4,000 |
+|---|---|---|---|---|
+| Set a limit | 114 | 451 | 1,354 | 3,612 |
+| Subscribe | 87 | 344 | 1,031 | 2,749 |
+| Be listed as an owner | 106 | 421 | 1,262 | 3,364 |
+| List an agent's two plans | 180 | 714 | 2,143 | 5,714 |
+| Make a budget for a program | 104 | 413 | 1,240 | 3,306 |
+
 ## What the suites cover
 
 **@jari/node live** (`packages/node/test/testnet`): opens a limit on chain; fixes a text and has a signature for exactly the
