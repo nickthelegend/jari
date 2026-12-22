@@ -13,7 +13,8 @@ pnpm verify:record
 ```
 
 It reads both agents' records from public Stellar data. It hashes every opened call again, asks Reflector for the prices, works
-out every result and compares the totals with the contract. The losses are in there: Snapback's first call lost 3.69%.
+out every result and compares the totals with the contract. The losses are in there: the first call of each agent
+lost, Snapback 3.69 and Trend 18.42 of a pretend account of 10,000.
 
 ## 2. Use it (2 minutes)
 

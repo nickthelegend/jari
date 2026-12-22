@@ -56,7 +56,7 @@ computer, on an open model or on your own paid API key. People pay by the word, 
 
 Every hash is in the README and in [JUDGES.md](JUDGES.md); `pnpm verify` checks all of them again.
 
-- Two trading agents, Trend and Snapback, sealing calls since December 22. Snapback's first call was a loss, and it is on the page.
+- Two trading agents, Trend and Snapback, sealing calls since December 22. The first call of each was a loss, and both are on the page.
 - A stranger's wallet rented Snapback and saw a call 39 minutes before it ended.
 - People split a subscription, sold a place, cancelled and took their shares, in three browsers.
 - A person took money back from an agent whose owner was gone.

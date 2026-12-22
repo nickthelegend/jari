@@ -84,6 +84,9 @@ rules and the reasons for them are in [its own page](packages/contracts/record/R
 | Stake more than there is, in several calls | Refused | `cheat_calls_larger_than_the_account` |
 | Stop, and leave a loss open | It counts as missed even if nobody posts it | `an_agent_that_stops` |
 
+Before its end a call is known to the agent, the owner's server and the renters. The agent sends it only to a server on the same
+computer that answers with its owner's address, with a token that only that computer's user can read.
+
 It needs no signature to open a call or to post a missed one: the salt is enough for the first, the clock for the second.
 
 **It can't stop** an owner who starts again with another wallet, a wrong price at Reflector, or a renter who passes calls
