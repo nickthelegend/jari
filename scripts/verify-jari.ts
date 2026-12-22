@@ -7,9 +7,10 @@
  * alone: the contract paid only after the full wait. /jari: the payer is a budget contract, and it can only open limits.
  * A split: every USDC that moved, the place that changed hands, and what the contract says came back.
  * A trading agent rented: what the renter saw gives the hash that was sealed before, and the order of times is right.
+ * A call nobody opened: a stranger posted it once the time was over, and the contract took its whole size.
  */
 import { pathToFileURL } from "node:url";
-import { BudgetClient, Meter, countWords, fromUnits, horizonTx, sealOf, sha256Hex, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
+import { BudgetClient, Meter, countWords, fromUnits, horizonTx, readAgent, sealOf, sha256Hex, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
 import { ROOT, jari, readJson } from "./lib.ts";
 import { movedIn } from "./record-split.ts";
 import { runFiles, type RecordedTx } from "./runs.ts";
@@ -26,6 +27,7 @@ export function jariTxs(): RecordedTx[] {
     add("a new wallet buys test USDC", d.kind === "jari-rent" ? d.seat.usdcTx : undefined);
     add(`call ${d.call?.index} sealed`, d.call?.commitTx);
     add(`call ${d.call?.index} opened`, d.call?.openTx);
+    add(`call ${d.call?.index} posted as missed, by a stranger`, d.call?.missTx);
     add(`limit set, channel ${m?.channel ?? d.channel}`, m?.openTx ?? d.openTx);
     add(`limit closed, channel ${m?.channel ?? d.channel}`, m?.closed?.hash ?? d.closeTx);
     add(`subscription ${d.seat?.sub} bought`, d.seat?.subscribeTx);
@@ -82,6 +84,14 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
       check(sealOf({ ...record, index: m.index, coin: m.coin, up: m.up, salt: m.salt }) === m.seal, `${file} call ${m.index}: ${m.coin} ${m.up ? "up" : "down"} and its salt give the hash that was sealed`);
       check(when(sealed) < Date.parse(m.seenAt) && Date.parse(m.seenAt) < Date.parse(m.endsAt) && Date.parse(m.endsAt) <= when(opened), `${file} call ${m.index}: sealed, then seen by the renter, then over, then opened`);
       check(!!s.claimed[0], `${file} subscription ${s.id}: the owner was paid for the hour`);
+    }
+    if (d.kind === "jari-miss") {
+      const { call: m, record } = d;
+      const [sealed, posted, now] = await Promise.all([horizonTx(m.commitTx), horizonTx(m.missTx), readAgent(p.chain, record)]);
+      const when = (tx: any) => (tx ? Date.parse(tx.created_at) : Number.NaN);
+      check(when(sealed) < Date.parse(m.startsAt) && when(posted) > Date.parse(m.openBy) && Date.parse(m.openBy) - Date.parse(m.endsAt) === 3 * 3600_000, `${file} call ${m.index}: sealed before it started, and posted after the three hours to open it`);
+      check((posted as any)?.source_account === d.stranger && d.stranger !== record.owner, `${file} call ${m.index}: a wallet that isn't the owner's posted it`);
+      check(now?.missed === 1 && now.account === BigInt(d.account) && 100_000_000_000n - now.account === BigInt(m.size), `${file} call ${m.index}: it lost its whole size, ${usd(m.size)} of 10,000`);
     }
     if (d.kind === "jari-split") {
       const { split: was } = d;
