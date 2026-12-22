@@ -94,9 +94,9 @@ function Nav() {
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <nav aria-label="Main (menu)">
-              {([["/app", "Ava, the buyer agent"], ...LINKS] as const).map(([to, label], i) => (
+              {([["/app", "Hire a worker"], ["/app?tab=ava", "Ask Ava"], ...LINKS] as const).map(([to, label], i) => (
                 <motion.div key={to} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 400, damping: 34, delay: Math.min(i, 8) * 0.035 }}>
-                  <NavLink to={to} className="nav-sheet-link">
+                  <NavLink to={to} end className="nav-sheet-link">
                     {label}
                   </NavLink>
                 </motion.div>
@@ -123,7 +123,8 @@ function Footer() {
           </div>
           <div className="footer-cell">
             <p className="label">Product</p>
-            <Link to="/app">Ava chat</Link>
+            <Link to="/app">Hire a worker</Link>
+            <Link to="/app?tab=ava">Ava chat</Link>
             <Link to="/market">Provider market</Link>
             <Link to="/jobs">Milestone jobs</Link>
             <Link to="/swap">Swap intents</Link>
@@ -136,10 +137,10 @@ function Footer() {
             <Link to="/proof">Every recorded tx</Link>
           </div>
           <div className="footer-cell">
-            <p className="label">Contracts · testnet</p>
-            {(["registry", "escrow", "intents", "market"] as const).map((k) => (
-              <a key={k} href={`https://stellar.expert/explorer/testnet/contract/${D.contracts[k].contract}`} target="_blank" rel="noreferrer" className="mono">
-                {k} {D.contracts[k].contract.slice(0, 6)}…
+            <p className="label">Contracts on testnet</p>
+            {(["referee", "escrow", "registry", "intents", "market"] as const).map((k) => (
+              <a key={k} href={`https://stellar.expert/explorer/testnet/contract/${D.contracts[k].contract}`} target="_blank" rel="noreferrer" title={D.contracts[k].contract}>
+                <span className="cap">{k}</span> <Icon name="ext" size={14} />
               </a>
             ))}
           </div>

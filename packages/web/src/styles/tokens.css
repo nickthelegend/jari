@@ -69,14 +69,14 @@
   --t-display: clamp(44px, 6.4vw, 94px);
   --t-h1: clamp(34px, 4.1vw, 60px);
   --t-h2: clamp(24px, 2.5vw, 34px);
-  --t-h3: 19px;
+  --t-h3: 20px;
   --t-body: 16px;
-  --t-small: 14px;
-  --t-label: 11.5px;
+  --t-small: 15px;
+  --t-label: 14px;
   --t-num: 44px;
 
   --max: 1280px; --gutter: 20px; --margin: 40px; --nav-h: 76px;
-  --section: var(--s-11); --card-pad: var(--s-6);
+  --section: 96px; --card-pad: var(--s-6);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-press: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-1: 160ms; --dur-2: 240ms; --dur-3: 520ms;

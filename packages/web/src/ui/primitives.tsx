@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
 import {
-  ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus,
+  ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus, Pause, Play,
   type Icon as PhIcon,
 } from "@phosphor-icons/react";
 import { addrUrl, isTeam, nameOf, txUrl } from "../data/recorded";
@@ -27,6 +27,8 @@ const ICONS: Record<string, PhIcon> = {
   terminal: TerminalWindow,
   pencil: PencilSimple,
   plus: Plus,
+  pause: Pause,
+  play: Play,
 };
 export function Icon({ name, size = 18, className, weight = "regular" }: { name: string; size?: number; className?: string; weight?: "light" | "regular" | "bold" }) {
   const C = ICONS[name] ?? Info;
@@ -154,6 +156,8 @@ export function Addr({ a, link = true, copy = false, plain = false }: { a: strin
 /** Team-run agents carry their own monochrome 3D bust; anyone else gets a monogram on an enamel disc. */
 const AVATAR_ART: [RegExp, string][] = [
   [/^ava\b/i, "av-ava"],
+  [/^quill\b/i, "av-quill"],
+  [/^smudge\b/i, "av-smudge"],
   [/^hana\b/i, "av-hana"],
   [/^dul\b/i, "av-dul"],
   [/^scout\b/i, "av-scout"],

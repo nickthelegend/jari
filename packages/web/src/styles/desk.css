@@ -28,7 +28,7 @@
 .step button:disabled { color: var(--faint); cursor: default; }
 .step output { min-width: 20px; text-align: center; font-weight: 700; line-height: 1; }
 .blank-in { border: 0; border-bottom: 2px solid var(--ink); background: none; color: var(--ink); font-weight: 700; font-size: 17px; padding: 0 2px; margin-left: 6px; min-height: 44px; max-width: 110px; border-radius: 0; }
-.blank-in:focus-visible { outline: none; background: var(--s3); }
+.blank-in:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; background: var(--s3); }
 .order-text { font-size: 15px; line-height: 1.5; padding: 12px 14px; resize: vertical; min-height: 92px; display: block; }
 .hint { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .hint-bad { color: var(--ink); font-weight: 600; }
@@ -41,7 +41,7 @@
 .who-card img { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); height: 94px; width: auto; max-width: none; transition: transform var(--dur-2) var(--ease); -webkit-mask: linear-gradient(#000 72%, transparent); mask: linear-gradient(#000 72%, transparent); }
 .who-you img { height: 78px; top: 16px; -webkit-mask: none; mask: none; }
 .who-card strong { position: relative; font-size: 16px; }
-.who-card span { position: relative; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
+.who-card span { position: relative; font-size: 14px; line-height: 1.3; color: var(--ink-2); }
 .who-card:active { transform: scale(0.98); }
 .who-card[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--ink), 0 18px 34px -20px rgb(255 255 253 / 0.35); }
 @media (hover: hover) and (pointer: fine) { .who-card:hover img { transform: translateX(-50%) translateY(-3px); } }
@@ -121,7 +121,7 @@
 .tk-edit textarea { width: 100%; border: 0; border-radius: 8px; background: rgb(255 255 253 / 0.8); box-shadow: inset 0 0 0 1.5px rgb(2 2 2 / 0.35); color: #020202; font-size: 15px; line-height: 1.4; padding: 9px 11px; resize: vertical; }
 .tk-edit textarea:focus-visible { outline: 2px solid #020202; outline-offset: 1px; }
 .tk-ticks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.tk-ticks button { display: flex; flex-direction: column; align-items: flex-start; min-height: 46px; padding: 5px 10px; border: 0; border-radius: 8px; background: rgb(255 255 253 / 0.7); box-shadow: inset 0 0 0 1px rgb(2 2 2 / 0.25); color: #3d3d3c; font-size: 13px; line-height: 1.3; text-align: left; }
+.tk-ticks button { display: flex; flex-direction: column; align-items: flex-start; min-height: 46px; padding: 5px 10px; border: 0; border-radius: 8px; background: rgb(255 255 253 / 0.7); box-shadow: inset 0 0 0 1px rgb(2 2 2 / 0.25); color: #3d3d3c; font-size: 14px; line-height: 1.3; text-align: left; }
 .tk-ticks button[aria-pressed="true"] { background: #020202; color: #fffffd; }
 .tk-imp { position: absolute; right: 20px; bottom: 62px; }
 .tk-mark { position: absolute; right: 20px; bottom: 62px; width: 210px; height: 66px; pointer-events: none; }
@@ -218,7 +218,7 @@
 .chk-bad .chk-dot { background: var(--hatch-soft), var(--ground); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 .chk dl { margin: 0 0 16px 42px; display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 6px 16px; font-size: 14px; }
 .chk dt { color: var(--muted); }
-.chk dd { margin: 0; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; }
+.chk dd { margin: 0; font-family: var(--font-mono); font-size: 14px; line-height: 1.5; }
 .rcp-tx { list-style: none; margin: var(--s-4) 0 var(--s-7); padding: 0; }
 .rcp-tx li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .rcp-tx strong { display: block; font-size: 16px; font-weight: 620; }
