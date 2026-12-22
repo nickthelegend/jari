@@ -2,13 +2,17 @@
  * Two to four people pay for one subscription together (packages/contracts/split). Each keeps their own wallet and gets
  * their own access; nobody shares a password. The split contract is the market's subscriber, so the subscription itself
  * is read, claimed and cancelled as any other.
+ *
+ * An entry whose storage time ran out is put away by the network, not deleted. It can still be read, and the next call
+ * that needs it wakes it up in the same transaction and pays for that, so `take` works however long nobody came.
  */
 import { xdr, type Keypair } from "@stellar/stellar-sdk";
 import { BaseClient, none } from "./contracts/base.js";
 import { entryKey } from "./keep.js";
 import { big, native, num, opt, sv } from "./scval.js";
-import { JariError } from "./errors.js";
+import { endOf, periodAt } from "./seat.js";
 import { patient, type Chain, type SubmitOptions, type Submitted } from "./tx.js";
+import type { Sub } from "./types.js";
 
 export const SPLIT = {
   minSeats: 2,
@@ -68,6 +72,34 @@ export const partOf = (pricePerPeriod: bigint, periods: number, seats: number) =
 /** How many of a plan's answers each member may use in a period. A trading agent's calls are not divided: every member sees all of them. */
 export const answersEach = (callsPerPeriod: number, seats: number) => Math.floor(callsPerPeriod / seats);
 
+/** What a seat in a running split still holds. Show it before anyone pays for one: a seat can be sold until the very end. */
+export interface SeatHolds {
+  /** The subscription still runs. false: nothing is left, whatever the seat costs. */
+  running: boolean;
+  /** When its last period ends, in seconds. */
+  endsAt: number;
+  /** Seconds left in the period that runs now. */
+  secsLeftNow: number;
+  /** Whole periods after that one. */
+  periodsLeft: number;
+  /** What the seat would get back if the split were cancelled now: its part of the periods that haven't begun. */
+  ifCancelled: bigint;
+}
+/** `sub` is the market's subscription behind the split. null when the split doesn't run (yet, or any more). */
+export function seatHolds(s: Split, sub: Sub, now = nowSecs()): SeatHolds | null {
+  if (s.state !== "running" || sub.id !== s.sub) return null;
+  const endsAt = endOf(sub);
+  // this computer's clock may be a little behind the ledger that started it
+  const at = periodAt(sub, Math.max(now, Number(sub.start)));
+  if (at === null) return { running: false, endsAt, secsLeftNow: 0, periodsLeft: 0, ifCancelled: 0n };
+  const periodsLeft = sub.periods - at - 1;
+  return {
+    running: true, endsAt, periodsLeft,
+    secsLeftNow: Number(sub.start) + Number(sub.periodSecs) * (at + 1) - now,
+    ifCancelled: (BigInt(periodsLeft) * sub.pricePerPeriod) / BigInt(s.seats),
+  };
+}
+
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
 export class SplitClient extends BaseClient {
@@ -81,7 +113,7 @@ export class SplitClient extends BaseClient {
   split = async (id: bigint | number, now = nowSecs()): Promise<Split | null> => (await this.splits([id], now))[0];
   async splits(ids: (bigint | number)[], now = nowSecs()): Promise<(Split | null)[]> {
     const got = await this.chain.entries(this.id, ids.map((i) => sv.u64(i)));
-    return Promise.all(got.map(async (v, i) => (v ? toSplit(BigInt(ids[i]), v, now) : (await this.asleep(ids[i])) ? asleepError(ids[i]) : null)));
+    return got.map((v, i) => (v ? toSplit(BigInt(ids[i]), v, now) : null));
   }
   /** How many were ever started. */
   async count(): Promise<number> {
@@ -104,16 +136,6 @@ export class SplitClient extends BaseClient {
     if (e?.val.type !== "contractData" || e.val.contractData.val.type !== "scvContractInstance") throw new Error("the split contract isn't on the ledger");
     const got = e.val.contractData.val.instance.storage?.find((x: xdr.ScMapEntry) => native(x.key) === name);
     return got ? native(got.val) : undefined;
-  }
-  /** An entry whose storage time ran out is put away by the network, not deleted, and the money is still there. */
-  private async asleep(id: bigint | number): Promise<boolean> {
-    try {
-      await this.chain.read(this.id, "take", [sv.address(this.chain.readAccount), sv.u64(id)]);
-      return true;
-    } catch (e) {
-      if (!(e instanceof JariError) || e.detail.code === undefined) throw e;
-      return e.detail.name !== "NotFound";
-    }
   }
 
   // ---------------------------------------------------------------- writing
@@ -142,11 +164,8 @@ export class SplitClient extends BaseClient {
   ask(who: Keypair, id: bigint | number, price: bigint, opts?: SubmitOptions<null>): Promise<Submitted<null>> {
     return this.send(who, "ask", [sv.address(who.publicKey()), sv.u64(id), sv.i128(price)], none, opts);
   }
-  /** Buy a member's seat at the price they ask. The money goes to them. */
+  /** Buy a member's seat at the price they ask. The money goes to them. The contract sells a seat that holds nothing any more, so show `seatHolds` first. */
   buy(who: Keypair, id: bigint | number, from: string, price: bigint, opts?: SubmitOptions<null>): Promise<Submitted<null>> {
     return this.send(who, "buy", [sv.address(who.publicKey()), sv.u64(id), sv.address(from), sv.i128(price)], none, opts);
   }
-}
-function asleepError(id: bigint | number): never {
-  throw new Error(`split ${id} is still there with its money, but its storage time ran out. Any call to it wakes it up again`);
 }
