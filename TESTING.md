@@ -7,23 +7,27 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **83/83**: referee 19, intents 19, escrow 18, market 11, budget 10, registry 6 |
-| `@pumasi/sdk` unit | `pnpm --filter @pumasi/sdk test` | nothing | **58/58** (9 files) |
-| `@pumasi/solver-sdk` unit | `pnpm --filter @pumasi/solver-sdk test` | nothing | **47/47** (3 files) |
-| `@pumasi/agent` unit | `pnpm --filter @pumasi/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@pumasi/sdk` live | `pnpm --filter @pumasi/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that signs with them | **21/21** |
-| `@pumasi/solver-sdk` live | `pnpm --filter @pumasi/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
-| `@pumasi/agent` live | `pnpm --filter @pumasi/agent test:testnet` | testnet; `PUMASI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **9/9** |
-| `@pumasi/mcp` live | `pnpm --filter @pumasi/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **71/71** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **20/20** |
+| `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
+| Proofreader accuracy | `pnpm proof` | the same model | **28/30** mistakes fixed, **9/10** correct sentences left alone (below) |
+| A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
+| `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
+| `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
+| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that signs with them | **21/21** |
+| `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
+| `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet; `JARI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **9/9** |
+| `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
 | Proof check | `pnpm verify` | nothing (no keys) | **195/195** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 20/20 e2e checks, 8/8 referee jobs and the guest solver's intent worked out again |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
 | Keyless hires | `pnpm hire` | testnet | jobs #18 to #21: two paid, two refused, one second check refused |
 | Guest solver | `pnpm solver:try` | testnet | intent #6 settled in 53 s |
-| Live end to end | `pnpm e2e` | all `PUMASI_*_SECRET` keys (`pnpm run env`), `ANTHROPIC_API_KEY`, testnet USDC | steps a to o, Dec 17: [`runs/e2e-2026-12-17T20-54-38-010Z.json`](runs/e2e-2026-12-17T20-54-38-010Z.json) and [`…21-11-19…`](runs/e2e-2026-12-17T21-11-19-566Z.json) |
+| Live end to end | `pnpm e2e` | all `JARI_*_SECRET` keys (`pnpm run env`), `ANTHROPIC_API_KEY`, testnet USDC | steps a to o, Dec 17: [`runs/e2e-2026-12-17T20-54-38-010Z.json`](runs/e2e-2026-12-17T20-54-38-010Z.json) and [`…21-11-19…`](runs/e2e-2026-12-17T21-11-19-566Z.json) |
 | Hero run | `pnpm hero` | `pumasi-*` CLI identities, testnet USDC | Dec 17: [`runs/hero-2026-12-17T19-42-24-079Z.json`](runs/hero-2026-12-17T19-42-24-079Z.json) |
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-three unit suites (**142** tests); `pnpm test:testnet` runs the four live suites (**37** tests).
+four unit suites (**175** tests); `pnpm test:testnet` runs the five live suites (**43** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so the live suites run by hand.
@@ -38,7 +42,20 @@ CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=256 CARGO_PR
   cargo test --release -j 1
 ```
 
+## How good is the Proofreader?
+
+It is a small open model, Qwen3.5-2B, on the owner's computer, and it misses things. `pnpm proof` gives it 30 sentences with
+one mistake each and 10 correct ones ([`packages/node/src/proof.ts`](packages/node/src/proof.ts)) and prints every miss.
+On Dec 22 2026 it fixed 28 of 30 and left 9 of 10 correct sentences alone. It missed "I have seen him last week." and "He told
+that he was busy.", and it put capitals into "honestly, i kind of loved it", which was meant to stay as it was. The page shows
+every change and applies none to a number, an amount or a name without asking.
+
 ## What the suites cover
+
+**@jari/node live** (`packages/node/test/testnet`): opens a limit on chain; fixes a text and has a signature for exactly the
+words that came; stops halfway and pays for nothing after Stop; gives a payer who doesn't sign no more than 30 words; ends at the
+limit to the word and refuses the next question; closes, and the contract pays the signed total and returns the rest.
+
 
 **contracts** (`packages/contracts/*/src/test*.rs`; Soroswap factory, router and pairs and Blend v2 pool, factory,
 backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash-checked; nothing is mocked)
@@ -81,7 +98,7 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
 - `referee`: the TypeScript check names the same fault as the contract for each kind of wrong answer; tasks, answers and
   verdicts round-trip, non-ASCII text included; Quill's answers pass and Smudge's fail for both kinds of task; the nine
   receipt checks hold for a paid and a refunded job and name what was tampered with.
-- `errors`: the SDK's error table equals `packages/contracts/ERRORS.md` code for code for all five contracts; a real on-chain failure (the BelowReference refusal's diagnostic events) decodes to `intents.BelowReference (#17)`; an error from a contract that is not ours (Soroswap router #515) is not given a Pumasi name.
+- `errors`: the SDK's error table equals `packages/contracts/ERRORS.md` code for code for all five contracts; a real on-chain failure (the BelowReference refusal's diagnostic events) decodes to `intents.BelowReference (#17)`; an error from a contract that is not ours (Soroswap router #515) is not given a Jari name.
 - `commitment`: channel commitment bytes and ed25519 signatures equal `packages/contracts/market/test-vectors.json` byte for byte; tampered numbers, channel or market fail to verify.
 - `auth`: a real testnet auth entry (V2 address credentials, captured from a simulation) is matched to its address, refused with a readable error without the right signer, and signed with it (expiration and signature set, invocation untouched).
 - `spend`: the exact `args: Vec<Val>` for every budget target (job, swap, channel, sub, task, buy) with the budget as funder, and the amount each target pulls.
@@ -116,6 +133,6 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
 - Deployed contracts return typed records (registry solvers with `run_by_team`, intents wiring to Soroswap and Blend, the settled hero intent, budget caps); the market contract builds the same commitment bytes as the SDK; over-cap spends and bids on a settled intent come back as named errors; `readEvents` decodes the hero's post, two bids and settle; one real tx (`budget.fund` sent by the deployer, signed by the owner only through a V2 auth entry) and its refusal without the owner's signature.
 - The live router equals our math on 1-, 2- and 3-hop paths now; for both recorded settles, the plan the winning solver settled with predicted the on-chain `delivered` exactly.
 - Agent: a real MPP Charge round trip (402, signed USDC SAC transfer from Ava, 200 with a receipt whose tx is `successful` on Horizon); the agent server's read API against the deployed contracts (health, providers with reputation, a job equal to the escrow contract, the proof list); a paid call naming the revoked v1 budget refused before any 402; the 402 for the registered price; work on another provider's job refused after an on-chain check.
-- MCP: the built stdio server lists 14 tools (no `revoke_budget` without the owner role), `list_providers` and `list_plans` read testnet, and a money tool without a key answers `Setup required: PUMASI_BUYER_SECRET`.
+- MCP: the built stdio server lists 14 tools (no `revoke_budget` without the owner role), `list_providers` and `list_plans` read testnet, and a money tool without a key answers `Setup required: JARI_BUYER_SECRET`.
 
 **pnpm verify** also covers every `runs/e2e-*.json`: each escrow job's released / refunded / fee amounts against its milestones (and that they sum to the total), every Relay settle's royalty = delta x bps / 10000 against the settle's Horizon transfers, the channel's settled total and refund, the subscription refund, the purchase key against `key_hash` and the ciphertext against `ct_hash`, the yield split, the revoked budget at zero, and `verify:job` re-running every recorded verifier check from `runs/content`.

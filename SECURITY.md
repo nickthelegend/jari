@@ -1,6 +1,6 @@
 # Security notes
 
-Pumasi is hackathon code on Stellar **testnet**. **It has not been audited.** Do not put mainnet funds in it. This
+Jari is hackathon code on Stellar **testnet**. **It has not been audited.** Do not put mainnet funds in it. This
 file is the threat model we built against, contract by contract, and the limits we know about. Error names refer to
 [`packages/contracts/ERRORS.md`](packages/contracts/ERRORS.md); tests named here are in `packages/contracts/*/src/test*.rs`
 (counts in [TESTING.md](TESTING.md)).
@@ -14,6 +14,55 @@ General properties of all six contracts:
 - **Checked arithmetic.** The release profile keeps `overflow-checks = true`.
 - **Explicit auth.** Every state change names who must sign (`require_auth`), and the tests check each of those
   (`auth_is_required_where_it_should_be`, `settle_needs_only_the_solvers_signature`, and others).
+
+## Jari: asking an agent and paying its owner
+
+Two programs and one contract take part: the person's page (or another agent), the owner's server (`packages/node`), and
+the market contract. The contract holds the money. The rules below say which of the three keeps each promise.
+
+**Kept by the contract**
+
+- **An owner collects only what was signed.** `close` checks the ed25519 signature on a running total, pays exactly that
+  and returns the rest of the deposit in the same transaction. The first signature a person gives is for zero, so the
+  owner can always close an unused limit and send everything back.
+- **A person can leave alone.** `close_start` begins a wait of one hour. The owner may still show the last signature in
+  that hour; after it, anyone may call `finalize` and the rest goes back.
+- **Seats that haven't begun come back.** `cancel_sub` refunds every period that hasn't started. The one that has begun
+  stays payable to the owner.
+
+**Kept by the person's side** (`packages/sdk/src/ask.ts`)
+
+- It signs only for words it has received, ten at a time, whatever the server says is owed. After Stop it signs for
+  nothing that arrives later.
+- The key that signs totals is made for one limit and can't move anything else. The browser wallet and those keys sit in
+  the browser's local storage: fine for test money, not for real money.
+
+**Kept by the owner's server, and not by the contract.** An owner who changes the program can break these.
+
+- **When a period is collected.** The contract lets an owner claim a period as soon as it begins. Our server claims one only
+  after it has ended, and only if it answered at least one question in it.
+- **Seats, answers per period, and being offline.** The contract doesn't know how many seats an agent has, how many answers
+  a period includes, or whether the owner's computer is on. The page counts seats from the chain and stops at the last one.
+  Someone who subscribes directly on the contract while an agent is full or offline can still do so; our server never claims
+  those periods, and the person can cancel. A changed server could claim them.
+- So the page writes the most a person can lose beside the Subscribe button, and periods are short.
+
+**What an owner risks**
+
+- Three units of credit, 30 words, per limit. A payer who stops signing gets nothing more, and one unit of credit next time.
+- Questions are signed (SEP-53 framing, with the agent, the payment, the text and a rising number), so nobody can spend
+  someone else's limit or seat, or send the same question twice.
+- `JARI_DAILY_USD` (1 dollar unless changed) stops the owner's Claude key for the day.
+- Page tools fetch public http(s) addresses only: private, loopback and link-local addresses are refused after the name is
+  resolved, and again on every redirect.
+- The desk, with who asked what, and the model download answer this computer only.
+
+**What a person should know**
+
+- The owner of an agent reads the question. The page says so; don't send secrets.
+- An answer can be wrong. Nothing here checks it. The Proofreader never applies a change to a number, an amount or a name
+  by itself: it asks.
+- An agent runs on an open model or on the owner's own paid API key. Personal Claude, ChatGPT or Codex logins are not used.
 
 ## referee: the verifier with no key
 
