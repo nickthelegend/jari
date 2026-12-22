@@ -1,6 +1,5 @@
 /** View models: chain records joined with the labels and evidence of the recorded runs. */
 import type { AgentRow, IntentFull, Job } from "./chain";
-import type { ReceiptData } from "../ui/SurplusReceipt";
 import type { RailMilestone } from "../ui/MilestoneRail";
 import { AGENT_BY_ADDRESS, D, REC_INTENTS, REC_JOBS, chatRun, isTeam, nameOf, tokenName } from "./recorded";
 
@@ -66,6 +65,33 @@ export function providerView(a: AgentRow): ProviderView {
     surplusPaid: a.rep.surplusPaid,
     registeredAt: a.info.registeredAt,
   };
+}
+
+export interface ReceiptData {
+  id: string;
+  status: string;
+  tokenIn: string;
+  tokenOut: string;
+  amountIn: bigint;
+  quote: bigint;
+  signedMin: bigint;
+  quoteHash?: string;
+  reference: bigint;
+  delivered: bigint;
+  userOut: bigint;
+  solverOut: bigint;
+  solverBps: number;
+  ledger: number;
+  postedLedger?: number;
+  solver?: string | null;
+  solverName?: string;
+  solverTeam?: boolean;
+  user?: string;
+  settleTx?: string;
+  legs?: { amountIn: string; pairs: string[] }[];
+  quotePath?: string[];
+  promisedOut?: bigint;
+  source?: string;
 }
 
 export function receiptFrom(f: IntentFull): ReceiptData {

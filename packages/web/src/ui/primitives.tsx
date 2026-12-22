@@ -154,7 +154,7 @@ export function Addr({ a, link = true, copy = false, plain = false }: { a: strin
   );
 }
 
-/** Team-run agents carry their own monochrome 3D bust; anyone else gets a monogram on an enamel disc. */
+/** Team-run agents carry their own monochrome 3D bust; anyone else is the same figure without a face. */
 const AVATAR_ART: [RegExp, string][] = [
   [/^ava\b/i, "av-ava"],
   [/^quill\b/i, "av-quill"],
@@ -181,15 +181,12 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number; tone?
         {n ? <span className="avatar-n">{n}</span> : null}
       </span>
     );
-  const t = (name || "?").replace(/[^A-Za-z0-9 ]/g, "").trim();
-  const init = t.split(/\s+/).length > 1 ? t.split(/\s+/).map((w) => w[0]).join("").slice(0, 2) : t.slice(0, 2);
   return (
-    <span className="avatar avatar-mono" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden="true">
-      {init.toUpperCase()}
+    <span className="avatar" style={{ width: size, height: size }} aria-hidden="true">
+      <img src="/art/bust-stranger.webp" alt="" width={size} height={size} loading="lazy" decoding="async" style={{ objectFit: "cover", objectPosition: "50% 0", padding: "8% 14% 0" }} />
     </span>
   );
 }
-
 export function Amount({ v, unit, big = false, tone }: { v: string; unit: string; big?: boolean; tone?: "kaki" }) {
   return (
     <span className={`amount ${big ? "amount-big" : ""} ${tone === "kaki" ? "kaki" : ""}`}>

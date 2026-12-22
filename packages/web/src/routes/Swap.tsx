@@ -1,391 +1,255 @@
-/** /swap (CoW Swap ticket + intents list + live bid ladder + labelled refusals) and /swap/:id (CoW explorer order page). */
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
-import { strictSendQuote, toUnits, type StrictSendQuote } from "@pumasi/sdk";
-import { intentFull, intents, latestLedger, useChain, type Intent } from "../data/chain";
-import { receiptFrom } from "../data/derive";
-import { SurplusReceipt } from "../ui/SurplusReceipt";
-import { BidLadder, type LadderRefusal } from "../ui/BidLadder";
-import { Addr, BtnIco, Icon, Status, TxLink } from "../ui/primitives";
-import { SceneHead } from "../ui/SceneHead";
-import { SolverName, useSolvers } from "../ui/Solver";
-import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
-import { units, bps } from "../data/format";
-import { PROOF, REC_INTENTS, D, tokenName } from "../data/recorded";
-import { useHealth } from "../data/api";
+/** /swap: a coin pulled in two. You type on the pale half, and every real route on Horizon races across the gap to the dark one. */
+import { useEffect, useState, type CSSProperties } from "react";
+import { m as motion } from "motion/react";
+import { Link, useLocation } from "react-router";
+import { strictSendQuote, toUnits } from "@pumasi/sdk";
+import { intents, useChain, type Intent, type YieldIntent } from "../data/chain";
+import { Broken, plain } from "../ui/Broken";
+import { Drawer, Facts } from "../ui/Drawer";
+import { Stick, shares } from "../ui/Stick";
+import { TxLines } from "../ui/TxLines";
+import { Avatar, BtnIco, TeamRun } from "../ui/primitives";
+import { useSolvers } from "../ui/Solver";
+import { units } from "../data/format";
+import { PROOF, D, tokenName } from "../data/recorded";
 
 const SWAP_REFUSALS = PROOF.filter((p) => p.area === "Swap" && p.expect !== "success");
-const reasonOf = (label: string, reason?: string) => reason ?? /BidTooLow|NotWinner|BelowReference/.exec(label)?.[0] ?? "refused";
+export const reasonOf = (label: string, reason?: string) => reason ?? /BidTooLow|NotWinner|BelowReference/.exec(label)?.[0] ?? "Refused";
 
-function Ticket() {
-  const health = useHealth();
-  const [amt, setAmt] = useState("1");
-  const [q, setQ] = useState<{ s: "idle" | "loading" | "ok" | "error"; v?: StrictSendQuote; e?: string }>({ s: "idle" });
+interface Lane {
+  via: string;
+  out: bigint;
+  share: number;
+}
+type Race = { s: "idle" | "loading" | "ok" | "error"; lanes: Lane[]; e?: string };
+
+/** Horizon's own list of paths for this amount, best first. Nothing is ranked or made up here. */
+async function race(amount: string): Promise<Lane[]> {
+  const v = await strictSendQuote({ code: "USDC", issuer: D.tokens.usdcClassic.split(":")[1] }, toUnits(amount), "native", D.horizon);
+  const rec = (JSON.parse(v.raw) as { _embedded: { records: { destination_amount: string; path: { asset_code?: string }[] }[] } })._embedded.records;
+  const rows = rec.map((r) => ({ via: r.path.map((p) => p.asset_code ?? "XLM").join(" + ") || "Direct", out: toUnits(r.destination_amount) }));
+  rows.sort((a, b) => (b.out > a.out ? 1 : -1));
+  return rows.slice(0, 5).map((r) => ({ ...r, share: Number((r.out * 10000n) / rows[0].out) / 100 }));
+}
+
+const big = (v: bigint) => units(v, v >= 10_000_000_000n ? 0 : 2);
+const fit = (s: string) => ({ "--n": Math.max(3, s.replace(/[.,]/g, "").length + (s.length - s.replace(/[.,]/g, "").length) * 0.4) }) as CSSProperties;
+
+function Coin() {
+  const [amt, setAmt] = useState("5");
+  const [again, setAgain] = useState(0);
+  const [q, setQ] = useState<Race>({ s: "loading", lanes: [] });
   useEffect(() => {
-    if (!/^\d+(\.\d{1,7})?$/.test(amt) || Number(amt) <= 0) return setQ({ s: "idle" });
+    if (!/^\d+(\.\d{1,7})?$/.test(amt) || Number(amt) <= 0) return setQ({ s: "idle", lanes: [] });
     let live = true;
-    setQ({ s: "loading" });
+    setQ((o) => ({ s: "loading", lanes: o.lanes }));
     const t = setTimeout(() => {
-      strictSendQuote({ code: "USDC", issuer: D.tokens.usdcClassic.split(":")[1] }, toUnits(amt), "native", D.horizon)
-        .then((v) => live && setQ({ s: "ok", v }))
-        .catch((e) => live && setQ({ s: "error", e: (e as Error).message }));
+      race(amt)
+        .then((lanes) => live && setQ({ s: "ok", lanes }))
+        .catch((e) => live && setQ({ s: "error", lanes: [], e: (e as Error).message }));
     }, 350);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [amt]);
-  const ok = health.state === "up";
+  }, [amt, again]);
+  const out = q.lanes[0] && q.s !== "error" ? big(q.lanes[0].out) : "0";
+  const noPath = /no strict-send path/i.test(q.e ?? "");
   return (
-    <section className="ticket card" aria-label="Swap ticket">
-      <div className="ticket-top">
-        <div className="seg" role="group" aria-label="Intent kind">
-          <button type="button" aria-pressed="true">
-            <span className="seg-ind" aria-hidden="true" />
-            Swap
-          </button>
-          <a className="seg-link" href="#yield">
-            Yield
-          </a>
-        </div>
-        <span className="small muted">Live price</span>
+    <section className="sw" data-s={q.s} aria-label="Swap">
+      <h1 className="sr-only">Swap</h1>
+      <label className="sw-half sw-in">
+        <span className="sw-k">You sell</span>
+        <input inputMode="decimal" aria-label="USDC to sell" value={amt} maxLength={9} style={fit(amt)} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} />
+        <span className="sw-t">USDC</span>
+      </label>
+      <div className="sw-gap" aria-live="polite">
+        {q.s === "error" ? (
+          <p className="sw-err">
+            {noPath ? "No route for that much." : plain(q.e!)}
+            {noPath ? null : (
+              <button type="button" className="pill" onClick={() => setAgain((n) => n + 1)}>
+                Try again
+              </button>
+            )}
+          </p>
+        ) : (
+          <ol className="sw-lanes" aria-label="Routes, best first">
+            {(q.lanes.length ? q.lanes : [0, 1, 2]).map((l, i) =>
+              typeof l === "number" ? (
+                <li key={i} className="lane" style={{ "--s": 0.02 } as CSSProperties} />
+              ) : (
+                <li key={i} className="lane" style={{ "--s": l.share / 100, "--i": i } as CSSProperties}>
+                  <span className="lane-k">
+                    {l.via} <b>{big(l.out)}</b>
+                  </span>
+                  <span className="lane-pipe">
+                    <i />
+                  </span>
+                </li>
+              ),
+            )}
+          </ol>
+        )}
       </div>
-      <div className="ticket-field">
-        <label htmlFor="sell" className="label">
-          You sell
-        </label>
-        <div className="ticket-row">
-          <input id="sell" className="ticket-input mono" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} />
-          <span className="token-pill">USDC</span>
-        </div>
-        <p className="small muted">Escrowed by the intents contract until a solver settles or the window ends.</p>
+      <div className="sw-half sw-out">
+        <span className="sw-k">At least</span>
+        <output style={fit(out)}>{out}</output>
+        <span className="sw-t">XLM</span>
       </div>
-      <div className="ticket-knob" aria-hidden="true">
-        <Icon name="arrow" />
-      </div>
-      <div className="ticket-field">
-        <span className="label">The least you accept</span>
-        <div className="ticket-row">
-          <span className="ticket-out mono">{q.s === "ok" ? units(q.v!.destAmount, 4) : q.s === "loading" ? "…" : "n/a"}</span>
-          <span className="token-pill">XLM</span>
-        </div>
-        <p className={`small ${q.s === "error" ? "fail" : "muted"}`}>
-          {q.s === "ok" ? `Best of ${q.v!.paths} routes on Horizon right now. You sign it as the floor.` : q.s === "error" ? q.e : "Enter an amount to fetch Horizon's quote."}
-        </p>
-      </div>
-      <ul className="ticket-terms small">
-        <li>
-          <span>Solver share of surplus</span>
-          <span className="mono">30%</span>
-        </li>
-        <li>
-          <span>Reference at settle</span>
-          <span className="mono">max(Soroswap quote, floor)</span>
-        </li>
-        <li>
-          <span>Bid / fill window</span>
-          <span className="mono">12 / 60 ledgers</span>
-        </li>
-      </ul>
-      <Link to={`/app?prompt=${encodeURIComponent(`Swap ${amt || "1"} USDC to XLM with a swap intent and wait for it to settle`)}`} className="btn btn-primary ticket-cta">
-        {ok ? "Ask Ava to post this intent" : "Post with Ava (agent server needed)"} <BtnIco />
+      <Link to={`/app?prompt=${encodeURIComponent(`Swap ${amt || "1"} USDC to XLM with a swap intent and wait for it to settle`)}`} className="btn btn-primary btn-xl sw-go">
+        Swap with Ava <BtnIco />
       </Link>
-      <p className="small muted">The browser holds no key: Ava posts through the owner's budget, under its swap cap. The floor is a floor, not proof of best price.</p>
     </section>
   );
 }
 
-function Latest({ list }: { list: Intent[] }) {
-  const pick = list.find((i) => i.status === "Open") ?? list.find((i) => i.status === "Settled");
-  const f = useChain(pick ? `intent:${pick.id}` : null, () => intentFull(String(pick!.id)));
-  const led = useChain("ledger", latestLedger);
-  if (!pick) return <EmptyState art="empty-swap" title="No intents yet">Ask Ava to post one; solvers bid during the next 12 ledgers.</EmptyState>;
-  if (f.status === "loading") return <LoadingRows rows={3} height={48} label={`Reading bids on #${pick.id}…`} />;
-  if (f.status === "error") return <ErrorState title="Bids read failed" error={f.error} retry={f.retry} />;
-  const i = f.data.intent;
-  const rec = REC_INTENTS[i.id.toString()];
-  const refusals: LadderRefusal[] = (rec?.txs ?? []).filter((t) => t.expect !== "success").map((t) => ({ who: t.by ?? "", label: t.label, hash: t.hash, reason: reasonOf(t.label, t.reason) }));
-  const win = i.status === "Open" && led.status === "ok" ? `Taking bids for ${Math.max(0, i.bidUntil - led.data) * 5} more seconds` : `Latest intent, posted ${new Date(Number(i.createdAt) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}`;
+function Done({ i }: { i: Intent }) {
+  const of = useSolvers();
+  const out = tokenName(i.tokenOut);
+  const s = i.winner ? of(i.winner) : null;
+  const ok = i.status === "Settled" && i.reference > 0n;
+  const extra = ok ? i.delivered - i.reference : 0n;
   return (
-    <BidLadder
-      title={`${units(i.amountIn, 4)} ${tokenName(i.tokenIn)} to ${tokenName(i.tokenOut)}`}
-      status={i.status}
-      bids={f.data.bids}
-      line={i.status === "Settled" ? i.reference : i.signedMin}
-      lineLabel={i.status === "Settled" ? "What it had to beat" : "The least the trader accepts"}
-      unit={tokenName(i.tokenOut)}
-      solverBps={i.solverBps}
-      winner={i.winner}
-      window={win}
-      refusals={refusals}
-    />
+    <li>
+      <Link to={`/swap/${i.id}`} className="sr" aria-label={`Swap ${i.id}: ${units(i.amountIn, 4)} ${tokenName(i.tokenIn)} to ${out}, ${i.status}${ok ? `, ${units(extra, 2)} ${out} more than it had to beat` : ""}`}>
+        <span className="sr-in">
+          {units(i.amountIn, 2)} <small>{tokenName(i.tokenIn)}</small>
+        </span>
+        {ok ? <Stick parts={shares(i.reference, extra - i.solverOut, i.solverOut)} total={Number(i.delivered)} label="" /> : <span className="sr-wait" data-open={i.status === "Open" ? "" : undefined} />}
+        <span className="sr-out">{ok ? <>+{units(extra, 2)} <small>{out}</small></> : <small>{i.status}</small>}</span>
+        <span className="sr-who">
+          {s ? (
+            <>
+              <Avatar name={s.name} size={52} />
+              <span className="chip chip-team">{s.team ? "team-run" : "outside"}</span>
+            </>
+          ) : null}
+        </span>
+      </Link>
+    </li>
   );
 }
 
-/** What solvers added over the reference, one bar per settled intent. Both ends are read from the contract. */
-function Extra({ list }: { list: Intent[] }) {
-  return (
-    <section className="extra" aria-label="What solvers added">
-      <h2 className="h3">What solvers added</h2>
-      <ul>
-        {list.slice(0, 7).map((i) => {
-          const share = Number(i.reference) / Number(i.delivered);
-          const more = (Number(i.delivered - i.reference) / Number(i.reference)) * 100;
-          return (
-            <li key={i.id.toString()}>
-              <Link to={`/swap/${i.id}`}>
-                <span className="extra-what">
-                  {units(i.amountIn, 2)} {tokenName(i.tokenIn)} to {tokenName(i.tokenOut)}
-                </span>
-                <span className="extra-bar" aria-hidden="true">
-                  <span style={{ width: `${share * 100}%` }} />
-                </span>
-                <span className="extra-more">+{more < 10 ? more.toFixed(1) : Math.round(more)}%</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="small muted">
-        <span className="key key-ref" aria-hidden="true" /> what it had to beat <span className="key key-add" aria-hidden="true" /> added by the solver. Testnet pools are often mispriced, so gaps are wider than on mainnet.
-      </p>
-    </section>
-  );
-}
+const YieldRow = ({ y, name }: { y: YieldIntent; name: string }) => (
+  <tr>
+    <td className="r mono">{units(y.amount, 4)}</td>
+    <td className="r mono">{y.got > 0n ? units(y.got, 7) : "0"}</td>
+    <td className="r mono">{y.benchmark > 0n ? units(y.benchmark, 7) : "0"}</td>
+    <td className="r mono">{units(y.surplus, 7)}</td>
+    <td>
+      {y.solver ? name : y.status} {y.solver ? <TeamRun /> : null}
+    </td>
+  </tr>
+);
 
+const FIRST = 6;
 export function Swap() {
   const q = useChain("intents", intents);
-  const solverOf = useSolvers();
-  const n = (v: number | string | undefined) => (q.status === "ok" ? v : <span className="fig-wait" />);
-  const settled = (q.data?.swaps ?? []).filter((i) => i.status === "Settled" && i.reference > 0n);
+  const { hash } = useLocation();
+  const [tab, setTab] = useState<"swaps" | "yield">(hash === "#yield" ? "yield" : "swaps");
+  const [all, setAll] = useState(false);
+  const of = useSolvers();
+  useEffect(() => {
+    if (hash === "#yield") setTab("yield");
+  }, [hash]);
+  const swaps = q.data?.swaps ?? [];
+  const settled = swaps.filter((i) => i.status === "Settled" && i.reference > 0n);
   return (
-    <div className="page">
-      <SceneHead
-        art="swap-rails"
-        title="Swap intents"
-        actions={
+    <>
+      <Coin />
+      <section className="sw-past wrap" id="yield" aria-label="Past swaps" aria-busy={q.status === "loading"}>
+        {q.status === "error" ? <Broken error={q.error} retry={q.retry} /> : null}
+        {q.status !== "error" ? (
           <>
-            <a href="#ticket" className="btn btn-primary">
-              Price a swap <BtnIco />
-            </a>
-            <Link to="/solvers" className="btn btn-outline">
-              Run a solver
-            </Link>
-          </>
-        }
-        figures={[
-          { label: "intents posted", value: n(q.data?.swaps.length) },
-          { label: "settled", value: n(settled.length) },
-          { label: "paid out below the floor", value: n(settled.filter((i) => i.userOut < i.signedMin).length) },
-        ]}
-      >
-        Say what you want out. Solvers race to beat it, and earn only from what they add.
-      </SceneHead>
-      <div className="wrap" id="ticket">
-        <div className="swap-grid">
-          <Ticket />
-          <div className="swap-side">
-            {q.status === "loading" ? <LoadingRows rows={3} height={56} label="Reading the intents contract…" /> : null}
-            {q.status === "error" ? <ErrorState title="Intents read failed" error={q.error} retry={q.retry} /> : null}
-            {q.status === "ok" ? <Latest list={q.data.swaps} /> : null}
-            {settled.length ? <Extra list={settled} /> : null}
-          </div>
-        </div>
-
-        <section className="section-tight" aria-label="All swap intents">
-          <h2 className="h2">All swap intents</h2>
-          {q.status === "ok" && q.data.swaps.length === 0 ? <EmptyState art="empty-swap" title="No settled intents yet">Post one with Ava; the receipt appears after the winner settles.</EmptyState> : null}
-          {q.status === "ok" && q.data.swaps.length ? (
-            <div className="table-wrap">
-              <table className="table intents-table">
-                <thead>
-                  <tr>
-                    <th>Intent</th>
-                    <th className="r">Sell</th>
-                    <th className="r">Signed floor</th>
-                    <th className="r">Reference</th>
-                    <th className="r">Delivered</th>
-                    <th className="r">Surplus</th>
-                    <th>Solved by</th>
-                    <th>Status</th>
-                    <th>
-                      <span className="sr-only">Open</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {q.data.swaps.map((i) => {
-                    const out = tokenName(i.tokenOut);
-                    const s = i.status === "Settled" ? i.delivered - i.reference : 0n;
-                    return (
-                      <tr key={i.id.toString()}>
-                        <td className="mono">
-                          <Link to={`/swap/${i.id}`}>#{i.id.toString()}</Link>
-                        </td>
-                        <td className="r mono">
-                          {units(i.amountIn, 4)} {tokenName(i.tokenIn)}
-                        </td>
-                        <td className="r mono">
-                          {units(i.signedMin, 2)} {out}
-                        </td>
-                        <td className="r mono">{i.status === "Settled" ? `${units(i.reference, 2)} ${out}` : "n/a"}</td>
-                        <td className="r mono">{i.status === "Settled" ? `${units(i.delivered, 2)} ${out}` : "n/a"}</td>
-                        <td className="r mono kaki">{i.status === "Settled" ? `+${units(s, s < 1_000_000n ? 5 : 2)}` : "n/a"}</td>
-                        <td className="small">{i.winner ? <SolverName who={i.winner} of={solverOf} /> : "n/a"}</td>
-                        <td>
-                          <Status s={i.status} />
-                        </td>
-                        <td>
-                          <Link to={`/swap/${i.id}`} className="arrow-btn" aria-label={`Open the receipt of intent ${i.id}`}>
-                            <Icon name="arrow" />
-                          </Link>
-                        </td>
+            <header className="sw-bar">
+              <div className="wall-tabs sw-tabs" role="group" aria-label="Show">
+                {([["swaps", "Swaps", swaps.length], ["yield", "Yield", q.data?.yields.length]] as const).map(([id, label, n]) => (
+                  <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
+                    {tab === id ? <motion.span layoutId="sw-tab" className="wall-on" transition={{ type: "spring", stiffness: 340, damping: 30 }} /> : null}
+                    {label} {n ? <b>{n}</b> : null}
+                  </button>
+                ))}
+              </div>
+              <Drawer label={`${SWAP_REFUSALS.length} refused`} title="Refused on purpose">
+                <TxLines rows={SWAP_REFUSALS.map((r) => ({ hash: r.hash, label: r.label, refused: reasonOf(r.label, r.reason) }))} />
+              </Drawer>
+              <Link to="/solvers" className="pill">
+                Run a solver
+              </Link>
+            </header>
+            {tab === "swaps" ? (
+              <>
+                {q.status === "ok" && !swaps.length ? <p className="sw-none">No swaps yet.</p> : null}
+                <ul className="srs">{q.status === "loading" ? Array.from({ length: 4 }, (_, i) => <li key={i} className="sr sr-load" />) : (all ? swaps : swaps.slice(0, FIRST)).map((i) => <Done key={i.id.toString()} i={i} />)}</ul>
+                {!all && swaps.length > FIRST ? (
+                  <div className="wall-more">
+                    <button type="button" className="btn btn-primary btn-xl" onClick={() => setAll(true)}>
+                      All {swaps.length}
+                    </button>
+                  </div>
+                ) : null}
+                {settled.length ? (
+                  <dl className="sw-sums">
+                    <div>
+                      <dt>Settled</dt>
+                      <dd>
+                        {settled.length}
+                        <i>/{swaps.length}</i>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Paid short</dt>
+                      <dd>{settled.filter((i) => i.userOut < i.signedMin).length}</dd>
+                    </div>
+                  </dl>
+                ) : null}
+              </>
+            ) : q.data?.yields.length ? (
+              <>
+                <div className="table-wrap yld">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th className="r">Parked USDC</th>
+                        <th className="r">Got back</th>
+                        <th className="r">Had to beat</th>
+                        <th className="r">Extra</th>
+                        <th>Solver</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-        </section>
-
-        <section className="section-tight" aria-label="Refusals">
-          <h2 className="h2">Refused on purpose</h2>
-          <p className="small muted">Real transactions we sent to show each guard holds.</p>
-          <ul className="refusal-list">
-            {SWAP_REFUSALS.map((r) => (
-              <li key={r.hash} className="refusal-item">
-                <span className="chip chip-fail">{reasonOf(r.label, r.reason)}</span>
-                <span className="small">{r.label}</span>
-                <TxLink hash={r.hash} />
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section id="yield" className="section-tight" aria-label="Yield intents">
-          <h2 className="h2">Yield intents</h2>
-          <p className="small muted">The user parks USDC; the solver is paid only from yield above Blend's own b_rate change over the same period. Blend testnet prices come from Blend's mock oracle, said plainly.</p>
-          {q.status === "ok" && q.data.yields.length ? (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Intent</th>
-                    <th className="r">Amount</th>
-                    <th className="r">Got</th>
-                    <th className="r">Benchmark</th>
-                    <th className="r">Surplus</th>
-                    <th>Solver</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {q.data.yields.map((y) => (
-                    <tr key={y.id.toString()}>
-                      <td className="mono">#{y.id.toString()}</td>
-                      <td className="r mono">
-                        {units(y.amount, 4)} {tokenName(y.token)}
-                      </td>
-                      <td className="r mono">{y.got > 0n ? `${units(y.got, 7)} ${tokenName(y.token)}` : "n/a"}</td>
-                      <td className="r mono">{y.benchmark > 0n ? `${units(y.benchmark, 7)} ${tokenName(y.token)}` : "n/a"}</td>
-                      <td className="r mono">{y.status === "Closed" ? `${units(y.surplus, 7)} ${tokenName(y.token)} (solver ${bps(y.solverBps)} of it)` : "n/a"}</td>
-                      <td className="small">{y.solver ? <SolverName who={y.solver} of={solverOf} /> : "n/a"}</td>
-                      <td>
-                        <Status s={y.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : q.status === "ok" ? (
-            <EmptyState art="empty-swap" title="No yield intents yet" />
-          ) : null}
-        </section>
-      </div>
-    </div>
-  );
-}
-
-export function SwapDetail() {
-  const { id = "" } = useParams();
-  const f = useChain(`intent:${id}`, () => intentFull(id));
-  const rec = REC_INTENTS[id];
-  const refusals: LadderRefusal[] = (rec?.txs ?? []).filter((t) => t.expect !== "success").map((t) => ({ who: t.by ?? "", label: t.label, hash: t.hash, reason: reasonOf(t.label, t.reason) }));
-  return (
-    <div className="page">
-      <div className="wrap">
-        <nav className="crumbs" aria-label="Breadcrumb">
-          <Link to="/swap">Swap</Link> <span aria-hidden="true">/</span> <span>Swap {id}</span>
-        </nav>
-        <header className="sd-head">
-          <h1 className="h1">Swap {id}</h1>
-          <a className="btn btn-outline btn-sm sd-ext" href={`https://stellar.expert/explorer/testnet/contract/${D.contracts.intents.contract}`} target="_blank" rel="noreferrer">
-            Contract <Icon name="ext" size={16} />
-          </a>
-        </header>
-        {f.status === "loading" ? <SurplusReceipt state="loading" /> : null}
-        {f.status === "error" ? <SurplusReceipt state="error" error={f.error} retry={f.retry} /> : null}
-        {f.status === "ok" ? (
-          <div className="sd-grid">
-            <SurplusReceipt r={receiptFrom(f.data)} />
-            <div className="sd-side">
-              <BidLadder
-                title={`${units(f.data.intent.amountIn, 4)} ${tokenName(f.data.intent.tokenIn)} → ${tokenName(f.data.intent.tokenOut)}`}
-                status={f.data.intent.status}
-                bids={f.data.bids}
-                line={f.data.intent.status === "Settled" ? f.data.intent.reference : f.data.intent.signedMin}
-                lineLabel={f.data.intent.status === "Settled" ? "Reference" : "Signed floor"}
-                unit={tokenName(f.data.intent.tokenOut)}
-                solverBps={f.data.intent.solverBps}
-                winner={f.data.intent.winner}
-                window={`${f.data.bids.length} ${f.data.bids.length === 1 ? "bid" : "bids"}`}
-                refusals={refusals}
-              />
-              {rec?.quote?.url ? (
-                <div className="card-flat sd-quote">
-                  <h2 className="h3">Where the floor came from</h2>
-                  <p className="small break">
-                    <a href={rec.quote.url} target="_blank" rel="noreferrer">
-                      Horizon strict-send
-                    </a>{" "}
-                    {rec.quote.fetchedAt ? `fetched ${rec.quote.fetchedAt.slice(0, 19).replace("T", " ")} UTC` : ""}
-                  </p>
-                  {rec.quote.path?.length ? <p className="small muted">best path via {rec.quote.path.map((p) => p.split(":")[0]).join(" → ")} (classic pools a contract cannot touch)</p> : null}
+                    </thead>
+                    <tbody>
+                      {q.data.yields.map((y) => (
+                        <YieldRow key={y.id.toString()} y={y} name={y.solver ? of(y.solver).name : ""} />
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              ) : null}
-              {rec?.notes?.length ? (
-                <div className="card-flat sd-notes">
-                  <h2 className="h3">Notes from the run</h2>
-                  {rec.notes.map((n) => (
-                    <p key={n} className="small muted">
-                      {n}
-                    </p>
-                  ))}
-                </div>
-              ) : null}
-              {rec?.txs.length ? (
-                <div className="card-flat sd-notes">
-                  <h2 className="h3">Every transaction</h2>
-                  <ul className="tx-list">
-                    {rec.txs.map((t) => (
-                      <li key={t.hash}>
-                        <span className={`dot ${t.expect === "success" ? "pass" : "fail"}`} />
-                        <span className="small">{t.label}</span>
-                        <TxLink hash={t.hash} />
-                      </li>
+                <div className="yld-more">
+                  <span className="chip chip-team">Mock oracle</span>
+                  <Drawer label="On chain" title="Yield">
+                    {q.data.yields.map((y) => (
+                      <Facts
+                        key={y.id.toString()}
+                        rows={[
+                          ["Yield intent", `#${y.id}, ${y.status.toLowerCase()}`],
+                          ["Solver's share", `${y.solverBps / 100}% of the extra`],
+                          ["Held at least", `${y.minSecs} seconds`],
+                          ["Trader got", `${units(y.userOut, 7)} ${tokenName(y.token)}`],
+                          ["Pool", <span className="mono">{y.pool ?? y.benchPool}</span>],
+                          ["Prices", "Blend's own testnet oracle, which is a mock"],
+                        ]}
+                      />
                     ))}
-                  </ul>
+                  </Drawer>
                 </div>
-              ) : null}
-              <p className="small muted">
-                Posted by <Addr a={f.data.intent.user} />. Read live from Soroban RPC.
-              </p>
-            </div>
-          </div>
+              </>
+            ) : q.status === "ok" ? (
+              <p className="sw-none">No yield swaps yet.</p>
+            ) : null}
+          </>
         ) : null}
-      </div>
-    </div>
+      </section>
+    </>
   );
 }
