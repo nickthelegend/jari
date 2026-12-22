@@ -2,7 +2,8 @@
  * Pay testnet storage rent for the six contracts from outside, without redeploying.
  *
  * Every write tops up the contract's instance and code to 30 days once under 7 are left. When testnet
- * rent spikes, that one top-up can cost more than a transaction may pay (429 XLM), and the write fails.
+ * rent spikes, that one top-up can cost more than a normal transaction can offer (429 XLM), and it lands on
+ * whoever writes first.
  * This keeps the entries far enough from the 7 day line, in steps that each stay under 400 XLM.
  *
  *   pnpm extend:storage                       print expiry dates and today's cost, send nothing

@@ -7,10 +7,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Asset, BASE_FEE, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { TESTNET, connect, type Deployment } from "../packages/sdk/src/index.ts";
+import { FEE_LIMIT, TESTNET, connect, type Deployment } from "../packages/sdk/src/index.ts";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const DEPLOYMENTS = `${ROOT}deployments/testnet.json`;
+
+/** A generous fee offer that still fits a normal transaction. */
+export const atMost = (fee: bigint) => (fee > FEE_LIMIT - 100n ? FEE_LIMIT - 100n : fee);
 
 /** CLI identity names, by role. */
 export const IDENTITIES = {

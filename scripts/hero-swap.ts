@@ -40,7 +40,7 @@ import {
 } from "../packages/sdk/src/index.ts";
 import { PairGraph, plan as planRoute } from "../packages/solver-sdk/src/index.ts";
 import { existsSync } from "node:fs";
-import { ROOT, pumasi, readJson, sleep, who, writeJson } from "./lib.ts";
+import { ROOT, atMost, pumasi, readJson, sleep, who, writeJson } from "./lib.ts";
 
 const p = pumasi();
 const d = p.deployment;
@@ -132,7 +132,7 @@ function widen(sim: rpc.Api.SimulateTransactionSuccessResponse, extraRw: xdr.Led
   return new SorobanDataBuilder(built)
     .setFootprint(ro, [...rw.values()])
     .setResources(Math.min(Number(r.instructions) * 2, 100_000_000), Number(r.diskReadBytes) * 2 + 20_000, Number(r.writeBytes) * 2 + 5_000)
-    .setResourceFee(BigInt(sim.minResourceFee) * 3n + 1_000_000n)
+    .setResourceFee(atMost(BigInt(sim.minResourceFee) * 3n + 1_000_000n))
     .build();
 }
 

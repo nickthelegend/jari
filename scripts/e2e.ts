@@ -46,7 +46,7 @@ import {
 } from "../packages/sdk/dist/index.js";
 import { startServer, teamKey, loadEnv, codaFile, schemaText, sha256, anthropicReady, type TxRecord } from "../packages/agent/src/index.ts";
 import { deployBudget, demoCaps } from "./budgets.ts";
-import { ROOT, readJson, sleep } from "./lib.ts";
+import { ROOT, atMost, readJson, sleep } from "./lib.ts";
 
 loadEnv();
 if (!anthropicReady()) {
@@ -186,7 +186,7 @@ function widen(sim: rpc.Api.SimulateTransactionSuccessResponse, extra: xdr.Ledge
   return new SorobanDataBuilder(built)
     .setFootprint(ro, [...rw.values()])
     .setResources(Math.min(Number(r.instructions) * 2, 100_000_000), Number(r.diskReadBytes) * 2 + 20_000, Number(r.writeBytes) * 2 + 5_000)
-    .setResourceFee(BigInt(sim.minResourceFee) * 3n + 1_000_000n)
+    .setResourceFee(atMost(BigInt(sim.minResourceFee) * 3n + 1_000_000n))
     .build();
 }
 async function simulate(source: string, op: xdr.Operation, label: string) {
