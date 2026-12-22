@@ -43,8 +43,8 @@ body:has(.ss) .nav-inner { background: rgb(12 12 12 / 0.94); }
 .ss-stamp img { width: 100%; height: 100%; filter: drop-shadow(0 34px 26px rgb(0 0 0 / 0.42)); }
 .ss[data-ink="dark"] .ss-stamp img { filter: drop-shadow(0 0 1px rgb(255 255 253 / 0.5)) drop-shadow(0 30px 30px #000); }
 
-.btn-xl { min-height: 72px; padding: 0 34px; font-size: 22px; letter-spacing: -0.02em; gap: 18px; }
-.btn-xl .btn-ico { width: 44px; height: 44px; margin-right: -18px; }
+.btn-xl { min-height: 60px; padding: 0 30px; font-size: 19px; letter-spacing: -0.025em; gap: 12px; }
+.btn-xl .btn-ico svg { width: 20px; height: 20px; }
 .ss-go { position: absolute; right: 28px; bottom: 26px; z-index: 3; }
 
 /* ---------------------------------------- the papers it stamped */
