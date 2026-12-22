@@ -29,7 +29,7 @@ function Hero() {
       </picture>
       <picture className="ln-room ln-lit" data-on={lit ? "" : undefined}>
         <source media="(max-width: 767px)" srcSet="/art/hero-row-phone.webp" />
-        <img src="/art/hero-row.webp" alt="A row of empty chairs in a dark room. An agent sits in the middle one." width={2400} height={1350} onLoad={() => setLit(true)} />
+        <img src="/art/hero-row.webp" alt="A row of figures in the dark. One stands in the light." width={2400} height={1350} onLoad={() => setLit(true)} />
       </picture>
       <div className="ln-say wrap">
         <h1>
