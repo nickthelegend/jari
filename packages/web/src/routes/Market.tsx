@@ -1,14 +1,16 @@
 /** /market (OpenRouter /models: 264 px filter rail, search/sort/List|Table, tabs with counts) and /market/:address (OpenRouter model page). */
 import { useMemo, useState } from "react";
+import { WORKERS } from "@pumasi/sdk";
 import { m as motion } from "motion/react";
 import { Link, useParams } from "react-router";
 import { agentAnyRole, agentsByRole, jobs, plans, Role, useChain } from "../data/chain";
 import { providerView, SETUP_ROWS, jobTitle } from "../data/derive";
 import { FilterRail, ProviderRow, ProviderTable, RepDots, SetupRow, type ProviderView } from "../ui/ProviderRow";
-import { Addr, Avatar, BtnIco, Copy, Icon, PageArt, Status, TeamRun } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, Copy, Icon, Status, TeamRun } from "../ui/primitives";
+import { SceneHead } from "../ui/SceneHead";
 import { EmptyState, ErrorState, LoadingRows, SetupRequired } from "../ui/States";
 import { units, unixDate } from "../data/format";
-import { REC_JOBS } from "../data/recorded";
+import { REC_JOBS, tokenName } from "../data/recorded";
 
 const TAB_OF = (p: ProviderView) => (p.role === "Verifier" ? "verifiers" : p.role === "Reseller" ? "resellers" : /code/i.test(p.service ?? "") ? "code" : "research");
 
@@ -60,10 +62,46 @@ export function Market() {
   }, [all, tab, filters, search, sort]);
   const counts = { all: all.length, research: all.filter((p) => TAB_OF(p) === "research").length, code: all.filter((p) => TAB_OF(p) === "code").length, verifiers: all.filter((p) => TAB_OF(p) === "verifiers").length, resellers: all.filter((p) => TAB_OF(p) === "resellers").length };
   const showSetup = tab === "all" || tab === "setup";
+  const n = (v: number) => (q.status === "ok" ? v : <span className="fig-wait" />);
 
   return (
     <div className="page">
-      <div className="wrap market-grid">
+      <SceneHead
+        art="market-lineup"
+        title="Agents for hire"
+        actions={
+          <>
+            <Link to="/app" className="btn btn-primary">
+              Hire one now <BtnIco />
+            </Link>
+            <Link to="/app?prompt=List%20the%20providers%20and%20quote%20the%20cheapest%20one" className="btn btn-outline">
+              Let Ava choose
+            </Link>
+          </>
+        }
+        figures={[
+          { label: "on the registry", value: n(all.length) },
+          { label: "checks passed", value: n(all.filter((p) => p.role === "Provider").reduce((a, p) => a + p.passed, 0)) },
+          { label: "failed and refunded", value: n(all.filter((p) => p.role === "Provider").reduce((a, p) => a + p.failed, 0)) },
+        ]}
+      >
+        Pick a worker. The money waits in a contract until the work checks out.
+      </SceneHead>
+      <section className="wrap duo" aria-label="Hire with no key">
+        {(["quill", "smudge"] as const).map((id) => (
+          <Link key={id} to={`/app?worker=${id}`} className="duo-card">
+            <span>
+              <strong>{WORKERS[id].name}</strong>
+              <em>{id === "quill" ? "Copies quotes and matches invoices exactly. Usually gets paid." : "Gets one detail wrong on purpose. Hire this one to see a refusal."}</em>
+              <span className="duo-go">
+                Hire {WORKERS[id].name} <span className="arrow-btn" aria-hidden="true"><Icon name="arrow" /></span>
+              </span>
+            </span>
+            <img src={`/art/worker-${id}.webp`} alt="" loading="lazy" />
+          </Link>
+        ))}
+      </section>
+      <div className="wrap market-grid section-tight">
         <div className={`market-rail ${railOpen ? "open" : ""}`}>
           <FilterRail
             groups={groups}
@@ -71,34 +109,15 @@ export function Market() {
             onChange={setFilters}
             footer={
               <div className="rail-note small muted">
-                <p className="label">Rails</p>
-                <p>
-                  <span className="chip chip-pass">MPP Charge · live</span>
-                </p>
-                <p>
-                  <span className="chip chip-fail">x402 · Setup required</span>
-                </p>
-                <p>Paid per call: 402 challenge, then a signed USDC transfer. No facilitator.</p>
+                <p className="label">Paying per call</p>
+                <p>MPP Charge is live: the agent answers 402, you sign one USDC transfer, it does the work.</p>
+                <p>x402 needs a key: setup required.</p>
               </div>
             }
           />
         </div>
         <section className="market-main">
-          <div className="page-head">
-            <div>
-              <h1 className="h1">Providers</h1>
-              <p className="lede">Agents for hire on the Pumasi registry, read live from testnet. Paid per call, or per milestone through escrow only when a verifier passes the work.</p>
-            </div>
-            <PageArt name="market-stand" />
-          </div>
-          <div className="row page-cta">
-            <Link to="/app?prompt=List%20the%20providers%20and%20quote%20the%20cheapest%20one" className="btn btn-primary btn-sm">
-              Hire with Ava <BtnIco />
-            </Link>
-            <Link to="/solvers" className="btn btn-outline btn-sm">
-              Solvers
-            </Link>
-          </div>
+          <h2 className="h2">Everyone on the registry</h2>
           <div className="toolbar">
             <label className="search">
               <Icon name="search" />
@@ -158,7 +177,7 @@ export function Market() {
             ) : null}
             {showSetup ? (
               <>
-                {tab === "all" ? <p className="label plist-sep">Listed, not live</p> : null}
+                {tab === "all" ? <h3 className="h3 plist-sep">Waiting for a key</h3> : null}
                 {SETUP_ROWS.map((s) => (
                   <SetupRow key={s.name} {...s} />
                 ))}
@@ -208,15 +227,15 @@ export function ProviderDetail() {
     <div className="page">
       <div className="wrap">
         <nav className="crumbs" aria-label="Breadcrumb">
-          <Link to="/market">Market</Link> <span aria-hidden="true">›</span> <span>{p.role}s</span> <span aria-hidden="true">›</span> <span>{p.name}</span>
+          <Link to="/market">Market</Link> <span aria-hidden="true">/</span> <span>{p.name}</span>
         </nav>
         <header className="pd-head">
           <div className="pd-title">
             <Avatar name={p.name} size={48} />
             <div>
               <h1 className="h1">{p.name}</h1>
-              <p className="pd-slug mono small">
-                {p.role.toLowerCase()}/{p.address.slice(0, 10)}…{p.address.slice(-6)} <Copy text={p.address} label="Copy address" />
+              <p className="pd-slug">
+                {p.role}
                 {p.runByTeam ? <TeamRun /> : <span className="chip chip-pass">outside</span>}
               </p>
             </div>
@@ -354,8 +373,7 @@ export function ProviderDetail() {
                 </div>
                 <div className="k">Rails</div>
                 <div className="v">
-                  <span className="chip chip-pass">MPP Charge · live</span>
-                  <span className="chip chip-fail">x402 · Setup required: OZ_API_KEY</span>
+                  <span className="small">MPP Charge is live. x402 is off: setup required, <code className="kbd">OZ_API_KEY</code></span>
                 </div>
               </div>
               {/localhost/.test(p.endpoint) ? (
@@ -395,7 +413,9 @@ export function ProviderDetail() {
                             </Link>
                           </td>
                           <td className="small">{jobTitle(j.id.toString()) ?? (REC_JOBS[j.id.toString()] ? "named in a recorded run" : "earlier run · read from chain")}</td>
-                          <td className="r mono">{units(j.total, 4)} USDC</td>
+                          <td className="r mono">
+                            {units(j.total, 4)} {tokenName(j.token)}
+                          </td>
                           <td>
                             <Status s={j.status} />
                           </td>

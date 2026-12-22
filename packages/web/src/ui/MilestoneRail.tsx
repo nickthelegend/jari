@@ -43,9 +43,9 @@ export function MilestoneRail({ ms, unit = "USDC", compact = false }: { ms: Rail
   return (
     <div className={`mrail ${compact ? "compact" : ""}`}>
       <div className="mrail-head">
-        <span className="label">Milestones</span>
-        <span className="mrail-count mono">
-          {passed} / {ms.length} passed
+        <h2 className="h3">The verdicts</h2>
+        <span className="mrail-count">
+          {passed} of {ms.length} passed
         </span>
       </div>
       <div className="mrail-progress" aria-hidden="true">
@@ -64,19 +64,36 @@ export function MilestoneRail({ ms, unit = "USDC", compact = false }: { ms: Rail
               <div className="mnode-body">
                 <div className="mnode-top">
                   <h4 className="mnode-title">
-                    <span className="muted mono">M{m.n}</span> {m.title}
+                    {m.title}
                   </h4>
                   <span className={`mono mnode-amt ${node === "refund" || node === "fail" ? "strike-kaki" : ""}`}>
                     {units(m.amount, 4)} {unit}
                   </span>
                 </div>
                 <div className="mnode-chips">
-                  <span className="chip chip-cobalt">{m.kind}</span>
-                  <span className="chip chip-muted">{m.verifierLabel}</span>
-                  <span className={`mnode-word small ${node}`}>{WORD[node]}</span>
+                  <span className={`mnode-word ${node}`}>{WORD[node]}</span>
+                  <span className="small muted">Judged by {m.verifierLabel}</span>
                 </div>
                 {!compact ? (
                   <div className="mnode-evidence">
+                    {m.verdicts.map((v) => (
+                      <div key={v.reportHash} className={`verdict ${v.pass ? "pass" : "fail"}`}>
+                        <span className={`chip ${v.pass ? "chip-pass" : "chip-fail"}`}>
+                          <Icon name={v.pass ? "check" : "x"} size={14} />
+                          {v.verifier}: {v.pass ? "PASS" : "FAIL"}
+                        </span>
+                        {v.why ? <span className="small verdict-why">{v.why}</span> : null}
+                        <span className="ev-line">
+                          <span className="ev-k">report</span>
+                          <span className="mono">{v.reportHash.slice(0, 12)}…</span>
+                          {v.tx ? <TxLink hash={v.tx} label="attest tx" /> : null}
+                        </span>
+                      </div>
+                    ))}
+                    <details className="behind mnode-hashes">
+                      <summary>
+                        <Icon name="arrow" size={14} /> Hashes
+                      </summary>
                     {m.checkHash ? (
                       <p className="ev-line">
                         <span className="ev-k">check</span>
@@ -92,20 +109,7 @@ export function MilestoneRail({ ms, unit = "USDC", compact = false }: { ms: Rail
                         {m.deliverTx ? <TxLink hash={m.deliverTx} label="deliver tx" /> : null}
                       </p>
                     ) : null}
-                    {m.verdicts.map((v) => (
-                      <div key={v.reportHash} className={`verdict ${v.pass ? "pass" : "fail"}`}>
-                        <span className={`chip ${v.pass ? "chip-pass" : "chip-fail"}`}>
-                          <Icon name={v.pass ? "check" : "x"} size={14} />
-                          {v.verifier}: {v.pass ? "PASS" : "FAIL"}
-                        </span>
-                        {v.why ? <span className="small verdict-why">{v.why}</span> : null}
-                        <span className="ev-line">
-                          <span className="ev-k">report</span>
-                          <span className="mono">{v.reportHash.slice(0, 12)}…</span>
-                          {v.tx ? <TxLink hash={v.tx} label="attest tx" /> : null}
-                        </span>
-                      </div>
-                    ))}
+                    </details>
                     {node === "refund" ? <p className="small kaki">Not delivered: refunded to the buyer when an earlier milestone failed (same tx as that verdict).</p> : null}
                   </div>
                 ) : null}

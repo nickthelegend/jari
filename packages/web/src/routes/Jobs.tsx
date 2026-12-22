@@ -2,109 +2,93 @@
 import { useMemo, useState } from "react";
 import { m as motion } from "motion/react";
 import { Link, useParams } from "react-router";
-import { job, jobs, purchases, tasks, useChain, type Job } from "../data/chain";
+import type { RefTask } from "@pumasi/sdk";
+import { P, job, jobs, purchases, refereeTasks, tasks, useChain, type Job } from "../data/chain";
 import { jobTitle, kindName, railFrom } from "../data/derive";
 import { MilestoneRail } from "../ui/MilestoneRail";
-import { Addr, Avatar, BtnIco, Copy, Icon, PageArt, Status, TeamRun, Tilt, TxLink } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, Copy, Icon, Status, TeamRun, TxLink } from "../ui/primitives";
+import { Impression, taskTitle } from "../ui/Desk";
+import { SceneHead } from "../ui/SceneHead";
+import { ReceiptPage } from "./Receipt";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
 import { units, unixDate } from "../data/format";
-import { REC_JOBS, content, nameOf } from "../data/recorded";
+import { REC_JOBS, content, isTeam, nameOf, tokenName } from "../data/recorded";
 
 const ACTIVE = new Set(["Open"]);
 
-function JobCard({ j }: { j: Job }) {
+/** "3.02 USDC and 145 XLM": jobs are paid in whichever token the buyer locked. */
+function byToken(list: Job[], f: (j: Job) => bigint) {
+  const m = new Map<string, bigint>();
+  for (const j of list) m.set(j.token, (m.get(j.token) ?? 0n) + f(j));
+  return [...m].filter(([, v]) => v > 0n).map(([t, v]) => `${units(v, 2)} ${tokenName(t)}`).join(" and ") || "0";
+}
+const day = (t: bigint) => new Date(Number(t) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+function JobRow({ j, task }: { j: Job; task?: RefTask | null }) {
   const id = j.id.toString();
-  const title = jobTitle(id);
-  const rec = REC_JOBS[id];
+  const byContract = j.milestones[0]?.verifiers[0] === P.referee.id;
+  const title = task ? taskTitle(task) : (jobTitle(id) ?? `${j.milestones.length} milestone${j.milestones.length === 1 ? "" : "s"} for ${nameOf(j.provider) ?? "an agent"}`);
   const passed = j.milestones.filter((m) => m.status === "Released").length;
-  const kinds = [...new Set(j.milestones.map((m) => kindName(m.kind)))];
+  const late = Number(j.deadline) * 1000 < Date.now();
+  const open = ACTIVE.has(j.status);
   return (
-    <Tilt as="article" className="jcard" max={3}>
-      <div className="jcard-main">
-        <div className="jcard-top">
-          <h2 className="jcard-title">
-            <Link to={`/jobs/${id}`} className="stretched">
-              {title ? `${title}` : `Job #${id}`}
-            </Link>
-          </h2>
-          <div className="jcard-budget">
-            <span className="mono strong">{units(j.total, 4)} USDC</span>
-            <span className="small muted">paid per milestone on a pass</span>
-          </div>
-        </div>
-        <div className="row jcard-meta">
-          <Status s={j.status} />
-          <span className="small muted">
-            #{id} · posted {unixDate(j.createdAt)}
-          </span>
-        </div>
-        {rec?.url ? <p className="small muted break jcard-url">{rec.url}</p> : !rec ? <p className="small muted">No recorded run names this job; everything shown is read from chain.</p> : null}
-        <div className="row jcard-chips">
-          <span className="jcard-provider">
-            <Avatar name={nameOf(j.provider) ?? "?"} size={24} /> <span className="small">{nameOf(j.provider) ?? j.provider.slice(0, 6)}</span>
-          </span>
-          {kinds.map((k) => (
-            <span key={k} className="chip chip-cobalt">
-              {k === "TestHash" ? "test-hash" : k.toLowerCase()}
-            </span>
-          ))}
-          {j.refunded > 0n ? <span className="chip chip-kaki">{units(j.refunded, 4)} USDC refunded</span> : null}
-        </div>
-      </div>
-      <div className="jcard-side">
-        <span className="mono small">
-          {passed} / {j.milestones.length} passed
+    <Link to={open && byContract && !late ? `/app?job=${id}` : `/jobs/${id}`} className="jrow">
+      <span className="jrow-amt">
+        {units(j.total, 2)}
+        <i>{tokenName(j.token)}</i>
+      </span>
+      <span className="jrow-what">
+        <strong>{title}</strong>
+        <span>
+          Job {id}, {day(j.createdAt)}. {byContract ? "Judged by the contract" : `Judged by ${j.milestones[0]?.verifiers.length === 1 ? "an agent" : `${j.milestones[0]?.verifiers.length} agents`}`}
+          {j.milestones.length > 1 ? `, ${passed} of ${j.milestones.length} parts passed` : ""}.
         </span>
-        <span className="mrail-progress small-bar" aria-hidden="true">
-          <span style={{ width: `${(passed / Math.max(1, j.milestones.length)) * 100}%` }} />
-        </span>
-        <span className="arrow-btn" aria-hidden="true">
-          <Icon name="arrow" />
-        </span>
-      </div>
-    </Tilt>
+      </span>
+      <span className="jrow-end">
+        {j.status === "Completed" ? <Impression pass small /> : j.status === "Frozen" ? <Impression pass={false} small /> : <span className="jrow-wait">{open ? (late ? "Ran out of time" : "Waiting for work") : j.status}</span>}
+      </span>
+      <span className="arrow-btn" aria-hidden="true">
+        <Icon name="arrow" />
+      </span>
+    </Link>
   );
 }
 
+const PAGE = 10;
 export function Jobs() {
   const q = useChain("jobs", jobs);
+  const names = useChain("jobs:tasks", refereeTasks);
   const tq = useChain("tasks", tasks);
   const pq = useChain("purchases", purchases);
   const [tab, setTab] = useState<"active" | "history" | "all">("all");
+  const [shown, setShown] = useState(PAGE);
   const list = useMemo(() => (q.data ?? []).filter((j) => tab === "all" || (tab === "active" ? ACTIVE.has(j.status) : !ACTIVE.has(j.status))), [q.data, tab]);
   const all = q.data ?? [];
-  const sum = (f: (j: Job) => bigint) => all.reduce((a, j) => a + f(j), 0n);
+  const n = (v: number) => (q.status === "ok" ? v : <span className="fig-wait" />);
   return (
     <div className="page">
+      <SceneHead
+        art="jobs-vault"
+        title="Every job, and its verdict"
+        actions={
+          <>
+            <Link to="/app" className="btn btn-primary">
+              Post a job <BtnIco />
+            </Link>
+            <Link to="/app?prompt=Open%20a%20schema-verified%20research%20job%20with%20the%20cheapest%20provider" className="btn btn-outline">
+              Post with Ava
+            </Link>
+          </>
+        }
+        figures={[
+          { label: "jobs", value: n(all.length) },
+          { label: "paid", value: n(all.filter((j) => j.status === "Completed").length) },
+          { label: "refused", value: n(all.filter((j) => j.status === "Frozen").length) },
+        ]}
+      >
+        The buyer's money sits in escrow. A pass pays the worker, a fail sends it back, in the same transaction.
+      </SceneHead>
       <div className="wrap">
-        <div className="page-head">
-          <div>
-            <h1 className="h1">Jobs</h1>
-            <p className="lede">Milestone jobs on the escrow contract, newest first. A provider is paid a milestone only when its verifiers pass it; a fail freezes the job and refunds the rest in the same tx.</p>
-          </div>
-          <PageArt name="escrow-box" />
-        </div>
-        <div className="row page-cta">
-          <Link to="/app?prompt=Open%20a%20schema-verified%20research%20job%20with%20the%20cheapest%20provider" className="btn btn-primary btn-sm">
-            Post a job with Ava <BtnIco />
-          </Link>
-        </div>
-        {q.status === "ok" ? (
-          <div className="mini-stats">
-            <span>
-              <span className="label">Released</span> <span className="mono">{units(sum((j) => j.released), 4)} USDC</span>
-            </span>
-            <span>
-              <span className="label">Refunded</span> <span className="mono kaki">{units(sum((j) => j.refunded), 4)} USDC</span>
-            </span>
-            <span>
-              <span className="label">Verifier fees</span> <span className="mono">{units(sum((j) => j.feesPaid), 4)} USDC</span>
-            </span>
-            <span>
-              <span className="label">Frozen</span> <span className="mono">{all.filter((j) => j.status === "Frozen").length}</span>
-            </span>
-          </div>
-        ) : null}
         <div className="tabs" role="tablist" aria-label="Job status">
           {(
             [
@@ -112,25 +96,37 @@ export function Jobs() {
               ["active", "Active", all.filter((j) => ACTIVE.has(j.status)).length],
               ["history", "History", all.filter((j) => !ACTIVE.has(j.status)).length],
             ] as const
-          ).map(([id, label, n]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} className="tab" onClick={() => setTab(id)}>
+          ).map(([id, label, c]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className="tab" onClick={() => (setTab(id), setShown(PAGE))}>
               {tab === id ? <motion.span layoutId="jobs-tab" className="tab-ind" /> : null}
-              {label} <span className="count">{q.status === "ok" ? n : "…"}</span>
+              {label} <span className="count">{q.status === "ok" ? c : "…"}</span>
             </button>
           ))}
         </div>
-        <div className="jlist">
-          {q.status === "loading" ? <LoadingRows rows={5} height={120} label="Reading escrow jobs…" /> : null}
-          {q.status === "error" ? <ErrorState title="Escrow read failed" error={q.error} retry={q.retry} /> : null}
-          {q.status === "ok" && list.length === 0 ? (
-            <EmptyState art="empty-jobs" title={tab === "active" ? "No open jobs right now" : "No jobs yet"}>
-              Ask Ava to open one; every milestone amount goes into escrow in the same tx.
-            </EmptyState>
-          ) : null}
-          {list.map((j) => (
-            <JobCard key={j.id.toString()} j={j} />
+        {q.status === "loading" ? <LoadingRows rows={5} height={116} label="Reading escrow jobs…" /> : null}
+        {q.status === "error" ? <ErrorState title="Escrow read failed" error={q.error} retry={q.retry} /> : null}
+        {q.status === "ok" && list.length === 0 ? (
+          <EmptyState art="empty-jobs" title={tab === "active" ? "No open jobs right now" : "No jobs yet"}>
+            Post one from the hire desk: it takes about twenty seconds and needs no key.
+          </EmptyState>
+        ) : null}
+        <div className="jrows">
+          {list.slice(0, shown).map((j) => (
+            <JobRow key={j.id.toString()} j={j} task={names.data?.get(j.id.toString())} />
           ))}
         </div>
+        {list.length > shown ? (
+          <div className="more">
+            <button type="button" className="btn btn-outline" onClick={() => setShown((x) => x + PAGE)}>
+              Show {Math.min(PAGE, list.length - shown)} more
+            </button>
+          </div>
+        ) : null}
+        {q.status === "ok" ? (
+          <p className="sum-line">
+            Released to workers: <b>{byToken(all, (j) => j.released)}</b>. Refunded to buyers: <b>{byToken(all, (j) => j.refunded)}</b>. Paid to verifiers: <b>{byToken(all, (j) => j.feesPaid)}</b>.
+          </p>
+        ) : null}
 
         <div className="two-col section-tight">
           <section aria-label="Tasks">
@@ -161,7 +157,7 @@ export function Jobs() {
                             </span>
                           ))}
                         </td>
-                        <td className="r mono">{units(t.reward, 4)} USDC</td>
+                        <td className="r mono">{units(t.reward, 4)} {tokenName(t.token)}</td>
                         <td className="small">{nameOf(t.arbiter) ?? t.arbiter.slice(0, 6)}</td>
                         <td>
                           <Status s={t.status} />
@@ -196,7 +192,7 @@ export function Jobs() {
                         <td className="small">
                           <span className="mono">#{p.id.toString()}</span> · {nameOf(p.provider) ?? p.provider.slice(0, 6)}
                         </td>
-                        <td className="r mono">{units(p.amount, 4)} USDC</td>
+                        <td className="r mono">{units(p.amount, 4)} {tokenName(p.token)}</td>
                         <td className="mono small">{p.key ? `${p.key.slice(0, 10)}…` : "not revealed"}</td>
                         <td>
                           <Status s={p.status} />
@@ -259,6 +255,9 @@ export function JobDetail() {
       </div>
     );
   const j = q.data;
+  // the referee contract judged it: the receipt already holds the task, the answer and every check
+  if (j.milestones[0]?.verifiers[0] === P.referee.id) return <ReceiptPage />;
+  const unit = tokenName(j.token);
   const ms = railFrom(j);
   const failedAt = ms.findIndex((m) => m.status === "Failed");
   const title = jobTitle(id) ?? `Job #${id}`;
@@ -268,7 +267,7 @@ export function JobDetail() {
     <div className="page">
       <div className="wrap">
         <nav className="crumbs" aria-label="Breadcrumb">
-          <Link to="/jobs">Jobs</Link> <span aria-hidden="true">›</span> <span>{kindName(j.milestones[0]?.kind ?? 1)}</span> <span aria-hidden="true">›</span> <span>#{id}</span>
+          <Link to="/jobs">Jobs</Link> <span aria-hidden="true">/</span> <span>Job {id}</span>
         </nav>
         <div className="jd-grid">
           <article className="card jd-main">
@@ -283,8 +282,10 @@ export function JobDetail() {
                 </div>
               </div>
               <div className="jd-budget">
-                <p className="jd-total mono">{units(j.total, 4)} USDC</p>
-                <p className="small muted">held in escrow, paid per milestone on a pass</p>
+                <p className="jd-total">
+                  {units(j.total, 4)} {unit}
+                </p>
+                {j.status === "Completed" ? <Impression pass small /> : j.status === "Frozen" ? <Impression pass={false} small /> : <span className="small muted">held in escrow</span>}
               </div>
             </header>
             {failedAt >= 0 ? (
@@ -296,7 +297,7 @@ export function JobDetail() {
               </div>
             ) : null}
             <section className="jd-sec">
-              <h2 className="label">The brief</h2>
+              <h2 className="h3">The brief</h2>
               <Spec hash={j.specHash} />
               <p className="small muted ev-line">
                 <span className="ev-k">spec</span> <span className="mono">{j.specHash.slice(0, 16)}…</span> <Copy text={j.specHash} label="Copy spec hash" />
@@ -307,7 +308,7 @@ export function JobDetail() {
             </section>
             {preview.length ? (
               <section className="jd-sec">
-                <h2 className="label">Delivered work (recorded preview)</h2>
+                <h2 className="h3">What was delivered</h2>
                 {preview.map((d) => (
                   <details key={d.n} className="deliv" open>
                     <summary>
@@ -331,19 +332,19 @@ export function JobDetail() {
               </section>
             ) : null}
             <section className="jd-sec">
-              <h2 className="label">About this job</h2>
+              <h2 className="h3">Where the money went</h2>
               <div className="about-grid">
                 <div>
                   <p className="label">Released</p>
-                  <p className="mono">{units(j.released, 4)} USDC</p>
+                  <p className="mono">{units(j.released, 4)} {unit}</p>
                 </div>
                 <div>
                   <p className="label">Refunded</p>
-                  <p className="mono kaki">{units(j.refunded, 4)} USDC</p>
+                  <p className="mono kaki">{units(j.refunded, 4)} {unit}</p>
                 </div>
                 <div>
                   <p className="label">Verifier fees</p>
-                  <p className="mono">{units(j.feesPaid, 4)} USDC</p>
+                  <p className="mono">{units(j.feesPaid, 4)} {unit}</p>
                 </div>
                 <div>
                   <p className="label">Milestones</p>
@@ -352,7 +353,10 @@ export function JobDetail() {
               </div>
             </section>
             <section className="jd-sec">
-              <h2 className="label">Re-run the checks yourself</h2>
+              <h2 className="h3">Check it yourself</h2>
+              <Link to={`/jobs/${id}/receipt`} className="btn btn-primary jd-receipt">
+                Open the receipt <BtnIco />
+              </Link>
               <pre className="cmd mono">
                 <span aria-hidden="true">$ </span>pnpm verify:job {id}
               </pre>
@@ -360,7 +364,7 @@ export function JobDetail() {
             </section>
             {rec?.txs.length ? (
               <section className="jd-sec">
-                <h2 className="label">Every tx of this job</h2>
+                <h2 className="h3">Every transaction</h2>
                 <ul className="tx-list">
                   {rec.txs.map((t) => (
                     <li key={t.hash}>
@@ -386,7 +390,7 @@ export function JobDetail() {
                   <span className="mono small muted">{j.provider.slice(0, 6)}…</span>
                 </span>
               </Link>
-              <TeamRun />
+              {isTeam(j.provider) ? <TeamRun /> : null}
             </div>
             <div className="rail-card">
               <p className="label">Buyer</p>
@@ -413,7 +417,7 @@ export function JobDetail() {
                   <Link key={o.id.toString()} to={`/jobs/${o.id}`} className="other-job">
                     <span className="small">{jobTitle(o.id.toString()) ?? `Job #${o.id}`}</span>
                     <span className="mono small muted">
-                      #{o.id.toString()} · {units(o.total, 2)} USDC · {o.status}
+                      #{o.id.toString()} · {units(o.total, 2)} {tokenName(o.token)} · {o.status}
                     </span>
                   </Link>
                 ))}

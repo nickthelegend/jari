@@ -346,7 +346,10 @@ export function HireDesk() {
   const [params, setParams] = useSearchParams();
   const wallet = useWallet();
   const d = useDraft();
-  const [worker, setWorker] = useState<HireWorker>("quill");
+  const [worker, setWorker] = useState<HireWorker>(() => {
+    const w = new URLSearchParams(location.search).get("worker");
+    return w === "smudge" || w === "you" ? w : "quill";
+  });
   const [pay, setPay] = useState<number>(25);
   const [mine, setMine] = useState<RefAnswer | null>(null);
   const onJob = useCallback(

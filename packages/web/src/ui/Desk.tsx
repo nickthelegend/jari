@@ -137,9 +137,11 @@ export interface DeskProps {
   onStamp?: () => void;
   /** Replaces the ticket's middle while you write the answer yourself. */
   editor?: ReactNode;
+  /** A replay: no scrolling to it, no live announcements. */
+  quiet?: boolean;
 }
 
-export function Desk({ phase, task, answer, verdict, jobId, pay, who, onStamp, editor }: DeskProps) {
+export function Desk({ phase, task, answer, verdict, jobId, pay, who, onStamp, editor, quiet }: DeskProps) {
   const reduce = useReducedMotion();
   const last = useRef<Phase>(phase);
   // only a verdict that arrives while you watch gets the slam; a reopened job shows the mark at once
@@ -187,10 +189,10 @@ export function Desk({ phase, task, answer, verdict, jobId, pay, who, onStamp, e
   }, []);
   // on a phone the page is taller than the screen: keep the moment that just happened in view
   useEffect(() => {
-    if (phase === "draft" || !matchMedia("(max-width: 1099px)").matches) return;
+    if (quiet || phase === "draft" || !matchMedia("(max-width: 1099px)").matches) return;
     const top = (desk.current?.getBoundingClientRect().top ?? 0) + scrollY - 84;
     scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
-  }, [phase, reduce]);
+  }, [phase, reduce, quiet]);
   return (
     <div ref={desk} className={`desk ${live ? "desk-live" : ""}`} data-phase={phase}>
       <div className="desk-bg" aria-hidden="true">
@@ -206,7 +208,7 @@ export function Desk({ phase, task, answer, verdict, jobId, pay, who, onStamp, e
 
       <motion.article
         className="tk"
-        aria-live="polite"
+        aria-live={quiet ? undefined : "polite"}
         initial={false}
         animate={live ? { transform: ["translateY(0px) rotate(-1.2deg)", "translateY(0px) rotate(-1.2deg)", "translateY(9px) rotate(-1.9deg)", "translateY(0px) rotate(-1.2deg)"] } : { transform: "translateY(0px) rotate(-1.2deg)" }}
         transition={live ? { duration: 1.15, times: [0, 0.37, 0.41, 0.62], ease: "easeOut" } : { duration: 0 }}
@@ -258,7 +260,7 @@ export function Desk({ phase, task, answer, verdict, jobId, pay, who, onStamp, e
       </motion.article>
 
       <motion.div className="desk-stamp" initial={false} variants={path as any} animate={reduce ? "rest" : stamp} onAnimationComplete={(d) => d === "slam" && setLanded(true)}>
-        <button type="button" className="stamp-btn" onClick={onStamp} disabled={phase !== "answered"} aria-label="Press the stamp: run the check" tabIndex={-1}>
+        <button type="button" className="stamp-btn" onClick={onStamp} disabled={phase !== "answered" || !onStamp} aria-label="Press the stamp: run the check" tabIndex={-1}>
           <img src="/art/stamp.webp" alt="" width={685} height={900} />
         </button>
       </motion.div>

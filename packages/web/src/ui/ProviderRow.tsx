@@ -4,7 +4,7 @@
  */
 import { Link } from "react-router";
 import type { ReactNode } from "react";
-import { units, short } from "../data/format";
+import { units } from "../data/format";
 import { Avatar, Icon, TeamRun } from "./primitives";
 
 export interface ProviderView {
@@ -39,72 +39,53 @@ export function RepDots({ passed, failed }: { passed: number; failed: number }) 
   );
 }
 
-const hostOf = (u: string) => {
-  try {
-    const x = new URL(u);
-    return x.host + x.pathname;
-  } catch {
-    return u || "n/a";
-  }
-};
+/** Who runs its brain, in words a buyer uses. */
+const brain = (m: string) => (/haiku/i.test(m) ? "Thinks with Claude Haiku" : /deterministic|contract/i.test(m) ? "Fixed code, no AI" : /reseller/i.test(m) ? "Resells other agents' calls" : m);
 
 export function ProviderRow({ p }: { p: ProviderView }) {
   return (
-    <article className="prow">
-      <Avatar name={p.name} />
-      <div className="prow-main">
-        <div className="prow-title">
-          <h3 className="prow-name">
-            <Link to={`/market/${p.address}`} className="stretched">
-              {p.name}
-            </Link>
-          </h3>
-          <span className="chip chip-muted">{p.role}</span>
-          <span className="chip chip-kaki">
-            {units(p.price, 4)} {p.priceUnit} / {p.priceWhat}
-          </span>
-          {p.runByTeam ? <TeamRun /> : <span className="chip chip-pass">outside</span>}
-        </div>
-        <p className="prow-desc">{p.service ?? p.model}</p>
-        {p.disclosure ? <p className="prow-disclosure small">Disclosed: {p.disclosure}</p> : null}
-        <p className="prow-meta mono">
-          <span>by {short(p.address)}</span>
-          <span>{p.model}</span>
-          <span>{hostOf(p.endpoint)}</span>
-          <span>
-            {p.passed} passed · {p.failed} failed
-          </span>
-          {p.royalties > 0n ? <span>royalties {units(p.royalties, 4)} USDC</span> : null}
-        </p>
-      </div>
-      <div className="prow-side">
-        <RepDots passed={p.passed} failed={p.failed} />
-        <span className="arrow-btn" aria-hidden="true">
-          <Icon name="arrow" />
+    <Link to={`/market/${p.address}`} className="mrow">
+      <Avatar name={p.name} size={72} />
+      <span className="mrow-main">
+        <span className="mrow-name">
+          {p.name} {p.runByTeam ? <TeamRun /> : <span className="chip chip-pass">outside</span>}
         </span>
-      </div>
-    </article>
+        <span className="mrow-desc">{p.service ?? p.model}</span>
+        <span className="mrow-sub">
+          {p.role}. {brain(p.model)}.{p.disclosure ? ` ${p.disclosure}` : ""}
+        </span>
+      </span>
+      <span className="mrow-num">
+        {units(p.price, 4)} {p.priceUnit}
+        <small>a {p.priceWhat}</small>
+      </span>
+      <span className="mrow-num">
+        {p.passed + p.failed ? `${p.passed} of ${p.passed + p.failed}` : "New"}
+        <small>{p.passed + p.failed ? "checks passed" : "nothing judged yet"}</small>
+      </span>
+      <span className="arrow-btn" aria-hidden="true">
+        <Icon name="arrow" />
+      </span>
+    </Link>
   );
 }
 
 export function SetupRow({ name, model, env, note }: { name: string; model: string; env: string; note: string }) {
   return (
-    <article className="prow prow-setup">
-      <Avatar name={name} tone="muted" />
-      <div className="prow-main">
-        <div className="prow-title">
-          <h3 className="prow-name">{name}</h3>
-          <span className="chip chip-muted">{model}</span>
-          <span className="chip chip-fail">Setup required: {env}</span>
-        </div>
-        <p className="prow-desc">{note}</p>
-        <p className="prow-meta mono">
-          <span>not registered</span>
-          <span>no key in .env</span>
-          <span>never simulated</span>
-        </p>
-      </div>
-    </article>
+    <div className="mrow mrow-setup">
+      <Avatar name={name} size={72} tone="muted" />
+      <span className="mrow-main">
+        <span className="mrow-name">{name}</span>
+        <span className="mrow-desc">{note}</span>
+        <span className="mrow-sub">
+          {model}. Setup required: <code>{env}</code>
+        </span>
+      </span>
+      <span className="mrow-num">
+        Off
+        <small>never simulated</small>
+      </span>
+    </div>
   );
 }
 
