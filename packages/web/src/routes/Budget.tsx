@@ -1,10 +1,14 @@
-/** /budget: Ava's budget live from chain (caps per day / provider / kind), the revoke flow, recorded revokes, spends and refusals. */
+/** /budget: one dial and one stop button. Pick a limit and the dial turns to what Ava may still spend on it, read live from the contract. */
+import { useState } from "react";
 import { Link } from "react-router";
 import { budget, budgetSpentBy, useChain } from "../data/chain";
-import { BudgetMeter, Meter, RevokeButton } from "../ui/BudgetMeter";
-import { Addr, BtnIco, Icon, TxLink } from "../ui/primitives";
-import { SceneHead } from "../ui/SceneHead";
-import { ErrorState, LoadingRows } from "../ui/States";
+import { Broken, Details, plain } from "../ui/Broken";
+import { Dial } from "../ui/Dial";
+import { Drawer, Facts } from "../ui/Drawer";
+import { Rail, part } from "../ui/Rail";
+import { StopButton, revokeCmd } from "../ui/Stop";
+import { TxLines } from "../ui/TxLines";
+import { Addr, Avatar, Copy, TxLink } from "../ui/primitives";
 import { useHealth } from "../data/api";
 import { units } from "../data/format";
 import { AVA_BUDGET, D, OFFCHAIN_REFUSALS, PROOF, REVOKES, REVOKE_STORY, SPENDS, nameOf } from "../data/recorded";
@@ -12,27 +16,59 @@ import { AVA_BUDGET, D, OFFCHAIN_REFUSALS, PROOF, REVOKES, REVOKE_STORY, SPENDS,
 const PROVIDER_IDS = ["scout", "coda", "hazy", "relay"];
 const PROVIDERS: string[] = PROVIDER_IDS.map((k) => D.agents[k].address);
 const BUDGET_REFUSALS = PROOF.filter((p) => p.area === "Budget" && p.expect !== "success");
-const cli = (id: string) => `stellar contract invoke --id ${id} --source pumasi-owner --network testnet -- revoke`;
+/** The contract's own word for each kind of spend, and ours. */
+const KIND: Record<string, string> = { swap: "Swaps", job: "Jobs", channel: "Pay per call", sub: "Plans", buy: "Purchases", task: "Open tasks" };
+const least = (...v: bigint[]) => v.reduce((a, b) => (b < a ? b : a));
 
-function PerProvider({ id, cap, providers }: { id: string; cap: bigint; providers: string[] }) {
+function PerAgent({ id, cap, providers }: { id: string; cap: bigint; providers: string[] }) {
   const q = useChain(`budget:${id}:by`, () => budgetSpentBy(id, providers));
-  if (q.status === "loading") return <LoadingRows rows={2} height={40} label="Reading spend per provider…" />;
-  if (q.status === "error") return <ErrorState title="Per-provider read failed" error={q.error} retry={q.retry} />;
+  if (q.status === "error")
+    return (
+      <>
+        <h3>{plain(q.error)}</h3>
+        <Details error={q.error} />
+        <button type="button" className="btn btn-outline" onClick={q.retry}>
+          Try again
+        </button>
+      </>
+    );
   return (
-    <ul className="caps caps-solo">
-      {providers.map((p) => (
-        <li key={p} className="cap-row">
-          <div className="cap-top">
-            <span className="cap-label">{nameOf(p) ?? p.slice(0, 6)}</span>
-            <span className="cap-num">
-              <span className="cap-spent">{units(q.data[p] ?? 0n, 2)}</span>
-              <span className="muted"> / {units(cap, 2)} USDC</span>
-            </span>
-          </div>
-          <Meter spent={q.data[p] ?? 0n} cap={cap} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <p>She may pay any one agent {units(cap, 2)} USDC a day.</p>
+      <ul className="lines per-agent" aria-busy={q.status === "loading"}>
+        {providers.map((p) => (
+          <li key={p}>
+            <Avatar name={nameOf(p) ?? "?"} size={48} />
+            <strong>{nameOf(p) ?? p.slice(0, 6)}</strong>
+            <Rail kind="white" share={q.data ? part(cap - (q.data[p] ?? 0n), cap) : 0.04} />
+            <b>{q.data ? `${units(cap - (q.data[p] ?? 0n), 2)} left` : null}</b>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** What happened after the main run's stop, step by step. */
+function Story() {
+  const r = REVOKE_STORY;
+  if (!r) return null;
+  const rows = [
+    r.revoke?.tx?.hash ? { hash: r.revoke.tx.hash, label: `${r.revoke.returned} back with the owner, channel ${r.channelAtRevoke?.id} starts closing` } : null,
+    r.settleDuringWait ? { hash: r.settleDuringWait.hash, label: `Relay settles call ${r.settleDuringWait.calls} while it closes (${r.settleDuringWait.why}). Scout still gets a royalty` } : null,
+    r.agentSpendAfterRevoke?.onChain ? { hash: r.agentSpendAfterRevoke.onChain.hash, label: "Ava tries to open a job", refused: r.agentSpendAfterRevoke.code } : null,
+  ].filter((x) => !!x);
+  return (
+    <>
+      <h3>After one of them</h3>
+      <TxLines rows={rows} />
+      <Facts
+        rows={[
+          ...(r.gatewayAfterRevoke ? ([["Paid call", <>Scout turned Ava away before asking for money: <code className="kbd">{r.gatewayAfterRevoke.code}</code></>]] as [string, React.ReactNode][]) : []),
+          ...(r.finalChannel ? ([["Channel", `${r.finalChannel.id} closed with ${units(BigInt(r.finalChannel.settled), 2)} USDC paid for ${r.finalChannel.calls} calls`]] as [string, React.ReactNode][]) : []),
+        ]}
+      />
+    </>
   );
 }
 
@@ -43,173 +79,114 @@ export function Budget() {
   const id = up?.contracts?.budget ?? AVA_BUDGET;
   const providers = PROVIDER_IDS.map((k, i) => up?.agents?.[k]?.address ?? PROVIDERS[i]);
   const q = useChain(`budget:${id}`, () => budget(id));
+  const [pick, setPick] = useState("day");
+  if (q.status === "error") return <Broken error={q.error} retry={q.retry} />;
   const s = q.data?.status;
+  const day = s ? (s.revoked ? 0n : s.caps.perDay - s.spentToday) : 0n;
+  const limits: { k: string; label: string; left: bigint; cap: bigint }[] = s
+    ? [
+        { k: "day", label: "Anything", left: day, cap: s.caps.perDay },
+        ...Object.entries(s.caps.perKind)
+          .map(([k, cap]) => ({ k, label: KIND[k] ?? k, left: s.revoked ? 0n : least((cap ?? 0n) - (q.data!.spentOn[k] ?? 0n), day), cap: cap ?? 0n }))
+          .sort((a, b) => Number(b.cap - a.cap)),
+      ]
+    : [];
+  const on = limits.find((l) => l.k === pick) ?? limits[0];
+  const full = s?.caps.perDay ?? 20_0000000n;
   return (
-    <div className="page">
-      <SceneHead
-        kind="object"
-        art="budget-dial"
-        title="A budget with a stop button"
-        actions={
-          <>
-            <a href="#revoke" className="btn btn-primary">
-              Stop Ava <BtnIco />
-            </a>
-            <a href={`https://stellar.expert/explorer/testnet/contract/${id}`} target="_blank" rel="noreferrer" className="btn btn-outline">
-              Budget contract <Icon name="ext" size={16} />
-            </a>
-          </>
-        }
-        figures={[
-          { label: "in the budget", value: s ? units(s.balance, 2) : <span className="fig-wait" />, unit: "USDC" },
-          { label: "she can spend today", value: s ? units(s.revoked ? 0n : s.caps.perDay - s.spentToday, 2) : <span className="fig-wait" />, unit: "USDC" },
-        ]}
-      >
-        Ava never holds the owner's money. The contract caps what she spends, and one transaction takes it all back.
-      </SceneHead>
-      <div className="wrap">
-        <div className="budget-grid">
-          <section className="card" aria-label="Ava's budget, live">
-            <div className="spread">
-              <h2 className="h3">Ava's budget today</h2>
-              {s ? <span className={`status ${s.revoked ? "status-fail" : "status-pass"}`}>{s.revoked ? "revoked" : "active"}</span> : null}
-            </div>
-            {q.status === "loading" ? <LoadingRows rows={4} height={44} label="Reading the budget contract…" /> : null}
-            {q.status === "error" ? <ErrorState title="Budget read failed" error={q.error} retry={q.retry} /> : null}
-            {s && q.data ? (
+    <div className="bd">
+      <section className="bd-stage" aria-label="Ava's budget" aria-busy={!s}>
+        <Dial share={on ? part(on.left, full) : 0} marks={[0n, 1n, 2n, 3n, 4n].map((n) => units((full * n) / 4n, 1))} label={on ? `${units(on.left, 2)} of ${units(full, 0)} USDC` : "Reading the budget"} />
+        <div className="bd-say">
+          <h1 aria-live="polite">
+            <span className="sr-only">Budget: </span>
+            {on ? units(on.left, 2) : <span className="bd-wait" />}
+          </h1>
+          <p>{s?.revoked ? "Ava is stopped" : on && on.k !== "day" ? `USDC on ${on.label.toLowerCase()} today` : "USDC Ava can spend today"}</p>
+          <div className="bd-limits" role="group" aria-label="Limits">
+            {limits.map((l) => (
+              <button key={l.k} type="button" aria-pressed={on?.k === l.k} onClick={() => setPick(l.k)}>
+                {l.label} <b>{units(l.cap, 2)}</b>
+              </button>
+            ))}
+          </div>
+          <div className="bd-stop" id="revoke">
+            {s ? (
               <>
-                <BudgetMeter
-                  unit="USDC"
-                  revoked={s.revoked}
-                  balance={s.balance}
-                  left={s.caps.perDay - s.spentToday}
-                  leftOf={s.caps.perDay}
-                  rows={[
-                    { label: "Today, all kinds", spent: s.spentToday, cap: s.caps.perDay },
-                    ...Object.entries(s.caps.perKind).map(([k, cap]) => ({ label: k, spent: q.data.spentOn[k] ?? 0n, cap: cap ?? 0n })),
-                  ]}
-                />
-                <div className="kv">
-                  <div className="k">Owner</div>
-                  <div className="v">
-                    <Addr a={s.owner} copy />
-                  </div>
-                  <div className="k">Agent</div>
-                  <div className="v">
-                    <Addr a={s.agent} copy />
-                  </div>
-                  <div className="k">Day (UTC)</div>
-                  <div className="v">Resets at 00:00 UTC</div>
-                  <div className="k">Open channels</div>
-                  <div className="v mono small">{s.channels.length ? s.channels.map((c) => `#${c.id}`).join(", ") : "none"}</div>
-                </div>
+                <StopButton budgetId={id} owner={s.owner} balance={s.balance} health={health} revoked={s.revoked} />
+                <p>
+                  <b>{units(s.balance, 2)}</b> {s.revoked ? "USDC left inside" : "USDC comes back"}
+                </p>
               </>
             ) : null}
-          </section>
-          <aside className="budget-side">
-            <section className="card" aria-label="Per provider">
-              <h2 className="h3">Per agent today</h2>
-              {s ? <PerProvider id={id} providers={providers} cap={s.caps.perProviderDay} /> : <LoadingRows rows={2} height={40} />}
-            </section>
-            <section id="revoke" className="card revoke-card" aria-label="Revoke">
-              <h2 className="h3">One transaction stops Ava</h2>
-              <ol className="revoke-steps small">
-                <li>The budget marks itself revoked: every later spend fails on chain (budget.Revoked).</li>
-                <li>Idle USDC goes back to the owner in the same tx.</li>
-                <li>Every channel the budget opened starts closing; payees can settle the last signed state during the refund wait, then the rest comes back.</li>
-              </ol>
-              {s ? <RevokeButton budgetId={id} owner={s.owner} health={health} disabled={s.revoked} /> : null}
-              <p className="small muted">The browser never holds the owner key. Without the agent server's owner route this is the command:</p>
-              <pre className="cmd mono break">{cli(id)}</pre>
-            </section>
-          </aside>
+          </div>
         </div>
-
-        <section className="section-tight" aria-label="Recorded revokes">
-          <h2 className="h2">Revoked for real, {REVOKES.length} time{REVOKES.length === 1 ? "" : "s"}</h2>
-          <ul className="tx-list rich">
-            {REVOKES.map((r) => (
-              <li key={r.hash}>
-                <span className="mono muted small">L{r.ledger.toLocaleString("en-US")}</span>
-                <span className="small">
-                  {r.label} · <span className="strong">{r.returned} back</span>
-                  {r.channelsClosing.length ? ` · channel ${r.channelsClosing.map((c) => `#${c}`).join(", ")} starts closing` : ""}
-                  <span className="muted"> · {nameOf(r.budget) ?? r.budget.slice(0, 8)}</span>
+      </section>
+      <nav className="sv-more" aria-label="More about the budget">
+        <Drawer label="Per agent" title="Per agent">
+          {s ? <PerAgent id={id} providers={providers} cap={s.caps.perProviderDay} /> : null}
+        </Drawer>
+        <Drawer label={`Stopped ${REVOKES.length} times`} title="Stopped for real" wide>
+          <TxLines
+            rows={REVOKES.map((r) => ({
+              hash: r.hash,
+              label: `${r.returned} back${r.channelsClosing.length ? `, channel ${r.channelsClosing.join(", ")} closing` : ""}. ${nameOf(r.budget) ?? r.budget.slice(0, 8)}, ledger ${r.ledger.toLocaleString("en-US")}`,
+            }))}
+          />
+          <Story />
+        </Drawer>
+        <Drawer label={`${BUDGET_REFUSALS.length + OFFCHAIN_REFUSALS.length} refused`} title="Spends refused" wide>
+          <TxLines rows={BUDGET_REFUSALS.map((r) => ({ hash: r.hash, label: r.label, refused: r.reason ?? "Refused on chain" }))} />
+          <h3>Before any transaction</h3>
+          <ul className="lines">
+            {OFFCHAIN_REFUSALS.map((r) => (
+              <li key={r.label}>
+                <span>
+                  {r.label} <b className="chip chip-solid">{r.code}</b>
+                  <br />
+                  <small>{r.error}</small>
                 </span>
-                <TxLink hash={r.hash} />
               </li>
             ))}
           </ul>
-          {REVOKE_STORY ? (
-            <div className="story">
-              <p className="label">What happened after the main run's revoke</p>
-              <ol className="story-steps small">
-                <li>
-                  <span className="mono">{REVOKE_STORY.revoke?.returned}</span> returned to the owner; channel #{REVOKE_STORY.channelAtRevoke?.id} went to <span className="mono">Closing</span>. <TxLink hash={REVOKE_STORY.revoke?.tx?.hash} />
-                </li>
-                {REVOKE_STORY.settleDuringWait ? (
-                  <li>
-                    Relay settled call {REVOKE_STORY.settleDuringWait.calls} during the refund wait ({REVOKE_STORY.settleDuringWait.why}); Scout still got its royalty. <TxLink hash={REVOKE_STORY.settleDuringWait.hash} />
-                  </li>
-                ) : null}
-                {REVOKE_STORY.gatewayAfterRevoke ? (
-                  <li>
-                    Scout's paid-call gateway refused Ava before any 402: <span className="mono fail">{REVOKE_STORY.gatewayAfterRevoke.code}</span>.
-                  </li>
-                ) : null}
-                {REVOKE_STORY.agentSpendAfterRevoke?.onChain ? (
-                  <li>
-                    Ava's job through the revoked budget failed on chain: <span className="mono fail">{REVOKE_STORY.agentSpendAfterRevoke.code}</span>. <TxLink hash={REVOKE_STORY.agentSpendAfterRevoke.onChain.hash} />
-                  </li>
-                ) : null}
-                {REVOKE_STORY.finalChannel ? <li>Channel #{REVOKE_STORY.finalChannel.id} closed after the wait: {units(BigInt(REVOKE_STORY.finalChannel.settled), 2)} USDC settled over {REVOKE_STORY.finalChannel.calls} calls.</li> : null}
-              </ol>
-            </div>
+          <p>
+            <Link to="/app?tab=ava">Ask Ava</Link> for a job over 3 USDC to see one live. Her server allows 3 USDC on a job or a swap, and 10 a day.
+          </p>
+        </Drawer>
+        <Drawer label="On chain" title="On chain" wide>
+          {s ? (
+            <Facts
+              rows={[
+                ["Budget", <Addr key="b" a={id} copy />],
+                ["Owner", <Addr key="o" a={s.owner} copy />],
+                ["Agent", <Addr key="a" a={s.agent} copy />],
+                ["New day", "00:00 UTC"],
+                ["Open channels", s.channels.length ? s.channels.map((c) => c.id).join(", ") : "None"],
+                [
+                  "Stop her",
+                  <span key="c" className="term">
+                    <code>{revokeCmd(id)}</code>
+                    <Copy text={revokeCmd(id)} label="Copy command" />
+                  </span>,
+                ],
+              ]}
+            />
           ) : null}
-        </section>
-
-        <div className="two-col section-tight">
-          <section aria-label="Spends">
-            <h2 className="h2">Spends through budgets</h2>
-            <ul className="tx-list">
-              {SPENDS.map((p) => (
-                <li key={p.hash}>
-                  <span className={`dot ${p.expect === "success" ? "pass" : "fail"}`} />
-                  <span className="small">
-                    {p.label}
-                    {p.amount ? <span className="mono muted"> · {p.amount.value} {p.amount.unit}</span> : null}
-                  </span>
-                  <TxLink hash={p.hash} />
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section aria-label="Refusals">
-            <h2 className="h2">Caps that said no</h2>
-            <ul className="refusal-list">
-              {BUDGET_REFUSALS.map((r) => (
-                <li key={r.hash} className="refusal-item">
-                  <span className="chip chip-fail">{r.reason ?? "refused on chain"}</span>
-                  <span className="small">{r.label}</span>
-                  <TxLink hash={r.hash} />
-                </li>
-              ))}
-              {OFFCHAIN_REFUSALS.map((r) => (
-                <li key={r.label} className="refusal-item">
-                  <span className="chip chip-muted">{r.code} · no tx</span>
-                  <span className="small">
-                    {r.label}
-                    <span className="mono muted"> · {r.error}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="small muted">
-              Want to see one live? <Link to="/app">Ask Ava</Link> for a job over 3 USDC: the server refuses before any tx.
-            </p>
-          </section>
-        </div>
-      </div>
+          <h3>Paid from budgets</h3>
+          <ul className="lines tx-lines">
+            {SPENDS.map((p) => (
+              <li key={p.hash}>
+                <span>
+                  {p.label}
+                  {p.amount ? <b className="lines-amt"> {p.amount.value} {p.amount.unit}</b> : null}
+                  {p.expect === "success" ? null : <b className="chip chip-solid">Refused</b>}
+                </span>
+                <TxLink hash={p.hash} label="Open" />
+              </li>
+            ))}
+          </ul>
+        </Drawer>
+      </nav>
     </div>
   );
 }

@@ -1,0 +1,55 @@
+/* One dial and one stop button on the same floor. --d is the dial's width; both are renders from one scene. */
+.bd { --d: min(calc((100svh - var(--nav-h) - 60px) / 1.16), 47vw, 700px); }
+.bd-stage { position: relative; isolation: isolate; display: grid; grid-template-columns: var(--d) minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); align-items: start; width: min(1340px, 100% - 2 * var(--margin)); min-height: calc(var(--d) * 1.16 + 40px); margin: 0 auto; padding-top: 20px; }
+.dial { position: relative; width: var(--d); height: var(--d); }
+.dial img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.dial .dial-floor { top: 100%; bottom: auto; height: auto; aspect-ratio: 1500 / 280; }
+.dial-lit { -webkit-mask: conic-gradient(from 223deg, #000 calc(var(--s) * 270deg + 3deg), transparent 0); mask: conic-gradient(from 223deg, #000 calc(var(--s) * 270deg + 3deg), transparent 0); }
+/* renders are 2.36 units wide; the bead rides at 0.47 of a unit */
+.dial-bead { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * 0.064); aspect-ratio: 1; margin: calc(var(--d) * -0.032) 0 0 calc(var(--d) * -0.032); background: url("/art/dial-bead.webp") center / contain no-repeat; --a: calc(225deg + var(--s) * 270deg); transform: rotate(var(--a)) translateY(calc(var(--d) * -0.199)) rotate(calc(var(--a) * -1)); }
+.dial-n { position: absolute; left: 50%; top: 50%; transform: rotate(var(--a)) translateY(calc(var(--d) * -0.462)); }
+.dial-n i { position: absolute; display: block; width: 60px; margin: -12px 0 0 -30px; transform: rotate(calc(var(--a) * -1)); text-align: center; font-style: normal; font-size: 20px; line-height: 24px; font-weight: 640; letter-spacing: -0.03em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+.bd-say { display: flex; flex-direction: column; align-items: flex-start; height: var(--d); }
+.bd-say h1 { margin: calc(var(--d) * 0.05) 0 0; font-size: clamp(96px, 11.4vw, 172px); line-height: 0.82; font-weight: 750; letter-spacing: -0.075em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bd-wait { display: inline-block; width: 2.1em; height: 0.72em; border-radius: 0.12em; background: #1d1d1d; animation: pulse 1.6s var(--ease) infinite; }
+.bd-say > p { margin: 24px 0 0 6px; font-size: 24px; font-weight: 620; letter-spacing: -0.035em; }
+.bd-limits { display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 0; }
+.bd-limits button { display: inline-flex; align-items: center; gap: 9px; min-height: 50px; padding: 0 18px; border: 0; border-radius: 99px; background: #1b1b1b; color: var(--ink-2); font: 600 17px/1 var(--font-sans); letter-spacing: -0.025em; cursor: pointer; transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+.bd-limits b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.bd-limits [aria-pressed="true"] { background: #f3f3f1; color: #020202; }
+.bd-limits [aria-pressed="true"] b { color: #020202; }
+@media (hover: hover) and (pointer: fine) { .bd-limits button:not([aria-pressed="true"]):hover { background: #2b2b2b; color: var(--ink); } }
+
+.bd-stop { display: flex; align-items: center; gap: 26px; margin-top: auto; scroll-margin-top: 90px; }
+.stop { position: relative; width: calc(var(--d) * 0.36); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stop img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stop img:last-child { opacity: 0; }
+.stop:active img:last-child, .stop[data-down] img:last-child { opacity: 1; }
+.stop:active img:first-child, .stop[data-down] img:first-child { opacity: 0; }
+.stop:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; }
+.stop:disabled { cursor: default; }
+@media (hover: hover) and (pointer: fine) { .stop:not(:disabled) img { transition: filter var(--dur-1) var(--ease); } .stop:not(:disabled):hover img { filter: brightness(1.07); } }
+.bd-stop p { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; color: var(--ink-2); }
+.bd-stop p b { display: block; font-size: 52px; line-height: 1; font-weight: 740; letter-spacing: -0.06em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.per-agent > li { display: grid; grid-template-columns: 48px 70px minmax(0, 1fr) auto; min-height: 76px; }
+.per-agent .rail { --rh: 34px; }
+.lines-amt { font-weight: 680; white-space: nowrap; }
+.lines small { color: var(--ink-2); font-size: 15px; }
+
+@media (max-width: 767px) {
+  .bd { --d: min(calc(100vw - 20px), 43svh); }
+  .bd-stage { display: flex; flex-direction: column; align-items: center; gap: 0; width: 100%; min-height: calc(100svh - var(--nav-h)); padding: 0 16px 16px; }
+  .bd-say { display: contents; }
+  .bd-say h1 { order: -2; align-self: flex-start; margin: 14px 0 0; font-size: 84px; }
+  .bd-say > p { order: -1; align-self: flex-start; margin: 10px 0 4px 3px; font-size: 19px; }
+  .dial-n i { font-size: 16px; }
+  .dial .dial-floor { opacity: 0.6; }
+  .bd-limits { flex-wrap: nowrap; align-self: stretch; margin: 6px -16px 0; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; position: relative; z-index: 1; }
+  .bd-limits button { flex: none; min-height: 48px; padding: 0 15px; font-size: 16px; }
+  .bd-stop { align-self: stretch; justify-content: space-between; margin: auto 0 0; padding-top: 12px; flex-direction: row-reverse; }
+  .bd-stop p { font-size: 18px; }
+  .bd-stop p b { font-size: 44px; }
+  .stop { width: 132px; }
+  .per-agent > li { grid-template-columns: 44px 58px minmax(0, 1fr) auto; gap: 10px; }
+}
