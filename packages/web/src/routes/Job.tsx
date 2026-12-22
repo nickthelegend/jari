@@ -276,7 +276,7 @@ export function JobPage() {
   if (!s && live.status === "error")
     return (
       <Broken error={live.error} retry={/NotFound/.test(live.error) ? undefined : live.retry}>
-        <Link to="/jobs" className="btn btn-outline btn-xl">
+        <Link to="/jobs" className={`btn btn-xl ${/NotFound/.test(live.error) ? "btn-primary" : "btn-outline"}`}>
           All jobs
         </Link>
       </Broken>

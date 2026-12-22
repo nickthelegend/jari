@@ -167,7 +167,7 @@ export function SwapDetail() {
   if (!real || f.status === "error")
     return (
       <Broken error={real ? f.error! : `${id} is not a swap number.`} retry={real && !missing ? f.retry : undefined} say={missing ? "There is no such swap." : undefined}>
-        <Link to="/swap" className="pill">
+        <Link to="/swap" className={`btn btn-xl ${missing ? "btn-primary" : "btn-outline"}`}>
           Swaps
         </Link>
       </Broken>
