@@ -22,7 +22,7 @@ export async function keptUntil(chain: Chain, keys: xdr.LedgerKey[]): Promise<{ 
   const got = await patient(() => chain.server.getLedgerEntries(...keys));
   return keys.map((k) => {
     const e = got.entries.find((x) => x.key.toXDR("base64") === k.toXDR("base64"));
-    if (!e?.liveUntilLedgerSeq) throw new Error("the ledger has no live entry under this key");
+    if (!e?.liveUntilLedgerSeq) throw new Error("the ledger has nothing under this key, or its storage time ran out");
     return { ledger: e.liveUntilLedgerSeq, at: new Date(Date.now() + (e.liveUntilLedgerSeq - got.latestLedger) * (86_400_000 / DAY)) };
   });
 }
