@@ -67,8 +67,8 @@ function Before({ t, c }: { t: Trader; c: Call }) {
   }, [inView, reduce, from]);
   const steps: [number, string, string | undefined][] = [
     [c.committedAt, "Sealed", c.commitTx],
-    [c.startsAt, "It starts", undefined],
-    [c.endsAt, "It ends, and opens", c.closeTx],
+    [c.startsAt, "Started", undefined],
+    [c.endsAt, "Ended", c.closeTx],
   ];
   return (
     <section className="ln-call wrap" ref={ref}>
