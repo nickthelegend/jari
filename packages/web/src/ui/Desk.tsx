@@ -187,10 +187,12 @@ export function Desk({ phase, task, answer, verdict, jobId, pay, who, onStamp, e
     ro.observe(mark.current!.offsetParent!);
     return () => ro.disconnect();
   }, []);
-  // on a phone the page is taller than the screen: keep the moment that just happened in view
+  // the order form can be taller than the screen: keep the desk in view while things happen on it
   useEffect(() => {
-    if (quiet || phase === "draft" || !matchMedia("(max-width: 1099px)").matches) return;
-    const top = (desk.current?.getBoundingClientRect().top ?? 0) + scrollY - 84;
+    const box = desk.current?.getBoundingClientRect();
+    if (quiet || phase === "draft" || !box) return;
+    if (matchMedia("(min-width: 1100px)").matches && box.top > 60 && box.top < innerHeight / 3) return;
+    const top = box.top + scrollY - 84;
     scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
   }, [phase, reduce, quiet]);
   return (
