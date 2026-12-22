@@ -1,0 +1,201 @@
+{
+ "/agents": {
+  "jari": 1,
+  "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+  "name": "Jari",
+  "market": "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5",
+  "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "agents": [
+   {
+    "id": "proofreader",
+    "name": "Proofreader",
+    "job": "Fixes your English",
+    "model": {
+     "id": "Qwen3.5-2B-Q4_K_M",
+     "name": "Qwen3.5-2B",
+     "runs": "computer"
+    },
+    "state": "needs-model",
+    "reason": "Needs its model: 1.28 GB, once",
+    "download": {
+     "bytes": 1280835840,
+     "got": 0
+    },
+    "unitPrice": "10000",
+    "plans": [
+     {
+      "id": "13",
+      "every": "hour"
+     },
+     {
+      "id": "14",
+      "every": "week"
+     }
+    ],
+    "seats": {
+     "total": 3,
+     "taken": 0
+    },
+    "edits": true,
+    "maxChars": 8000,
+    "placeholder": "Paste your text",
+    "sample": "hey so i seen the flat on Mill Street yesterday, its alot smaller then the photos but the kitchen is really nice and theres a lemon tree out back?? landlord want 940 a month plus bills, i think we should of asked for 900. let me no by thursday or he give it to someone else",
+    "caution": "Small open model. It can miss mistakes."
+   },
+   {
+    "id": "reviewer",
+    "name": "Code reviewer",
+    "job": "Finds real bugs in code",
+    "model": {
+     "id": "claude-haiku-5-5",
+     "name": "Claude Haiku 5.5",
+     "runs": "api"
+    },
+    "state": "offline",
+    "reason": "Its owner hasn't set a model key",
+    "unitPrice": "10000",
+    "plans": [
+     {
+      "id": "17",
+      "every": "hour"
+     },
+     {
+      "id": "18",
+      "every": "week"
+     }
+    ],
+    "seats": {
+     "total": 3,
+     "taken": 0
+    },
+    "edits": false,
+    "maxChars": 24000,
+    "placeholder": "Paste code or a GitHub link"
+   },
+   {
+    "id": "snapback",
+    "name": "Snapback",
+    "job": "Bets on a move back",
+    "model": {
+     "id": "own",
+     "name": "Its own rule",
+     "runs": "computer"
+    },
+    "state": "online",
+    "unitPrice": "0",
+    "plans": [
+     {
+      "id": "29",
+      "every": "hour"
+     },
+     {
+      "id": "30",
+      "every": "week"
+     }
+    ],
+    "seats": {
+     "total": 10,
+     "taken": 1
+    },
+    "edits": false,
+    "maxChars": 0,
+    "placeholder": "",
+    "trades": {
+     "every": 3600,
+     "from": 1860,
+     "hold": 3600,
+     "record": {
+      "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+      "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+      "n": 1
+     }
+    }
+   },
+   {
+    "id": "trend",
+    "name": "Trend",
+    "job": "Follows the largest move",
+    "model": {
+     "id": "own",
+     "name": "Its own rule",
+     "runs": "computer"
+    },
+    "state": "online",
+    "unitPrice": "0",
+    "plans": [
+     {
+      "id": "32",
+      "every": "hour"
+     },
+     {
+      "id": "34",
+      "every": "week"
+     }
+    ],
+    "seats": {
+     "total": 10,
+     "taken": 0
+    },
+    "edits": false,
+    "maxChars": 0,
+    "placeholder": "",
+    "trades": {
+     "every": 7200,
+     "from": 60,
+     "hold": 7200,
+     "record": {
+      "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+      "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+      "n": 0
+     }
+    }
+   },
+   {
+    "id": "watcher",
+    "name": "Page watcher",
+    "job": "Says what changed on a page",
+    "model": {
+     "id": "claude-haiku-5-5",
+     "name": "Claude Haiku 5.5",
+     "runs": "api"
+    },
+    "state": "offline",
+    "reason": "Its owner hasn't set a model key",
+    "unitPrice": "10000",
+    "plans": [
+     {
+      "id": "15",
+      "every": "hour"
+     },
+     {
+      "id": "16",
+      "every": "week"
+     }
+    ],
+    "seats": {
+     "total": 3,
+     "taken": 0
+    },
+    "edits": false,
+    "maxChars": 24000,
+    "placeholder": "Paste a link",
+    "sample": "https://github.com/stellar/stellar-core/releases"
+   }
+  ]
+ },
+ "/record/snapback": {
+  "events": [
+   {
+    "kind": "commit",
+    "data": "AAAAEAAAAAEAAAAGAAAAAwAAAAAAAAANAAAAICd65uUFzuMDZ2zpb4Bu666Kn/lbYAZrLez/+eH+eHZbAAAABQAAAAJUC+QAAAAABQAAAABrKqewAAAABQAAAABrKqkMAAAABQAAAABrKrcc",
+    "tx": "5b2a60200c83a6ae0aaa5a02df1d0d66143ae327e14703c040ca3c1a1aa3cb23",
+    "ledger": 6386779
+   }
+  ],
+  "why": {}
+ },
+ "/record/trend": {
+  "events": [],
+  "why": {}
+ }
+}

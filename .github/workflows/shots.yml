@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   art:
+    if: contains(github.event.head_commit.message, '[art]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -50,13 +51,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: art, path: art, retention-days: 5 }
   pages:
-    needs: art
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with: { name: art, path: packages/web/public/art }
       - uses: pnpm/action-setup@v4
         with: { version: 10.29.2 }
       - uses: actions/setup-node@v5
