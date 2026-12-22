@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# What CI checks about the container (.github/workflows/agents.yml). Needs Docker, and the network "coolify".
+#   deploy/check.sh refuses|serves|speed
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# a server in CI has its own wallet, and is never put in the public registry or on sale
+export JARI_LISTED=off JARI_PLANS=off JARI_ENV_FILE=/dev/null
+C="docker compose -f deploy/compose.yaml"
+HOST=jari-api.201-18-198-162.sslip.io
+fail() { echo "FAIL: $*"; exit 1; }
+
+case "${1:-}" in
+refuses)
+  # Docker's defaults block the sandbox. A public agent must then say so and stop, not go on without one.
+  out=$(docker run --rm -e JARI_LISTED=off -e JARI_PLANS=off hk-jari start --url https://example.com 2>&1) && fail "it started without a sandbox: $out"
+  echo "$out"
+  grep -q "Not going online: a public agent needs a sandbox" <<<"$out" || fail "it stopped for another reason"
+  ;;
+serves)
+  $C up -d
+  # Traefik as Coolify runs it, with its own certificate because this isn't the real address
+  docker run -d --name proxy --network coolify -p 443:443 -v /var/run/docker.sock:/var/run/docker.sock:ro traefik:v3.6 \
+    --providers.docker=true --providers.docker.exposedbydefault=false --entrypoints.https.address=:443 >/dev/null
+  ask() { curl -sk --max-time 20 --resolve "$HOST:443:127.0.0.1" "https://$HOST$1" "${@:2}"; }
+  for _ in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' jari-agents-1)" = healthy ] && ask /health | grep -q '"ok":true' && break; sleep 2; done
+  ask /health; echo
+  $C logs --no-color | grep -q "Online at https://$HOST" || fail "it isn't online"
+  owner=$(ask /agents | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["owner"]); print("\n".join(f"  {a[\"name\"]}: {a[\"state\"]} {a.get(\"reason\",\"\")}" for a in d["agents"]), file=sys.stderr)')
+  echo "owner $owner"
+  echo "--- the sandbox, in the running container"
+  $C exec -T agents node packages/cli/dist/main.js sandbox
+  [ "$($C exec -T agents node packages/cli/dist/main.js sandbox | grep -c refused)" = 5 ] || fail "a job isn't refused everything"
+  echo "--- strangers can't see or touch the owner's side"
+  for r in "GET /desk" "POST /desk/switch" "POST /desk/claim" "POST /model"; do
+    code=$(ask "${r#* }" -X "${r% *}" -d '{}' -o /dev/null -w '%{http_code}'); echo "$r $code"; [ "$code" = 403 ] || fail "$r answered $code"
+  done
+  echo "--- a question that is too long, and too many of them"
+  python3 -c 'import json; print(json.dumps({"agent":"proofreader","text":"a"*130000,"pay":{"sub":"1"},"nonce":1,"sig":""}))' >/tmp/long.json
+  code=$(ask /ask -X POST --data-binary @/tmp/long.json -o /tmp/long.out -w '%{http_code}'); echo "$code $(cat /tmp/long.out)"; [ "$code" = 413 ] || fail "a long question got $code"
+  for i in $(seq 41); do ask /ask -X POST -H "x-forwarded-for: 9.9.9.$i" -d '{"agent":"nobody","text":"hi","pay":{"sub":"1"},"nonce":1,"sig":""}' -o /tmp/ask.out -w '%{http_code}\n'; done | sort | uniq -c | tee /tmp/codes
+  cat /tmp/ask.out; echo
+  grep -q " 1 429" /tmp/codes || fail "the 41st question in an hour wasn't stopped"
+  echo "--- the same wallet after a restart"
+  $C restart -t 60 >/dev/null 2>&1
+  for _ in $(seq 40); do ask /health | grep -q '"ok":true' && break; sleep 2; done
+  again=$(ask /agents | python3 -c 'import json,sys; print(json.load(sys.stdin)["owner"])')
+  [ "$owner" = "$again" ] || fail "the wallet changed from $owner to $again"
+  echo "$again"
+  docker rm -f proxy >/dev/null
+  ;;
+speed)
+  # the model is in the volume: `jari start --get-model` fetched it
+  for _ in $(seq 90); do $C logs --no-color | grep -q "Qwen3.5-2B is here" && break; sleep 2; done
+  $C exec -T agents ls -l /data/models
+  $C stop agents >/dev/null 2>&1
+  for cpus in 2 1.5; do
+    echo "--- $cpus CPUs"
+    JARI_CPUS=$cpus $C run --rm --no-deps -T --entrypoint node agents packages/node/dist/speed.js
+  done
+  echo "--- how good it is there"
+  $C run --rm --no-deps -T --entrypoint node agents packages/node/dist/proof.js
+  ;;
+*) echo "deploy/check.sh refuses|serves|speed"; exit 2 ;;
+esac

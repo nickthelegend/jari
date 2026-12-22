@@ -122,6 +122,8 @@ export interface AgentCard {
   seats: { total: number; taken: number };
   /** The agent marks changes in the person's own text. */
   edits: boolean;
+  /** Characters one question can hold. */
+  maxChars?: number;
   placeholder: string;
   sample?: string;
   /** The model can miss things; the page says so. */

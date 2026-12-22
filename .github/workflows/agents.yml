@@ -1,0 +1,44 @@
+# The container that puts the agents behind a public address: does it build, is the sandbox real inside it, does it
+# refuse strangers what it should, and how fast is the open model on two CPUs?
+name: agents
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/**", "agents/**", "packages/sdk/**", "packages/node/**", "packages/cli/**", "pnpm-lock.yaml", ".github/workflows/agents.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agents-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build it, and its tests
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          docker network create coolify
+          docker compose -f deploy/compose.yaml build
+          docker build -q -f deploy/Dockerfile --target test -t jari-test .
+      - name: The tests, inside the container and under its own limits
+        run: |
+          docker run --rm --init --read-only --cap-drop ALL --security-opt no-new-privileges:true --security-opt seccomp=deploy/seccomp.json \
+            --security-opt apparmor=unconfined --security-opt systempaths=unconfined --pids-limit 512 --memory 2560m \
+            --tmpfs /tmp:mode=1777 --tmpfs /app/packages/node/node_modules/.vite:mode=1777 --tmpfs /app/packages/node/node_modules/.vite-temp:mode=1777 \
+            -w /app/packages/node jari-test npx vitest run test/unit test/testnet/links.test.ts
+      - name: Without those settings it doesn't start
+        run: bash deploy/check.sh refuses
+      - name: It runs behind Traefik as on the server
+        run: bash deploy/check.sh serves
+      - name: The open model on two CPUs
+        run: bash deploy/check.sh speed
+      - name: What it said
+        if: always()
+        run: docker compose -f deploy/compose.yaml logs --no-color --tail 80; docker compose -f deploy/compose.yaml down -v

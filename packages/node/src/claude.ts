@@ -25,25 +25,85 @@ export function costUsd(model: string, u: Pick<Anthropic.Usage, "input_tokens" |
   return (u.input_tokens * p.input + wrote * p.cacheWrite + read * p.cacheRead + u.output_tokens * p.output) / 1e6;
 }
 
-/** What the key has cost today. A stranger's questions must not run up the owner's bill. */
+/** The most this request can cost. A token is at least one byte, and nothing is read back from a cache it didn't pay for. */
+export function mostUsd(model: string, bytes: number, maxTokens: number): number {
+  return costUsd(model, { input_tokens: 0, cache_creation_input_tokens: bytes, cache_read_input_tokens: 0, output_tokens: maxTokens });
+}
+
+interface SpendBook {
+  day: string;
+  usd: number;
+  /** Calls on their way, each at the most it can cost. */
+  open: Record<string, number>;
+}
+/**
+ * What the key has cost today, for all agents together. A stranger's questions must not run up the owner's bill, so the
+ * most a call can cost is set aside, on disk, before the call is made. Calls that run at the same time can't pass the
+ * limit together, and one that was open when the server stopped counts in full.
+ */
 export class Spend {
+  readonly dailyUsd: number;
+  private readonly book: SpendBook;
+  private next = 0;
   constructor(
     private readonly file: string,
-    readonly dailyUsd = Number(process.env.JARI_DAILY_USD ?? 1),
-  ) {}
+    dailyUsd: number | string = process.env.JARI_DAILY_USD || 1,
+  ) {
+    this.dailyUsd = Number(dailyUsd);
+    if (!Number.isFinite(this.dailyUsd) || this.dailyUsd < 0) throw new Error(`JARI_DAILY_USD is an amount in dollars, like 2. It is "${dailyUsd}"`);
+    const was = readJson<Partial<SpendBook>>(file);
+    this.book = { day: was?.day ?? this.today(), usd: (was?.usd ?? 0) + Object.values(was?.open ?? {}).reduce((x, y) => x + y, 0), open: {} };
+  }
   private today = () => new Date().toISOString().slice(0, 10);
+  /** At midnight UTC the day starts at zero; calls still on their way count for the new day. */
+  private now(): SpendBook {
+    if (this.book.day !== this.today()) Object.assign(this.book, { day: this.today(), usd: 0 });
+    return this.book;
+  }
   get usd() {
-    const s = readJson<{ day: string; usd: number }>(this.file);
-    return s?.day === this.today() ? s.usd : 0;
+    return this.now().usd;
   }
-  add(model: string, u: Anthropic.Usage) {
-    writeJson(this.file, { day: this.today(), usd: this.usd + costUsd(model, u) });
+  get left() {
+    const b = this.now();
+    return Math.max(0, this.dailyUsd - b.usd - Object.values(b.open).reduce((x, y) => x + y, 0));
   }
-  get over() {
-    return this.usd >= this.dailyUsd;
+  /** Sets `most` dollars aside. Null when that doesn't fit today. Settle it with what the call did cost, or with nothing when nobody can tell. */
+  hold(most: number): ((cost?: number) => void) | null {
+    if (!(most <= this.left)) return null;
+    const id = String(this.next++);
+    const b = this.now();
+    b.open[id] = most;
+    writeJson(this.file, b);
+    return (cost = most) => {
+      if (!(id in this.book.open)) return;
+      delete this.now().open[id];
+      this.book.usd += Math.min(cost, most);
+      writeJson(this.file, this.book);
+    };
   }
 }
 
+/** The day's limit is used up. The page says this, and nobody is asked for money. */
+export const SPENT = "It reached its owner's limit for today";
+const MAX_TOKENS = 6000;
+/** What the API adds around a request, in tokens: its own words about tools, and the shape of the messages. */
+const AROUND = 1500;
+/** A talk is let go from its oldest question once it is this long, and one answer can't read more than this. */
+const TALK_BYTES = 120_000;
+const READ_BYTES = 400_000;
+const size = (x: unknown) => Buffer.byteLength(JSON.stringify(x));
+
+/** Drops the oldest questions of a talk, each with everything that came of it, so tool calls keep their results. */
+export function trimTalk(history: Anthropic.MessageParam[], max = TALK_BYTES) {
+  while (history.length && size(history) > max) {
+    const next = history.findIndex((m, i) => i > 0 && m.role === "user" && typeof m.content === "string");
+    history.splice(0, next < 0 ? history.length : next);
+  }
+}
+/** The API turned it down before any work, or the request never left this computer: that costs nothing. */
+const neverSent = (e: unknown) => (e instanceof Anthropic.APIError && (e.status ?? 0) >= 400 && (e.status ?? 0) < 500) || busy(e) || /ECONNREFUSED|ENOTFOUND|EAI_AGAIN/.test(String((e as { cause?: { code?: string } })?.cause?.code));
+/** Worth another try in a second: too many requests, or the API is overloaded. */
+const busy = (e: unknown) => e instanceof Anthropic.APIError && (e.status === 429 || e.status === 529);
 const MAX_TURNS = 8;
 
 export class Claude {
@@ -52,54 +112,76 @@ export class Claude {
   get ready() {
     return Boolean(process.env.ANTHROPIC_API_KEY);
   }
+  /** Whether a question of `chars` characters still fits today. */
+  room(model: string, chars: number) {
+    return this.spend.left >= mostUsd(model, chars + AROUND, MAX_TOKENS);
+  }
+
+  /** One call, streamed. What it can cost at most is set aside before it is made. */
+  private async *call(request: Anthropic.MessageStreamParams, bytes: number, signal: AbortSignal, out: { said: string }): AsyncGenerator<RunEvent, Anthropic.Message> {
+    const model = request.model as string;
+    for (let tries = 0; ; tries++) {
+      const settle = this.spend.hold(mostUsd(model, bytes, MAX_TOKENS));
+      if (!settle) throw new Error(`${SPENT}.`);
+      const pipe = new Pipe<string>();
+      const stream = this.client!.messages.stream(request, { signal });
+      stream.on("text", (d) => pipe.push(d));
+      const final = stream.finalMessage().then(
+        (m) => (settle(costUsd(model, m.usage)), pipe.end(), m),
+        (e) => {
+          // cut short: what it read is known, what it wrote is only told at the end, so that counts in full
+          const read = stream.currentMessage?.usage;
+          if (read) settle(costUsd(model, { ...read, output_tokens: MAX_TOKENS }));
+          else settle(neverSent(e) ? 0 : undefined);
+          pipe.end(e);
+          return null;
+        },
+      );
+      let any = false;
+      try {
+        for await (const d of pipe) {
+          // two turns of text are two paragraphs
+          const delta = !any && out.said && !/\s$/.test(out.said) ? `\n\n${d}` : d;
+          any = true;
+          out.said += delta;
+          yield { type: "text", delta };
+        }
+        return (await final)!;
+      } catch (e) {
+        await final;
+        if (any || tries >= 2 || signal.aborted || !busy(e)) throw e;
+        await new Promise((r) => setTimeout(r, 1000 * 2 ** tries));
+      }
+    }
+  }
 
   /** `history` grows only at its end, so earlier thinking blocks stay valid. */
   async *run(model: string, system: string, tools: Tool[], history: Anthropic.MessageParam[], text: string, job: Job): AsyncGenerator<RunEvent> {
     const { signal } = job;
-    this.client ??= new Anthropic({ maxRetries: 2, timeout: 120_000 });
+    // every try is a call of its own, set aside and settled like any other
+    this.client ??= new Anthropic({ maxRetries: 0, timeout: 120_000 });
+    trimTalk(history);
     const kept = history.length;
-    let said = "";
+    const out = { said: "" };
     history.push({ role: "user", content: text });
     try {
       for (let turn = 0; turn < MAX_TURNS; turn++) {
-        const pipe = new Pipe<string>();
-        const stream = this.client.messages.stream(
-          {
-            model,
-            max_tokens: 6000,
-            system,
-            output_config: { effort: "low" },
-            tools: tools.map((t) => ({
-              name: t.name,
-              description: t.description,
-              eager_input_streaming: true,
-              input_schema: { type: "object", properties: { [t.arg.name]: { type: "string", description: t.arg.description } }, required: [t.arg.name] },
-            })),
-            messages: history,
-          },
-          { signal },
-        );
-        stream.on("text", (d) => pipe.push(d));
-        const final = stream.finalMessage().then(
-          (m) => (pipe.end(), m),
-          (e) => {
-            // a stopped answer is still billed for what was read and written
-            const usage = stream.currentMessage?.usage;
-            if (usage) this.spend.add(model, usage);
-            pipe.end(e);
-            return null;
-          },
-        );
-        let first = Boolean(said);
-        for await (const delta of pipe) {
-          // two turns of text are two paragraphs
-          const d = first && !/\s$/.test(said) ? `\n\n${delta}` : delta;
-          first = false;
-          said += d;
-          yield { type: "text", delta: d };
-        }
-        const msg = (await final)!;
-        this.spend.add(model, msg.usage);
+        const request = {
+          model,
+          max_tokens: MAX_TOKENS,
+          system,
+          output_config: { effort: "low" as const },
+          tools: tools.map((t) => ({
+            name: t.name,
+            description: t.description,
+            eager_input_streaming: true,
+            input_schema: { type: "object" as const, properties: { [t.arg.name]: { type: "string", description: t.arg.description } }, required: [t.arg.name] },
+          })),
+          messages: history,
+        };
+        const bytes = size(request) + AROUND;
+        if (bytes > READ_BYTES) throw new Error("That is too much to read for one answer. Ask for something smaller.");
+        const msg = yield* this.call(request, bytes, signal, out);
         if (msg.stop_reason === "refusal") throw new Error("The model declined this question.");
         history.push({ role: "assistant", content: msg.content });
         const calls = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
@@ -118,7 +200,7 @@ export class Claude {
     } catch (e) {
       // leave a history the next question can build on: what was asked, and what reached the person
       history.length = kept;
-      if (said) history.push({ role: "user", content: text }, { role: "assistant", content: `${said}\n\n(The person stopped the answer here.)` });
+      if (out.said) history.push({ role: "user", content: text }, { role: "assistant", content: `${out.said}\n\n(The person stopped the answer here.)` });
       if (signal.aborted) return;
       if (e instanceof Anthropic.AuthenticationError) throw new Error("The owner's API key was refused.");
       if (e instanceof Anthropic.RateLimitError) throw new Error("The model is busy. Try again in a minute.");

@@ -1,9 +1,6 @@
-// Fetch a public web page for an agent. Refuses private/loopback addresses (the agent server and
-// local RPCs live there), non-http(s) schemes and odd ports, caps size and time, and turns HTML into plain text + links.
-
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+// Reads a public web page for an agent (public-net.ts says what counts as public) and turns HTML into plain text + links.
 import { createHash } from "node:crypto";
+import { publicGet } from "./public-net.js";
 
 const sha256Hex = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -21,34 +18,6 @@ export interface Page {
 const MAX_BYTES = 2_000_000;
 const cache = new Map<string, { page: Page; at: number }>();
 const CACHE_MS = 10 * 60 * 1000;
-
-function privateV4(ip: string): boolean {
-  const [a, b] = ip.split(".").map(Number);
-  return (
-    a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224
-  );
-}
-
-function privateV6(ip: string): boolean {
-  const l = ip.toLowerCase();
-  if (l === "::1" || l === "::") return true;
-  if (l.startsWith("fc") || l.startsWith("fd") || l.startsWith("fe8") || l.startsWith("fe9") || l.startsWith("fea") || l.startsWith("feb")) return true;
-  const m = l.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  return m ? privateV4(m[1]) : false;
-}
-
-async function assertPublic(u: URL): Promise<void> {
-  if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error("only http(s) URLs can be fetched");
-  if (u.port && u.port !== "80" && u.port !== "443") throw new Error("only ports 80 and 443 can be fetched");
-  if (u.username || u.password) throw new Error("URLs with credentials are refused");
-  const host = u.hostname.replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal")) throw new Error("private hosts are refused");
-  const addrs = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true });
-  for (const a of addrs) {
-    if (a.family === 4 ? privateV4(a.address) : privateV6(a.address)) throw new Error("that host resolves to a private address; refused");
-  }
-}
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "—", ndash: "–", hellip: "…", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", copy: "©", reg: "®", trade: "™" };
 
@@ -99,40 +68,12 @@ export async function fetchPage(rawUrl: string): Promise<Page> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.page;
   const t0 = performance.now();
-  let current = u;
-  let res: Response | null = null;
-  for (let hop = 0; hop < 5; hop++) {
-    await assertPublic(current);
-    res = await fetch(current, {
-      redirect: "manual",
-      headers: { "user-agent": "Jari/0.1 (+stellar testnet)", accept: "text/html,text/plain;q=0.9,*/*;q=0.5" },
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-      current = new URL(res.headers.get("location")!, current);
-      continue;
-    }
-    break;
-  }
-  if (!res) throw new Error("fetch failed");
-  if (!res.ok) throw new Error(`the page answered HTTP ${res.status}`);
-  const ctype = res.headers.get("content-type") ?? "";
-  if (!/text\/html|text\/plain|application\/xhtml/.test(ctype)) throw new Error(`not a web page (content-type ${ctype || "unknown"})`);
-  const reader = res.body!.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MAX_BYTES) {
-      await reader.cancel();
-      break;
-    }
-    chunks.push(value);
-  }
-  const body = Buffer.concat(chunks).toString("utf8");
-  const parsed = /text\/plain/.test(ctype) ? { title: "", text: body.trim(), links: [] } : htmlToText(body);
+  const res = await publicGet(u, { accept: "text/html,text/plain;q=0.9,*/*;q=0.5", maxBytes: MAX_BYTES });
+  if (res.status < 200 || res.status >= 300) throw new Error(`the page answered HTTP ${res.status}`);
+  const { type, url: current } = res;
+  if (!/text\/html|text\/plain|application\/xhtml/.test(type)) throw new Error(`not a web page (content-type ${type || "unknown"})`);
+  const body = res.body.toString("utf8");
+  const parsed = /text\/plain/.test(type) ? { title: "", text: body.trim(), links: [] } : htmlToText(body);
   const links = parsed.links
     .map((l) => {
       try {
@@ -148,7 +89,7 @@ export async function fetchPage(rawUrl: string): Promise<Page> {
     title: parsed.title,
     text: parsed.text,
     links,
-    bytes: size,
+    bytes: res.body.length,
     hash: sha256Hex(parsed.text),
     fetchedMs: Math.round(performance.now() - t0),
   };

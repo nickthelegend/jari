@@ -11,7 +11,7 @@ import { LocalModel } from "./local-model.js";
 import { Owner, ownerKey } from "./owner.js";
 import { Proofreader } from "./proofread.js";
 import { serve } from "./server.js";
-import { Weights } from "./weights.js";
+import { WEIGHTS, Weights } from "./weights.js";
 
 export interface StartOptions {
   /** Agent folders, or folders of them. Default: the ones that come with Jari. */
@@ -26,6 +26,8 @@ export interface StartOptions {
   wordOnly?: boolean;
   /** false keeps this owner out of the public registry (tests). */
   listed?: boolean;
+  /** Fetches the open model (1.28 GB) if an agent needs it and it isn't here. */
+  getModel?: boolean;
   say?: Say;
 }
 export const deployment = () => JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? resolve(REPO, "deployments/testnet.json"), "utf8")) as Deployment;
@@ -42,6 +44,7 @@ export async function start(o: StartOptions = {}) {
   const claude = new Claude(new Spend(resolve(localDir(), "node/spend.json")));
   const agents: Agent[] = findAgents(o.agents ?? [resolve(REPO, "agents")]).map((f) => makeAgent(f, { local, proof, claude }));
   await Promise.all(agents.map((a) => a.look?.()));
+  if (o.getModel && agents.some((a) => a.model.id === WEIGHTS.id)) void weights.settled().then(() => weights.get()).then(() => say(weights.state === "ready" ? { kind: "note", text: `${WEIGHTS.name} is here` } : { kind: "trouble", text: `the model didn't arrive: ${weights.error}` }));
   const port = o.port ?? Number(process.env.JARI_NODE_PORT ?? 8790);
   const where = { name: o.name ?? process.env.JARI_NAME ?? "Jari", endpoint: (o.url ?? process.env.JARI_NODE_URL ?? "").replace(/\/$/, ""), runByTeam: o.runByTeam ?? process.env.JARI_TEAM === "1", wordOnly: o.wordOnly ?? process.env.JARI_PLANS === "off", say };
   const owner = new Owner(c, ownerKey(), where);
@@ -52,7 +55,7 @@ export async function start(o: StartOptions = {}) {
   const open = Boolean(where.endpoint);
   where.endpoint ||= here;
   // another program can hold the same port on this computer's other address, and would get the questions
-  const mine = await fetch(`${here}/agents`, { signal: AbortSignal.timeout(8000) }).then((r) => r.json() as Promise<{ owner?: string }>, () => null);
+  const mine = await fetch(`${here}/health`, { signal: AbortSignal.timeout(8000) }).then((r) => r.json() as Promise<{ owner?: string }>, () => null);
   if (mine?.owner !== owner.address) {
     await new Promise((r) => server.close(r));
     throw new Error(`${here} answers, but it's another program. Pick another port with --port.`);

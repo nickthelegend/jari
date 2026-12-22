@@ -25,6 +25,7 @@ const HELP = `
         --url <address>      where others reach you; puts you in the public registry
         --name <name>        the name people see
         --port <number>      default 8790
+        --get-model          fetch the open model first (1.28 GB, once)
         --word-only          sell answers by the word, and no seats
   jari doctor [folder…]      the checks only
   jari sandbox               what a stranger's job is refused, tried now
@@ -60,14 +61,14 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     args: argv.slice(1),
     allowPositionals: true,
-    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, json: { type: "boolean" } },
+    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" } },
   });
   switch (cmd) {
     case "start": {
       const port = v.port === undefined ? undefined : Number(v.port);
       if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port < 65536)) throw new Error("--port is a number up to 65535");
       if (v.url && !/^https?:\/\/[^/\s]+/.test(v.url)) throw new Error("--url is the full address others can reach, like https://agents.example.com");
-      return runStart({ agents: folders(positionals), port, name: v.name, url: v.url, wordOnly: v["word-only"], json: v.json });
+      return runStart({ agents: folders(positionals), port, name: v.name, url: v.url, wordOnly: v["word-only"], getModel: v["get-model"], json: v.json });
     }
     case "init": {
       if (!positionals[0]) throw new Error("Name its folder: jari init my-agent");

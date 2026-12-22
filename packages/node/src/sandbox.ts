@@ -82,8 +82,9 @@ export function bubblewrapArgs(box: Box): string[] {
   const dir = real(box.dir);
   const read = [...LINUX_SYSTEM, ...runtime(), ...(box.read ?? []).map(real)].filter((p) => existsSync(p));
   return [
-    "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
-    ...["/", "/dev", "/proc", "/tmp"].slice(1).flatMap((p) => (p === "/tmp" ? ["--tmpfs", p] : p === "/dev" ? ["--dev", p] : ["--proc", p])),
+    // a namespace of its own for everything, and no way to make another one inside it
+    "--unshare-user", "--unshare-all", "--disable-userns", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
+    "--dev", "/dev", "--proc", "/proc", "--size", String(64 << 20), "--tmpfs", "/tmp",
     ...read.flatMap((p) => ["--ro-bind", p, p]),
     ...(box.gpu ? ["/dev/dri", "/dev/kfd", "/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm", "/sys"].filter((p) => existsSync(p)).flatMap((p) => ["--dev-bind", p, p]) : []),
     "--bind", dir, dir, "--chdir", dir,
@@ -99,7 +100,7 @@ export function sandbox(): { kind: SandboxKind | null; why: string } {
   if (process.platform === "darwin") found = existsSync("/usr/bin/sandbox-exec") ? { kind: "seatbelt", why: "" } : { kind: null, why: "sandbox-exec is missing from this Mac" };
   else if (process.platform === "linux") {
     const bin = onPath("bwrap");
-    const r = bin ? spawnSync(bin, ["--unshare-all", "--ro-bind", "/", "/", "/bin/sh", "-c", "exit 0"], { encoding: "utf8", timeout: 10_000 }) : null;
+    const r = bin ? spawnSync(bin, ["--unshare-user", "--unshare-all", "--disable-userns", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "/bin/sh", "-c", "exit 0"], { encoding: "utf8", timeout: 10_000 }) : null;
     found = !bin ? { kind: null, why: "bubblewrap isn't installed (apt install bubblewrap)" } : r!.status === 0 ? { kind: "bubblewrap", why: "" } : { kind: null, why: `bubblewrap can't start here: ${(r!.stderr ?? "").trim().slice(0, 120)}` };
   } else found = { kind: null, why: "there is no sandbox for this system; use a Mac or Linux" };
   return found;
@@ -136,7 +137,9 @@ const refusal = (out: string) => out.split("\n").find((l) => /Operation not perm
 
 /** Runs one shell command as a job does. */
 export function runInBox(command: string, box: Box, signal?: AbortSignal, secs = RUN_SECS): Promise<Ran> {
-  const limits = `ulimit -t 20; ulimit -f 65536; ulimit -c 0; ulimit -u ${maxProcesses()} 2>/dev/null`;
+  // when memory runs out, Linux ends the job and not the server beside it
+  const lastInLine = process.platform === "linux" ? "echo 900 2>/dev/null >/proc/self/oom_score_adj; " : "";
+  const limits = `${lastInLine}ulimit -t 20; ulimit -f 65536; ulimit -c 0; ulimit -u ${maxProcesses()} 2>/dev/null`;
   // the command is an argument, never pasted into the script
   const w = boxed("/bin/sh", ["-c", `${limits}; exec /bin/sh -c "$1"`, "sh", command], box);
   const t0 = Date.now();

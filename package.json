@@ -35,6 +35,7 @@
     "record:alone": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-alone.ts",
     "record": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/record-run.ts",
     "jari": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && pnpm --filter @jari/cli run build >/dev/null && node --env-file-if-exists=.env packages/cli/dist/main.js",
+    "speed": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/speed.js",
     "agents": "pnpm jari start",
     "model": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/main.js --get-model",
     "proof": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/proof.js",

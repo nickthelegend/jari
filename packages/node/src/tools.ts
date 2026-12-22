@@ -1,6 +1,6 @@
 /** What an agent can do besides talk. Each tool takes one string, so what a model asks for is easy to check. */
-import { writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { localDir, readJson, sha256, writeJson } from "./files.js";
 import type { RunEvent } from "./agents.js";
 import { fetchPageFresh } from "./page.js";
@@ -25,6 +25,15 @@ export interface Tool {
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}\n[cut: ${s.length - n} more characters]` : s);
 
+const PAGES_KEPT = 500;
+/** Strangers name the pages, so only the ones asked about last are kept. */
+function forgetOld(dir: string) {
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+  if (files.length <= PAGES_KEPT) return;
+  const byAge = files.map((f) => ({ f, at: statSync(join(dir, f)).mtimeMs })).sort((a, b) => b.at - a.at);
+  for (const { f } of byAge.slice(PAGES_KEPT)) rmSync(join(dir, f), { force: true });
+}
+
 /** Reads a page and compares it with the copy from the last time anyone asked about it here. */
 async function readPage(url: string): Promise<string> {
   const page = await fetchPageFresh(url);
@@ -32,6 +41,7 @@ async function readPage(url: string): Promise<string> {
   const before = readJson<{ text: string; at: string }>(file);
   const at = new Date().toISOString();
   writeJson(file, { url: page.url, title: page.title, text: page.text.slice(0, 200_000), at });
+  forgetOld(dirname(file));
   const lines = (t: string) => t.split("\n").map((l) => l.trim()).filter(Boolean);
   const now = lines(page.text.slice(0, 200_000));
   const old = before ? lines(before.text) : [];

@@ -22,6 +22,8 @@ interface State {
   nonces: Record<string, number>;
   /** agent id -> [from, to] in seconds, while it was online here */
   online: Record<string, [number, number][]>;
+  /** sub id -> periods in which its holder asked and the owner's limit for the day said no. Those aren't claimed. */
+  turnedAway: Record<string, number[]>;
   claims: { sub: string; period: number; amount: string; receiptHash: string; hash: string; at: string }[];
 }
 const GAP = 90;
@@ -29,7 +31,7 @@ const GAP = 90;
 export class Subs {
   readonly state: State;
   constructor(private readonly file: string) {
-    this.state = { uses: {}, nonces: {}, online: {}, claims: [], ...(readJson<State>(file) ?? {}) };
+    this.state = { uses: {}, nonces: {}, online: {}, turnedAway: {}, claims: [], ...(readJson<State>(file) ?? {}) };
   }
   save() {
     writeJson(this.file, this.state);
@@ -62,6 +64,11 @@ export class Subs {
     (this.state.uses[String(sub)] ??= []).push(u);
     this.save();
   }
+  turnAway(sub: bigint, period: number) {
+    const p = (this.state.turnedAway[String(sub)] ??= []);
+    if (!p.includes(period)) p.push(period);
+    this.save();
+  }
   nonce(ref: string, nonce: number) {
     if (!Number.isSafeInteger(nonce) || nonce <= (this.state.nonces[ref] ?? 0)) throw new Refused("seen", "That question was already sent.", 409);
     this.state.nonces[ref] = nonce;
@@ -80,7 +87,7 @@ export class Subs {
       for (let p = 0; p < sub.periods; p++) {
         const ended = Number(sub.start) + Number(sub.periodSecs) * (p + 1) <= now;
         const did = uses.filter((u) => u.period === p);
-        if (!ended || !did.length || sub.claimed[p]) continue;
+        if (!ended || !did.length || sub.claimed[p] || this.state.turnedAway[String(sub.id)]?.includes(p)) continue;
         if (p === 0 && !this.wasOnline(agent.id, Number(sub.start))) continue;
         out.push({ sub, period: p, receiptHash: sha256(JSON.stringify(did)) });
       }

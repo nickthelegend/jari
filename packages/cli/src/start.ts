@@ -10,6 +10,7 @@ export interface StartFlags {
   name?: string;
   url?: string;
   wordOnly?: boolean;
+  getModel?: boolean;
   /** One JSON object a line, with the same text and the full hashes. */
   json?: boolean;
 }
@@ -32,7 +33,7 @@ export async function runStart(f: StartFlags): Promise<void> {
 
   if (!f.json) line();
   const walled = await quiet(f, sandboxCheck);
-  const node = await start({ agents: f.agents, port: f.port, name: f.name, url: f.url, wordOnly: f.wordOnly, say });
+  const node = await start({ agents: f.agents, port: f.port, name: f.name, url: f.url, wordOnly: f.wordOnly, getModel: f.getModel, listed: process.env.JARI_LISTED === "off" ? false : undefined, say });
   const any = await quiet(f, async () => modelCheck(node.agents, node.claude));
   const wallet = await quiet(f, walletCheck);
   const why = node.open && !walled ? "a public agent needs a sandbox" : !any ? "no agent here can work yet" : !wallet ? "the wallet can't be read" : null;
@@ -44,7 +45,7 @@ export async function runStart(f: StartFlags): Promise<void> {
     line();
     for (const a of node.agents) if (a.state().state !== "offline") line(`${bold(a.name)}  ${dim(`${fromUnits(a.unitPrice * 10n)} USDC for 100 words, ${fromUnits(a.hour.price)} an hour, ${a.seats} seats`)}`);
     line();
-    line(node.open ? `Online at ${f.url ?? process.env.JARI_NODE_URL}, and listed in the registry.` : `Online for this computer, at ${node.here}. For everyone: --url https://your.address`);
+    line(node.open ? `Online at ${f.url ?? process.env.JARI_NODE_URL}` : `Online for this computer, at ${node.here}. For everyone: --url https://your.address`);
     line(dim("Ctrl-C pays everyone out and takes them offline."));
     line();
   } else console.log(JSON.stringify({ at: new Date().toISOString(), kind: "online", line: `online at ${node.here}`, owner: node.owner.address, agents: node.agents.filter((a) => a.state().state !== "offline").map((a) => a.name) }));

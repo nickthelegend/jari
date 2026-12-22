@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
 import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub } from "@jari/sdk";
 import type { Agent } from "./agents.js";
+import { SPENT } from "./claude.js";
 import { Channels, Refused, checkChannel, type Closed, type Signed } from "./channels.js";
 import { localDir, readJson, sha256, writeJson } from "./files.js";
 import type { Owner } from "./owner.js";
@@ -71,7 +72,7 @@ export interface SeatNow {
 
 const PAY_WAIT_MS = 10_000;
 const IDLE_CLOSE_MS = 10 * 60_000;
-const MAX_WAITING = 12;
+const MAX_WAITING = 8;
 const HISTORY_TURNS = 24;
 const now = () => Math.floor(Date.now() / 1000);
 const nobody = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -155,6 +156,7 @@ export class Desk {
           ...(this.owner.o.wordOnly ? { wordOnly: true as const } : {}),
           seats: { total: a.seats, taken: seated(this.subsOf(a, all), a.seats).filter((x) => endOf(x) > now()).length },
           edits: a.edits,
+          maxChars: a.maxChars,
           placeholder: a.placeholder,
           ...(a.sample ? { sample: a.sample } : {}),
           ...(a.caution ? { caution: a.caution } : {}),
@@ -168,7 +170,9 @@ export class Desk {
     const agent = this.agents.find((a) => a.id === q.agent);
     if (!agent) throw new Refused("no_agent", "There is no such agent here.", 404);
     const state = this.state(agent);
-    if (state.state !== "online") throw new Refused("offline", state.reason ?? "This agent is offline.", 503);
+    const offline = new Refused("offline", state.reason ?? "This agent is offline.", 503);
+    // someone who holds a seat is let through to the check below, so that this period is never charged
+    if (state.state !== "online" && !(state.reason === SPENT && "sub" in q.pay)) throw offline;
     if (typeof q.text !== "string" || !q.text.trim()) throw new Refused("empty", "Write something first.");
     if (q.text.length > agent.maxChars) throw new Refused("too_long", `That is ${q.text.length.toLocaleString("en-US")} characters; ${agent.name} takes ${agent.maxChars.toLocaleString("en-US")} at a time.`, 413);
     const ref = payRef(q.pay);
@@ -206,6 +210,10 @@ export class Desk {
       signedBy(s.subscriber);
       const plan = String(s.plan) === this.owner.plans(agent.id).hour ? agent.hour : agent.week;
       const period = this.subs.admit({ sub: s, all: this.subsOf(agent, await this.allSubs(0)), seats: agent.seats, calls: plan.calls, now: now() });
+      if (state.state !== "online") {
+        this.subs.turnAway(s.id, period);
+        throw new Refused("offline", `${offline.message}. You won't be charged for this ${plan === agent.hour ? "hour" : "week"}.`, 503);
+      }
       sub = { id: s.id, period };
       who = s.subscriber;
     }

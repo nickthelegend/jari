@@ -1,0 +1,65 @@
+# Jari's three agents on a server behind Traefik.
+#   docker compose -f deploy/compose.yaml up -d --build
+# Its .env (see deploy/env.example) lies outside the checkout, in the folder above it.
+name: jari
+services:
+  agents:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: hk-jari
+    platform: linux/amd64
+    command: ["start", "--url", "https://${JARI_HOSTNAME:-jari-api.201-18-198-162.sslip.io}", "--name", "Jari", "--get-model"]
+    restart: unless-stopped
+    # Ctrl-C's way out: it finishes, pays out every open limit, then stops
+    stop_grace_period: 90s
+    init: true
+    env_file:
+      - path: ${JARI_ENV_FILE:-../../.env}
+        required: false
+    environment:
+      JARI_TEAM: "1"
+      JARI_BEHIND_PROXY: "1"
+      # dollars a day for all agents together
+      JARI_DAILY_USD: ${JARI_DAILY_USD:-2}
+      JARI_MAX_CHARS: "12000"
+      JARI_LISTED: ${JARI_LISTED:-}
+      JARI_PLANS: ${JARI_PLANS:-}
+    volumes:
+      # the owner's wallet key, the books, and the open model (1.28 GB, fetched once)
+      - jari-data:/data
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /data/node/jobs:size=256m,mode=0700,uid=1000,gid=1000
+    read_only: true
+    cap_drop: [ALL]
+    # Every job runs in bubblewrap, which needs a user namespace and mounts of its own. Docker's defaults block both, so
+    # they are replaced: seccomp.json allows those few calls and blocks the rest of Docker's list. There is no root and
+    # no capability in the container, and none can be gained.
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./seccomp.json
+      - apparmor=unconfined
+      - systempaths=unconfined
+    mem_limit: ${JARI_MEM:-2560m}
+    memswap_limit: ${JARI_MEM:-2560m}
+    cpus: ${JARI_CPUS:-1.5}
+    pids_limit: 512
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-jari.rule=Host(`${JARI_HOSTNAME:-jari-api.201-18-198-162.sslip.io}`)
+      - traefik.http.routers.hk-jari.entrypoints=https
+      - traefik.http.routers.hk-jari.tls=true
+      - traefik.http.routers.hk-jari.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-jari.service=hk-jari
+      - traefik.http.services.hk-jari.loadbalancer.server.port=8790
+volumes:
+  jari-data:
+networks:
+  coolify:
+    external: true

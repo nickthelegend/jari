@@ -3,9 +3,10 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AnswerEvent } from "@jari/sdk";
 import { Refused, type Signed } from "./channels.js";
 import type { Ask, Desk } from "./desk.js";
+import { Gate, visitor } from "./gate.js";
 import type { Weights } from "./weights.js";
 
-const MAX_BODY = 200_000;
+const MAX_BODY = 120_000;
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 /** A request from this computer: a loopback socket, a loopback Host (so no rebinding), and no foreign page behind it. */
@@ -41,12 +42,12 @@ async function body<T>(req: IncomingMessage): Promise<T> {
   throw new Refused("bad_json", "The request isn't JSON.");
 }
 
-export function serve(desk: Desk, weights: Weights): Server {
+export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
   const json = (res: ServerResponse, status: number, data: unknown) => {
     res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
     res.end(JSON.stringify(data));
   };
-  return createServer(async (req, res) => {
+  const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000, connectionsCheckingInterval: 5_000 }, async (req, res) => {
     res.setHeader("access-control-allow-origin", "*");
     const path = new URL(req.url ?? "/", "http://x").pathname;
     try {
@@ -55,15 +56,23 @@ export function serve(desk: Desk, weights: Weights): Server {
         return void res.end();
       }
       const what = `${req.method} ${path}`;
+      if (what === "GET /health") return json(res, 200, { ok: true, owner: desk.owner.address });
+      const who = fromHere(req) ? null : visitor(req);
+      if (who) gate.call(who);
       if (what === "GET /agents") return json(res, 200, await desk.info());
       if (what === "POST /pay") return json(res, 200, desk.pay(await body<Signed>(req)));
       if (what === "POST /stop") {
         const b = await body<{ job: string; units?: number }>(req);
         return json(res, 200, { stopped: desk.stop(String(b.job), b.units) });
       }
-      if (what === "POST /close") return json(res, 200, await desk.close(await body<Signed>(req)));
+      if (what === "POST /close") {
+        const s = await body<Signed>(req);
+        if (who) gate.close(who);
+        return json(res, 200, await desk.close(s));
+      }
       if (what === "POST /ask") {
         const q = await body<Ask>(req);
+        const out = who ? gate.ask(who) : () => {};
         const gone = new AbortController();
         res.on("close", () => gone.abort());
         const emit = (e: AnswerEvent) => {
@@ -71,11 +80,15 @@ export function serve(desk: Desk, weights: Weights): Server {
           if (!res.headersSent) res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" });
           res.write(`data: ${JSON.stringify(e)}\n\n`);
         };
-        await desk.ask(q, emit, gone.signal);
+        try {
+          await desk.ask(q, emit, gone.signal);
+        } finally {
+          out();
+        }
         return void res.end();
       }
       if (what === "GET /desk" || what === "POST /desk/switch" || what === "POST /desk/claim" || what === "POST /model") {
-        if (!fromHere(req)) throw new Refused("owner_only", "Only the agent's owner can do that, on their own computer.", 403);
+        if (who) throw new Refused("owner_only", "Only the agent's owner can do that, on their own computer.", 403);
         if (what === "GET /desk") return json(res, 200, await desk.view());
         if (what === "POST /desk/switch") {
           const b = await body<{ agent: string; on: boolean }>(req);
@@ -96,4 +109,6 @@ export function serve(desk: Desk, weights: Weights): Server {
       } else json(res, r.status, { error: r.message, code: r.code });
     }
   });
+  server.maxConnections = 500;
+  return server;
 }
