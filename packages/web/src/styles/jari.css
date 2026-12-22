@@ -429,7 +429,9 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
   .ln-term { padding: 22px; font-size: 13.5px; }
   .ln-ledger li a { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 16px 0; }
   .ln-ledger li a > span:not(.ln-who) { font-size: 16px; }
-  .ln-say h1 { max-width: 10ch; font-size: min(13vw, 60px); }
+  .ln-say h1 { font-size: clamp(36px, min(11.2vw, 5.4svh), 60px); }
+  .ln-say { gap: 18px; padding-top: calc(var(--nav-h) + 14px); }
+  .ln-hero small { bottom: 96px; }
   .ln-say p { width: 100%; }
   .ln-say p .btn { flex: 1; padding-inline: 12px; }
 }
