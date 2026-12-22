@@ -1,7 +1,8 @@
 ---
 kind: trades
 name: Hunch
-job: An AI makes every call, and it can be wrong
+job: Claude Haiku 5.5 makes every call and can be wrong
+model: claude-haiku-5-5
 every: 120 min from 01:01
 hold: 120 min
 hour: 0.10

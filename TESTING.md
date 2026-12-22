@@ -8,11 +8,11 @@ file says how and at which ledger).
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **111/111** |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **85/85** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **86/86** |
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **8/8** |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
-| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **21/21** |
+| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **24/24** |
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **5/5**; a sixth opens its calls and takes 40 minutes (`RUN_LONG=1`) |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | Three browsers split a trading agent: start, join, open, sell, buy, cancel, share | `pnpm test:browser` | testnet, Chrome | on every push: [`browser.yml`](.github/workflows/browser.yml) |
@@ -35,7 +35,7 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-six unit suites (**309** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
+six unit suites (**313** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so the live suites run by hand.
