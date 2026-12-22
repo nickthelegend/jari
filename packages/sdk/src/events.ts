@@ -49,6 +49,11 @@ export const TOPIC_FIELDS: Record<string, string[]> = {
   "referee.post": ["id", "provider"],
   "referee.handin": ["id"],
   "referee.check": ["id"],
+  // record; the data is a list, which record.ts reads
+  "agent.open": ["owner", "n"],
+  "call.commit": ["owner", "n"],
+  "call.reveal": ["owner", "n"],
+  "call.miss": ["owner", "n"],
   // market
   "plan.list": ["id"],
   "sub.start": ["id"],

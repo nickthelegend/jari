@@ -9,7 +9,7 @@ function parse(): Record<string, Record<number, string>> {
   const out: Record<string, Record<number, string>> = {};
   let cur: string | null = null;
   for (const line of md.split("\n")) {
-    const h = /^## (\w+) \(`pumasi-/.exec(line);
+    const h = /^## (\w+) \(`(?:pumasi|jari)-/.exec(line);
     if (h) {
       cur = h[1];
       out[cur] = {};
@@ -25,9 +25,9 @@ function parse(): Record<string, Record<number, string>> {
 describe("error table", () => {
   const fromMd = parse();
   it("covers every contract", () => {
-    expect(Object.keys(fromMd).sort()).toEqual(["budget", "escrow", "intents", "market", "referee", "registry"]);
+    expect(Object.keys(fromMd).sort()).toEqual(["budget", "escrow", "intents", "market", "record", "referee", "registry"]);
   });
-  for (const k of ["registry", "escrow", "intents", "market", "budget", "referee"] as ContractKind[]) {
+  for (const k of ["registry", "escrow", "intents", "market", "budget", "referee", "record"] as ContractKind[]) {
     it(`${k} matches ERRORS.md code for code`, () => {
       expect(ERRORS[k]).toEqual(fromMd[k]);
     });

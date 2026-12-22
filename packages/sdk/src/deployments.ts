@@ -6,6 +6,7 @@ import { IntentsClient } from "./contracts/intents.js";
 import { MarketClient } from "./contracts/market.js";
 import { RefereeClient } from "./contracts/referee.js";
 import { BudgetClient } from "./contracts/budget.js";
+import { RecordClient } from "./record.js";
 import type { NetworkConfig } from "./network.js";
 
 export interface DeployedContract {
@@ -36,6 +37,8 @@ export interface Deployment {
     referee: DeployedContract;
     /** owner -> agent budgets; `ava` is the demo budget. */
     budgets: Record<string, DeployedContract & { owner: string; agent: string; token: string }>;
+    /** The trading agents' records. Its prices come from `feed`, Reflector's testnet contract. */
+    record?: DeployedContract & { feed: string };
   };
   /** Setup transactions after deploy (reporters, solver registrations, trustlines, funding). */
   setup: { label: string; hash: string; ledger: number }[];
@@ -56,6 +59,8 @@ export interface Jari {
   market: MarketClient;
   referee: RefereeClient;
   budget: (name?: string) => BudgetClient;
+  /** Missing on a deployment without trading agents. */
+  record?: RecordClient;
 }
 
 /** Typed clients for every contract in a deployment. */
@@ -77,5 +82,6 @@ export function connect(deployment: Deployment, net: Partial<NetworkConfig> & { 
       if (!budgets.has(name)) budgets.set(name, new BudgetClient(chain, b.contract));
       return budgets.get(name)!;
     },
+    ...(c.record && { record: new RecordClient(chain, c.record.contract) }),
   };
 }
