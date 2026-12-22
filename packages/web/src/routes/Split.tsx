@@ -1,0 +1,302 @@
+/** Splitting a subscription: pick an agent, or open the page a friend sent you. */
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useParams } from "react-router";
+import { answersEach, type Split as SplitT, type SplitMember } from "@jari/sdk";
+import { Chair, State, sitter } from "../ui/Seat";
+import { Copy, Icon } from "../ui/primitives";
+import { Progress, useRun } from "../ui/Run";
+import { faceOf } from "./Trader";
+import { clock, useNow } from "./Agent";
+import { usd, when } from "../data/format";
+import { agentPath, anyRows, chatPath, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
+import { loadPlans, useSeat, wallet } from "../data/seat";
+import { PART, iAmIn, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
+import { isTrader } from "../data/traders";
+
+const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
+const faceOfRow = (r: AgentRow | null) => (r ? sitter(r.card) : { who: "other" });
+const span = (n: number, secs: bigint) => {
+  const every = secs === 604_800n ? "week" : secs === 3600n ? "hour" : null;
+  return every ? (n === 1 ? `one ${every}` : `${n} ${every}s`) : clock(n * Number(secs));
+};
+
+// ---------------------------------------------------------------- pick an agent
+function Choice({ r }: { r: AgentRow }) {
+  const { plans } = useSeat();
+  const id = r.card.plans.find((p) => p.every === "week")?.id;
+  const most = useAllowed(id);
+  useEffect(() => void (id && loadPlans([id]).catch(() => {})), [id]);
+  const plan = id ? plans[id] : undefined;
+  if (most < 2) return null;
+  return (
+    <li>
+      <Link to={`${pathOf(r)}#split`} className="t-line">
+        <Chair {...sitter(r.card)} />
+        <span>
+          <b>{r.card.name}</b>
+          {r.card.state === "online" ? r.card.job : "Offline"}
+        </span>
+        <span>
+          <b>{plan ? usd((plan.pricePerPeriod + BigInt(most) - 1n) / BigInt(most), 2) : "…"}</b>
+          USDC a week each
+        </span>
+        <Icon name="arrow" size={18} />
+      </Link>
+    </li>
+  );
+}
+const SAID: Record<SplitT["state"], (s: SplitT) => string> = { waiting: (s) => `${s.members.length} of ${s.seats} in`, late: () => "It didn't fill", running: () => "Everyone's in", cancelled: () => "Cancelled" };
+
+export function SplitHome() {
+  const n = useNodes();
+  const mine = useMySplits();
+  const { plans } = useSeat();
+  const ids = (mine.data ?? []).map((s) => String(s.plan)).join();
+  useEffect(() => void (ids && loadPlans(ids.split(",")).catch(() => {})), [ids]);
+  const rows = anyRows(n).filter((r) => r.card.plans.length && !r.card.wordOnly);
+  return (
+    <div className="j-page wrap s-home">
+      <h1 className="j-h1">Pick an agent to split</h1>
+      <ul className="s-list">
+        {rows.map((r) => (
+          <Choice key={`${r.owner.address}/${r.card.id}`} r={r} />
+        ))}
+      </ul>
+      {n.loaded && !rows.length ? <p className="j-warn">No owner's computer answers now.</p> : null}
+      {mine.data?.length ? (
+        <section>
+          <h2>Yours</h2>
+          <ul className="s-list">
+            {[...mine.data].reverse().map((s) => {
+              const r = rowOfPlan(n, s.plan, plans[String(s.plan)]?.provider ?? "");
+              return (
+                <li key={String(s.id)}>
+                  <Link to={splitPath(s.id)} className="t-line">
+                    <Chair {...faceOfRow(r)} />
+                    <span>
+                      <b>{r?.card.name ?? plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}</b>
+                      {SAID[s.state](s)}
+                    </span>
+                    <span>
+                      <b>{usd(s.part, 2)}</b>
+                      USDC each
+                    </span>
+                    <Icon name="arrow" size={18} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- one split
+const FRIENDS = ["friend-1", "friend-2", "friend-3", "friend-4"];
+/** Who has paid. Empty stands are the seats that are still free. */
+function Row({ s, me }: { s: SplitT; me: SplitMember | null }) {
+  return (
+    <ul className="s-row" data-seats={s.seats} aria-label={`${s.members.length} of ${s.seats} have paid`}>
+      {Array.from({ length: s.seats }, (_, i) => (
+        <li key={i} data-in={s.members[i] ? "" : undefined}>
+          <Chair who={!s.members[i] ? "empty" : s.members[i] === me ? "you" : FRIENDS[i]} eager />
+        </li>
+      ))}
+    </ul>
+  );
+}
+const Big = ({ children, disabled, onClick, plain = false }: { children: ReactNode; disabled?: boolean; onClick: () => void; plain?: boolean }) => (
+  <button type="button" className={`btn btn-xl ${plain ? "btn-outline" : "btn-primary"}`} disabled={disabled} onClick={onClick}>
+    {children}
+  </button>
+);
+
+/** What a place still holds. Everyone who sells or buys one sees this first. */
+function Holds({ d, now }: { d: Shared; now: number }) {
+  const h = d.holds;
+  if (!h) return null;
+  return (
+    <dl className="s-holds">
+      <div>
+        <dt>Time left</dt>
+        <dd>{h.running ? clock(Math.max(0, h.endsAt - now)) : "None"}</dd>
+      </div>
+      <div>
+        <dt>Back if cancelled now</dt>
+        <dd>{usd(h.ifCancelled, 2)} USDC</dd>
+      </div>
+    </dl>
+  );
+}
+
+function SplitView({ d, again }: { d: Shared; again: () => void }) {
+  const n = useNodes();
+  const seat = useSeat();
+  const now = useNow();
+  const doing = useRun();
+  const [ask, setAsk] = useState("");
+  const { split: s, holds } = d;
+  const plan = seat.plans[String(s.plan)];
+  const r = plan ? rowOfPlan(n, s.plan, plan.provider) : null;
+  const me = iAmIn(s);
+  const name = r?.card.name ?? plan?.name ?? `Plan ${s.plan}`;
+  const link = location.origin + splitPath(s.id);
+  const act = (job: () => Promise<unknown>) => void doing.run(async () => (await job(), again()));
+  const { busy, step } = doing;
+  const over = s.state === "running" && holds?.running === false;
+  const later = s.state === "running" && !over && me;
+  const forSale = s.members.filter((m) => m.asks !== null && m !== me);
+  const wants = s.members.filter((m) => m.wantsOut).length;
+  const back = s.share ?? 0n;
+  const buying = price(ask);
+
+  const title =
+    s.state === "waiting" ? (me ? `You're in. ${s.members.length} of ${s.seats}.` : `Take ${PART[s.seats]} of this seat.`)
+    : s.state === "late" ? "It didn't fill."
+    : s.state === "cancelled" ? "It was cancelled."
+    : over ? "It has ended."
+    : me ? "Everyone's in."
+    : forSale.length ? "A place is for sale."
+    : "It's full.";
+  return (
+    <div className="s-page wrap">
+      <Row s={s} me={me} />
+      <div className="s-side">
+        <Link to={r ? pathOf(r) : "/split"} className="s-what">
+          <Chair {...faceOfRow(r)} />
+          <span>
+            <b>{name}</b>
+            {plan ? span(s.periods, plan.periodSecs) : ""}
+          </span>
+          {r ? <State s={r.card.state} /> : null}
+        </Link>
+        <h1 className="j-h1">{title}</h1>
+        {s.state === "waiting" && !me ? (
+          <>
+            <p className="s-facts">
+              <b>
+                {s.members.length} of {s.seats} in
+              </b>
+              {r?.card.trades ? "You see every call." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
+            </p>
+            <Big disabled={busy} onClick={() => act(() => joinSplit(s, step))}>
+              {busy ? "Paying" : `I'm in, ${usd(s.part, 2)} USDC`}
+            </Big>
+            <p className="j-fine">Not full by {when(s.until)}? You take it all back.</p>
+          </>
+        ) : null}
+        {s.state === "waiting" && me ? (
+          <>
+            <div className="s-link">
+              <span>Send them the link</span>
+              <p className="t-cmd">
+                <code>{link.replace(/^https?:\/\//, "")}</code>
+                <Copy text={link} label="Copy the link" />
+              </p>
+            </div>
+            <Big plain disabled={busy} onClick={() => act(() => onSplit("Leaving", "You left", step, (c) => c.take(wallet(), s.id)))}>
+              {busy ? "Leaving" : `Leave, ${usd(s.part, 2)} USDC back`}
+            </Big>
+            <p className="j-fine">Not full by {when(s.until)}? You take it all back.</p>
+          </>
+        ) : null}
+        {s.state === "late" && me ? (
+          <Big disabled={busy} onClick={() => act(() => onSplit("Taking it back", "It's back", step, (c) => c.take(wallet(), s.id)))}>
+            {busy ? "Taking it back" : `Take back ${usd(s.part, 2)} USDC`}
+          </Big>
+        ) : null}
+        {s.state === "cancelled" && me && !me.paidBack ? (
+          <Big disabled={busy} onClick={() => act(() => onSplit("Taking your share", "Your share is back", step, (c) => c.take(wallet(), s.id)))}>
+            {busy ? "Taking it" : `Take your share, ${usd(back, 2)} USDC`}
+          </Big>
+        ) : null}
+        {s.state === "running" && !over && me && r ? (
+          <>
+            <p className="s-facts">
+              <b className="j-num">{clock(Math.max(0, (holds?.endsAt ?? now) - now))}</b>
+              {r.card.trades ? "You see every call." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
+            </p>
+            <Link to={isTrader(r) ? pathOf(r) : chatPath(r)} className="btn btn-primary btn-xl">
+              Open
+            </Link>
+          </>
+        ) : null}
+        {s.state === "running" && !over && !me
+          ? forSale.map((m) => (
+              <div key={m.address} className="s-buy">
+                <Holds d={d} now={now} />
+                <Big disabled={busy} onClick={() => act(() => onSplit("Buying the place", "It's yours", step, (c) => c.buy(wallet(), s.id, m.address, m.asks!), m.asks!))}>
+                  {busy ? "Buying" : `Buy it, ${usd(m.asks!, 2)} USDC`}
+                </Big>
+              </div>
+            ))
+          : null}
+        {!me && ((s.state === "running" && !forSale.length) || s.state !== "waiting" && s.state !== "running" || over) ? (
+          <Link to={r ? `${pathOf(r)}#split` : "/split"} className="btn btn-primary btn-xl">
+            Start your own
+          </Link>
+        ) : null}
+        <Progress r={doing} />
+        {later ? (
+          <section className="j-seat s-later" aria-label="Your place">
+            <Holds d={d} now={now} />
+            {me.asks === null ? (
+              <form
+                className="s-sell"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (buying) act(() => onSplit("Putting it up for sale", "It's for sale", step, (c) => c.ask(wallet(), s.id, buying)));
+                }}
+              >
+                <label>
+                  <span className="sr-only">Your price in USDC</span>
+                  <input inputMode="decimal" placeholder="Price, USDC" value={ask} onChange={(e) => setAsk(e.target.value)} />
+                </label>
+                <button type="submit" className="btn btn-outline" disabled={busy || !buying}>
+                  Sell my place
+                </button>
+              </form>
+            ) : (
+              <div className="s-sell">
+                <b>For sale, {usd(me.asks, 2)} USDC</b>
+                <button type="button" className="btn btn-outline" disabled={busy} onClick={() => act(() => onSplit("Taking it off", "Not for sale", step, (c) => c.ask(wallet(), s.id, 0n)))}>
+                  Keep it
+                </button>
+              </div>
+            )}
+            <div className="s-sell">
+              <b>
+                {wants} of {s.votesNeeded} want to cancel
+              </b>
+              <button type="button" className="btn btn-outline" disabled={busy} onClick={() => act(() => onSplit(me.wantsOut ? "Staying" : "Asking to cancel", me.wantsOut ? "You stay" : "You want to cancel", step, (c) => c.vote(wallet(), s.id, !me.wantsOut)))}>
+                {me.wantsOut ? "Don't cancel" : "Cancel"}
+              </button>
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function SplitPage() {
+  const { id = "" } = useParams();
+  const { data, error, again } = useSplit(id);
+  useEffect(() => window.scrollTo(0, 0), [id]);
+  if (data) return <SplitView d={data} again={again} />;
+  return (
+    <div className="j-page wrap">
+      <div className="j-none">
+        <Chair who="empty" eager />
+        <h1>{data === null ? "Nobody is in this split any more." : error ? "Stellar can't be read now." : "Opening it"}</h1>
+        {data === null ? (
+          <Link to="/split" className="btn btn-primary btn-xl">
+            Start your own
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}

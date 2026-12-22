@@ -9,7 +9,10 @@ import { Ratings, Score } from "../ui/Ratings";
 import { units, usd } from "../data/format";
 import { errText, useCost } from "../data/chain";
 import { chatPath, findAgent, useNodes, type AgentRow } from "../data/nodes";
-import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, spent, subscribe, tooDear, useSeat, type Step } from "../data/seat";
+import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
+import { PART, splitPath } from "../data/splits";
+import { Progress, useRun } from "../ui/Run";
+import { SplitCard } from "../ui/SplitCard";
 
 export const LIMIT_PICK = LIMITS.map((l) => [l, l] as const);
 export const clock = (secs: number) => {
@@ -59,53 +62,33 @@ export function GetModel({ r }: { r: AgentRow }) {
   );
 }
 
-function Steps({ steps }: { steps: Step[] }) {
-  return (
-    <ul className="j-steps" aria-live="polite">
-      {steps.map((s) => (
-        <li key={s.id} data-state={s.ok === undefined ? "on" : s.ok ? "ok" : "no"}>
-          {s.note}
-          {s.hash ? <TxLink hash={s.hash} label="Stellar" /> : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function TakeSeat({ r }: { r: AgentRow }) {
-  const seat = useSeat();
-  const now = useNow();
+/** How long, picked once for the whole seat and for a part of it. */
+export function useTerms(rent: boolean) {
   // a trading agent is worth a longer look than an hour
-  const rent = Boolean(r.card.trades);
   const [every, setEvery] = useState<"hour" | "week">(rent ? "week" : "hour");
   const [n, setN] = useState(rent ? 1 : 3);
-  const [steps, setSteps] = useState<Step[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [dear, setDear] = useState(false);
+  return { every, n, setN, setEvery: (v: "hour" | "week") => (setEvery(v), setN(v === "hour" && !rent ? 3 : 1)) };
+}
+export type Terms = ReturnType<typeof useTerms>;
+
+export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
+  const seat = useSeat();
+  const now = useNow();
+  const rent = Boolean(r.card.trades);
+  const own = useTerms(rent);
+  const { every, setEvery, n, setN } = terms ?? own;
+  const doing = useRun();
+  const { busy, dear, error, run, setError, step } = doing;
   const [back, setBack] = useState<{ hash: string; back: bigint } | null>(null);
   const ids = r.card.plans.map((p) => p.id).join();
   useEffect(() => void loadPlans(ids ? ids.split(",") : []).catch((e) => setError(errText(e))), [ids]);
-  const step = (s: Step) => setSteps((x) => (x.some((y) => y.id === s.id) ? x.map((y) => (y.id === s.id ? s : y)) : [...x, s]));
-  const run = async (job: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(null);
-    setDear(false);
-    try {
-      await job();
-    } catch (e) {
-      setError(errText(e));
-      setDear(tooDear(e));
-      setSteps((x) => x.map((s) => (s.ok === undefined ? { ...s, ok: false } : s)));
-    }
-    setBusy(false);
-  };
   const offered = r.card.plans.find((p) => p.every === every);
   const plan: Plan | undefined = offered && seat.plans[offered.id];
   const good = plan && plan.provider === r.owner.address;
   const mine = seatWith(seat, r, now);
   const fee = useCost(good && !mine && !busy ? `seat:${plan.id}:${n}` : null, () => seatOp(plan!.id, n));
   if (mine) {
+    const split = sharedBy(seat, mine);
     const ends = seatEnds(mine);
     const begun = Math.floor((now - Number(mine.start)) / Number(mine.periodSecs)) + 1;
     const rest = BigInt(Math.max(0, mine.periods - begun)) * mine.pricePerPeriod;
@@ -113,10 +96,14 @@ export function TakeSeat({ r }: { r: AgentRow }) {
       <section className="j-seat is-yours" aria-label="Your seat">
         <Chair who="you" />
         <div>
-          <h2>{rent ? "You rent it" : "Your seat"}</h2>
+          <h2>{split ? `You have ${PART[split.seats]} of it` : rent ? "You rent it" : "Your seat"}</h2>
           <b className="j-num">{clock(Math.max(0, ends - now))}</b>
         </div>
-        {mine.status === "Active" && rest > 0n ? (
+        {split ? (
+          <Link to={splitPath(split.id)} className="btn btn-ghost">
+            See who's in
+          </Link>
+        ) : mine.status === "Active" && rest > 0n ? (
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void run(async () => setBack(await cancelSeat(mine.id)))}>
             {busy ? "Cancelling" : `Cancel, ${usd(rest, 2)} USDC back`}
           </button>
@@ -147,7 +134,7 @@ export function TakeSeat({ r }: { r: AgentRow }) {
       {free || busy ? (
         <>
           <div className="j-when">
-            <Pick label="Pay by the" hide value={every} onChange={(v) => (setEvery(v), setN(v === "hour" && !rent ? 3 : 1))} options={[["hour", "Hour"], ["week", "Week"]]} />
+            <Pick label="Pay by the" hide value={every} onChange={setEvery} options={[["hour", "Hour"], ["week", "Week"]]} />
             <div className="j-count">
               <button type="button" aria-label={`One ${every} less`} disabled={n <= 1} onClick={() => setN(n - 1)}>
                 −
@@ -164,26 +151,21 @@ export function TakeSeat({ r }: { r: AgentRow }) {
           <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
             {busy ? (rent ? "Renting" : "Subscribing") : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
           </button>
-          <Most usdc={total === null ? "…" : usd(total, 2)} fee={fee} word={rent ? "You pay" : undefined} />
+          <Most usdc={rent ? undefined : total === null ? "…" : usd(total, 2)} fee={fee} />
         </>
       ) : (
         <h2>Every seat is taken</h2>
       )}
-      {steps.length ? <Steps steps={steps} /> : null}
-      {error ? (
-        <p className="j-warn" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <Progress r={doing} />
       {dear ? <Past agent={r.card.id} /> : null}
     </>
   );
 }
 
 /** `fee` is what Stellar takes to store it at this minute. Testnet's faucet gives it. */
-const Most = ({ usdc, fee, word = "Most you can lose" }: { usdc: string; fee?: bigint | null; word?: string }) => (
+export const Most = ({ usdc, fee }: { usdc?: string; fee?: bigint | null }) => (
   <p className="j-most">
-    {word}: {usdc} USDC
+    {usdc ? `Most you can lose: ${usdc} USDC` : null}
     {fee ? <span>{`Network fee: ${units(fee, 0)} free test XLM`}</span> : null}
   </p>
 );
@@ -227,6 +209,7 @@ const WAYS = [["seat", "Subscribe"], ["once", "Ask once"]] as const;
 /** Both ways to pay, on one card. */
 function Deal({ r }: { r: AgentRow }) {
   const seat = useSeat();
+  const terms = useTerms(false);
   const full = r.card.seats.taken >= r.card.seats.total;
   const [picked, pick] = useState<(typeof WAYS)[number][0] | null>(null);
   const way = r.card.wordOnly ? "once" : (picked ?? (full || openLimit(seat, r) ? "once" : "seat"));
@@ -238,10 +221,13 @@ function Deal({ r }: { r: AgentRow }) {
       </>
     );
   return (
+    <>
     <section className="j-seat" aria-label="Ways to pay">
       {r.card.wordOnly ? null : <Pick label="How to pay" hide big value={way} onChange={pick} options={WAYS} />}
-      {way === "seat" ? <TakeSeat r={r} /> : <AskOnce r={r} />}
+      {way === "seat" ? <TakeSeat r={r} terms={terms} /> : <AskOnce r={r} />}
     </section>
+    {r.card.wordOnly ? null : <SplitCard r={r} terms={terms} />}
+    </>
   );
 }
 

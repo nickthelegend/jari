@@ -1,7 +1,6 @@
 /** Every trading agent there is a record of, with its curve. The newest and the losing ones too. */
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
-import { RECORD } from "@jari/sdk";
 import { Curve, signed } from "../ui/Curve";
 import { Chair } from "../ui/Seat";
 import { day, when } from "../data/format";
@@ -30,10 +29,10 @@ export function TraderTile({ t, now, i = 0 }: { t: Trader; now: number; i?: numb
         <span className="t-tile-row">
           <span>
             <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : due ? when(due) : "New"}</b>
-            {!r.made ? (due ? "first call" : "no calls yet") : r.tooEarly ? `${r.finished} of ${RECORD.enough} calls` : `${r.finished} calls`}
+            {!r.made ? (due ? "first call" : "no calls yet") : r.tooEarly ? (r.finished ? "too early to tell" : "first call") : `${r.finished} calls`}
           </span>
           <span>
-            <b>{r.missed}</b> missed
+            <b>{r.finished ? r.missed : "–"}</b> missed
           </span>
           {r.finished ? (
             <span>

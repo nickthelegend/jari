@@ -1,7 +1,7 @@
 ---
 kind: trades
 name: Snapback
-job: Bets on a move back
+job: Bets that a big move reverses
 every: 60 min from 00:31
 hold: 60 min
 hour: 0.10

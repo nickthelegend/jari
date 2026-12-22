@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { Buffer } from "buffer";
 import {
   AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, periodAt, endOf, nodeInfo, tokenBalance, toUnits,
-  type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Sub,
+  type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Split, type Sub,
 } from "@jari/sdk";
 import { P, errText } from "./chain";
 import { localKey, store } from "./local";
@@ -71,7 +71,10 @@ interface Saved {
 export interface Seat extends Saved {
   usdc: bigint | null;
   xlm: bigint | null;
+  /** The subscriptions this wallet has, and those it shares. */
   subs: Sub[] | null;
+  /** The shared ones: this wallet is a member, the split contract is the subscriber. */
+  splits: Split[];
   plans: Record<string, Plan>;
 }
 
@@ -89,7 +92,7 @@ function read(): Saved {
   }
   return { limits: [], chats: {} };
 }
-let state: Seat = { ...read(), usdc: null, xlm: null, subs: null, plans: {} };
+let state: Seat = { ...read(), usdc: null, xlm: null, subs: null, splits: [], plans: {} };
 const watchers = new Set<() => void>();
 let saving: ReturnType<typeof setTimeout> | null = null;
 function set(p: Partial<Seat>) {
@@ -132,7 +135,7 @@ export async function readyWallet(need: bigint, step: (s: Step) => void) {
 }
 
 /** A step that Stellar charges for. If the wallet can't pay for it, it gets more test XLM first, and the list of steps says so. */
-async function paying<T>(step: (s: Step) => void, job: () => Promise<T>): Promise<T> {
+export async function paying<T>(step: (s: Step) => void, job: () => Promise<T>): Promise<T> {
   let more = false;
   P.chain.onTopUp = () => {
     more = true;
@@ -149,7 +152,7 @@ async function paying<T>(step: (s: Step) => void, job: () => Promise<T>): Promis
 /** Storing it costs more than testnet's faucet gives anyone. Nothing was sent, and trying again won't help for now. */
 export const tooDear = (e: unknown) => e instanceof JariError && e.detail.stage === "fee";
 /** Someone with USDC, for asking the network what a step costs before the person has a wallet. Nothing is signed or sent. */
-const ASKING = D.accounts.owner as string;
+export const ASKING = D.accounts.owner as string;
 export const seatOp = (plan: bigint, periods: number) => P.market.op("subscribe", P.market.subscribeArgs(ASKING, plan, periods));
 export const limitOp = (r: AgentRow, usdc: string) => P.market.op("open_channel", P.market.openChannelArgs({ payer: ASKING, ...limitTerms(r, toUnits(usdc), "11".repeat(32)) }));
 
@@ -160,7 +163,7 @@ export const left = (l: Limit) => BigInt(l.deposit) - spent(l);
 const patchLimit = (channel: string, p: Partial<Limit>) => set({ limits: state.limits.map((l) => (l.channel === channel ? { ...l, ...p } : l)) });
 
 /** The last look before money moves: an agent that has gone away, or used up its owner's limit for the day, isn't paid. */
-async function stillOnline(r: AgentRow) {
+export async function stillOnline(r: AgentRow) {
   const now = await nodeInfo(r.owner.url, 8000).catch(() => null);
   const card = now?.owner === r.owner.address ? now.agents.find((a) => a.id === r.card.id) : undefined;
   if (card?.state === "online") return card;
@@ -242,9 +245,11 @@ export async function refreshLimits() {
 // ---------------------------------------------------------------- seats (plans)
 export async function refreshSubs() {
   const me = wallet().publicKey();
-  const subs = (await P.market.allSubs()).filter((s) => s.subscriber === me);
-  set({ subs });
+  const [all, splits] = await Promise.all([P.market.allSubs(), P.split ? P.split.mine(me) : []]);
+  set({ splits, subs: all.filter((s) => s.subscriber === me || splits.some((x) => x.sub === s.id && x.state === "running")) });
 }
+/** The split behind a subscription, when this wallet only has a part of it. */
+export const sharedBy = (s: Seat, sub: Sub): Split | null => s.splits.find((x) => x.sub === sub.id) ?? null;
 export async function loadPlans(ids: string[]) {
   const need = ids.filter((i) => !state.plans[i]);
   if (!need.length) return;

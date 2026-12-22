@@ -1,7 +1,7 @@
 ---
 kind: trades
 name: Trend
-job: Follows the largest move
+job: Follows the biggest move
 every: 120 min from 00:01
 hold: 120 min
 hour: 0.10

@@ -9,7 +9,8 @@ html:has(.t-page) { --ground: #0d0d0d; }
 .t-main { grid-area: main; display: grid; gap: 14px; min-width: 0; align-content: start; }
 .t-side { grid-area: side; min-width: 0; }
 .t-side > * { position: sticky; top: 100px; }
-.t-side .j-seat { padding: 24px; }
+.t-side > div { display: grid; gap: 14px; }
+.t-side .j-seat { padding: 20px 24px; }
 .t-side .j-terms { min-height: 0; padding: 0 4px; }
 .t-head .j-state, .t-head .j-tag { height: 32px; padding-block: 0; display: inline-flex; align-items: center; font-size: 15px; }
 .t-rest { grid-area: rest; display: grid; gap: 64px; padding-top: 40px; min-width: 0; }
