@@ -219,7 +219,7 @@
   /* writing on the paper: the plate moves up, clear of the wallet link */
   .ct[data-draft]:not([data-flat]) .ct-plate { top: calc(var(--floor) * 1px - 104px); }
 }
-@media (max-width: 1099px) { .hd-done ul { overflow-x: auto; scrollbar-width: none; padding: 20px 4px 40px; } .hd-done li { flex: none; } }
+@media (max-width: 1099px) { .hd-done ul { overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--margin)); padding: 20px var(--margin) 40px; } .hd-done li { flex: none; } }
 @media (max-width: 767px) {
   .app-page { padding-top: 6px; }
   .hd { min-height: calc(100svh - var(--nav-h) - 54px); }

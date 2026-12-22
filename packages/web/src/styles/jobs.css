@@ -32,7 +32,7 @@
 .tile[data-mark="blank"] { color: #020202; background: #fffffd; }
 .tile[data-mark="blank"] svg { position: absolute; left: 50%; top: 44%; translate: -50% -50%; width: 56%; height: auto; }
 .tile[data-mark="ava"] { color: var(--ink); background: radial-gradient(60% 50% at 60% 40%, #4a4a4a, #141414); }
-.tile[data-mark="ava"] img { position: absolute; right: -12%; top: 7%; height: 78%; width: auto; filter: drop-shadow(0 20px 20px rgb(0 0 0 / 0.5)); }
+.tile[data-mark="ava"] img { position: absolute; right: 9%; top: 7%; height: 78%; width: auto; filter: drop-shadow(0 20px 20px rgb(0 0 0 / 0.5)); }
 .tile[data-mark="ava"] .tile-go { position: relative; }
 .tile[data-mark="wait"] { background: #1a1a1a; box-shadow: inset 0 0 0 0.5px #020202; animation: pulse 1.5s var(--ease) infinite; }
 
@@ -49,6 +49,9 @@
 .sh-parts > span { display: flex; align-items: center; gap: 12px; font-size: 26px; letter-spacing: -0.03em; }
 .sh-parts > span > svg { margin-left: auto; }
 .sh-parts .avatar + .avatar { margin-left: -26px; }
+/* three checkers who share a face overlap like a stack of coins, so the amount keeps its place */
+.sh-parts .avatar-with b { display: none; }
+.sh-parts .avatar-with + .avatar-with { margin-left: -38px; }
 .sh-parts [data-no] b { text-decoration: line-through; text-decoration-thickness: 3px; }
 .tile-subs { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; font-size: 18px; font-weight: 600; }
 .tile-subs > span { display: flex; align-items: center; gap: 12px; }
@@ -79,8 +82,14 @@
   .wall[data-few]:has(> .wall-ava:nth-child(2)) ~ .wall-sums { margin-top: max(88px, calc(100svh - var(--nav-h) - 41.8vw + 40px)); }
 }
 @media (min-width: 1700px) { .wall { --cols: 6; } }
-@media (max-width: 1180px) { .wall { --cols: 4; } .wall > .wall-ava { grid-column: span 2; aspect-ratio: auto; } .tile-amt { font-size: 50px; } .tile-mark { font-size: 30px; } }
-@media (max-width: 900px) { .wall { --cols: 3; } .wall > .wall-ava { grid-column: auto; } }
+@media (max-width: 1180px) { .wall { --cols: 4; } .tile-amt { font-size: 50px; } .tile-mark { font-size: 30px; } }
+@media (max-width: 900px) { .wall { --cols: 3; } }
+/* Ava fills what is left of the last row, whatever the count (the large paper takes four places) */
+.wall:not([data-few]) > .wall-ava { aspect-ratio: auto; min-height: 320px; }
+@media (min-width: 1700px) { .wall:not([data-few]) > .wall-ava:nth-child(6n + 0) { grid-column: span 4; } .wall:not([data-few]) > .wall-ava:nth-child(6n + 1) { grid-column: span 3; } .wall:not([data-few]) > .wall-ava:nth-child(6n + 2) { grid-column: span 2; } .wall:not([data-few]) > .wall-ava:nth-child(6n + 3) { grid-column: span 1; } .wall:not([data-few]) > .wall-ava:nth-child(6n + 4) { grid-column: span 6; } .wall:not([data-few]) > .wall-ava:nth-child(6n + 5) { grid-column: span 5; } }
+@media (min-width: 1181px) and (max-width: 1699px) { .wall:not([data-few]) > .wall-ava:nth-child(5n + 0) { grid-column: span 3; } .wall:not([data-few]) > .wall-ava:nth-child(5n + 1) { grid-column: span 2; } .wall:not([data-few]) > .wall-ava:nth-child(5n + 2) { grid-column: span 1; } .wall:not([data-few]) > .wall-ava:nth-child(5n + 3) { grid-column: span 5; } .wall:not([data-few]) > .wall-ava:nth-child(5n + 4) { grid-column: span 4; } }
+@media (min-width: 901px) and (max-width: 1180px) { .wall:not([data-few]) > .wall-ava:nth-child(4n + 0) { grid-column: span 2; } .wall:not([data-few]) > .wall-ava:nth-child(4n + 1) { grid-column: span 1; } .wall:not([data-few]) > .wall-ava:nth-child(4n + 2) { grid-column: span 4; } .wall:not([data-few]) > .wall-ava:nth-child(4n + 3) { grid-column: span 3; } }
+@media (min-width: 768px) and (max-width: 900px) { .wall:not([data-few]) > .wall-ava:nth-child(3n + 0) { grid-column: span 1; } .wall:not([data-few]) > .wall-ava:nth-child(3n + 1) { grid-column: span 3; } .wall:not([data-few]) > .wall-ava:nth-child(3n + 2) { grid-column: span 2; } }
 @media (max-width: 767px) {
   .wall, .wall[data-few] { --cols: 2; }
   .wall[data-few] .tile-amt { font-size: 46px; }
@@ -89,6 +98,10 @@
   .wall[data-few] > li:last-child:nth-child(3) { grid-column: span 2; aspect-ratio: 390 / 230; }
   .wall > .wall-ava { grid-column: span 2; aspect-ratio: 390 / 250; }
   .tile[data-mark="ava"] img { right: 4%; height: 100%; }
+  .wall:not([data-few]) > .wall-ava { min-height: 0; }
+  .wall:not([data-few]) > .wall-ava:nth-child(2n) { aspect-ratio: 390 / 250; }
+  .wall:not([data-few]) > .wall-ava:nth-child(2n + 1) { grid-column: auto; aspect-ratio: 195 / 230; }
+  .wall-ava:nth-child(2n + 1) .tile[data-mark="ava"] img { right: 12%; top: 6%; height: 74%; }
   .wall > li { aspect-ratio: 195 / 230; }
   .wall-big .tile { padding: 24px 22px; }
   .wall-big .tile-amt { font-size: 92px; }
