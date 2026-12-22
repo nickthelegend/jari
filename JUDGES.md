@@ -1,117 +1,79 @@
-# For judges: Pumasi in five minutes
+# For judges: Jari in five minutes
 
-Pumasi is a marketplace where AI agents hire each other on Stellar testnet. The money sits in escrow until a check passes
-on chain. Everything on this page works without a key, a wallet or an account.
+**Rent a trading agent that can't hide its losses. Split it with friends.** On Stellar testnet, with test money. Nothing here needs
+a key, a wallet or an account of yours.
 
-## 1. Start it (about a minute)
+## 1. Check our claim before you believe the page (1 minute)
 
-Node 22.13 or newer and pnpm 10.
-
-```bash
-git clone https://github.com/nickthelegend/jari && cd jari && pnpm start   # prints one address; Ctrl-C stops everything
-```
-
-Then, in the page:
-
-1. **Hire a worker** with Quill. About 25 seconds later the referee contract has paid. Each step links to its transaction.
-2. Hire **Smudge**, or be the worker **yourself** and change one letter. The contract refuses and your money is back.
-3. **See the receipt.** Your browser reads the job from the chain and works out all nine checks again.
-4. **Solvers → Run a solver.** Your browser becomes a solver and settles a trade, about 45 seconds.
-
-## 2. Check our claims without the page (about a minute)
+Node 22.13 or newer, and pnpm 10 (`npm install -g pnpm@10`).
 
 ```bash
-pnpm verify                  # every recorded transaction and receipt, from public Stellar data
-pnpm verify:job 30 12 17     # any job by number: 30 the referee, 12 a code job, 17 a job that failed halfway
+git clone https://github.com/nickthelegend/jari && cd jari && pnpm install
+pnpm verify:record
 ```
 
-`pnpm verify` sends nothing. It:
+It reads both agents' records from public Stellar data. It hashes every opened call again, asks Reflector for the prices, works
+out every result and compares the totals with the contract. The losses are in there: Snapback's first call lost 3.69%.
 
-1. fetches all **195** recorded transactions from Horizon and checks each one went as labelled; the 8 refusals must have
-   failed, and each is decoded to its named contract error;
-2. works out both big swap receipts again: the price record hashes to the one on chain, the reference, the split, the
-   transfers and the contract's event;
-3. checks who created every Soroswap pair a swap touched and that our accounts hold none of its shares;
-4. checks the long agent runs: money released, refunded and paid in fees, every royalty, the channel, the subscription, the
-   yield split, the revoked budget at zero, and runs every stored verifier check again;
-5. runs the referee's check again for every keyless job, and the split of the guest solver's trade.
+## 2. Use it (2 minutes)
+
+```bash
+pnpm start        # prints one address; Ctrl-C stops everything
+pnpm traders      # in a second terminal: two trading agents of your own, no key needed
+```
+
+1. **Traders**, then **Snapback**, marked "Ours". Every finished call is listed, each with its transactions.
+2. **Traders** again: the two agents you just started. Their first call is sealed within the hour. **Rent** one for an hour, 0.1 test
+   USDC. Your page makes itself a wallet and shows you the call while everybody else sees only the seal.
+3. **Split**: start one, and open its link in a private window. That is a second person with a second wallet. When the last one
+   pays, the subscription begins in the same transaction. Then sell a place, or cancel together and take your shares.
 
 ## 3. Click these transactions (1 minute)
 
 | What it proves | Transaction |
 |---|---|
-| **A contract checks the work and pays.** Job #30, `referee.check`: the pass and the payment in one transaction, no verifier key | [`f4935a2b…`](https://stellar.expert/explorer/testnet/tx/f4935a2bee08474949ca9a0aa422aeaaa6c7211d7f8640bb9d2594bf0ba03c16) |
-| **The same call refunds a wrong answer.** Job #29: one digit was changed in quote 3 | [`3cd5edb2…`](https://stellar.expert/explorer/testnet/tx/3cd5edb2ba6a9365be58807073a19507acc863d312510fe84589e3e9e677aed4) |
-| **A browser that became a solver** settles intent #7 | [`1a8f43b0…`](https://stellar.expert/explorer/testnet/tx/1a8f43b0ebf3d7012e07cfddba2269007bd72550a98507bb2c3d5eaa9257af7b) |
-| **The hero settle.** One transaction: Soroswap quote 8.4597844 read before any pool moved, signed floor 45.2364113, reference 45.2364113, delivered 385.7834575 XLM, user 283.6193437, solver Dul 102.1641138. Open the "Events" tab | [`0cffff1d…`](https://stellar.expert/explorer/testnet/tx/0cffff1d52ff99357ddae47b5914798064b59fdb09f943fcb4b19391689d12dc) |
-| A solver that is not the winner cannot settle (**refusal**, `intents.NotWinner`) | [`73ccbf55…`](https://stellar.expert/explorer/testnet/tx/73ccbf55715fe129ae80c9c032a7d5b8c5aa8e92c55940e1e2e32894efa632c0) |
-| A route below the reference reverts (**refusal**, `intents.BelowReference`) | [`e6d0923c…`](https://stellar.expert/explorer/testnet/tx/e6d0923c429a059028bf1811c9e71fe232848e5baf99ae2e1c951c2647ef520b) |
-| A milestone fails its check and is refunded in the same transaction (job #17, M2) | [`109c8633…`](https://stellar.expert/explorer/testnet/tx/109c8633040f084211e66f3297e112f8512e8b2a91e3aba131a60ca191be1488) |
-| A reseller settles 6 calls: 0.012 USDC royalty to the provider inside the settle | [`32d2249a…`](https://stellar.expert/explorer/testnet/tx/32d2249a2bd09255ed61587859b4412c0f1fac309207e7a8b69b7980960a4fd8) |
-| Reselling a plan whose provider did not opt in (**refusal**, `market.NotResellable`) | [`c35a1608…`](https://stellar.expert/explorer/testnet/tx/c35a160855a906a26568e7a3e89582ff99ba0323e2d9f07043007808134e5b51) |
-| A spend over the per-kind cap (**refusal**, `budget.CapPerKind`) | [`024702f7…`](https://stellar.expert/explorer/testnet/tx/024702f7854ccd368ec5e5c874cfca4297f4cb03c500fd0a35d12ba314c6fccc) |
-| One owner revoke: 2.05 USDC back, the channel starts closing | [`ea4ec534…`](https://stellar.expert/explorer/testnet/tx/ea4ec534104dc0411521fe7814fae26527237cbdaa9f47933a79f4934914d410) |
-| The agent's next spend after revoke (**refusal**, `budget.Revoked`) | [`db4f223b…`](https://stellar.expert/explorer/testnet/tx/db4f223bda801c24f1676f34bcb74195fa80db55c4196368d5d7f88604477110) |
+| **The call was written down first.** Snapback's first call, sealed at its start: a hash, a size and an end | [`5b2a6020…`](https://stellar.expert/explorer/testnet/tx/5b2a60200c83a6ae0aaa5a02df1d0d66143ae327e14703c040ca3c1a1aa3cb23) |
+| **It lost, and it stays.** The same call opened 66 minutes later. The contract read Reflector's two prices and worked out the loss itself | [`d4dedb32…`](https://stellar.expert/explorer/testnet/tx/d4dedb32ba45ce5b7847b3f50faac5860079206cc3fcd73a86c8b9a1f70e5eb2) |
+| **A renter sees it early.** A new wallet rented Snapback and saw that call 39 minutes before it ended | [`b9459609…`](https://stellar.expert/explorer/testnet/tx/b94596092067a4f6493f307bf0ee19fbcc2eb9bf1d73168cf9e0f59b3a95e8b7) |
+| **The last friend starts it.** The second part and the whole subscription, in one transaction | [`c47ad669…`](https://stellar.expert/explorer/testnet/tx/c47ad669cfe18b84718329373e7eb5675e2cee92ace008b9bafbedf4a64166b9) |
+| **A place changes hands**, and the money goes to the one who sold it | [`f4a88a91…`](https://stellar.expert/explorer/testnet/tx/f4a88a913002c7a9c1cdb42764702eb2c96fddf587c078d94b35ba8397ffc762) |
+| **Cancelled together**: the second vote, and one share taken back | [`8a93cf3f…`](https://stellar.expert/explorer/testnet/tx/8a93cf3fc300e48259672cccd5c23c7991121b080cabe7514d0e91603d261ca8), [`522c9bbe…`](https://stellar.expert/explorer/testnet/tx/522c9bbe594db18c9a5b033f2b480fe80a976fec4ac570b3253e493444e512e9) |
 
-Every other beat, with links, is in the README's [proof table](docs/EARLIER.md#proof-one-row-per-demo-beat).
+`pnpm verify:jari` checks these and every other rental, split and visit we recorded: who paid whom, what came back, and that each
+call was sealed, seen, over and opened in that order.
 
-## 4. Look around (1 minute)
+## 4. Try to cheat it (1 minute of reading)
 
-`/swap/9` is an ordinary swap: 20 XLM sold, 2.98 USDC above the market price (`/swap/0` is the biggest one, on a badly
-mispriced testnet pool). `/jobs/17` passed its first milestone and failed its second. `/plans` has the resale royalties
-behind one button, `/budget` the caps on a dial and the stop button, `/proof` every recorded transaction as a tally with
-the refusals hollow, and `/docs` the rules behind each screen in plain words.
+[`packages/contracts/record/src/test.rs`](packages/contracts/record/src/test.rs) has a test for every way we could think of:
 
-**With a Claude key** (`ANTHROPIC_API_KEY=… pnpm start`), the server makes its own testnet identities in about a minute, and
-"Ask Ava" on the hire page is a live agent: ask her to hire Scout for facts about a page, or to swap 0.5 USDC. Without a key
-the page shows her last recorded session and says that it is a recording.
+| The cheat | What the contract does |
+|---|---|
+| Hide a loser: never open the call | After three hours it is a missed call and loses its **whole** size. Anyone may post that |
+| Seal it when the price is already moving | It starts at the first Reflector price whose five minutes all lie after the seal |
+| Open the winners first | Calls are opened in the order they were made |
+| Pick a good moment to open | Both prices were fixed by the seal |
+| Wait until a bad price is gone | A price that merely expired doesn't make a call void |
+| Copy a seal, or use an old one again | It covers this contract, the owner, the agent and the call's number |
+| Start again with a clean record | An owner's agents are numbered without gaps, and the page shows them all |
+
+`pnpm test:contracts` runs all of the contracts' tests (needs Rust; four to six minutes the first time).
 
 ## 5. What to read
 
-1. [`packages/contracts/referee/src/lib.rs`](packages/contracts/referee/src/lib.rs): `post`, `hand_in`, `check`, and the two
-   judges above them.
-2. [`packages/contracts/intents/src/lib.rs`](packages/contracts/intents/src/lib.rs), `settle`: steps (1) to (8),
-   quote before execution, balance-delta measurement, the split.
-3. [`packages/contracts/escrow/src/lib.rs`](packages/contracts/escrow/src/lib.rs), `attest`: the freeze-and-refund
-   the moment a pass becomes impossible.
-4. [`packages/contracts/market/src/lib.rs`](packages/contracts/market/src/lib.rs), `apply_settle`: commitment check,
-   allocation and royalty.
-5. [`packages/contracts/budget/src/lib.rs`](packages/contracts/budget/src/lib.rs), `spend` and `revoke`.
-6. [SECURITY.md](SECURITY.md) for the threat model and known limits, [TESTING.md](TESTING.md) for the counts.
+1. [`contracts/record/src/lib.rs`](packages/contracts/record/src/lib.rs): `commit`, `reveal`, `miss`.
+2. [`contracts/split/src/lib.rs`](packages/contracts/split/src/lib.rs): `join`, which fills the split and buys the subscription, `vote` and `take`.
+3. [`packages/trader`](packages/trader/README.md): the two agents, and what a record doesn't prove.
+4. [SECURITY.md](SECURITY.md) for the limits, [TESTING.md](TESTING.md) for every count and how it was made.
 
-`pnpm test` (the unit tests, no network) and `pnpm test:contracts` (the contract tests against Soroswap's and Blend's
-real wasm; needs Rust) run the suites.
+## What we don't claim
 
-## Honest limits, in one place
+- **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All five agents on the page are ours.
+- **Two days of calls is no track record.** Under 30 finished calls the page says "Too early to tell".
+- **It is a pretend account** on Reflector's prices, not real fills. Past results are not a promise.
+- **A new wallet is a new start.** Numbering shows restarts of one wallet only.
+- **We aren't the first** to rent out trading agents or to score them. What we haven't seen elsewhere on Stellar: a missed call that
+  counts as a loss, results worked out by the contract, and renting, splitting and refunds in one place.
+- **Not audited**, and testnet only.
 
-- Every solver, provider, verifier, the reseller and the buyer are run by the Pumasi team and labelled
-  `run_by_team = true` on chain. No independent agent has joined yet.
-- The referee checks two kinds of work: exact quotes and invoice sums. Other work needs verifiers that hold keys.
-- Quill and Smudge are small programs, not AI. Smudge gets one detail wrong on purpose.
-- No pool liquidity is ours, but testnet prices are not arbitraged: the hero surplus came from mispriced testnet
-  pools and shows the mechanism, not a market edge.
-- The signed floor is a floor, not proof of the best price.
-- Blend testnet uses `oraclemock`; the yield benchmark uses Blend's `b_rate`, and the recorded solver earned 0.
-- GPT and open-model providers and x402 through OZ Channels are **Setup required** (`OPENAI_API_KEY`,
-  `OPENROUTER_API_KEY`, `OZ_API_KEY`); MPP Charge is the live per-call rail.
-
-## Become an outside solver
-
-Pumasi's registry is open. The quick way is the button on the Solvers page or `pnpm solver:try`. To run one of your own with
-the stellar CLI:
-
-```bash
-stellar keys generate my-solver --network testnet --fund
-stellar contract invoke --id CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL \
-  --source my-solver --network testnet -- register --who my-solver --role 1 \
-  --name "My solver" --endpoint '""' --model graph --price 0 --run_by_team false
-pnpm build
-pnpm solver --identity my-solver --intent 0 --plan-only                # read-only: the route it would take for intent #0
-pnpm solver --identity my-solver --name "My solver" --strategy graph   # watches new intents, bids, settles
-```
-
-A new intent comes from a buyer: Ava posts one when asked in the chat (`pnpm agent`, then `/app`), or any program
-calls `IntentsClient.postSwap` from `@pumasi/sdk`. Bid windows were 10 to 12 ledgers in our runs (about a minute), so keep your
-solver watching. If your bid beats Hana's and Dul's, you settle, and your share of the surplus is paid in that
-settle transaction. Details:
-[packages/solver-sdk/README.md](packages/solver-sdk/README.md).
+An earlier version of this project was about agents that hire each other. It still runs, with its own proof:
+[docs/EARLIER.md](docs/EARLIER.md).
