@@ -63,6 +63,40 @@ export function periodAt(sub: { start: bigint; periodSecs: bigint; periods: numb
   return p >= 0 && p < sub.periods ? p : null;
 }
 
+/** When a subscription stops: a cancelled one keeps the period that had begun. Seconds. */
+export const endOf = (sub: { start: bigint; periodSecs: bigint; periods: number }) => Number(sub.start) + Number(sub.periodSecs) * sub.periods;
+
+/**
+ * Who has a seat. The contract sells a subscription to anyone, so the count is made here, the same way on the page and
+ * on the owner's server: oldest first, and a subscription bought while every seat was taken never gets one.
+ */
+export function seated<S extends { id: bigint; start: bigint; periodSecs: bigint; periods: number }>(subs: S[], seats: number): S[] {
+  const got: S[] = [];
+  for (const s of [...subs].sort((a, b) => (a.id < b.id ? -1 : 1))) if (got.filter((g) => endOf(g) > Number(s.start)).length < seats) got.push(s);
+  return got;
+}
+
+/** The same counter on both sides of an answer: the words that crossed, and the units they cost. */
+export class Meter {
+  text = "";
+  /** An editing agent moves on to the next part of the text. */
+  part() {
+    if (this.text && !/\s$/.test(this.text)) this.text += "\n";
+  }
+  add(delta: string) {
+    this.text += delta;
+  }
+  get soFar() {
+    return unitsSoFar(this.text);
+  }
+  get finished() {
+    return unitsFinished(this.text);
+  }
+  get words() {
+    return countWords(this.text);
+  }
+}
+
 export interface AgentModel {
   id: string;
   name: string;
@@ -97,6 +131,8 @@ export interface NodeInfo {
   name: string;
   market: string;
   token: string;
+  /** Set while the owner's account is still being made on Stellar, or when that failed. */
+  setup?: string;
   agents: AgentCard[];
 }
 
@@ -115,8 +151,9 @@ export interface AnswerReceipt {
   ending: Ending;
   /** Seconds from the first word to the last. */
   secs: number;
-  question: string;
-  answer: string;
+  /** sha256 of both texts. The words themselves stay with the person who asked. */
+  questionHash: string;
+  answerHash: string;
   at: string;
 }
 export type AnswerEvent =

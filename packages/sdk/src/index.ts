@@ -24,3 +24,4 @@ export { MarketClient, type ListPlanArgs, type OpenChannelArgs } from "./contrac
 export { BudgetClient, capsScVal, demoCaps, deployBudgetContract, type SpendCall } from "./contracts/budget.js";
 export * from "./seat.js";
 export * from "./edits.js";
+export * from "./ask.js";

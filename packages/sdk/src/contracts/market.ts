@@ -45,6 +45,9 @@ export class MarketClient extends BaseClient {
     this.read("commitment_message", [sv.u64(ch), sv.i128(cumulative), sv.u32(calls)], (o) => Buffer.from(o as Uint8Array));
 
   plans = (ids: (bigint | number)[]): Promise<Plan[]> => this.many("Plan", ids.map((i) => [sv.u64(i)]), toPlan, (i) => this.plan(ids[i]));
+  subs = (ids: (bigint | number)[]): Promise<Sub[]> => this.many("Sub", ids.map((i) => [sv.u64(i)]), toSub, (i) => this.sub(ids[i]));
+  /** Every subscription ever made, oldest first. */
+  allSubs = async (): Promise<Sub[]> => this.subs(Array.from({ length: Number(await this.subCount()) }, (_, i) => i));
   channels = (ids: (bigint | number)[]): Promise<Channel[]> => this.many("Channel", ids.map((i) => [sv.u64(i)]), toChannel, (i) => this.channel(ids[i]));
 
   listPlanArgs(a: ListPlanArgs): xdr.ScVal[] {

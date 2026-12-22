@@ -1,2 +1,17 @@
 packages:
   - "packages/*"
+
+# The Proofreader's model runs on the processor or on Apple's Metal. The CUDA and Vulkan builds are hundreds of MB more.
+ignoredOptionalDependencies:
+  - "@node-llama-cpp/linux-x64-cuda"
+  - "@node-llama-cpp/linux-x64-cuda-ext"
+  - "@node-llama-cpp/linux-x64-vulkan"
+  - "@node-llama-cpp/win-x64-cuda"
+  - "@node-llama-cpp/win-x64-cuda-ext"
+  - "@node-llama-cpp/win-x64-vulkan"
+
+# Nothing published in the last three days is picked up when versions are resolved.
+minimumReleaseAge: 4320
+overrides:
+  # 4.1.1 (Dec 22 2026) points at files it doesn't ship, which breaks node-llama-cpp
+  stdout-update: "4.0.1"

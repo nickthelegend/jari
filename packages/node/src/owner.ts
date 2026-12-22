@@ -1,0 +1,102 @@
+/**
+ * The owner's Stellar account. Its key is made here on the first start, kept in the private folder and never leaves it.
+ * It is listed once in the registry with this server's address; each agent gets an hourly and a weekly plan.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
+import { Role, TESTNET, ensureFunded, trustUsdc, type Jari, type Submitted } from "@jari/sdk";
+import { HOUR, WEEK, type Agent } from "./agents.js";
+import { localDir, readJson, writeJson } from "./files.js";
+import { Line } from "./pipe.js";
+
+export interface PlanIds {
+  hour?: string;
+  week?: string;
+}
+interface Saved {
+  plans: Record<string, PlanIds>;
+}
+
+export function ownerKey(): Keypair {
+  const file = resolve(localDir(), "node/owner.secret");
+  if (existsSync(file)) return Keypair.fromSecret(readFileSync(file, "utf8").trim());
+  const kp = Keypair.random();
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, kp.secret(), { mode: 0o600 });
+  return kp;
+}
+
+export class Owner {
+  readonly address: string;
+  /** Set until the account can be paid. */
+  setup: string | null = "Making its account on Stellar";
+  private readonly file = resolve(localDir(), "node/plans.json");
+  private readonly saved: Saved;
+  /** One transaction at a time: they share the account's sequence number. */
+  private readonly line = new Line();
+  constructor(
+    readonly c: Jari,
+    readonly key: Keypair,
+    readonly o: { name: string; endpoint: string; runByTeam: boolean; log: (s: string) => void },
+  ) {
+    this.address = key.publicKey();
+    this.saved = readJson<Saved>(this.file) ?? { plans: {} };
+  }
+  send = <T>(job: (key: Keypair) => Promise<Submitted<T>>): Promise<Submitted<T>> => this.line.run(() => job(this.key));
+  plans(agent: string): PlanIds {
+    return this.saved.plans[agent] ?? {};
+  }
+
+  /** An account that can hold USDC: after this, answers can be paid for. */
+  async open() {
+    this.setup = "Making its account on Stellar";
+    try {
+      if (await ensureFunded(this.c.chain, this.address)) this.o.log("made a testnet account");
+      const lines = await fetch(`${TESTNET.horizonUrl}/accounts/${this.address}`).then((r) => (r.ok ? r.json() : null));
+      const has = (lines as any)?.balances?.some((b: any) => b.asset_code === TESTNET.usdc.code && b.asset_issuer === TESTNET.usdc.issuer);
+      if (!has) await this.send((k) => trustUsdc(this.c.chain, k));
+      this.setup = null;
+    } catch (e) {
+      this.setup = `Its account isn't ready: ${(e as Error).message}`;
+      throw e;
+    }
+  }
+
+  /** Puts the owner in the registry, or updates the address and models it shows. */
+  async list(agents: Agent[]) {
+    const model = [...new Set(agents.map((a) => a.model.name))].join(", ");
+    const now = await this.c.registry.get(this.address, Role.Provider);
+    if (now && now.name === this.o.name && now.endpoint === this.o.endpoint && now.model === model) return;
+    const tx = await this.send((k) =>
+      this.c.registry.register(k, { role: Role.Provider, name: this.o.name, endpoint: this.o.endpoint, model, price: agents[0].unitPrice, runByTeam: this.o.runByTeam }),
+    );
+    this.o.log(`listed as "${this.o.name}" at ${this.o.endpoint}  tx ${tx.hash}`);
+  }
+
+  /** The contract can't change a plan, so new terms are a new plan. */
+  async sell(agent: Agent) {
+    const ids = { ...this.plans(agent.id) };
+    for (const [every, secs, t] of [["hour", HOUR, agent.hour], ["week", WEEK, agent.week]] as const) {
+      const id = ids[every];
+      const p = id === undefined ? null : await this.c.market.plan(BigInt(id));
+      if (p && p.provider === this.address && p.pricePerPeriod === t.price && p.callsPerPeriod === t.calls && p.periodSecs === secs) continue;
+      const tx = await this.send((k) =>
+        this.c.market.listPlan(k, {
+          token: TESTNET.usdc.sac,
+          name: `${agent.name}, by the ${every}`,
+          callsPerPeriod: t.calls,
+          pricePerPeriod: t.price,
+          periodSecs: secs,
+          resale: false,
+          wholesalePerCall: 0n,
+          royaltyBps: 0,
+        }),
+      );
+      ids[every] = String(tx.returnValue);
+      this.saved.plans[agent.id] = ids;
+      writeJson(this.file, this.saved);
+      this.o.log(`${agent.name} can be booked by the ${every}: plan ${tx.returnValue}  tx ${tx.hash}`);
+    }
+  }
+}

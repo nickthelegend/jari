@@ -9,12 +9,12 @@
   "scripts": {
     "start": "pnpm install --frozen-lockfile --prefer-offline && tsx scripts/start.ts",
     "dev": "pnpm --filter @jari/sdk run build && pnpm --filter @jari/web run dev",
-    "build:node": "pnpm --filter @jari/sdk run build && pnpm --filter @jari/solver-sdk run build && pnpm --filter @jari/pay run build && pnpm --filter @jari/agent run build && pnpm --filter @jari/mcp run build",
+    "build:node": "pnpm --filter @jari/sdk run build && pnpm --filter @jari/solver-sdk run build && pnpm --filter @jari/node run build && pnpm --filter @jari/pay run build && pnpm --filter @jari/agent run build && pnpm --filter @jari/mcp run build",
     "build": "pnpm run build:node && pnpm --filter @jari/web run build",
     "build:web": "pnpm --filter @jari/sdk run build && pnpm --filter @jari/web run build",
     "typecheck": "pnpm --filter @jari/sdk run build && pnpm -r run typecheck && tsc -p scripts/tsconfig.json --noEmit",
-    "test": "pnpm run build:node && pnpm --filter @jari/sdk run test && pnpm --filter @jari/solver-sdk run test && pnpm --filter @jari/agent run test",
-    "test:testnet": "pnpm --filter @jari/sdk run test:testnet && pnpm --filter @jari/solver-sdk run test:testnet && pnpm --filter @jari/agent run test:testnet && pnpm --filter @jari/mcp run test:testnet",
+    "test": "pnpm run build:node && pnpm --filter @jari/sdk run test && pnpm --filter @jari/solver-sdk run test && pnpm --filter @jari/node run test && pnpm --filter @jari/agent run test",
+    "test:testnet": "pnpm --filter @jari/sdk run test:testnet && pnpm --filter @jari/solver-sdk run test:testnet && pnpm --filter @jari/node run test:testnet && pnpm --filter @jari/agent run test:testnet && pnpm --filter @jari/mcp run test:testnet",
     "test:contracts": "cd packages/contracts && cargo test --release -j 2",
     "build:contracts": "cd packages/contracts && stellar contract build",
     "identities": "tsx scripts/identities.ts",
@@ -31,6 +31,9 @@
     "agents:setup": "tsx scripts/agents-setup.ts",
     "e2e": "pnpm run build:node >/dev/null && tsx scripts/e2e.ts",
     "verify:job": "pnpm run build:node >/dev/null && tsx scripts/verify-job.ts",
+    "agents": "pnpm run build:node >/dev/null && node --env-file-if-exists=.env packages/node/dist/main.js",
+    "model": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/main.js --get-model",
+    "proof": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/proof.js",
     "agent": "pnpm run build:node >/dev/null && node --env-file-if-exists=.env packages/agent/dist/main.js"
   },
   "devDependencies": {

@@ -1,0 +1,93 @@
+/** The owner's HTTP server. Anyone may list agents and ask; only this computer may see the desk or fetch a model. */
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AnswerEvent } from "@jari/sdk";
+import { Refused, type Signed } from "./channels.js";
+import type { Ask, Desk } from "./desk.js";
+import type { Weights } from "./weights.js";
+
+const MAX_BODY = 200_000;
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
+/** A request from this computer: a loopback socket, a loopback Host (so no rebinding), and no foreign page behind it. */
+export function fromHere(req: Pick<IncomingMessage, "headers"> & { socket: { remoteAddress?: string } }): boolean {
+  const ip = (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+  if (ip !== "127.0.0.1" && ip !== "::1") return false;
+  if (!LOCAL.test(req.headers.host ?? "")) return false;
+  // a proxy or tunnel on this machine passes strangers through a loopback socket
+  if (req.headers["x-forwarded-for"] || req.headers.forwarded || req.headers["cf-connecting-ip"]) return false;
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return LOCAL.test(new URL(origin).host);
+  } catch {
+    return false;
+  }
+}
+
+async function body<T>(req: IncomingMessage): Promise<T> {
+  const parts: Buffer[] = [];
+  let size = 0;
+  for await (const b of req) {
+    size += (b as Buffer).length;
+    if (size > MAX_BODY) throw new Refused("too_long", "That is too long.", 413);
+    parts.push(b as Buffer);
+  }
+  try {
+    const x = JSON.parse(Buffer.concat(parts).toString("utf8"));
+    if (x && typeof x === "object") return x as T;
+  } catch {
+    /* below */
+  }
+  throw new Refused("bad_json", "The request isn't JSON.");
+}
+
+export function serve(desk: Desk, weights: Weights): Server {
+  const json = (res: ServerResponse, status: number, data: unknown) => {
+    res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify(data));
+  };
+  return createServer(async (req, res) => {
+    res.setHeader("access-control-allow-origin", "*");
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    try {
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, { "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-allow-private-network": "true", "access-control-max-age": "600" });
+        return void res.end();
+      }
+      const what = `${req.method} ${path}`;
+      if (what === "GET /agents") return json(res, 200, await desk.info());
+      if (what === "POST /pay") return json(res, 200, desk.pay(await body<Signed>(req)));
+      if (what === "POST /stop") {
+        const b = await body<{ job: string; units?: number }>(req);
+        return json(res, 200, { stopped: desk.stop(String(b.job), b.units) });
+      }
+      if (what === "POST /close") return json(res, 200, await desk.close(await body<Signed>(req)));
+      if (what === "POST /ask") {
+        const q = await body<Ask>(req);
+        const gone = new AbortController();
+        res.on("close", () => gone.abort());
+        const emit = (e: AnswerEvent) => {
+          if (gone.signal.aborted) return;
+          if (!res.headersSent) res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" });
+          res.write(`data: ${JSON.stringify(e)}\n\n`);
+        };
+        await desk.ask(q, emit, gone.signal);
+        return void res.end();
+      }
+      if (what === "GET /desk" || what === "POST /model") {
+        if (!fromHere(req)) throw new Refused("owner_only", "Only the agent's owner can do that, on their own computer.", 403);
+        if (what === "GET /desk") return json(res, 200, desk.view());
+        void weights.get();
+        return json(res, 202, { state: weights.state, got: weights.got, bytes: weights.source.bytes });
+      }
+      throw new Refused("not_found", "Nothing here.", 404);
+    } catch (e) {
+      const r = e instanceof Refused ? e : new Refused("failed", (e as Error).message || "Something went wrong.", 502);
+      if (!(e instanceof Refused)) desk.log(`${req.method} ${path} failed: ${r.message}`);
+      if (res.headersSent) {
+        res.write(`data: ${JSON.stringify({ type: "error", code: r.code, message: r.message })}\n\n`);
+        res.end();
+      } else json(res, r.status, { error: r.message, code: r.code });
+    }
+  });
+}

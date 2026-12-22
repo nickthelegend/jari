@@ -1,0 +1,34 @@
+{
+  "name": "@jari/node",
+  "version": "0.1.0",
+  "description": "An agent owner's server for Jari on Stellar: runs the owner's agents with their own instructions and tools, sells answers by the word over a payment channel or by the hour and week, and keeps every key on the owner's machine.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./page": { "types": "./dist/page.d.ts", "default": "./dist/page.js" }
+  },
+  "bin": { "jari-node": "./dist/main.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js",
+    "test": "vitest run test/unit",
+    "test:testnet": "vitest run test/testnet --no-file-parallelism",
+    "proof": "node dist/proof.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@jari/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "node-llama-cpp": "3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
