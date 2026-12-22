@@ -1,0 +1,73 @@
+# Pictures only: renders the 3D art and photographs the pages, on a runner, because the Mac has no room for it. Side branch.
+name: shots
+on:
+  push:
+    branches: [shots]
+permissions:
+  contents: read
+concurrency:
+  group: shots
+  cancel-in-progress: true
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - id: old
+        uses: actions/cache@v4
+        with:
+          path: art
+          key: art-${{ hashFiles('shots/calls.py', 'shots/art.txt') }}
+      - uses: actions/cache@v4
+        if: steps.old.outputs.cache-hit != 'true'
+        with:
+          path: blender
+          key: blender-linux
+      - if: steps.old.outputs.cache-hit != 'true'
+        run: |
+          if [ ! -x blender/blender ]; then
+            mkdir -p blender
+            for v in 5.3/blender-5.3.1 5.2/blender-5.2.0 5.0/blender-5.0.0 4.5/blender-4.5.0; do
+              curl -fsSL "https://download.blender.org/release/Blender$v-linux-x64.tar.xz" -o b.tar.xz && break
+            done
+            tar xJf b.tar.xz -C blender --strip-components=1 && rm b.tar.xz
+          fi
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1 >/dev/null
+          blender/blender --version | head -1
+          mkdir -p png art && read -r PX SPP WHAT < shots/art.txt
+          blender/blender -b --factory-startup -P shots/calls.py -- "$PWD/png" "$PX" "$SPP" "$WHAT" 2>&1 | grep -iE "error|Traceback|line [0-9]|Saved|Remaining:00:00" | tail -40
+          pip install -q pillow
+          python3 - <<'P'
+          from PIL import Image
+          import glob, os
+          for f in glob.glob("png/*.png"):
+              im = Image.open(f)
+              im.thumbnail((1000, 1000), Image.LANCZOS)
+              im.save("art/" + os.path.basename(f)[:-4] + ".webp", quality=88, method=6)
+          P
+          ls -la png art
+      - uses: actions/upload-artifact@v4
+        with: { name: art, path: art, retention-days: 5 }
+  pages:
+    needs: art
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: art, path: packages/web/public/art }
+      - uses: pnpm/action-setup@v4
+        with: { version: 10.29.2 }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @jari/sdk run build && pnpm --filter @jari/solver-sdk run build && pnpm --filter @jari/web exec vite build
+      - run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cp "$GITHUB_WORKSPACE/shots/shoot.mjs" . && mkdir -p out
+          (cd "$GITHUB_WORKSPACE/packages/web" && npx vite preview --port 5188 >/tmp/pw/vite.log 2>&1 &)
+          sleep 4 && node shoot.mjs "$GITHUB_WORKSPACE/shots" out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: /tmp/pw/out, retention-days: 5 }

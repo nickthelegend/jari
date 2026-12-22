@@ -1,0 +1,9 @@
+[
+  { "name": "trend-1440", "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/trend", "size": [1440, 900], "wait": "Calls" },
+  { "name": "snapback-1440", "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback", "size": [1440, 900], "wait": "Calls" },
+  { "name": "snapback-1440-full", "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback", "size": [1440, 900], "wait": "Calls", "full": true },
+  { "name": "snapback-390", "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback", "size": [390, 844], "scale": 2, "wait": "Calls" },
+  { "name": "snapback-390-full", "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback", "size": [390, 844], "wait": "Calls", "full": true },
+  { "name": "traders-1440", "path": "/traders", "size": [1440, 900], "wait": "Snapback" },
+  { "name": "traders-390", "path": "/traders", "size": [390, 844], "scale": 2, "wait": "Snapback" }
+]
