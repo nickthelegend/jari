@@ -1,9 +1,10 @@
 /**
- * Puts the trading agents' record contract on testnet, opens the records, and pays for all of its storage to a date.
- * A throwaway account made here pays; Friendbot funds it. The contract has no owner, so that account can do nothing with
- * it later. Run it again after a failure: it goes on where it stopped.
+ * Puts the record contract (with the trading agents' records) or the split contract on testnet, and pays for all of its
+ * storage to a date. A throwaway account made here pays; Friendbot funds it. Neither contract has an owner, so that
+ * account can do nothing with them later. Run it again after a failure: it goes on where it stopped.
  *
- *   npx tsx scripts/deploy-record.ts --wasm <file> --sha256 <its hash> --data <the owner's data folder> --owner <its address>
+ *   npx tsx scripts/deploy-trading.ts record --wasm <file> --sha256 <its hash> --data <the owner's data folder> --owner <its address>
+ *   npx tsx scripts/deploy-trading.ts split --wasm <file> --sha256 <its hash>
  *       [--until 2027-01-31T23:59Z] [--most 25000] [--send]
  *
  * Without --send it only says what it would cost.
@@ -12,7 +13,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Address, Keypair, Operation } from "@stellar/stellar-sdk";
-import { REFLECTOR_TESTNET, RecordClient, connect, ensureFunded, sv } from "../packages/sdk/dist/index.js";
+import { REFLECTOR_TESTNET, RecordClient, connect, contractKeys, ensureFunded, keep, keptUntil, sv, type DeployedContract } from "../packages/sdk/dist/index.js";
 import { AGENTS, Prices, Store, Trader, ownerOf } from "../packages/trader/dist/index.js";
 import { isHome } from "../packages/node/dist/home.js";
 import { DEPLOYMENTS, ROOT, readDeployment, writeJson } from "./lib.ts";
@@ -26,12 +27,10 @@ const fail = (why: string): never => {
 const send = process.argv.includes("--send");
 const most = Number(arg("--most") ?? 25_000);
 const until = new Date(arg("--until") ?? "2027-01-31T23:59:00Z");
-const data = resolve(need("--data"));
+const name = process.argv[2] === "record" || process.argv[2] === "split" ? process.argv[2] : fail("say which: record or split");
 const wasm = readFileSync(need("--wasm"));
 const wasmHash = createHash("sha256").update(wasm).digest("hex");
 if (wasmHash !== need("--sha256")) fail(`the file's sha256 is ${wasmHash}`);
-const owner = ownerOf(data);
-if (owner.publicKey() !== need("--owner")) fail(`the wallet in ${data} is ${owner.publicKey()}`);
 
 const d = readDeployment();
 const { chain } = connect(d);
@@ -41,7 +40,9 @@ const xlm = (stroops: bigint) => Number(stroops) / 1e7;
 const days = () => (until.getTime() - Date.now()) / 86_400_000 + 0.5;
 
 const upload = Operation.uploadContractWasm({ wasm });
-const live = d.contracts.record?.wasmHash === wasmHash ? d.contracts.record : undefined;
+const live = d.contracts[name]?.wasmHash === wasmHash;
+/** What each contract is told once, when it is made. */
+const uses = name === "record" ? REFLECTOR_TESTNET : d.contracts.market.contract;
 if (!live) {
   const now = xlm(await chain.cost(upload));
   const total = (now / 7) * days(); // the first seven days are in the price of the upload
@@ -69,34 +70,44 @@ const did = (label: string, r: { hash: string; ledger: number; feeCharged?: stri
 };
 
 if (!live) {
-  const up = await chain.submit(payer, upload, { label: "record: upload", onCost });
-  did("record: upload wasm", up);
-  const create = Operation.createCustomContract({ address: new Address(payer.publicKey()), wasmHash: Buffer.from(wasmHash, "hex"), salt: randomBytes(32), constructorArgs: [sv.address(REFLECTOR_TESTNET)] });
-  const dep = await chain.submit(payer, create, { label: "record: deploy", onCost });
-  d.contracts.record = {
+  const up = await chain.submit(payer, upload, { label: `${name}: upload`, onCost });
+  did(`${name}: upload wasm`, up);
+  const create = Operation.createCustomContract({ address: new Address(payer.publicKey()), wasmHash: Buffer.from(wasmHash, "hex"), salt: randomBytes(32), constructorArgs: [sv.address(uses)] });
+  const dep = await chain.submit(payer, create, { label: `${name}: deploy`, onCost });
+  const made: DeployedContract = {
     contract: Address.fromScVal(dep.returnValue).toString(), wasmHash, uploadTx: up.hash, uploadLedger: up.ledger, deployTx: dep.hash, deployLedger: dep.ledger,
-    deployedAt: new Date().toISOString(), feed: REFLECTOR_TESTNET,
+    deployedAt: new Date().toISOString(),
   };
-  did("record: deploy", dep);
+  if (name === "record") d.contracts.record = { ...made, feed: uses };
+  else d.contracts.split = made;
+  did(`${name}: deploy`, dep);
 }
-const record = new RecordClient(chain, d.contracts.record!.contract);
-console.log(`record contract ${record.id}`);
+const contract = d.contracts[name]!.contract;
+console.log(`${name} contract ${contract}, using ${uses}`);
 
-const keys = record.contractKeys(wasmHash);
-for (const agent of AGENTS) {
-  const t = new Trader(agent, { record, prices: new Prices(chain, REFLECTOR_TESTNET), store: new Store(resolve(data, "trader", agent.name)), owner: owner.publicKey(), isHome: () => isHome(chain, owner.publicKey(), data), say: (text, tx) => console.log(`${agent.name}: ${text}${tx ? `  tx ${tx}` : ""}`) });
-  if (!(await isHome(chain, owner.publicKey(), data))) fail("the owner's wallet runs somewhere else now");
-  const ref = await t.open(owner);
-  keys.push(record.agentKey(ref.owner, ref.n));
+const keys = contractKeys(contract, wasmHash);
+const names = ["the contract", "its code"];
+if (name === "record") {
+  const data = resolve(need("--data"));
+  const owner = ownerOf(data);
+  if (owner.publicKey() !== need("--owner")) fail(`the wallet in ${data} is ${owner.publicKey()}`);
+  const record = new RecordClient(chain, contract);
+  const home = () => isHome(chain, owner.publicKey(), data);
+  for (const agent of AGENTS) {
+    const t = new Trader(agent, { record, prices: new Prices(chain, REFLECTOR_TESTNET), store: new Store(resolve(data, "trader", agent.name)), owner: owner.publicKey(), isHome: home, say: (text, tx) => console.log(`${agent.name}: ${text}${tx ? `  tx ${tx}` : ""}`) });
+    if (!(await home())) fail("the owner's wallet runs somewhere else now");
+    const ref = await t.open(owner);
+    keys.push(record.agentKey(ref.owner, ref.n));
+    names.push(`${agent.name}'s record`);
+  }
 }
 
 const want = (await chain.server.getLatestLedger()).sequence + Math.floor((until.getTime() - Date.now()) / 5000);
-const names = ["the contract", "its code", ...AGENTS.map((a) => `${a.name}'s record`)];
-for (const [i, k] of keys.entries()) if ((await record.keptUntil([k]))[0].ledger < want) did(`record: keep ${names[i]} to ${until.toISOString().slice(0, 10)}`, await record.keep(payer, [k], days(), onCost));
+for (const [i, k] of keys.entries()) if ((await keptUntil(chain, [k]))[0].ledger < want) did(`${name}: keep ${names[i]} to ${until.toISOString().slice(0, 10)}`, await keep(chain, payer, [k], days(), onCost));
 
 // read back from the ledger, not taken from what was sent
 let short = false;
-for (const [i, k] of (await record.keptUntil(keys)).entries()) {
+for (const [i, k] of (await keptUntil(chain, keys)).entries()) {
   short ||= k.ledger < want;
   console.log(`  ${names[i].padEnd(20)} kept to ledger ${k.ledger}, about ${k.at.toISOString().slice(0, 16)}Z`);
 }

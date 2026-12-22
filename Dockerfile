@@ -7,6 +7,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/sdk/package.json packages/sdk/
 COPY packages/solver-sdk/package.json packages/solver-sdk/
 COPY packages/node/package.json packages/node/
+COPY packages/trader/package.json packages/trader/
 COPY packages/cli/package.json packages/cli/
 COPY packages/pay/package.json packages/pay/
 COPY packages/agent/package.json packages/agent/
