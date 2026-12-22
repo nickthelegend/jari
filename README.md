@@ -410,6 +410,7 @@ pnpm install --frozen-lockfile
 pnpm start                # the whole product: agent server, both keyless workers and the web app, on free ports
 pnpm hire                 # four hires from the terminal: two paid, two refused
 pnpm solver:try           # a new account becomes a solver and settles a trade
+pnpm refund:expired       # give the money of any expired job back to its buyer; anyone may
 pnpm verify               # every recorded transaction, receipt and job, worked out again from the chain
 pnpm verify:job 30 12 17  # any job by number
 pnpm test                 # 137 unit tests, no network, no LLM
