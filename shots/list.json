@@ -120,6 +120,29 @@
   "wait": "USDC a week each"
  },
  {
+  "name": "landing-390-call",
+  "path": "/",
+  "size": [
+   390,
+   844
+  ],
+  "scale": 2,
+  "wait": "See their records",
+  "rest": 8000,
+  "y": 880
+ },
+ {
+  "name": "snapback-390-calls",
+  "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback",
+  "size": [
+   390,
+   844
+  ],
+  "scale": 2,
+  "wait": "Split it",
+  "y": 1500
+ },
+ {
   "name": "w-landing-768",
   "path": "/",
   "size": [
@@ -130,53 +153,6 @@
   "rest": 8000
  },
  {
-  "name": "w-snapback-768",
-  "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback",
-  "size": [
-   768,
-   1024
-  ],
-  "wait": "Split it"
- },
- {
-  "name": "w-landing-1000",
-  "path": "/",
-  "size": [
-   1000,
-   800
-  ],
-  "wait": "See their records",
-  "rest": 8000
- },
- {
-  "name": "w-snapback-1000",
-  "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback",
-  "size": [
-   1000,
-   800
-  ],
-  "wait": "Split it"
- },
- {
-  "name": "w-landing-1180",
-  "path": "/",
-  "size": [
-   1180,
-   820
-  ],
-  "wait": "See their records",
-  "rest": 8000
- },
- {
-  "name": "w-snapback-1180",
-  "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback",
-  "size": [
-   1180,
-   820
-  ],
-  "wait": "Split it"
- },
- {
   "name": "w-landing-1280",
   "path": "/",
   "size": [
@@ -185,24 +161,5 @@
   ],
   "wait": "See their records",
   "rest": 8000
- },
- {
-  "name": "w-snapback-1280",
-  "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback",
-  "size": [
-   1280,
-   720
-  ],
-  "wait": "Split it"
- },
- {
-  "name": "seam-1440",
-  "path": "/traders/GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN/snapback",
-  "size": [
-   1440,
-   900
-  ],
-  "wait": "Split it",
-  "y": 560
  }
 ]

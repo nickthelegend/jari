@@ -28,7 +28,7 @@ for (const s of list) {
       await p.addStyleTag({ content: "body{position:relative}body::after{position:absolute!important}" });
     }
     await p.waitForTimeout(s.full ? 3500 : 0);
-    if (s.y) { await p.evaluate((y) => scrollTo(0, y), s.y); await p.waitForTimeout(1500); }
+    if (s.y) { await p.evaluate((y) => scrollTo(0, y), s.y); await p.waitForTimeout(4500); }
     if (s.focus) await p.locator(s.focus).focus().then(() => p.keyboard.press("ArrowLeft"));
   } catch (e) {
     bad.push(e.message.split("\n")[0]);

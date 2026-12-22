@@ -95,7 +95,7 @@
     ],
     "seats": {
      "total": 10,
-     "taken": 1
+     "taken": 0
     },
     "edits": false,
     "maxChars": 0,
@@ -209,7 +209,14 @@
   }
  },
  "/record/trend": {
-  "events": [],
+  "events": [
+   {
+    "kind": "commit",
+    "data": "AAAAEAAAAAEAAAAGAAAAAwAAAAAAAAANAAAAINj3jOgWn/PvCdL9DYDpLg/VCawvPCWgpDO3O2HlQvfkAAAABQAAAAJUC+QAAAAABQAAAABrKrrtAAAABQAAAABrKrz4AAAABQAAAABrKtkY",
+    "tx": "3f0537d085ac8975c0bc74a74694a718d681bc3acf4f56490511cb7ab82599ed",
+    "ledger": 6387764
+   }
+  ],
   "why": {}
  }
 }
