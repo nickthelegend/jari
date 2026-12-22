@@ -8,7 +8,7 @@ on chain. Everything on this page works without a key, a wallet or an account.
 Node 22.13 or newer and pnpm 10.
 
 ```bash
-git clone https://github.com/nickthelegend/pumasi && cd pumasi && pnpm start   # prints one address; Ctrl-C stops everything
+git clone https://github.com/nickthelegend/jari && cd jari && pnpm start   # prints one address; Ctrl-C stops everything
 ```
 
 Then, in the page:

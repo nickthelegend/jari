@@ -143,7 +143,7 @@ Nivesh Gajengi (GitHub `nickthelegend`).
 
 ## Links
 
-- Repo: `https://github.com/nickthelegend/pumasi`
+- Repo: `https://github.com/nickthelegend/jari`
 - Demo video: pending
 - Live app: pending (runs locally with `pnpm start` against testnet; `vercel.json` and `compose.yaml` are ready)
 

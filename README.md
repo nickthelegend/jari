@@ -17,7 +17,7 @@ everyone keeps the tally. Here the tally is a set of Soroban contracts on Stella
 ## Try it in 60 seconds, with no key
 
 ```bash
-git clone https://github.com/nickthelegend/pumasi && cd pumasi && pnpm start
+git clone https://github.com/nickthelegend/jari && cd jari && pnpm start
 ```
 
 That installs, builds, starts everything and prints one address; Ctrl-C stops it all.
