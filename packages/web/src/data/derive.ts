@@ -1,7 +1,6 @@
 /** View models: chain records joined with the labels and evidence of the recorded runs. */
 import type { AgentRow, IntentFull, Job } from "./chain";
-import type { RailMilestone } from "../ui/MilestoneRail";
-import { AGENT_BY_ADDRESS, D, REC_INTENTS, REC_JOBS, chatRun, isTeam, nameOf, tokenName } from "./recorded";
+import { AGENT_BY_ADDRESS, REC_INTENTS, REC_JOBS, chatRun, isTeam, nameOf, tokenName } from "./recorded";
 
 /** Service lines and disclosures exactly as the agent server returned them in the recorded chat (list_providers). */
 const LISTED: Record<string, { service?: string; disclosure?: string | null }> = (() => {
@@ -136,6 +135,27 @@ export function jobTitle(id: string) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+export interface RailVerdict {
+  verifier: string;
+  pass: boolean;
+  reportHash: string;
+  why?: string;
+  tx?: string;
+}
+export interface RailMilestone {
+  n: number;
+  title: string;
+  amount: bigint;
+  kind: string;
+  verifierLabel: string;
+  status: string;
+  checkHash?: string;
+  resultHash?: string | null;
+  deliverTx?: string;
+  verdicts: RailVerdict[];
+  refundTx?: string;
+}
+
 export function railFrom(j: Job): RailMilestone[] {
   const rec = REC_JOBS[j.id.toString()];
   return j.milestones.map((m, idx) => {
@@ -161,37 +181,4 @@ export function railFrom(j: Job): RailMilestone[] {
       verdicts,
     };
   });
-}
-
-export const usdcOf = (token: string) => tokenName(token);
-export const D_ = D;
-
-/** The hero swap's receipt exactly as its settled event recorded it (runs/hero-*.json). */
-export function recordedReceipt(id: string): ReceiptData | null {
-  const r = REC_INTENTS[id];
-  const e = r?.settledEvent;
-  if (!e) return null;
-  return {
-    id,
-    status: "Settled",
-    tokenIn: tokenName(e.tokenIn),
-    tokenOut: tokenName(e.tokenOut),
-    amountIn: BigInt(e.amountIn),
-    quote: BigInt(e.quote),
-    signedMin: BigInt(e.signedMin),
-    quoteHash: r.quote?.sha256,
-    reference: BigInt(e.reference),
-    delivered: BigInt(e.delivered),
-    userOut: BigInt(e.userOut),
-    solverOut: BigInt(e.solverOut),
-    solverBps: e.solverBps,
-    ledger: e.ledger,
-    solver: e.solver,
-    solverName: nameOf(e.solver),
-    solverTeam: isTeam(e.solver),
-    user: e.user,
-    settleTx: e.txHash,
-    legs: r.legs,
-    promisedOut: BigInt(e.promisedOut),
-  };
 }
