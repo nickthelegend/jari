@@ -4,6 +4,7 @@
  * is worth renting keeps it to itself.
  */
 import { RECORD, type Coin } from "@jari/sdk";
+import { hunch } from "./hunch.js";
 import type { History, Prices, Tick } from "./prices.js";
 
 export interface Idea {
@@ -22,6 +23,8 @@ export interface Agent {
   hold: number;
   /** The part of the account in each call, in percent. */
   sizePct: number;
+  /** Starts only when it is asked for by name. */
+  off?: true;
   decide(prices: Prices): Promise<Idea>;
 }
 
@@ -57,6 +60,8 @@ export const AGENTS: Agent[] = [
   { name: "trend", every: 7_200, offset: 60, hold: 7_200, sizePct: 10, decide: async (p) => followTrend(await p.hourly(12)) },
   // at half past every hour, for one hour
   { name: "snapback", every: 3_600, offset: 1_860, hold: 3_600, sizePct: 10, decide: async (p) => snapBack(await p.recent()) },
+  // on every odd hour, for two hours
+  { name: "hunch", every: 7_200, offset: 3_660, hold: 7_200, sizePct: 10, off: true, decide: hunch },
 ];
 
 /** The last time a call was due, and the next. */

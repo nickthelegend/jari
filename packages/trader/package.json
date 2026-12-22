@@ -17,6 +17,7 @@
     "test:testnet": "vitest run test/testnet --no-file-parallelism"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@jari/node": "workspace:*",
     "@jari/sdk": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0"
