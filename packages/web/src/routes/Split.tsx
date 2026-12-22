@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { answersEach, type Split as SplitT, type SplitMember } from "@jari/sdk";
 import { Chair, State, sitter } from "../ui/Seat";
-import { Copy, Icon } from "../ui/primitives";
+import { Copy, Icon, TxLink } from "../ui/primitives";
 import { Progress, useRun } from "../ui/Run";
 import { faceOf } from "./Trader";
 import { clock, useNow } from "./Agent";
@@ -17,7 +17,7 @@ export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.addres
 const faceOfRow = (r: AgentRow | null) => (r ? sitter(r.card) : { who: "other" });
 const span = (n: number, secs: bigint) => {
   const every = secs === 604_800n ? "week" : secs === 3600n ? "hour" : null;
-  return every ? (n === 1 ? `one ${every}` : `${n} ${every}s`) : clock(n * Number(secs));
+  return every ? (n === 1 ? `One ${every}` : `${n} ${every}s`) : clock(n * Number(secs));
 };
 
 // ---------------------------------------------------------------- pick an agent
@@ -131,7 +131,11 @@ function Holds({ d, now }: { d: Shared; now: number }) {
   );
 }
 
-function SplitView({ d, again }: { d: Shared; again: () => void }) {
+interface Took {
+  usdc: bigint;
+  hash: string;
+}
+function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook: (t: Took) => void }) {
   const n = useNodes();
   const seat = useSeat();
   const now = useNow();
@@ -143,6 +147,8 @@ function SplitView({ d, again }: { d: Shared; again: () => void }) {
   const me = iAmIn(s);
   const name = r?.card.name ?? plan?.name ?? `Plan ${s.plan}`;
   const link = location.origin + splitPath(s.id);
+  /** Money that comes back: leaving, a split that didn't fill, or a share after a cancel. */
+  const take = (usdc: bigint, note: string, did: string) => void doing.run(async () => onTook({ usdc, hash: await onSplit(note, did, step, (c) => c.take(wallet(), s.id)) }));
   const act = (job: () => Promise<unknown>) => void doing.run(async () => (await job(), again()));
   const { busy, step } = doing;
   const over = s.state === "running" && holds?.running === false;
@@ -196,19 +202,19 @@ function SplitView({ d, again }: { d: Shared; again: () => void }) {
                 <Copy text={link} label="Copy the link" />
               </p>
             </div>
-            <Big plain disabled={busy} onClick={() => act(() => onSplit("Leaving", "You left", step, (c) => c.take(wallet(), s.id)))}>
+            <Big plain disabled={busy} onClick={() => take(s.part, "Leaving", "You left")}>
               {busy ? "Leaving" : `Leave, ${usd(s.part, 2)} USDC back`}
             </Big>
             <p className="j-fine">Not full by {when(s.until)}? You take it all back.</p>
           </>
         ) : null}
         {s.state === "late" && me ? (
-          <Big disabled={busy} onClick={() => act(() => onSplit("Taking it back", "It's back", step, (c) => c.take(wallet(), s.id)))}>
+          <Big disabled={busy} onClick={() => take(s.part, "Taking it back", "It's back")}>
             {busy ? "Taking it back" : `Take back ${usd(s.part, 2)} USDC`}
           </Big>
         ) : null}
         {s.state === "cancelled" && me && !me.paidBack ? (
-          <Big disabled={busy} onClick={() => act(() => onSplit("Taking your share", "Your share is back", step, (c) => c.take(wallet(), s.id)))}>
+          <Big disabled={busy} onClick={() => take(back, "Taking your share", "Your share is back")}>
             {busy ? "Taking it" : `Take your share, ${usd(back, 2)} USDC`}
           </Big>
         ) : null}
@@ -233,7 +239,7 @@ function SplitView({ d, again }: { d: Shared; again: () => void }) {
               </div>
             ))
           : null}
-        {!me && ((s.state === "running" && !forSale.length) || s.state !== "waiting" && s.state !== "running" || over) ? (
+        {(!me || me.paidBack) && ((s.state === "running" && !forSale.length) || s.state !== "waiting" && s.state !== "running" || over) ? (
           <Link to={r ? `${pathOf(r)}#split` : "/split"} className="btn btn-primary btn-xl">
             Start your own
           </Link>
@@ -284,7 +290,21 @@ function SplitView({ d, again }: { d: Shared; again: () => void }) {
 export function SplitPage() {
   const { id = "" } = useParams();
   const { data, error, again } = useSplit(id);
-  if (data) return <SplitView d={data} again={again} />;
+  const [took, setTook] = useState<(Took & { id: string }) | null>(null);
+  if (took?.id === id)
+    return (
+      <div className="j-page wrap">
+        <div className="j-none">
+          <Chair who="you" eager />
+          <h1>{usd(took.usdc, 2)} USDC is back.</h1>
+          <TxLink hash={took.hash} label="Stellar" />
+          <Link to="/split" className="btn btn-primary btn-xl">
+            Start another
+          </Link>
+        </div>
+      </div>
+    );
+  if (data) return <SplitView d={data} again={again} onTook={(t) => setTook({ ...t, id })} />;
   return (
     <div className="j-page wrap">
       <div className="j-none">
