@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What CI checks about the container (.github/workflows/agents.yml). Needs Docker, and the network "coolify".
-#   deploy/check.sh refuses|serves|moves|speed
+#   deploy/check.sh refuses|serves|moves|sealed|speed
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # a server in CI has its own wallet, and is never put in the public registry or on sale
@@ -78,6 +78,33 @@ moves)
   $C run --rm -T --no-deps agents move --undo
   docker volume rm moved >/dev/null
   ;;
+sealed)
+  # The same move while a trading call is sealed, with two installs of compose.yaml in place of the two computers. The
+  # second has to open the call in time, the first may seal no other. About 50 minutes: a call lasts at least 30.
+  here="docker compose -p here -f deploy/compose.yaml"; there="env JARI_WALLET=moved docker compose -p there -f deploy/compose.yaml"
+  quick() { # volume, what: a trading agent under the limits of the traders in compose.yaml
+    docker run --rm --init --read-only --cap-drop ALL --security-opt no-new-privileges:true --memory 512m --cpus 0.5 --pids-limit 64 \
+      --tmpfs /tmp:mode=1777 -v "$1":/data -v "$PWD/deploy/quick.mjs:/app/packages/trader/quick.mjs:ro" --entrypoint node hk-jari packages/trader/quick.mjs "$2"
+  }
+  online() { for _ in $(seq 90); do docker logs "$1" 2>&1 | grep -q "Online at https://$HOST" && return; sleep 2; done; docker logs "$1" 2>&1 | tail -20; fail "$1 isn't online"; }
+  $here run -d --no-deps --name first agents start --url "https://$HOST" >/dev/null
+  online first
+  docker stop -t 90 first >/dev/null
+  echo "--- a call is sealed at the first place"
+  quick here_jari-data seal
+  echo "--- the wallet moves"
+  $here run --rm -T --no-deps agents move 2>/tmp/move.txt | $there run --rm -T --no-deps agents take
+  cat /tmp/move.txt
+  grep -q "1 trading call is sealed. The first, quick 0, has to be opened by" /tmp/move.txt || fail "it didn't say that a call is sealed"
+  $there up -d agents traders
+  online there-agents-1
+  echo "--- the first place seals nothing more"
+  code=0; quick here_jari-data seal || code=$?
+  [ "$code" = 3 ] || fail "the first place went on: $code"
+  echo "--- the second opens it"
+  quick there_jari-data open
+  $there down -v >/dev/null 2>&1; docker rm -f first >/dev/null; $here down -v >/dev/null 2>&1
+  ;;
 speed)
   # the model is in the volume: `jari start --get-model` fetched it
   $C up -d agents
@@ -96,5 +123,5 @@ speed)
   echo "--- how good it is there"
   $C run --rm --no-deps -T --entrypoint node agents packages/node/dist/proof.js
   ;;
-*) echo "deploy/check.sh refuses|serves|moves|speed"; exit 2 ;;
+*) echo "deploy/check.sh refuses|serves|moves|sealed|speed"; exit 2 ;;
 esac
