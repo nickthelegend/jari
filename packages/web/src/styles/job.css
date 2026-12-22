@@ -110,10 +110,10 @@
   .jb-mark[data-mark="expired"], .jb-mark[data-mark="late"], .jb-mark[data-mark="open"] { font-size: 32px; margin-top: 14px; }
   .jb-held { margin-top: 18px; padding-top: 12px; }
   .jb-held b { font-size: 44px; }
-  .jb-side { width: 50%; height: min(29%, 232px); bottom: 132px; }
+  .jb-side { width: 50%; height: min(28%, 222px); bottom: 132px; }
   .jb-buyer { left: 0; }
   .jb-worker { right: 0; }
-  .jb-stub { bottom: calc(100% + 8px); padding: 11px 16px 12px 24px; font-size: 17px; }
+  .jb-stub { bottom: calc(100% + 14px); padding: 11px 16px 12px 24px; font-size: 17px; }
   .jb-buyer .jb-stub { left: 14px; right: auto; }
   .jb-worker .jb-stub { right: 14px; left: auto; }
   .jb-stub b { font-size: 46px; }

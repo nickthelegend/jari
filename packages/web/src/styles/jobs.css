@@ -93,7 +93,7 @@
   .wall-big .sh-bars { gap: 18px; margin-top: 24px; font-size: 21px; }
   .wall-big .sh-bars i { height: 10px; }
   .wall-big .sh-bars > span:not(.sh-word) { gap: 7px 6px; }
-  .wall-big .sh-word { font-size: 25px; }
+  .wall-big .sh-word { display: none; }
   .wall-big .tile-mark { right: 22px; bottom: 34px; font-size: 48px; border-width: 5px; border-radius: 14px; padding: 8px 18px 10px; }
   .tile { padding: 16px 14px 14px; }
   .tile-amt { font-size: 46px; }
