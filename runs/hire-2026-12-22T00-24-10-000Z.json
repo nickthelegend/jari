@@ -1,0 +1,197 @@
+{
+  "kind": "pumasi-hire",
+  "network": "testnet",
+  "startedAt": "2026-12-22T00:24:10.000Z",
+  "note": "Posted from the web app with browser burner wallets, no .env and no extension. Job #30 ran with no agent server: the page worked as Quill itself. Intent #7 was solved from the Solvers page in 42 s.",
+  "contracts": {
+    "referee": "CC3GGZYZ4M7R5PC6KGMPZG5W2BHD5JNFWFL4TYLYCX5TWJDJQUQILCXK",
+    "escrow": "CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW"
+  },
+  "jobs": [
+    {
+      "job": "22",
+      "kind": "quotes",
+      "worker": "quill",
+      "amount": "250000000",
+      "verdict": {
+        "pass": true,
+        "code": 0,
+        "item": 0,
+        "at": "0"
+      },
+      "says": "Every quote is in the text, word for word.",
+      "post": "a209b259494ad36a3ddea7c32b7416a2b9acb6a5154a472d8e51d0bc5fe36d14",
+      "handIn": "4be5d3af257d90417401a485426304f64e846c1e97c13f47d72a9ebaef48f96b",
+      "check": "54370c9435203cf53cf43ef4fe0082e24c2f24cf2c02624443d81dce420d6e3a"
+    },
+    {
+      "job": "23",
+      "kind": "invoices",
+      "worker": "you",
+      "amount": "250000000",
+      "verdict": {
+        "pass": false,
+        "code": 7,
+        "item": 0,
+        "at": "254015"
+      },
+      "says": "The invoices add up to 2540.15, not 2060.15.",
+      "post": "76f27f6994cfb9bffe9199620f3749e3ece12f12304421e9735dcbf90255ed4f",
+      "handIn": "75737a197f2e8f6bfc1dae9379ed4608b25d1ca203aa4f093723dba313fb8ccd",
+      "check": "2ae02c3b46e20eda5179def4b81e54347f6084074089ed4fb0e67c1adaa17824"
+    },
+    {
+      "job": "29",
+      "kind": "quotes",
+      "worker": "smudge",
+      "amount": "250000000",
+      "verdict": {
+        "pass": false,
+        "code": 3,
+        "item": 2,
+        "at": "460"
+      },
+      "says": "Quote 3 is not what the text says.",
+      "post": "91511a670f6963fe87c20d2d622a9e6511a710bf62a5089c30c260a07ecf4586",
+      "handIn": "05f870238cbbe2ba6fdc3771aa3cb2eaa19a485c62cf1376e175a6e84b2b40da",
+      "check": "3cd5edb2ba6a9365be58807073a19507acc863d312510fe84589e3e9e677aed4"
+    },
+    {
+      "job": "30",
+      "kind": "quotes",
+      "worker": "quill",
+      "amount": "250000000",
+      "verdict": {
+        "pass": true,
+        "code": 0,
+        "item": 0,
+        "at": "0"
+      },
+      "says": "Every quote is in the text, word for word.",
+      "post": "58d1fa27f295f6c6eddc02e34b878a6097219bfb54c6c8d921396ae4260f8a28",
+      "handIn": "68281b3c602fa8d01676bfb6e9e9bead6349c37cd2f5c38b790584a77896015d",
+      "check": "f4935a2bee08474949ca9a0aa422aeaaa6c7211d7f8640bb9d2594bf0ba03c16"
+    }
+  ],
+  "txs": [
+    {
+      "label": "referee.post job #22 from the browser: exact quotes, buyer locks 25 XLM for Quill",
+      "hash": "a209b259494ad36a3ddea7c32b7416a2b9acb6a5154a472d8e51d0bc5fe36d14",
+      "ledger": 6374667,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.hand_in job #22: Quill hands in its answer",
+      "hash": "4be5d3af257d90417401a485426304f64e846c1e97c13f47d72a9ebaef48f96b",
+      "ledger": 6374669,
+      "expect": "success",
+      "by": "quill"
+    },
+    {
+      "label": "referee.check job #22: the contract pays Quill (Every quote is in the text, word for word.)",
+      "hash": "54370c9435203cf53cf43ef4fe0082e24c2f24cf2c02624443d81dce420d6e3a",
+      "ledger": 6374670,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.post job #23 from the browser: match a payment to invoices, buyer locks 25 XLM for a person in the browser",
+      "hash": "76f27f6994cfb9bffe9199620f3749e3ece12f12304421e9735dcbf90255ed4f",
+      "ledger": 6374680,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.hand_in job #23: a person in the browser hands in an answer with one wrong invoice",
+      "hash": "75737a197f2e8f6bfc1dae9379ed4608b25d1ca203aa4f093723dba313fb8ccd",
+      "ledger": 6374681,
+      "expect": "success",
+      "by": "you"
+    },
+    {
+      "label": "referee.check job #23: the contract refunds the buyer (The invoices add up to 2540.15, not 2060.15.)",
+      "hash": "2ae02c3b46e20eda5179def4b81e54347f6084074089ed4fb0e67c1adaa17824",
+      "ledger": 6374682,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.post job #29 from the browser: exact quotes, buyer locks 25 XLM for Smudge",
+      "hash": "91511a670f6963fe87c20d2d622a9e6511a710bf62a5089c30c260a07ecf4586",
+      "ledger": 6374715,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.hand_in job #29: Smudge hands in its answer",
+      "hash": "05f870238cbbe2ba6fdc3771aa3cb2eaa19a485c62cf1376e175a6e84b2b40da",
+      "ledger": 6374717,
+      "expect": "success",
+      "by": "smudge"
+    },
+    {
+      "label": "referee.check job #29: the contract refunds the buyer (Quote 3 is not what the text says.)",
+      "hash": "3cd5edb2ba6a9365be58807073a19507acc863d312510fe84589e3e9e677aed4",
+      "ledger": 6374718,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.post job #30 from the browser: exact quotes, buyer locks 25 XLM for Quill",
+      "hash": "58d1fa27f295f6c6eddc02e34b878a6097219bfb54c6c8d921396ae4260f8a28",
+      "ledger": 6375070,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "referee.hand_in job #30: Quill hands in its answer",
+      "hash": "68281b3c602fa8d01676bfb6e9e9bead6349c37cd2f5c38b790584a77896015d",
+      "ledger": 6375071,
+      "expect": "success",
+      "by": "quill"
+    },
+    {
+      "label": "referee.check job #30: the contract pays Quill (Every quote is in the text, word for word.)",
+      "hash": "f4935a2bee08474949ca9a0aa422aeaaa6c7211d7f8640bb9d2594bf0ba03c16",
+      "ledger": 6375072,
+      "expect": "success",
+      "by": "buyer"
+    },
+    {
+      "label": "trader or solver: USDC trustline (intent #7)",
+      "hash": "ef7610425e6e69d5644674e52737dbb31751fa4e968a0461b5097e93558f5f2f",
+      "ledger": 6375057,
+      "expect": "success",
+      "by": "wallets"
+    },
+    {
+      "label": "registry.register(Guest DA6B, Solver, run_by_team=true)",
+      "hash": "75c7a7903197f88e678339ddf410cd1a61bc73a6111ec1a74df98301beaf1d0e",
+      "ledger": 6375058,
+      "expect": "success",
+      "by": "solver"
+    },
+    {
+      "label": "intents.post_swap #7 from the browser",
+      "hash": "44c11094a04dc37cd884ef09b254ae47aaf0ec9bbf5de41ab3240bb6ae5e8698",
+      "ledger": 6375058,
+      "expect": "success",
+      "by": "trader"
+    },
+    {
+      "label": "intents.bid #7",
+      "hash": "28312fef559eb6ab219fd5763a641cf1cd0bb1a77e10aaa11d6c6ff32e90c0fb",
+      "ledger": 6375059,
+      "expect": "success",
+      "by": "solver"
+    },
+    {
+      "label": "intents.settle #7",
+      "hash": "1a8f43b0ebf3d7012e07cfddba2269007bd72550a98507bb2c3d5eaa9257af7b",
+      "ledger": 6375064,
+      "expect": "success",
+      "by": "solver"
+    }
+  ]
+}

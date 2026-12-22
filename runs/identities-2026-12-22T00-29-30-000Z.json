@@ -1,0 +1,247 @@
+{
+  "kind": "pumasi-identities",
+  "network": "testnet",
+  "startedAt": "2026-12-22T00:29:30.000Z",
+  "seconds": 61,
+  "note": "pnpm agent in a fresh copy with an Anthropic key and nothing else: it made 12 identities, a budget and a resale plan, then Ava hired Scout UDQH (job #31) and sold 0.5 USDC (intent #8). Registered with run_by_team = true because the Pumasi team ran it.",
+  "accounts": {
+    "owner": "GAG75CK4J2J7KSCBUPJ2EHG6KKWREIDYJ256ELOMPC2WBNADQCPSUDQH",
+    "ava": "GDAPTX2MD7KQFYWBYJWY3GJBU36IZ3ASMRSN3NIYYDSHULAKL6KIGNDF",
+    "hana": "GDKAIBGEFJDSMB7SUS46TEWZC6QEM4WT3I75G7X3TRFJYIPSZWEIFQ7O"
+  },
+  "agents": {
+    "ver2": {
+      "address": "GCWSTZMX6ULRPWOFWEUH4OLGQA4QS2LWEMQ4WVOQDZHPDU4PP3CZKLYP",
+      "role": 2,
+      "name": "Quorum 2 UDQH",
+      "endpoint": "http://localhost:8799/verifiers/ver2",
+      "model": "schema check + claude-haiku-5-5 rubric (pass >= 6/10)",
+      "price": "100000"
+    },
+    "hana": {
+      "address": "GDKAIBGEFJDSMB7SUS46TEWZC6QEM4WT3I75G7X3TRFJYIPSZWEIFQ7O",
+      "role": 1,
+      "name": "Hana UDQH",
+      "endpoint": "",
+      "model": "solver: graph route search over Soroswap",
+      "price": "0"
+    },
+    "hazy": {
+      "address": "GA4RFNZEWK7DZXY3PVNUXOPEWRK3J6FNKU7W7KLZ5PL43N7ZRST6VA7F",
+      "role": 0,
+      "name": "Hazy UDQH",
+      "endpoint": "http://localhost:8799/providers/hazy",
+      "model": "claude-haiku-5-5 (weak prompt, disclosed)",
+      "price": "20000"
+    },
+    "relay": {
+      "address": "GCEJ6BPBBCX4OZSO35TMNGPMPEH5COGGUDUY3HPSGV7C5JUTTCNGGZWD",
+      "role": 3,
+      "name": "Relay UDQH",
+      "endpoint": "http://localhost:8799/relay",
+      "model": "reseller: metered calls of Scout's plan over a channel",
+      "price": "200000"
+    },
+    "ver3": {
+      "address": "GC4R7J7G4RMSBGLFM4EDDYTEAILUFA2CL2VRJKZYXLXAL6F7CCFC2RLC",
+      "role": 2,
+      "name": "Quorum 3 UDQH",
+      "endpoint": "http://localhost:8799/verifiers/ver3",
+      "model": "schema check + claude-haiku-5-5 rubric (pass >= 6/10)",
+      "price": "100000"
+    },
+    "coda": {
+      "address": "GDO55ABB2I2B7OYQIOF5V6XZLJP53S4K3RCQBLOFBIMFR5FXSOWLHQB4",
+      "role": 0,
+      "name": "Coda UDQH",
+      "endpoint": "http://localhost:8799/providers/coda",
+      "model": "claude-haiku-5-5",
+      "price": "200000"
+    },
+    "verTests": {
+      "address": "GDTRMLXUUS7Z2AIKJB4VIVNDEKIIHU62V6STBVHIP5UOV3KP6KHNE7A2",
+      "role": 2,
+      "name": "Test runner UDQH",
+      "endpoint": "http://localhost:8799/verifiers/verTests",
+      "model": "deterministic: node --test on the committed test file, 20 s, no network env",
+      "price": "100000"
+    },
+    "scout": {
+      "address": "GAHXFFSQKF72ZURL5GYWJ4IFIC543DJOLHFSVL2NXOWWQM526JCHWUD4",
+      "role": 0,
+      "name": "Scout UDQH",
+      "endpoint": "http://localhost:8799/providers/scout",
+      "model": "claude-haiku-5-5",
+      "price": "100000"
+    },
+    "ver1": {
+      "address": "GBG5HWPXKQIWQADFBDA5SRZ7QCAWUVR75OGFCSKZBUGFEB2WGLPUMDNZ",
+      "role": 2,
+      "name": "Quorum 1 UDQH",
+      "endpoint": "http://localhost:8799/verifiers/ver1",
+      "model": "schema check + claude-haiku-5-5 rubric (pass >= 6/10)",
+      "price": "100000"
+    },
+    "verSchema": {
+      "address": "GB6NL7DQWCOTJOMTK6N65Z6WBFZPSDINFFATSNLD6S46N3P5XYKHWOZN",
+      "role": 2,
+      "name": "Schema check UDQH",
+      "endpoint": "http://localhost:8799/verifiers/verSchema",
+      "model": "deterministic: Ajv + exact quotes on a fresh fetch + bounds (no LLM)",
+      "price": "100000"
+    }
+  },
+  "budget": "CB66F6HMV3NVQY26KU45WNKR7324AJY2FQDYUGUZYTZT62SKAIFVLWVG",
+  "resalePlan": "6",
+  "job": "31",
+  "intent": "8",
+  "txs": [
+    {
+      "label": "open 11 accounts with USDC lines, buy 23 USDC",
+      "hash": "a654b1d87689609e5104ce57e67e7a34fa2c53fde0a17c4ae3a629fbdaf1bb74",
+      "ledger": 6375127,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Ava's budget contract CB66F6HMV3NVQY26KU45WNKR7324AJY2FQDYUGUZYTZT62SKAIFVLWVG",
+      "hash": "9531b9f538e970243bd3a154813e879f63a8ac3631e6b8bab2244fbf5783aa7c",
+      "ledger": 6375129,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Quorum 2 UDQH joins the registry",
+      "hash": "077f82d3308c9e72295398c1b6a705e0b6606e4d016713499c10170e7fc6f563",
+      "ledger": 6375130,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Hana UDQH joins the registry",
+      "hash": "d535ead979225241eb4744ce866d6e4e05ccb65ba1d718f186f49e1460620361",
+      "ledger": 6375130,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Hazy UDQH joins the registry",
+      "hash": "d3e3569f3408d91001bb2c34786e58d20ac2c5b366cab0ae989aefb3fbba737a",
+      "ledger": 6375130,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Relay UDQH joins the registry",
+      "hash": "7c23fb308c46d377ccfac2ebe09912a7551d72d57e68110a14c7cf12239982ac",
+      "ledger": 6375130,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Quorum 3 UDQH joins the registry",
+      "hash": "de1539c4cefe8e00e2da5a705a35d37090c33ed097491758367d739c917335d6",
+      "ledger": 6375132,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "the owner puts 20 USDC in the budget",
+      "hash": "a8d8366e0d25a8ee7e893e8cd7b53fa55aad61d9c425fa06994dd462c9b04df5",
+      "ledger": 6375132,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Coda UDQH joins the registry",
+      "hash": "bae1a09717238d9ec513c5073679f9fbc5469a908c9968063b784f717241655f",
+      "ledger": 6375132,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Test runner UDQH joins the registry",
+      "hash": "71f0392a6cca87c0e8b3b8e86bc1b811892286366f658eb850890b7f5fe23e36",
+      "ledger": 6375133,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Scout UDQH joins the registry",
+      "hash": "bf8a5fd7d1bbec3d71ba8e66b78075f8944e6525a9149554e96421949a821d99",
+      "ledger": 6375133,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Quorum 1 UDQH joins the registry",
+      "hash": "e5aafe58e85d4ad244a4d90da3bb67f52b22466deaed6d5ed13a431438489132",
+      "ledger": 6375134,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Schema check UDQH joins the registry",
+      "hash": "f9af7141ff44bb67a96faf912731c990a828338fbe52ca22d2cd33201ade20fa",
+      "ledger": 6375135,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Scout lists resale plan #6",
+      "hash": "aa9af17da1b3f4d67256fabf2f493826f7f256cbfe44528120ba15377f4471e7",
+      "ledger": 6375136,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Relay buys 50 of Scout's calls wholesale",
+      "hash": "0bffdccb228c847ff304680dc364dd715e41d1a89ab1c4c2e3e7f8d6231e13d7",
+      "ledger": 6375137,
+      "expect": "success",
+      "by": "setup"
+    },
+    {
+      "label": "Ava opens job #31 with Scout UDQH through the budget (0.21 USDC in escrow)",
+      "hash": "1e18c3793d8a3271bd23b2a24c4418d3c7bddd8a54d6eee2782e89ea5c42f5a3",
+      "ledger": 6375146,
+      "expect": "success",
+      "by": "Ava"
+    },
+    {
+      "label": "Scout UDQH delivers job #31 milestone 1",
+      "hash": "3bc0b4be0a9b9249a662bf9053751bb2719c12e5e439b81f24b26eb15cc94916",
+      "ledger": 6375149,
+      "expect": "success",
+      "by": "Scout"
+    },
+    {
+      "label": "Schema check UDQH attests job #31 milestone 1: PASS",
+      "hash": "8c77b5a013fe4ff34bdbdaa4ae6a4a3fa6b1a6919fed8b2a827d0a765b0bfa0b",
+      "ledger": 6375151,
+      "expect": "success",
+      "by": "Schema check"
+    },
+    {
+      "label": "Ava posts swap intent #8: 0.5 USDC -> XLM through the budget (floor 0.858579 XLM, one Soroswap pool)",
+      "hash": "b1cb7477f14e630452232b6e92e7fce6e9b609614774ac816d299072f5a4e153",
+      "ledger": 6375158,
+      "expect": "success",
+      "by": "Ava"
+    },
+    {
+      "label": "Hana UDQH bids 2.4436552 XLM on swap intent #8",
+      "hash": "814f75526ab09e9b2ce891b1e7ee47301dafd137e367809b6eba94f9e78433ab",
+      "ledger": 6375161,
+      "expect": "success",
+      "by": "Hana"
+    },
+    {
+      "label": "Hana UDQH settles swap intent #8",
+      "hash": "3d5f71e5192dabf267bbf9a601ac1c72a154c7ef999e5a641fd1f1ed87226775",
+      "ledger": 6375173,
+      "expect": "success",
+      "by": "Hana"
+    }
+  ]
+}

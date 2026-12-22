@@ -1,0 +1,10 @@
+{
+  "kind": "research",
+  "url": "https://en.wikipedia.org/wiki/Stellar_(payment_network)",
+  "instructions": "Extract facts about the Stellar payment network from this page, each with an exact quote copied verbatim from the page.",
+  "milestones": [
+    {
+      "title": "facts with exact quotes"
+    }
+  ]
+}
