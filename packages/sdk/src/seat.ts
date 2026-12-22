@@ -1,0 +1,130 @@
+/**
+ * What a person's page and an agent's server have to agree on.
+ *
+ * Pay as you go runs on a market channel. One "call" of the contract is ten words of the answer, so the contract
+ * itself caps what can be taken: never more than units x the channel's price, never more than the deposit. The
+ * person's key signs a rising total only for words that have already arrived. No new signature, no more words.
+ *
+ * On a plan nothing is metered: the subscriber's key signs each question, and the server checks the subscription.
+ */
+import { Keypair, hash } from "@stellar/stellar-sdk";
+
+export const WORDS_PER_UNIT = 10;
+/** Units an agent writes ahead of the last signature before it waits. */
+export const CREDIT_UNITS = 3;
+
+/** Words that have fully arrived: a word still being written has no space after it yet. */
+export function wordsArrived(text: string): number {
+  return text.match(/\S+(?=\s)/g)?.length ?? 0;
+}
+export function countWords(text: string): number {
+  return text.match(/\S+/g)?.length ?? 0;
+}
+/** Units owed while the answer is still being written, and when it was stopped: only full tens. */
+export const unitsSoFar = (text: string) => Math.floor(wordsArrived(text) / WORDS_PER_UNIT);
+/** Units owed for a finished answer: the last few words round up. */
+export const unitsFinished = (text: string) => Math.ceil(countWords(text) / WORDS_PER_UNIT);
+
+export type PayWith = { channel: string } | { sub: string };
+export const payRef = (p: PayWith) => ("channel" in p ? `channel:${p.channel}` : `sub:${p.sub}`);
+
+export interface Question {
+  /** The market contract, so a signature is worth nothing anywhere else. */
+  market: string;
+  /** The agent owner's address. */
+  owner: string;
+  agent: string;
+  pay: PayWith;
+  /** Milliseconds; each question's number is higher than the last. */
+  nonce: number;
+  text: string;
+}
+
+const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
+
+/** The bytes a person signs to ask one question (SEP-53 framing, so a wallet extension can sign it too). */
+export function questionHash(q: Question): Buffer {
+  const body = ["jari-ask1", q.market, q.owner, q.agent, payRef(q.pay), String(q.nonce), hex(hash(Buffer.from(q.text, "utf8")))].join("\n");
+  return Buffer.from(hash(Buffer.from(`Stellar Signed Message:\n${body}`, "utf8")));
+}
+export const signQuestion = (kp: Keypair, q: Question) => hex(kp.sign(questionHash(q)));
+export function verifyQuestion(address: string, q: Question, sig: string): boolean {
+  if (!/^[0-9a-f]{128}$/.test(sig)) return false;
+  try {
+    return Keypair.fromPublicKey(address).verify(questionHash(q), Buffer.from(sig, "hex"));
+  } catch {
+    return false;
+  }
+}
+
+/** Which period of a subscription `now` falls in, or null once its last one is over. Seconds. */
+export function periodAt(sub: { start: bigint; periodSecs: bigint; periods: number }, now: number): number | null {
+  const p = Math.floor((now - Number(sub.start)) / Number(sub.periodSecs));
+  return p >= 0 && p < sub.periods ? p : null;
+}
+
+export interface AgentModel {
+  id: string;
+  name: string;
+  /** "computer": an open model on the owner's machine. "api": the owner's own paid key. */
+  runs: "computer" | "api";
+}
+export type AgentState = "online" | "needs-model" | "getting-model" | "offline";
+export interface AgentCard {
+  id: string;
+  name: string;
+  job: string;
+  model: AgentModel;
+  state: AgentState;
+  /** Why it isn't online, in words for a person. */
+  reason?: string;
+  /** The model file, when it has to be downloaded first. */
+  download?: { bytes: number; got: number; error?: string };
+  /** Contract units of USDC for ten words. */
+  unitPrice: string;
+  plans: { id: string; every: "hour" | "week" }[];
+  seats: { total: number; taken: number };
+  /** The agent marks changes in the person's own text. */
+  edits: boolean;
+  placeholder: string;
+  sample?: string;
+  /** The model can miss things; the page says so. */
+  caution?: string;
+}
+export interface NodeInfo {
+  jari: 1;
+  owner: string;
+  name: string;
+  market: string;
+  token: string;
+  agents: AgentCard[];
+}
+
+export type Ending = "finished" | "stopped" | "limit" | "unpaid" | "error";
+export interface AnswerReceipt {
+  job: string;
+  agent: string;
+  owner: string;
+  model: string;
+  pay: PayWith;
+  words: number;
+  /** Units this answer cost and the channel's running total, when paid as you go. */
+  units: number;
+  cost: string;
+  total: string;
+  ending: Ending;
+  /** Seconds from the first word to the last. */
+  secs: number;
+  question: string;
+  answer: string;
+  at: string;
+}
+export type AnswerEvent =
+  | { type: "start"; job: string; ahead: number }
+  | { type: "tool"; id: string; name: string; note: string; ok?: boolean; ms?: number }
+  /** An editing agent starts on part `index` of the person's text. */
+  | { type: "part"; index: number; total: number; source: string; sep: string }
+  | { type: "text"; delta: string }
+  | { type: "owed"; units: number }
+  | { type: "done"; receipt: AnswerReceipt }
+  | { type: "error"; code: string; message: string };
