@@ -193,6 +193,28 @@ importers:
         specifier: ^4.1.0
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/trader:
+    dependencies:
+      '@jari/node':
+        specifier: workspace:*
+        version: link:../node
+      '@jari/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@stellar/stellar-sdk':
+        specifier: ^17.5.0
+        version: 17.5.0
+    devDependencies:
+      '@types/node':
+        specifier: ^25.9.13
+        version: 25.9.13
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/web:
     dependencies:
       '@fontsource/monaspace-xenon':
