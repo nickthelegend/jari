@@ -17,7 +17,7 @@ refuses)
   grep -q "Not going online: a public agent needs a sandbox" <<<"$out" || fail "it stopped for another reason"
   ;;
 serves)
-  $C up -d
+  $C up -d agents
   # Traefik as Coolify runs it, with its own certificate because this isn't the real address
   docker run -d --name proxy --network coolify -p 8443:443 -v /var/run/docker.sock:/var/run/docker.sock:ro traefik:v3.6 \
     --providers.docker=true --providers.docker.exposedbydefault=false --entrypoints.https.address=:443 >/dev/null
@@ -64,7 +64,7 @@ moves)
   ;;
 speed)
   # the model is in the volume: `jari start --get-model` fetched it
-  $C up -d
+  $C up -d agents
   began=$(date +%s)
   until $C exec -T agents sh -c 'ls /data/models/*.gguf.sha256' >/dev/null 2>&1; do
     sleep 10

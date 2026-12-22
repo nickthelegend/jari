@@ -1,4 +1,4 @@
-# The agents of this repository behind a public address: `jari start` and nothing else. No web app, no key inside.
+# The agents of this repository behind a public address: `jari start` and the trading agents, nothing else. No web app, no key inside.
 # Build and run it with deploy/compose.yaml.
 FROM node:26-slim AS build
 WORKDIR /app
@@ -7,13 +7,15 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages/sdk/package.json packages/sdk/
 COPY packages/node/package.json packages/node/
 COPY packages/cli/package.json packages/cli/
-RUN pnpm install --frozen-lockfile --filter "@jari/cli..."
+COPY packages/trader/package.json packages/trader/
+RUN pnpm install --frozen-lockfile --filter "@jari/cli..." --filter "@jari/trader..."
 COPY packages/sdk packages/sdk
 COPY packages/node packages/node
 COPY packages/cli packages/cli
+COPY packages/trader packages/trader
 COPY agents agents
 COPY deployments deployments
-RUN pnpm --filter @jari/sdk run build && pnpm --filter @jari/node run build && pnpm --filter @jari/cli run build
+RUN pnpm --filter @jari/sdk run build && pnpm --filter @jari/node run build && pnpm --filter @jari/cli run build && pnpm --filter @jari/trader run build
 
 # the same tests as on a laptop, inside the container and under the limits it will run with (.github/workflows/agents.yml)
 FROM build AS test
@@ -22,7 +24,7 @@ RUN mkdir /data && chown node:node /data
 USER node
 
 FROM build AS ready
-RUN rm -rf node_modules packages/*/node_modules packages/*/test packages/*/src && pnpm install --frozen-lockfile --prod --filter "@jari/cli..."
+RUN rm -rf node_modules packages/*/node_modules packages/*/test packages/*/src && pnpm install --frozen-lockfile --prod --filter "@jari/cli..." --filter "@jari/trader..."
 
 FROM node:26-slim
 # bubblewrap is the sandbox every job and the open model run in

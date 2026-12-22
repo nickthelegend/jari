@@ -43,12 +43,12 @@ export async function runStart(f: StartFlags): Promise<void> {
   }
   if (!f.json) {
     line();
-    for (const a of node.agents) if (a.here() && a.state().state !== "offline") line(`${bold(a.name)}  ${dim(`${a.trades ? `a call every ${a.trades.every / 60} min` : `${fromUnits(a.unitPrice * 10n)} USDC for 100 words`}, ${fromUnits(a.hour.price)} an hour, ${a.seats} seats`)}`);
+    for (const a of node.agents) if (a.here() && ["online", "getting-model"].includes(a.state().state)) line(`${bold(a.name)}  ${dim(`${a.trades ? `a call every ${a.trades.every / 60} min` : `${fromUnits(a.unitPrice * 10n)} USDC for 100 words`}, ${fromUnits(a.hour.price)} an hour, ${a.seats} seats`)}`);
     line();
     line(node.open ? `Online at ${f.url ?? process.env.JARI_NODE_URL}` : `Online for this computer, at ${node.here}. For everyone: --url https://your.address`);
     line(dim("Ctrl-C pays everyone out and takes them offline."));
     line();
-  } else console.log(JSON.stringify({ at: new Date().toISOString(), kind: "online", line: `online at ${node.here}`, owner: node.owner.address, agents: node.agents.filter((a) => a.state().state !== "offline").map((a) => a.name) }));
+  } else console.log(JSON.stringify({ at: new Date().toISOString(), kind: "online", line: `online at ${node.here}`, owner: node.owner.address, agents: node.agents.filter((a) => a.state().state === "online").map((a) => a.name) }));
   ready = true;
   early.forEach(show);
 

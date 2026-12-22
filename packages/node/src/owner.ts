@@ -39,6 +39,8 @@ export class Owner {
   private readonly saved: Saved;
   /** One transaction at a time: they share the account's sequence number. */
   private readonly line = new Line();
+  /** And one agent on sale at a time: asked twice at once, it would list the same plan twice. */
+  private readonly shelf = new Line();
   constructor(
     readonly c: Jari,
     readonly key: Keypair,
@@ -85,7 +87,8 @@ export class Owner {
   }
 
   /** The contract can't change a plan, so new terms are a new plan. */
-  async sell(agent: Agent) {
+  sell = (agent: Agent) => this.shelf.run(() => this.putOut(agent));
+  private async putOut(agent: Agent) {
     const ids = { ...this.plans(agent.id) };
     for (const [every, secs, t] of [["hour", HOUR, agent.hour], ["week", WEEK, agent.week]] as const) {
       const id = ids[every];
