@@ -6,7 +6,7 @@ file says how and at which ledger).
 
 | Suite | Command | Needs | Result |
 |---|---|---|---|
-| Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, referee 19, intents 19, escrow 18, split 15, market 11, budget 10, registry 6 |
+| Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **111/111** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **85/85** |
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
