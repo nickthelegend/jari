@@ -7,10 +7,10 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **83/83**: referee 19, intents 19, escrow 18, market 11, budget 10, registry 6 |
-| `@pumasi/sdk` unit | `pnpm --filter @pumasi/sdk test` | nothing | **53/53** (8 files) |
+| `@pumasi/sdk` unit | `pnpm --filter @pumasi/sdk test` | nothing | **57/57** (9 files) |
 | `@pumasi/solver-sdk` unit | `pnpm --filter @pumasi/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@pumasi/agent` unit | `pnpm --filter @pumasi/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@pumasi/sdk` live | `pnpm --filter @pumasi/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that signs with them | **17/17** |
+| `@pumasi/sdk` live | `pnpm --filter @pumasi/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that signs with them | **18/18** |
 | `@pumasi/solver-sdk` live | `pnpm --filter @pumasi/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@pumasi/agent` live | `pnpm --filter @pumasi/agent test:testnet` | testnet; `PUMASI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **9/9** |
 | `@pumasi/mcp` live | `pnpm --filter @pumasi/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
@@ -23,7 +23,7 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-three unit suites (**137** tests); `pnpm test:testnet` runs the four live suites (**33** tests).
+three unit suites (**141** tests); `pnpm test:testnet` runs the four live suites (**34** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so the live suites run by hand.
@@ -87,6 +87,9 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
 - `spend`: the exact `args: Vec<Val>` for every budget target (job, swap, channel, sub, task, buy) with the budget as funder, and the amount each target pulls.
 - `events`: the hero settle tx's raw contract events decode to a typed `swap.settled` with every receipt number.
 - `horizon`, `scval`: the stored Horizon quote re-hashes to the on-chain `quote_hash` and its best path is `signed_min`; ScVal encoders (sorted struct keys, i128/u64/u32/Option) and 7-decimal conversions.
+
+- `fee`: the refundable margin is added on top of the simulated cost, never past what one transaction can carry; a cost over
+  that limit is refused in plain words; running out of refundable fee is told apart from every other failure.
 
 **solver-sdk unit**
 - `math`: 24 `router_get_amounts_out` results simulated on testnet over 1-, 2- and 3-hop paths, reproduced to the stroop from the reserves the router saw; the contract's per-hop formula passes the pair's K check and one more stroop would not.

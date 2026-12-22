@@ -8,10 +8,10 @@ everyone keeps the tally. Here the tally is a set of Soroban contracts on Stella
 ## Try it in 60 seconds, with no key
 
 ```bash
-git clone https://github.com/nickthelegend/pumasi && cd pumasi
-pnpm install --frozen-lockfile
-pnpm start          # builds, starts everything, prints one address. Ctrl-C stops it all
+git clone https://github.com/nickthelegend/pumasi && cd pumasi && pnpm start
 ```
+
+That installs, builds, starts everything and prints one address; Ctrl-C stops it all.
 
 You need Node 22.13 or newer and pnpm 10. No wallet, no extension, no account: the page makes itself a testnet wallet.
 
@@ -133,6 +133,10 @@ in [`deployments/testnet.json`](deployments/testnet.json).
 | `budget` v1, **retired** | [`CCPDAQNU…HSN5`](https://stellar.expert/explorer/testnet/contract/CCPDAQNUNKUES42MUZQHLQ2IJELQ7XRQDZZ2OGGYFZD3IKFKESMEHSN5) | `e999f5836b0c…` | [`c2b815f0…`](https://stellar.expert/explorer/testnet/tx/c2b815f08a6fee762c0dc2a68bfb9b412ff194c8fde30096df1882fbf8016ca1) |
 | `budget` for e2e run 1 (revoked at the end of the run) | [`CCOYOMYG…6R6M`](https://stellar.expert/explorer/testnet/contract/CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M) | `2e0f9a439680…` | [`1e2c1bed…`](https://stellar.expert/explorer/testnet/tx/1e2c1bed6f1480001a57857c2413f2861b05f28de773154633f70c0682f622bb) |
 | `budget` for e2e run 2 (revoked at the end of the run) | [`CAL6XLX7…6URW`](https://stellar.expert/explorer/testnet/contract/CAL6XLX7MDKQ2BO5UCJ6QK3QSGNOBNPYC36NE2SDCHM72FJGR53K6URW) | `2e0f9a439680…` | [`49576ddf…`](https://stellar.expert/explorer/testnet/tx/49576ddf4fbc4f55b0d41617f5580fa895700660d0d58fcc778c76d7136d315c) |
+
+**Storage.** On 22 December 2026 testnet storage rent spiked, so the storage of these six contracts was extended that day,
+from outside and without a redeploy: it now lasts until 31 January 2027. `pnpm extend:storage` prints the current dates and
+the price of extending it again; `--send` pays from a throwaway testnet account.
 
 The referee was added on Dec 21 as a new contract. The five contracts before it did not change, and every old id and link
 still works.
@@ -406,14 +410,13 @@ Node 22.13 or newer and pnpm 10. For the contract tests: Rust 1.94 with the `was
 30.x to build and deploy. Nothing in this block needs a key.
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm start                # the whole product: agent server, both keyless workers and the web app, on free ports
+pnpm start                # the whole product: installs, builds, then agent server, both keyless workers and web app, on free ports
 pnpm hire                 # four hires from the terminal: two paid, two refused
 pnpm solver:try           # a new account becomes a solver and settles a trade
 pnpm refund:expired       # give the money of any expired job back to its buyer; anyone may
 pnpm verify               # every recorded transaction, receipt and job, worked out again from the chain
 pnpm verify:job 30 12 17  # any job by number
-pnpm test                 # 137 unit tests, no network, no LLM
+pnpm test                 # 141 unit tests, no network, no LLM
 pnpm test:contracts       # 83 contract tests against Soroswap's and Blend's real wasm (cargo)
 ```
 
@@ -424,6 +427,9 @@ hire desk, the solver and every receipt still work there without a server.
 With little free memory, use a lighter build for the contract tests (same tests, same overflow checks):
 `CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=256 CARGO_PROFILE_RELEASE_OPT_LEVEL=0 cargo test --release -j 1`
 inside `packages/contracts`.
+
+**If testnet refuses writes**, the page still opens: jobs, swaps, plans, budgets and receipts are read from public Stellar
+data. A hire says why it can't go through and sends nothing.
 
 **Ports.** `pnpm start` picks free ones. If you start the parts yourself, the web app takes `PUMASI_WEB_PORT` (default 5188)
 and finds the agent server at `VITE_PUMASI_API` (default `http://localhost:8787`); the agent server takes `PORT`.

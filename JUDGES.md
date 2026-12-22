@@ -8,9 +8,7 @@ on chain. Everything on this page works without a key, a wallet or an account.
 Node 22.13 or newer and pnpm 10.
 
 ```bash
-git clone https://github.com/nickthelegend/pumasi && cd pumasi
-pnpm install --frozen-lockfile
-pnpm start        # prints one address; Ctrl-C stops everything
+git clone https://github.com/nickthelegend/pumasi && cd pumasi && pnpm start   # prints one address; Ctrl-C stops everything
 ```
 
 Then, in the page:
@@ -59,8 +57,10 @@ Every other beat, with links, is in the README's [proof table](README.md#proof-o
 
 ## 4. Look around (1 minute)
 
-`/swap/0` is the biggest swap receipt, `/jobs/17` a job that passed its first milestone and failed its second, `/plans` the
-royalties, `/budget` the caps and the revoke sheet, `/proof` every recorded transaction with the refusals labelled.
+`/swap/9` is an ordinary swap: 20 XLM sold, 2.98 USDC above the market price (`/swap/0` is the biggest one, on a badly
+mispriced testnet pool). `/jobs/17` passed its first milestone and failed its second. `/plans` has the resale royalties
+behind one button, `/budget` the caps on a dial and the stop button, `/proof` every recorded transaction as a tally with
+the refusals hollow, and `/docs` the rules behind each screen in plain words.
 
 **With a Claude key** (`ANTHROPIC_API_KEY=… pnpm start`), the server makes its own testnet identities in about a minute, and
 "Ask Ava" on the hire page is a live agent: ask her to hire Scout for facts about a page, or to swap 0.5 USDC. Without a key
@@ -79,7 +79,7 @@ the page shows her last recorded session and says that it is a recording.
 5. [`packages/contracts/budget/src/lib.rs`](packages/contracts/budget/src/lib.rs), `spend` and `revoke`.
 6. [SECURITY.md](SECURITY.md) for the threat model and known limits, [TESTING.md](TESTING.md) for the counts.
 
-`pnpm test` (137 unit tests, no network) and `pnpm test:contracts` (83 contract tests against Soroswap's and Blend's
+`pnpm test` (141 unit tests, no network) and `pnpm test:contracts` (83 contract tests against Soroswap's and Blend's
 real wasm; needs Rust) run the suites.
 
 ## Honest limits, in one place
