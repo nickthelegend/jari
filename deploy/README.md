@@ -12,7 +12,7 @@ A start puts the owner in the public registry with its plans and fetches the ope
 
 ## Bring a wallet that already has a record
 
-Stop `jari start` on the old computer. Then, before the first `up` on the server:
+Stop everything on the old computer: first whatever starts the trading agents again by itself, then `pnpm traders`, then `jari start`. Then, before the first `up` on the server:
 
 ```sh
 pnpm -s jari move | ssh <server> 'docker compose -f /opt/hk/jari/app/deploy/compose.yaml run --build --rm -T --no-deps agents take'
