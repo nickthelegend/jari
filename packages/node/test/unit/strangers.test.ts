@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Claude, Gate, LocalModel, Proofreader, SPENT, Spend, Weights, makeAgent, mostUsd, parseAgent, trimTalk, visitor, type Limits } from "../../src/index.js";
+import { Claude, Gate, LocalModel, Proofreader, SPENT, Spend, Weights, makeAgent, mostUsd, parseAgent, threads, trimTalk, visitor, type Limits } from "../../src/index.js";
 import { checkLink, isPublic } from "../../src/public-net.js";
 
 const dir = mkdtempSync(join(tmpdir(), "jari-strangers-"));
@@ -172,5 +172,14 @@ describe("links into private places", () => {
   it("refuses them before connecting", () => {
     for (const u of ["http://127.0.0.1/", "http://2130706433/", "http://0x7f.1/", "http://[::ffff:127.0.0.1]/", "http://[::1]/", "http://localhost/", "http://coolify-proxy/", "http://db.internal/", "http://metadata.google.internal./", "http://1.1.1.1:8080/", "http://me:pw@example.com/", "file:///etc/passwd", "ftp://example.com/"]) expect(() => checkLink(new URL(u)), u).toThrow();
     expect(() => checkLink(new URL("https://example.com/a?b"))).not.toThrow();
+  });
+});
+
+describe("the open model on a small computer", () => {
+  it("never gets more threads than the container has processors", () => {
+    expect([threads(2, Infinity), threads(8, 2), threads(8, 1.5), threads(1, 0.5)]).toEqual([2, 2, 1, 1]);
+  });
+  it("and is left alone on a bigger one", () => {
+    expect([threads(4, Infinity), threads(10, 6)]).toEqual([0, 0]);
   });
 });

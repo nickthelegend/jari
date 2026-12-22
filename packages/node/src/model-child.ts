@@ -8,10 +8,10 @@ import { LlamaChatSession, getLlama, resolveChatWrapper, type ChatHistoryItem } 
 export type ToChild = { id: number; system: string; before: { from: "person" | "agent"; text: string }[]; text: string; maxTokens: number } | { stop: number };
 export type FromChild = { ready: true } | { id: number; t: string } | { id: number; done: string } | { id: number; error: string };
 
-const [file, contextSize] = process.argv.slice(2);
+const [file, contextSize, threads] = process.argv.slice(2);
 const say = (m: FromChild) => process.stdout.write(`${JSON.stringify(m)}\n`);
 
-const llama = await getLlama({ build: "never", progressLogs: false });
+const llama = await getLlama({ build: "never", progressLogs: false, ...(Number(threads) ? { maxThreads: Number(threads) } : {}) });
 const model = await llama.loadModel({ modelPath: file });
 const context = await model.createContext({ contextSize: Number(contextSize) });
 const chatWrapper = resolveChatWrapper(model, { customWrapperSettings: { qwen: { thoughts: "discourage" } } });

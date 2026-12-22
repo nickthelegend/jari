@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Role, TESTNET, ensureFunded, fromUnits, trustUsdc, type Jari, type Submitted } from "@jari/sdk";
+import { Role, SPLIT, TESTNET, ensureFunded, fromUnits, trustUsdc, type Jari, type Submitted } from "@jari/sdk";
 import { HOUR, WEEK, type Agent } from "./agents.js";
 import { localDir, readJson, writeJson } from "./files.js";
 import type { Say } from "./desk.js";
@@ -107,6 +107,20 @@ export class Owner {
       this.saved.plans[agent.id] = ids;
       writeJson(this.file, this.saved);
       this.o.say({ kind: "listed", text: `${agent.name}, by the ${every}: ${fromUnits(t.price)} USDC, ${agent.trades ? "every call as it is sealed" : `${t.calls} answers`}`, tx: tx.hash });
+    }
+    await this.share(agent);
+  }
+
+  /** Friends can only split a plan its provider allows them to. The contract is asked first, so running this again costs nothing. */
+  private async share(agent: Agent) {
+    const { split } = this.c;
+    if (!split) return;
+    for (const id of Object.values(this.plans(agent.id))) {
+      // every member of a trader's split sees every call; the answers of the others are divided
+      const seats = agent.trades ? SPLIT.maxSeats : Math.min(SPLIT.maxSeats, (await this.c.market.plan(BigInt(id)))?.callsPerPeriod ?? 0);
+      if (seats < SPLIT.minSeats || (await split.allowed(BigInt(id))) === seats) continue;
+      const tx = await this.send((k) => split.allow(k, BigInt(id), seats));
+      this.o.say({ kind: "listed", text: `${agent.name}: up to ${seats} people can split plan ${id}`, tx: tx.hash });
     }
   }
 }
