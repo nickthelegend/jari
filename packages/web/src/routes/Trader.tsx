@@ -76,12 +76,12 @@ function First({ t, now }: { t: Trader; now: number }) {
         {c ? (
           <p>
             <b className="j-num">{now < c.endsAt ? clock(c.endsAt - now) : when(c.endsAt)}</b>
-            {now < c.endsAt ? `until it can be opened, at ${when(c.endsAt)}` : "It has ended, and waits to be opened."}
+            {now < c.endsAt ? `opens at ${when(c.endsAt)}` : "It has ended, and waits to be opened."}
           </p>
         ) : due ? (
           <p>
             <b className="j-num">{clock(due - now)}</b>
-            until the first, at {when(due)}
+            the first is due at {when(due)}
           </p>
         ) : null}
       </div>
@@ -95,7 +95,7 @@ function Figures({ t }: { t: Trader }) {
     ["Calls", String(r.made)],
     ["Won", String(r.won)],
     ["Missed", String(r.missed)],
-    ["Worst fall", `${r.worstFallPct.toFixed(2)}%`],
+    ["Worst fall", r.finished ? `${r.worstFallPct.toFixed(2)}%` : "–"],
     ...(r.noPrice ? [["No price", String(r.noPrice)] as [string, string]] : []),
   ];
   return (
@@ -207,8 +207,8 @@ export function TraderLine({ t, now }: { t: Trader; now: number }) {
         {stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"}
       </span>
       <span>
-        <b>{r.finished ? signed(r.resultPct) : "…"}</b>
-        {r.finished === 1 ? "1 call" : `${r.finished} calls`}
+        <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : "–"}</b>
+        {r.made === 1 ? "1 call" : `${r.made} calls`}
       </span>
       <Icon name="arrow" size={18} />
     </Link>
