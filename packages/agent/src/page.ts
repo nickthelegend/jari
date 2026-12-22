@@ -103,7 +103,7 @@ export async function fetchPage(rawUrl: string): Promise<Page> {
     await assertPublic(current);
     res = await fetch(current, {
       redirect: "manual",
-      headers: { "user-agent": "PumasiScout/0.1 (+stellar testnet demo)", accept: "text/html,text/plain;q=0.9,*/*;q=0.5" },
+      headers: { "user-agent": "JariScout/0.1 (+stellar testnet demo)", accept: "text/html,text/plain;q=0.9,*/*;q=0.5" },
       signal: AbortSignal.timeout(12_000),
     });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {

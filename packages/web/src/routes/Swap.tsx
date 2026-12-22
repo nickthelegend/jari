@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { m as motion } from "motion/react";
 import { Link, useLocation } from "react-router";
-import { strictSendQuote, toUnits } from "@pumasi/sdk";
+import { strictSendQuote, toUnits } from "@jari/sdk";
 import { intents, useChain, type Intent, type YieldIntent } from "../data/chain";
 import { Broken, plain } from "../ui/Broken";
 import { Drawer, Facts } from "../ui/Drawer";

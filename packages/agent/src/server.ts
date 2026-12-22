@@ -1,5 +1,5 @@
 /**
- * The Pumasi agent server: one Node process on :8787.
+ * The Jari agent server: one Node process on :8787.
  *
  *   Provider gateways  POST /providers/:id/call       paid per call with MPP Charge
  *                      POST /providers/:id/work       escrow job milestone (checked on chain)
@@ -19,9 +19,9 @@ import http from "node:http";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Role, TESTNET, explorer, fromUnits, readEvents, type PumasiEvent } from "@pumasi/sdk";
-import { paywall, type Paywall } from "@pumasi/pay";
-import { PairGraph } from "@pumasi/solver-sdk";
+import { Role, TESTNET, explorer, fromUnits, readEvents, type JariEvent } from "@jari/sdk";
+import { paywall, type Paywall } from "@jari/pay";
+import { PairGraph } from "@jari/solver-sdk";
 import { CATALOG, PROVIDERS, SETUP_REQUIRED, VERIFIERS, X402, byId, envName, type ProviderId, type VerifierId } from "./catalog.js";
 import { CONFIG, REPO_ROOT, SetupRequired, anthropicReady, hasKey, loadEnv } from "./config.js";
 import { Ctx, ctx as getCtx } from "./ctx.js";
@@ -75,7 +75,7 @@ class RateLimit {
   }
 }
 
-const ipOf = (req: http.IncomingMessage) => (process.env.PUMASI_TRUST_PROXY ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "") || req.socket.remoteAddress || "?";
+const ipOf = (req: http.IncomingMessage) => (process.env.JARI_TRUST_PROXY ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "") || req.socket.remoteAddress || "?";
 const isLocal = (req: http.IncomingMessage) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") && !req.headers["x-forwarded-for"];
 
 export interface Server {
@@ -106,7 +106,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
     const sig = Buffer.from(kp.sign(Buffer.concat([Buffer.from(sha256(body), "hex"), Buffer.from(String(ts))]))).toString("hex");
     const res = await fetch(`${base}/providers/scout/wholesale`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-pumasi-reseller": kp.publicKey(), "x-pumasi-plan": plan.toString(), "x-pumasi-ts": String(ts), "x-pumasi-sig": sig },
+      headers: { "content-type": "application/json", "x-jari-reseller": kp.publicKey(), "x-jari-plan": plan.toString(), "x-jari-ts": String(ts), "x-jari-sig": sig },
       body,
     });
     const out: any = await res.json().catch(() => ({}));
@@ -115,7 +115,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
   });
   let house: HouseSolver | null = null;
   const tools = new Tools(c, remote, { buyer: () => c.key("ava"), owner: () => c.key("owner"), onSwap: (id) => house?.fill(id) });
-  if (hasKey("hana") && process.env.PUMASI_SOLVER !== "off") house = new HouseSolver(c, (tools.graph ??= new PairGraph(c.p.chain.server, c.d.external.soroswapFactory, 180_000)), o.quiet);
+  if (hasKey("hana") && process.env.JARI_SOLVER !== "off") house = new HouseSolver(c, (tools.graph ??= new PairGraph(c.p.chain.server, c.d.external.soroswapFactory, 180_000)), o.quiet);
   const paywalls = new Map<ProviderId, Paywall>();
   const paywallFor = (id: ProviderId) => {
     let p = paywalls.get(id);
@@ -132,7 +132,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
 
   // ------------------------------------------------------------ events SSE
   const sseClients = new Set<http.ServerResponse>();
-  const recent: PumasiEvent[] = [];
+  const recent: JariEvent[] = [];
   let cursorLedger = 0;
   const contracts = [c.p.registry.id, c.p.escrow.id, c.p.intents.id, c.p.market.id, c.budgetId];
   const refereeId = c.p.referee.id;
@@ -172,7 +172,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         contracts: { registry: c.p.registry.id, escrow: c.p.escrow.id, intents: c.p.intents.id, market: c.p.market.id, referee: c.p.referee.id, budget: c.budgetId },
         anthropic: anthropicReady() ? "ready" : "Setup required: ANTHROPIC_API_KEY",
         owner: hasKey("owner") ? "ready" : `Setup required: ${envName("owner")}`,
-        ownerRoute: process.env.PUMASI_OWNER_TOKEN ? "owner token" : "this machine only",
+        ownerRoute: process.env.JARI_OWNER_TOKEN ? "owner token" : "this machine only",
         keys: Object.fromEntries(CATALOG.map((x) => [x.id, hasKey(x.id) ? "ready" : `Setup required: ${envName(x.id)}`])),
         minted: Boolean(c.d.minted),
         // who this server speaks for, so the web app can name them (public keys only)
@@ -224,7 +224,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
 
   const server = http.createServer(async (req, res) => {
     res.setHeader("access-control-allow-origin", "*");
-    res.setHeader("access-control-allow-headers", "content-type, authorization, x-pumasi-budget, x-pumasi-role, x-pumasi-owner-token, x-pumasi-reseller, x-pumasi-plan, x-pumasi-ts, x-pumasi-sig");
+    res.setHeader("access-control-allow-headers", "content-type, authorization, x-jari-budget, x-jari-role, x-jari-owner-token, x-jari-reseller, x-jari-plan, x-jari-ts, x-jari-sig");
     res.setHeader("access-control-expose-headers", "www-authenticate, payment-receipt");
     res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
     if (req.method === "OPTIONS") return void res.writeHead(204).end();
@@ -269,9 +269,9 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
 
       // -------------------------------------------------- owner
       const ownerOk = () => {
-        const tok = process.env.PUMASI_OWNER_TOKEN;
-        const ok = tok ? req.headers["x-pumasi-owner-token"] === tok : isLocal(req);
-        if (!ok) throw new Refused("owner_only", tok ? "the owner role needs the owner token" : "the owner role is only accepted from this machine (set PUMASI_OWNER_TOKEN to allow it remotely)", 403);
+        const tok = process.env.JARI_OWNER_TOKEN;
+        const ok = tok ? req.headers["x-jari-owner-token"] === tok : isLocal(req);
+        if (!ok) throw new Refused("owner_only", tok ? "the owner role needs the owner token" : "the owner role is only accepted from this machine (set JARI_OWNER_TOKEN to allow it remotely)", 403);
       };
       if (parts[0] === "api" && parts[1] === "owner" && parts[2] === "revoke") {
         ownerOk();
@@ -286,7 +286,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         const body = parseJson(await readBody(req, 16 * 1024));
         if (typeof body.message !== "string" || !body.message.trim()) throw new Refused("bad_input", "message is required", 400);
         let role: "agent" | "owner" = "agent";
-        if (body.role === "owner" || req.headers["x-pumasi-role"] === "owner") {
+        if (body.role === "owner" || req.headers["x-jari-role"] === "owner") {
           ownerOk();
           role = "owner";
         }
@@ -311,14 +311,14 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         if (parts[2] === "wholesale") {
           const body = await readBody(req, 16 * 1024);
           const h = req.headers;
-          return json(res, 200, await services.wholesale(id, { reseller: String(h["x-pumasi-reseller"] ?? ""), plan: BigInt(String(h["x-pumasi-plan"] ?? "0")), ts: Number(h["x-pumasi-ts"] ?? 0), sig: String(h["x-pumasi-sig"] ?? ""), body }));
+          return json(res, 200, await services.wholesale(id, { reseller: String(h["x-jari-reseller"] ?? ""), plan: BigInt(String(h["x-jari-plan"] ?? "0")), ts: Number(h["x-jari-ts"] ?? 0), sig: String(h["x-jari-sig"] ?? ""), body }));
         }
         if (parts[2] === "call") {
           paidLimit.check(ipOf(req), "paid calls");
           const body = await readBody(req, 16 * 1024);
           const input = parseJson(body);
           // 1. a request that names a budget is refused before any payment if that budget is revoked
-          await services.checkBudget(typeof req.headers["x-pumasi-budget"] === "string" ? req.headers["x-pumasi-budget"] : undefined);
+          await services.checkBudget(typeof req.headers["x-jari-budget"] === "string" ? req.headers["x-jari-budget"] : undefined);
           // 2. MPP Charge: 402 challenge, then the payer's signed SAC transfer, verified and broadcast here
           const info = await c.p.registry.get(c.address(id), Role.Provider);
           if (!info) throw new Refused("not_registered", `${byId(id).name} is not registered on chain`, 503);
@@ -388,7 +388,7 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
     server.once("error", j);
     server.listen(port, () => r());
   });
-  if (!o.quiet) console.log(`[agent] Pumasi agent server on ${base} (budget ${c.budgetId})`);
+  if (!o.quiet) console.log(`[agent] Jari agent server on ${base} (budget ${c.budgetId})`);
   return {
     url: base,
     ctx: c,

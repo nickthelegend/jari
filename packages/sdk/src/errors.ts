@@ -41,17 +41,17 @@ export function errorName(kind: ContractKind, code: number): string | undefined 
 }
 
 /** A contract call that failed, with the decoded error when one is known. */
-export class PumasiError extends Error {
+export class JariError extends Error {
   constructor(
     message: string,
     readonly detail: {
       /** Contract that raised the error (from the diagnostic events), if known. */
       contract?: string;
-      /** Pumasi contract kind of `contract`, if it is one of ours. */
+      /** Jari contract kind of `contract`, if it is one of ours. */
       kind?: ContractKind;
       /** Contract error code (Error(Contract, #code)). */
       code?: number;
-      /** Name from ERRORS.md, when the contract is a Pumasi contract. */
+      /** Name from ERRORS.md, when the contract is a Jari contract. */
       name?: string;
       /** Raw host error text. */
       raw?: string;
@@ -64,6 +64,6 @@ export class PumasiError extends Error {
     } = {},
   ) {
     super(message);
-    this.name = "PumasiError";
+    this.name = "JariError";
   }
 }

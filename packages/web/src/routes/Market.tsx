@@ -2,7 +2,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router";
-import { WORKERS } from "@pumasi/sdk";
+import { WORKERS } from "@jari/sdk";
 import { agentsByRole, Role, useChain } from "../data/chain";
 import { SETUP_ROWS, providerView, type ProviderView } from "../data/derive";
 import { STRANGER, bustOf, type Bust } from "../ui/art";

@@ -1,5 +1,5 @@
 /**
- * Explicit ScVal encoders. Every argument a Pumasi contract takes is built
+ * Explicit ScVal encoders. Every argument a Jari contract takes is built
  * with its exact Soroban type, so nothing depends on nativeToScVal guessing.
  * Structs (`#[contracttype] struct`) are ScMaps keyed by field-name symbols in
  * sorted order; integer-repr enums are u32; Option<T> is Void or T.

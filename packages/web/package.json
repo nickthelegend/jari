@@ -1,8 +1,8 @@
 {
-  "name": "@pumasi/web",
+  "name": "@jari/web",
   "version": "0.1.0",
   "private": true,
-  "description": "Pumasi web app: landing, Ava chat, provider market, milestone jobs, swap receipts, solvers, plans, budget and proof. Reads testnet through @pumasi/sdk and the recorded runs.",
+  "description": "Jari web app: landing, Ava chat, provider market, milestone jobs, swap receipts, solvers, plans, budget and proof. Reads testnet through @jari/sdk and the recorded runs.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -13,8 +13,8 @@
   "dependencies": {
     "@fontsource/monaspace-xenon": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
-    "@pumasi/sdk": "workspace:*",
-    "@pumasi/solver-sdk": "workspace:*",
+    "@jari/sdk": "workspace:*",
+    "@jari/solver-sdk": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
     "buffer": "^6.0.3",
     "motion": "^15.0.3",

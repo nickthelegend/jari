@@ -18,7 +18,7 @@
  *               not settled yet.
  */
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { MilestoneKind, Role, fromUnits, type Job } from "@pumasi/sdk";
+import { MilestoneKind, Role, fromUnits, type Job } from "@jari/sdk";
 import { CATALOG, byId, type ProviderId, type VerifierId } from "./catalog.js";
 import { canonicalJson, sha256 } from "./content.js";
 import type { Ctx } from "./ctx.js";
@@ -152,7 +152,7 @@ export class Services {
     const kind = KIND_NAME[m.kind];
     let pass = false;
     const report: any = {
-      pumasiReport: 1,
+      jariReport: 1,
       verifier: { name: byId(v).name, address: me, model: byId(v).model },
       escrow: this.c.p.escrow.id,
       job: String(jobId),
@@ -211,12 +211,12 @@ export class Services {
   /** Before serving a paid call that names a budget: refuse if it is revoked on chain. */
   async checkBudget(budget: string | undefined) {
     if (!budget) return null;
-    if (!StrKey.isValidContract(budget)) throw new Refused("bad_budget", "x-pumasi-budget is not a contract address", 400);
+    if (!StrKey.isValidContract(budget)) throw new Refused("bad_budget", "x-jari-budget is not a contract address", 400);
     let revoked: boolean;
     try {
-      revoked = await new (await import("@pumasi/sdk")).BudgetClient(this.c.p.chain, budget).isRevoked();
+      revoked = await new (await import("@jari/sdk")).BudgetClient(this.c.p.chain, budget).isRevoked();
     } catch {
-      throw new Refused("not_a_budget", `${budget} is not a Pumasi budget`, 400);
+      throw new Refused("not_a_budget", `${budget} is not a Jari budget`, 400);
     }
     if (revoked) throw new Refused("budget_revoked", `budget ${budget.slice(0, 8)}… is revoked on chain; its agent may not buy`, 403);
     return { budget, revoked };

@@ -3,10 +3,10 @@
  * server's budget, so a swap asked for in the chat fills without a second
  * terminal. It plans its route over the live Soroswap pools like any solver
  * and gets no head start: anyone on the registry can outbid it while the bid
- * window is open. PUMASI_SOLVER=off leaves it out.
+ * window is open. JARI_SOLVER=off leaves it out.
  */
-import { explorer, fromUnits } from "@pumasi/sdk";
-import { PairGraph, Solver, type SolverEvent } from "@pumasi/solver-sdk";
+import { explorer, fromUnits } from "@jari/sdk";
+import { PairGraph, Solver, type SolverEvent } from "@jari/solver-sdk";
 import type { Ctx } from "./ctx.js";
 
 export class HouseSolver {

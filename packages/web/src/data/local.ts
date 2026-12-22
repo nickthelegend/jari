@@ -1,6 +1,6 @@
 /**
  * Testnet keys made in this browser and kept in its localStorage, so nobody has
- * to install a wallet to try Pumasi. They hold Friendbot money only.
+ * to install a wallet to try Jari. They hold Friendbot money only.
  */
 import { Keypair } from "@stellar/stellar-sdk";
 
@@ -25,7 +25,7 @@ export const store = {
 export type LocalName = "wallet" | "you" | "quill" | "smudge" | "solver";
 /** The browser's own testnet key for a role; made on first use. */
 export function localKey(name: LocalName): Keypair {
-  const k = `pumasi.testnet.${name}`;
+  const k = `jari.testnet.${name}`;
   const saved = store.get(k);
   if (saved)
     try {

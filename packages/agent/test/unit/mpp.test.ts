@@ -1,6 +1,6 @@
 /**
  * MPP Charge 402 round trip against a local server built with the real
- * @stellar/mpp + mppx packages (through @pumasi/pay). Without a payment the
+ * @stellar/mpp + mppx packages (through @jari/pay). Without a payment the
  * server answers 402 with a Stellar charge challenge for the exact amount,
  * recipient and currency. The paid leg (signed SAC transfer, broadcast,
  * receipt) runs in the testnet suite.
@@ -8,7 +8,7 @@
 import http from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
-import { paywall } from "@pumasi/pay";
+import { paywall } from "@jari/pay";
 
 const USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const recipient = Keypair.random().publicKey();

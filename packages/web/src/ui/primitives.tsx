@@ -46,7 +46,7 @@ export const BtnIco = ({ name = "arrow" }: { name?: string }) => (
 
 // ------------------------------------------------------------------ chips, status
 export const TeamRun = () => (
-  <span className="chip chip-team" title="Run by the Pumasi team; registered on chain with run_by_team = true">
+  <span className="chip chip-team" title="Run by the Jari team; registered on chain with run_by_team = true">
     team-run
   </span>
 );

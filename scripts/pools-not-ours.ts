@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tokenBalance } from "../packages/sdk/src/index.ts";
-import { ROOT, pumasi } from "./lib.ts";
+import { ROOT, jari } from "./lib.ts";
 import { recordedPairs } from "./runs.ts";
 
 export interface PairCheck {
@@ -29,7 +29,7 @@ export interface PairCheck {
 }
 
 export async function checkPools(log = console.log): Promise<{ ok: boolean; rows: PairCheck[] }> {
-  const p = pumasi();
+  const p = jari();
   const d = p.deployment;
   const ours: Record<string, string> = { ...d.accounts };
   for (const k of ["registry", "escrow", "intents", "market"] as const) ours[k] = (d.contracts as any)[k].contract;

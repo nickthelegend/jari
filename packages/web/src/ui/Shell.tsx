@@ -38,9 +38,9 @@ export function Mark({ size = 34 }: { size?: number }) {
 
 export function Logo() {
   return (
-    <Link to="/" className="logo" aria-label="Pumasi home">
+    <Link to="/" className="logo" aria-label="Jari home">
       <Mark />
-      <span className="logo-word">Pumasi</span>
+      <span className="logo-word">Jari</span>
       <span className="logo-ko" lang="ko">
         품앗이
       </span>

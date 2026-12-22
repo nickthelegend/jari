@@ -1,5 +1,5 @@
 /** What is written on a job's paper: the answer, where it went wrong, and the mark the stamp leaves. */
-import { SAMPLE_INVOICES, VerdictCode, cents, utf8, type QuoteTask, type RefAnswer, type RefTask, type Verdict } from "@pumasi/sdk";
+import { SAMPLE_INVOICES, VerdictCode, cents, utf8, type QuoteTask, type RefAnswer, type RefTask, type Verdict } from "@jari/sdk";
 
 export const money2 = (v: bigint) => {
   const [w, f] = cents(v).split(".");

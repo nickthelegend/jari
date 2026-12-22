@@ -1,10 +1,10 @@
 /**
- * A Pumasi swap-intent solver: watch intents, plan a route on the live
+ * A Jari swap-intent solver: watch intents, plan a route on the live
  * Soroswap graph, bid `promised_out` with a safety margin, wait for the bid
  * window, settle with legs if it won, and report the on-chain receipt.
  */
 import { scValToNative, type Keypair } from "@stellar/stellar-sdk";
-import { PumasiError, sv, type Chain, type Intent, type IntentsClient, type Receipt } from "@pumasi/sdk";
+import { JariError, sv, type Chain, type Intent, type IntentsClient, type Receipt } from "@jari/sdk";
 import { PairGraph } from "./graph.js";
 import { plan as planRoute, type Plan, type Strategy } from "./route.js";
 
@@ -145,7 +145,7 @@ export class Solver {
       this.log("plan", { intent: s(i.id), strategy: this.o.strategy, phase: "settle", ...this.planLog(q) });
       p = q.plan;
     }
-    if (!p.legs.length) throw new PumasiError(`${this.o.name}: no route for intent ${i.id}`);
+    if (!p.legs.length) throw new JariError(`${this.o.name}: no route for intent ${i.id}`);
     const r = await this.o.intents.settle(
       this.o.keypair,
       i.id,

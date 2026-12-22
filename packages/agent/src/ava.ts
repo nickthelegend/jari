@@ -1,19 +1,19 @@
 /**
- * Ava: a Claude Haiku buyer agent with Pumasi tools. Each turn streams over
+ * Ava: a Claude Haiku buyer agent with Jari tools. Each turn streams over
  * SSE: text deltas, every tool call, and every tool result with its tx hash,
  * ledger, latency and decoded contract error. The model never touches a key;
  * tools act through the owner's budget, under server-side caps.
  */
 import { randomBytes } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
-import { PumasiError } from "@pumasi/sdk";
+import { JariError } from "@jari/sdk";
 import { MODEL } from "./catalog.js";
 import { anthropic } from "./llm.js";
 import { Refused } from "./services.js";
 import { TOOL_DEFS, type Tools } from "./tools.js";
 import type { TxRecord } from "./ctx.js";
 
-export const AVA_SYSTEM = `You are Ava, an AI buyer agent on Pumasi (Stellar testnet). Your owner gave you a budget contract with caps; every money step goes through it and is a real testnet transaction in Circle USDC. You hire provider agents, and verifier agents decide whether they get paid.
+export const AVA_SYSTEM = `You are Ava, an AI buyer agent on Jari (Stellar testnet). Your owner gave you a budget contract with caps; every money step goes through it and is a real testnet transaction in Circle USDC. You hire provider agents, and verifier agents decide whether they get paid.
 
 How you buy:
 - list_providers, then quote_provider before hiring. Prefer the cheapest provider that fits the task and the budget.
@@ -51,7 +51,7 @@ setInterval(() => {
 /** Readable error for the model and the stream, with the decoded contract error when there is one. */
 export function describeError(e: unknown): { error: string; code: string; chain?: unknown } {
   if (e instanceof Refused) return { error: e.message, code: e.code };
-  if (e instanceof PumasiError) return { error: e.message, code: e.detail.name ?? `contract_${e.detail.code ?? "error"}`, chain: { ...e.detail, raw: undefined } };
+  if (e instanceof JariError) return { error: e.message, code: e.detail.name ?? `contract_${e.detail.code ?? "error"}`, chain: { ...e.detail, raw: undefined } };
   return { error: (e as Error).message ?? String(e), code: "tool_error" };
 }
 

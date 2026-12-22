@@ -4,7 +4,7 @@
  * Part A (hero): Ava, through her owner-capped budget, posts "swap 5 USDC ->
  * XLM". signed_min is Horizon's strict-send quote for exactly 5 USDC taken
  * now (raw JSON kept in runs/quotes/<sha256>.json; the sha256 is the on-chain
- * quote_hash). Hana (split) and Dul (graph), two separate pumasi-solver
+ * quote_hash). Hana (split) and Dul (graph), two separate jari-solver
  * processes with their own keys, bid; the best bid wins and settles.
  *
  * Part B (labelled refusals): user2 posts a direct 1 USDC intent. Hana runs
@@ -40,9 +40,9 @@ import {
 } from "../packages/sdk/src/index.ts";
 import { PairGraph, plan as planRoute } from "../packages/solver-sdk/src/index.ts";
 import { existsSync } from "node:fs";
-import { ROOT, atMost, pumasi, readJson, sleep, who, writeJson } from "./lib.ts";
+import { ROOT, atMost, jari, readJson, sleep, who, writeJson } from "./lib.ts";
 
-const p = pumasi();
+const p = jari();
 const d = p.deployment;
 const USDC = d.tokens.usdc;
 const XLM = d.tokens.xlm;

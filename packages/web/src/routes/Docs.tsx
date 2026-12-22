@@ -113,7 +113,7 @@ export function Docs() {
       <header>
         <h1 lang="ko">품앗이</h1>
         <p>
-          Pumasi is the Korean village labour exchange. Neighbours trade work, and everyone keeps the tally. Here the tally is a Stellar contract.
+          Jari is the Korean village labour exchange. Neighbours trade work, and everyone keeps the tally. Here the tally is a Stellar contract.
         </p>
       </header>
       <div className="dc-cols">

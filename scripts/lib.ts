@@ -74,7 +74,7 @@ export function readDeployment(): Deployment {
   return readJson<Deployment>(DEPLOYMENTS);
 }
 
-export function pumasi() {
+export function jari() {
   return connect(readDeployment());
 }
 

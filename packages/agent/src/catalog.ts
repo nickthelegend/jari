@@ -1,9 +1,9 @@
 /**
- * The team-run agents Pumasi registers on chain, and the providers it lists
+ * The team-run agents Jari registers on chain, and the providers it lists
  * but does not run (Setup required). Every team-run entry is registered with
  * run_by_team = true and labelled in the UI.
  */
-import { Role } from "@pumasi/sdk";
+import { Role } from "@jari/sdk";
 
 export const MODEL = "claude-haiku-5-5";
 
@@ -116,5 +116,5 @@ export const SETUP_REQUIRED = [
 /** The x402 rail (OZ Channels facilitator) is not live; MPP Charge is. */
 export const X402 = { env: "OZ_API_KEY", status: "Setup required" as const };
 
-/** verSchema -> PUMASI_VER_SCHEMA_SECRET (same rule as scripts/env.ts). */
-export const envName = (w: string) => `PUMASI_${w.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase()}_SECRET`;
+/** verSchema -> JARI_VER_SCHEMA_SECRET (same rule as scripts/env.ts). */
+export const envName = (w: string) => `JARI_${w.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase()}_SECRET`;

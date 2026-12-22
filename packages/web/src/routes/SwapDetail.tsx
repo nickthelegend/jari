@@ -2,7 +2,7 @@
 import { useMemo, type ReactNode } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Link, useParams } from "react-router";
-import { sha256Hex } from "@pumasi/sdk";
+import { sha256Hex } from "@jari/sdk";
 import { intentFull, latestLedger, useChain, type IntentFull } from "../data/chain";
 import { receiptFrom } from "../data/derive";
 import { STRANGER_DARK, bustOf } from "../ui/art";

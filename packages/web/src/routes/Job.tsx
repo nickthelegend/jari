@@ -6,7 +6,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Link, useParams } from "react-router";
-import { verdictText } from "@pumasi/sdk";
+import { verdictText } from "@jari/sdk";
 import { jobs, useChain } from "../data/chain";
 import { jobReceipt, type JobReceipt, type TxStep } from "../data/receipt";
 import { MARK_WORD, isRefereed, markOf, peekSheet, sheet, type Sheet } from "../data/wall";

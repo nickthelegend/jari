@@ -44,11 +44,11 @@ describe("decoding a real failed tx", () => {
     expect(e.message).toContain("intents.BelowReference (Error(Contract, #17))");
     expect(e.message).toContain(diag.tx);
   });
-  it("does not guess a Pumasi name for a contract it does not know", () => {
+  it("does not guess a Jari name for a contract it does not know", () => {
     const events = [{ ...diag.events[0], contractId: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD", topics: ["error", { type: "contract", code: 515 }] }];
     const e = chain.describe(events, "HostError: Error(Contract, #515)", "settle", diag.intents, { stage: "simulation" });
     expect(e.detail.name).toBeUndefined();
-    expect(e.message).toContain("Error(Contract, #515) from CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD (not a Pumasi contract)");
+    expect(e.message).toContain("Error(Contract, #515) from CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD (not a Jari contract)");
   });
   it("falls back to the host error text when there are no events", () => {
     const e = chain.describe([], "HostError: Error(Contract, #12)\n\nmore", "settle", diag.intents, { stage: "simulation" });

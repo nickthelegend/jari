@@ -1,5 +1,5 @@
 /**
- * MPP Charge (paymentauth.org draft-stellar-charge) for Pumasi providers,
+ * MPP Charge (paymentauth.org draft-stellar-charge) for Jari providers,
  * over the real @stellar/mpp + mppx packages:
  *
  *   paywall()     server side: answers 402 with a challenge, and on retry
@@ -9,7 +9,7 @@
  *                 signed SAC transfer from the given key.
  *
  * Keys cross this boundary as S... strings: this package is pinned to the
- * stellar-sdk major @stellar/mpp is built for, the rest of Pumasi is not.
+ * stellar-sdk major @stellar/mpp is built for, the rest of Jari is not.
  */
 import { randomBytes } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";

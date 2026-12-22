@@ -1,6 +1,6 @@
 /** A decided job as a sheet of paper: what was handed in, drawn, and the mark it got. */
 import { Link } from "react-router";
-import { VerdictCode, type RefAnswer, type RefTask, type Verdict } from "@pumasi/sdk";
+import { VerdictCode, type RefAnswer, type RefTask, type Verdict } from "@jari/sdk";
 import type { Judged } from "../data/judged";
 import { units } from "../data/format";
 import { tokenName } from "../data/recorded";

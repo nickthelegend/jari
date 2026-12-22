@@ -7,16 +7,16 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 /**
- * virtual:pumasi-runs — the committed recorded runs (runs/*.json), the Horizon
+ * virtual:jari-runs — the committed recorded runs (runs/*.json), the Horizon
  * quote files they reference (runs/quotes/*.json, raw text so the browser can
  * re-hash them), the small content-addressed files in runs/content (job specs,
  * delivered results, verifier reports; <= 8 KB each) and deployments/testnet.json,
  * bundled at build time. Each run carries the sha256 of its file as committed.
  */
-function pumasiRuns(): Plugin {
-  const id = "virtual:pumasi-runs";
+function jariRuns(): Plugin {
+  const id = "virtual:jari-runs";
   return {
-    name: "pumasi-runs",
+    name: "jari-runs",
     resolveId: (s) => (s === id ? "\0" + id : null),
     load(s) {
       if (s !== "\0" + id) return null;
@@ -47,9 +47,9 @@ function pumasiRuns(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), pumasiRuns()],
+  plugins: [react(), jariRuns()],
   define: { global: "globalThis" },
   resolve: { alias: { buffer: "buffer/" } },
-  server: { port: Number(process.env.PUMASI_WEB_PORT ?? 5188) },
+  server: { port: Number(process.env.JARI_WEB_PORT ?? 5188) },
   build: { target: "es2022", chunkSizeWarningLimit: 3000, sourcemap: false },
 });

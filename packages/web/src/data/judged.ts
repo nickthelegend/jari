@@ -1,5 +1,5 @@
 /** Jobs the referee contract has decided, read back from chain with the task, the answer and the verdict. */
-import type { Job, RefAnswer, RefTask, Verdict } from "@pumasi/sdk";
+import type { Job, RefAnswer, RefTask, Verdict } from "@jari/sdk";
 import { P, jobs, load, refereeTasks } from "./chain";
 
 export interface Judged {

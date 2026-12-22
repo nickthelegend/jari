@@ -35,12 +35,12 @@
 import { readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { TESTNET, horizonTx, moneyChecks, refereeChecks, sha256Hex, verdictText, toSwapSettled, txEvents, toUnits, fromUnits } from "../packages/sdk/src/index.ts";
-import { ROOT, pumasi, readJson } from "./lib.ts";
+import { ROOT, jari, readJson } from "./lib.ts";
 import { recordedSettles, recordedTxs, runFiles, type RecordedTx } from "./runs.ts";
 import { checkPools } from "./pools-not-ours.ts";
 
-const p = pumasi();
-// every budget a recorded run deployed is a Pumasi budget: name its errors
+const p = jari();
+// every budget a recorded run deployed is a Jari budget: name its errors
 for (const f of runFiles()) {
   const b = readJson(f).budget?.contract;
   if (typeof b === "string" && b.startsWith("C")) p.chain.kinds.set(b, "budget");

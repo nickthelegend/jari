@@ -36,7 +36,7 @@ describe("helpers", () => {
     expect(stripFence("export const a = 1;\n")).toBe("export const a = 1;\n");
   });
   it("the content store is addressed by sha256 and canonical JSON is stable", () => {
-    const st = new ContentStore(mkdtempSync(join(tmpdir(), "pumasi-cs-")), mkdtempSync(join(tmpdir(), "pumasi-rc-")));
+    const st = new ContentStore(mkdtempSync(join(tmpdir(), "jari-cs-")), mkdtempSync(join(tmpdir(), "jari-rc-")));
     const h = st.putJson({ b: 1n, a: [1, 2] });
     expect(h).toBe(sha256(canonicalJson({ b: 1n, a: [1, 2] })));
     expect(st.getJson(h)).toEqual({ b: "1", a: [1, 2] });
@@ -44,8 +44,8 @@ describe("helpers", () => {
     expect(() => st.path("../etc/passwd")).toThrow(/not a sha256/);
   });
   it("env names for team keys", () => {
-    expect(envName("verSchema")).toBe("PUMASI_VER_SCHEMA_SECRET");
-    expect(envName("ver1")).toBe("PUMASI_VER1_SECRET");
-    expect(envName("ava")).toBe("PUMASI_AVA_SECRET");
+    expect(envName("verSchema")).toBe("JARI_VER_SCHEMA_SECRET");
+    expect(envName("ver1")).toBe("JARI_VER1_SECRET");
+    expect(envName("ava")).toBe("JARI_AVA_SECRET");
   });
 });

@@ -8,9 +8,9 @@
  */
 import { Keypair } from "@stellar/stellar-sdk";
 import { ensureFunded, explorer } from "../packages/sdk/src/index.ts";
-import { pumasi } from "./lib.ts";
+import { jari } from "./lib.ts";
 
-const p = pumasi();
+const p = jari();
 const count = Number(await p.escrow.jobCount());
 const open = (await p.escrow.jobs(Array.from({ length: count }, (_, i) => i))).filter((j) => j.status === "Open");
 const due = open.filter((j) => Number(j.deadline) * 1000 < Date.now());

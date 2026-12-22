@@ -8,7 +8,7 @@
  */
 import { scValToNative } from "@stellar/stellar-sdk";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { sv, type Chain, type IntentsClient } from "@pumasi/sdk";
+import { sv, type Chain, type IntentsClient } from "@jari/sdk";
 
 export interface PoolEstimate {
   pool: string;

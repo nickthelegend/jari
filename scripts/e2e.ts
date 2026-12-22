@@ -1,5 +1,5 @@
 /**
- * pnpm e2e: the whole Pumasi loop, live on Stellar testnet, with real Claude
+ * pnpm e2e: the whole Jari loop, live on Stellar testnet, with real Claude
  * Haiku agents. Writes runs/e2e-<ts>.json (every tx hash, ledger, latency,
  * label, content hash) and runs/chat-<ts>.json (Ava's streamed transcript),
  * and copies every spec / schema / test file / result / report it used into
@@ -18,14 +18,14 @@
  *   m  revoke, settle in the wait, finalize, sweep, gateway refusal
  *   o  reputation of every agent
  *
- * Needs the PUMASI_*_SECRET keys in .env (pnpm run env) and ANTHROPIC_API_KEY
+ * Needs the JARI_*_SECRET keys in .env (pnpm run env) and ANTHROPIC_API_KEY
  * or ANTHROPIC_ENV_FILE. The agent server runs in this process on PORT
  * (default 8797 here) and is closed at the end; solver CLIs run as child
  * processes and are killed by PID.
  *
- * Partial runs: PUMASI_E2E_STEPS=a2,b (step a always runs), PUMASI_E2E_BUDGET
- * reuses a budget, PUMASI_E2E_FUND sets the fresh budget's funding in USDC
- * (default 6), PUMASI_E2E_OUT picks the output folder.
+ * Partial runs: JARI_E2E_STEPS=a2,b (step a always runs), JARI_E2E_BUDGET
+ * reuses a budget, JARI_E2E_FUND sets the fresh budget's funding in USDC
+ * (default 6), JARI_E2E_OUT picks the output folder.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
@@ -58,14 +58,14 @@ process.env.PORT = String(PORT);
 const BLEND_USDC = "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU";
 const BLEND_USDC_ASSET = new Asset("USDC", "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56");
 const BENCH_POOL = "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF";
-const PAGE_A = process.env.PUMASI_E2E_URL ?? "https://en.wikipedia.org/wiki/Stellar_(payment_network)";
+const PAGE_A = process.env.JARI_E2E_URL ?? "https://en.wikipedia.org/wiki/Stellar_(payment_network)";
 const PAGE_HARD = ["https://en.wikipedia.org/wiki/Byzantine_fault", "https://en.wikipedia.org/wiki/Ledger"];
-const only = new Set((process.env.PUMASI_E2E_STEPS ?? "").split(",").filter(Boolean));
+const only = new Set((process.env.JARI_E2E_STEPS ?? "").split(",").filter(Boolean));
 const want = (s: string) => only.size === 0 || only.has(s);
 
 const ts = new Date().toISOString().replace(/[:.]/g, "-");
-// partial runs (PUMASI_E2E_STEPS / PUMASI_E2E_BUDGET) write outside runs/ so only full runs are recorded
-const outDir = process.env.PUMASI_E2E_OUT ?? (only.size || process.env.PUMASI_E2E_BUDGET ? `${ROOT}packages/agent/data/partial-runs/` : `${ROOT}runs/`);
+// partial runs (JARI_E2E_STEPS / JARI_E2E_BUDGET) write outside runs/ so only full runs are recorded
+const outDir = process.env.JARI_E2E_OUT ?? (only.size || process.env.JARI_E2E_BUDGET ? `${ROOT}packages/agent/data/partial-runs/` : `${ROOT}runs/`);
 const runFile = `${outDir}e2e-${ts}.json`;
 const chatFile = `${outDir}chat-${ts}.json`;
 const ser = (o: unknown) => JSON.parse(JSON.stringify(o, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
@@ -99,7 +99,7 @@ const deployer = teamKey("deployer");
 const avaKp = teamKey("ava");
 const known = d0.contracts.budgets.ava;
 log("== a  fresh budget");
-const reuse = process.env.PUMASI_E2E_BUDGET;
+const reuse = process.env.JARI_E2E_BUDGET;
 const nb: any = reuse
   ? { contract: reuse, reused: true }
   : await deployBudget(connect(d0).chain as any, {
@@ -108,7 +108,7 @@ const nb: any = reuse
       agent: avaKp.publicKey(),
       token: TESTNET.usdc.sac,
       caps: demoCaps(),
-      fund: toUnits(process.env.PUMASI_E2E_FUND ?? "6"),
+      fund: toUnits(process.env.JARI_E2E_FUND ?? "6"),
       known: { wasmHash: known.wasmHash, uploadTx: known.uploadTx, uploadLedger: known.uploadLedger },
     });
 const server = await startServer({ port: PORT, budget: nb.contract });
@@ -141,7 +141,7 @@ const publishUsed = () => {
 };
 
 run.budget = reuse ? { contract: reuse, reused: true } : { contract: nb.contract, wasmHash: nb.wasmHash, owner: nb.owner, agent: nb.agent, caps: ser(nb.caps), funded: nb.funded };
-if (reuse) run.notes.push(`partial run on the existing budget ${reuse} (PUMASI_E2E_BUDGET)`);
+if (reuse) run.notes.push(`partial run on the existing budget ${reuse} (JARI_E2E_BUDGET)`);
 else if (nb.uploadTx !== known.uploadTx) rec(`budget wasm upload ${nb.wasmHash.slice(0, 10)}…`, { hash: nb.uploadTx, ledger: nb.uploadLedger });
 if (!reuse) rec(`deploy a fresh budget ${nb.contract} (owner -> Ava, Circle USDC)`, { hash: nb.deployTx, ledger: nb.deployLedger }, "Deployer");
 if (!reuse && nb.fundTx) rec(`owner funds the budget with ${fromUnits(BigInt(nb.funded!))} USDC`, nb.fundTx, "Owner");
@@ -343,7 +343,7 @@ if (want("f")) {
   const dis = await p.escrow.dispute(coda, BigInt(task), 0);
   rec(`Coda disputes the rejection of #${task}/0 inside the window`, dis, "Coda");
   const t = await testsCheck(codeText, codaFile("slugify.test.mjs"));
-  const report = { pumasiReport: 1, arbiter: "Test runner", task, sub: 0, check: t, decision: t.pass ? "worker wins: the committed tests pass" : "owner wins: the committed tests fail", at: new Date().toISOString() };
+  const report = { jariReport: 1, arbiter: "Test runner", task, sub: 0, check: t, decision: t.pass ? "worker wins: the committed tests pass" : "owner wins: the committed tests fail", at: new Date().toISOString() };
   const reportHash = c.content.putJson(report);
   use(reportHash);
   const res = await p.escrow.resolve(arbiter, BigInt(task), 0, t.pass);
@@ -403,7 +403,7 @@ if (want("h") || want("i")) {
     const sid = sb.returnValue;
     rec(`Ava (own wallet) subscribes to plan #${scoutPlan} for 2 periods: 0.2 USDC prepaid`, sb, "Ava");
     const w: any = await tools.callProvider("scout", { url: PAGE_A, instructions: "Two facts for the subscriber's first period." }).catch((e) => ({ error: (e as Error).message }));
-    const receipt = { pumasiPeriodReceipt: 1, sub: sid.toString(), period: 0, delivered: w.resultHash ?? null, mppPayment: w.payment?.reference ?? null, at: new Date().toISOString() };
+    const receipt = { jariPeriodReceipt: 1, sub: sid.toString(), period: 0, delivered: w.resultHash ?? null, mppPayment: w.payment?.reference ?? null, at: new Date().toISOString() };
     const receiptHash = c.content.putJson(receipt);
     use(receiptHash, w.resultHash);
     const cp = await p.market.claimPeriod(scout, sid, 0, receiptHash);
@@ -425,7 +425,7 @@ if (want("i") && scoutPlan !== null && codaPlan !== null) {
   const ch: any = await tools.openChannel(scoutPlan.toString(), 0.3);
   channelId = ch.channel;
   const calls: any[] = [];
-  const nCalls = Number(process.env.PUMASI_E2E_CALLS ?? 12);
+  const nCalls = Number(process.env.JARI_E2E_CALLS ?? 12);
   for (let k = 0; k < nCalls; k++) {
     const r: any = await tools.callViaChannel(channelId!, { url: PAGE_A, instructions: `Metered call ${k + 1}: one short fact set.` });
     calls.push({ call: r.call, cumulative: r.cumulative, resultHash: r.resultHash, allocation: r.scoutAllocation, settle: r.settle ?? null });

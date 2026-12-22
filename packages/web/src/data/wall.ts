@@ -1,5 +1,5 @@
 /** Every job with what was written on it: the referee contract's task, answer and verdict for all of them, in one ledger read. */
-import { sv, native, toAnswer, toRefTask, toVerdict, type Job, type RefAnswer, type RefTask, type Verdict } from "@pumasi/sdk";
+import { sv, native, toAnswer, toRefTask, toVerdict, type Job, type RefAnswer, type RefTask, type Verdict } from "@jari/sdk";
 import { P, job as readJob, jobs, load, peek } from "./chain";
 
 export interface Sheet {

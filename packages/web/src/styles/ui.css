@@ -1,4 +1,4 @@
-/* Pumasi v2 components. Money = inverted white, surplus = hatching, refused/failed = hatched outline + the word. */
+/* Jari v2 components. Money = inverted white, surplus = hatching, refused/failed = hatched outline + the word. */
 
 .kbd { font: 400 0.9em/1 var(--font-mono); background: var(--s2); box-shadow: inset 0 0 0 1px var(--line-2), inset 0 -1px 0 rgb(0 0 0 / 0.6); border-radius: var(--r-xs); padding: 3px 6px; white-space: nowrap; color: var(--ink); }
 .code { font: 400 14px/1.7 var(--font-mono); background: #000; color: var(--ink-2); border-radius: var(--r-md); padding: 14px 16px; overflow-x: auto; white-space: pre; margin: 12px 0; max-width: 100%; box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 8px rgb(0 0 0 / 0.8); }

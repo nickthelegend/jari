@@ -4,7 +4,7 @@
  * a separate reader of the same ledger.
  */
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { TESTNET, fromUnits, moneyChecks, readEvents, refereeChecks, sha256Hex, taskHash, toRefTask, toUnits, type Job, type ReceiptCheck, type RefAnswer, type RefTask, type Verdict } from "@pumasi/sdk";
+import { TESTNET, fromUnits, moneyChecks, readEvents, refereeChecks, sha256Hex, taskHash, toRefTask, toUnits, type Job, type ReceiptCheck, type RefAnswer, type RefTask, type Verdict } from "@jari/sdk";
 import { P } from "./chain";
 import { kindName } from "./derive";
 import { REC_JOBS, content, nameOf, runs } from "./recorded";

@@ -3,7 +3,7 @@
  * same ones registered on chain), whether the tools run inside the agent
  * server (Ava) or in another process (the MCP server).
  */
-import { payingFetch } from "@pumasi/pay";
+import { payingFetch } from "@jari/pay";
 import type { ProviderId, VerifierId } from "./catalog.js";
 import { Refused } from "./services.js";
 import type { Remote } from "./tools.js";
@@ -24,7 +24,7 @@ export class HttpRemote implements Remote {
         body: raw ? String(body) : JSON.stringify(body),
       });
     } catch (e) {
-      throw new Refused("agent_unreachable", `the Pumasi agent server at ${this.baseUrl()} is not reachable (${(e as Error).message}); start it with pnpm --filter @pumasi/agent start`, 503);
+      throw new Refused("agent_unreachable", `the Jari agent server at ${this.baseUrl()} is not reachable (${(e as Error).message}); start it with pnpm --filter @jari/agent start`, 503);
     }
     const out: any = await res.json().catch(() => ({}));
     if (!res.ok) throw new Refused(out.code ?? `http_${res.status}`, out.error ?? `HTTP ${res.status} from ${path}`, res.status);

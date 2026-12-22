@@ -1,7 +1,7 @@
 {
-  "name": "@pumasi/pay",
+  "name": "@jari/pay",
   "version": "0.1.0",
-  "description": "MPP Charge for Pumasi providers: a node:http paywall and a paying fetch, over @stellar/mpp + mppx. Pinned to the stellar-sdk major @stellar/mpp is built for, so it lives in its own package.",
+  "description": "MPP Charge for Jari providers: a node:http paywall and a paying fetch, over @stellar/mpp + mppx. Pinned to the stellar-sdk major @stellar/mpp is built for, so it lives in its own package.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

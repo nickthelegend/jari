@@ -1,4 +1,4 @@
-/** Typed records for every Pumasi contract type, decoded from ScVals. */
+/** Typed records for every Jari contract type, decoded from ScVals. */
 import { xdr } from "@stellar/stellar-sdk";
 import { big, hex, native, num, opt } from "./scval.js";
 

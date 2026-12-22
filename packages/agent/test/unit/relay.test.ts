@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { commitKeyFromSeed, commitPublicKeyHex, signCommitment, type Channel } from "@pumasi/sdk";
+import { commitKeyFromSeed, commitPublicKeyHex, signCommitment, type Channel } from "@jari/sdk";
 import { acceptCommitment, type Commitment } from "../../src/relay.js";
 
 const MARKET = "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5";

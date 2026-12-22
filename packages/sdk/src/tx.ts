@@ -7,8 +7,8 @@
  *   which handles the v1, V2 and with-delegates address credentials current
  *   testnet returns), re-simulates with the signed entries so resources
  *   include signature checks, assembles, signs, sends and polls.
- * - Every failure throws a `PumasiError` naming the contract error from
- *   ERRORS.md (when the failing contract is a Pumasi contract).
+ * - Every failure throws a `JariError` naming the contract error from
+ *   ERRORS.md (when the failing contract is a Jari contract).
  */
 import {
   Account,
@@ -23,7 +23,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { TESTNET, UNIT, type NetworkConfig } from "./network.js";
-import { ERRORS, PumasiError, type ContractKind } from "./errors.js";
+import { ERRORS, JariError, type ContractKind } from "./errors.js";
 import { SentError, payWith, sendOnce, spendable, type Payable } from "./fee-bump.js";
 
 /** The most a normal transaction can offer: its fee is a 32-bit number of stroops, about 429.5 XLM. A dearer call goes in a fee bump. */
@@ -112,7 +112,7 @@ export async function signAuthEntries(
     }
     const who = credentialAddress(a)!;
     const kp = o.signers.find((k) => k.publicKey() === who);
-    if (!kp) throw new PumasiError(`${o.label ?? "call"}: needs a signature from ${who}, which is not the source and no signer was given`, { stage: "simulation" });
+    if (!kp) throw new JariError(`${o.label ?? "call"}: needs a signature from ${who}, which is not the source and no signer was given`, { stage: "simulation" });
     out.push(await authorizeEntry(a, kp, o.validUntilLedger, o.passphrase));
   }
   return out;
@@ -136,7 +136,7 @@ export async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
 export class Chain {
   readonly server: rpc.Server;
   readonly net: NetworkConfig;
-  /** contract id -> Pumasi contract kind, for naming errors. */
+  /** contract id -> Jari contract kind, for naming errors. */
   readonly kinds = new Map<string, ContractKind>();
   /** An existing account used as the source of read-only simulations. */
   readAccount: string;
@@ -233,7 +233,7 @@ export class Chain {
       try {
         return await this.submitOnce(source, op, opts, t0, margin);
       } catch (e) {
-        const d = e instanceof PumasiError ? e.detail : undefined;
+        const d = e instanceof JariError ? e.detail : undefined;
         if (d?.feeShort) {
           if (short) throw e;
           short = true;
@@ -276,7 +276,7 @@ export class Chain {
     if (fee.cost > FEE_LIMIT) {
       const has = await spendable(this.server, source.publicKey());
       if (has < fee.resource + 2n * BigInt(BASE_FEE)) {
-        throw new PumasiError(`${label}: the network asks ${fee.cost / UNIT} XLM to store this right now and this wallet has ${has / UNIT}. Nothing was sent.`, { stage: "fee" });
+        throw new JariError(`${label}: the network asks ${fee.cost / UNIT} XLM to store this right now and this wallet has ${has / UNIT}. Nothing was sent.`, { stage: "fee" });
       }
     }
     await opts.onCost?.(fee.cost);
@@ -287,8 +287,8 @@ export class Chain {
   async send<T>(tx: Payable, label: string, target: string | undefined, t0: number, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
     let hash = "";
     const { got: res } = await sendOnce(this.server, tx, (h) => void (hash = h)).catch((e) => {
-      if (e instanceof SentError) throw new PumasiError(`${label}: ${e.message} (${e.hash})`, { stage: "chain", hash: e.hash });
-      throw new PumasiError(`${label}: send refused (${/"(tx_?[a-z_]+)"/i.exec((e as Error).message)?.[1] ?? (e as Error).message})`, { stage: "send" });
+      if (e instanceof SentError) throw new JariError(`${label}: ${e.message} (${e.hash})`, { stage: "chain", hash: e.hash });
+      throw new JariError(`${label}: send refused (${/"(tx_?[a-z_]+)"/i.exec((e as Error).message)?.[1] ?? (e as Error).message})`, { stage: "send" });
     });
     if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw this.chainError(res as rpc.Api.GetFailedTransactionResponse, label, target);
     const ok = res as rpc.Api.GetSuccessfulTransactionResponse;
@@ -302,12 +302,12 @@ export class Chain {
     };
   }
 
-  /** A readable PumasiError from a failed simulation. */
-  simError(sim: rpc.Api.SimulateTransactionErrorResponse, label: string, target?: string): PumasiError {
+  /** A readable JariError from a failed simulation. */
+  simError(sim: rpc.Api.SimulateTransactionErrorResponse, label: string, target?: string): JariError {
     return this.describe(rpc.inspectDiagnosticEvents(sim), sim.error, label, target, { stage: "simulation", ledger: sim.latestLedger });
   }
 
-  chainError(res: rpc.Api.GetFailedTransactionResponse, label: string, target?: string): PumasiError {
+  chainError(res: rpc.Api.GetFailedTransactionResponse, label: string, target?: string): JariError {
     let events: rpc.DiagnosticEventInfo[] = [];
     try {
       events = rpc.inspectDiagnosticEvents(res);
@@ -324,7 +324,7 @@ export class Chain {
     label: string,
     target: string | undefined,
     extra: { stage: "simulation" | "chain"; hash?: string; ledger?: number; feeShort?: boolean },
-  ): PumasiError {
+  ): JariError {
     // The first error event names the contract the error started in.
     let contract: string | undefined;
     let code: number | undefined;
@@ -348,13 +348,13 @@ export class Chain {
     const name = kind && code !== undefined ? ERRORS[kind][code] : undefined;
     let msg: string;
     if (code !== undefined && name) msg = `${label}: ${kind}.${name} (Error(Contract, #${code}))`;
-    else if (code !== undefined) msg = `${label}: Error(Contract, #${code}) from ${contract ?? "an unknown contract"} (not a Pumasi contract)`;
+    else if (code !== undefined) msg = `${label}: Error(Contract, #${code}) from ${contract ?? "an unknown contract"} (not a Jari contract)`;
     else {
       const first = raw.split("\n")[0];
       msg = `${label}: ${first}`;
     }
     if (extra.hash) msg += ` [tx ${extra.hash}]`;
-    return new PumasiError(msg, { contract, kind, code, name, raw, ...extra });
+    return new JariError(msg, { contract, kind, code, name, raw, ...extra });
   }
 }
 
@@ -383,7 +383,7 @@ export interface RawSendResult {
   ledger: number;
   successful: boolean;
   /** Decoded failure (from the tx's diagnostic events when RPC returns them). */
-  error?: PumasiError;
+  error?: JariError;
 }
 
 /**
@@ -432,10 +432,10 @@ export async function sendUnsimulated(
   tx.sign(source);
   const sent = await chain.server.sendTransaction(tx);
   if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
-    throw new PumasiError(`${label}: send refused (${(sent as any).errorResult?.result?.type ?? sent.status}); nothing reached the ledger`, { stage: "send", hash: sent.hash });
+    throw new JariError(`${label}: send refused (${(sent as any).errorResult?.result?.type ?? sent.status}); nothing reached the ledger`, { stage: "send", hash: sent.hash });
   }
   const res = await chain.server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 });
   if (res.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, ledger: res.ledger, successful: true };
-  if (res.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new PumasiError(`${label}: not found after polling (${sent.hash})`, { hash: sent.hash });
+  if (res.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new JariError(`${label}: not found after polling (${sent.hash})`, { hash: sent.hash });
   return { hash: sent.hash, ledger: res.ledger, successful: false, error: chain.chainError(res as rpc.Api.GetFailedTransactionResponse, label, contract) };
 }

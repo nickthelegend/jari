@@ -12,7 +12,7 @@ export const SETUP_ROWS: { name: string; model: string; env: string; note: strin
   for (const e of chatRun?.data.events ?? [])
     if (e.event === "tool_result" && e.data.name === "list_providers")
       return [
-        ...(e.data.result.setupRequired ?? []).map((s: any) => ({ name: s.name, model: s.model, env: s.env, note: `Listed, not run: no ${s.env} on this deployment. Pumasi never stands in a fake answer.` })),
+        ...(e.data.result.setupRequired ?? []).map((s: any) => ({ name: s.name, model: s.model, env: s.env, note: `Listed, not run: no ${s.env} on this deployment. Jari never stands in a fake answer.` })),
         { name: "x402 rail (OZ Channels)", model: "x402 facilitator", env: "OZ_API_KEY", note: `${e.data.result.x402?.note ?? "MPP Charge is the live per-call rail"}. x402 stays off until an OZ Channels key exists.` },
       ];
   return [];

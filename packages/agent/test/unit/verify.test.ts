@@ -115,7 +115,7 @@ describe("test-runner verifier", () => {
   }, 10_000);
 
   it("delivered code cannot write files", async () => {
-    const w = await testsCheck(`import fs from "node:fs"; export const parseDuration = () => { fs.writeFileSync("/tmp/pumasi-pwn", "x"); return 0; };`, testFile);
+    const w = await testsCheck(`import fs from "node:fs"; export const parseDuration = () => { fs.writeFileSync("/tmp/jari-pwn", "x"); return 0; };`, testFile);
     expect(w.pass).toBe(false);
     expect(w.stdout).toContain("ERR_ACCESS_DENIED");
   });

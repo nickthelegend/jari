@@ -3,7 +3,7 @@
  * build time. Everything here was produced by a real testnet run; the chain is the
  * source for live state (data/chain.ts), these files are the receipts and labels.
  */
-import { runs, quotes, content, deployment, type RunFile } from "virtual:pumasi-runs";
+import { runs, quotes, content, deployment, type RunFile } from "virtual:jari-runs";
 import { parseAmount } from "./format";
 
 export { runs, quotes, content, deployment };

@@ -4,11 +4,11 @@
  *  - router-cases.json: router_get_amounts_out for several paths and amounts, each
  *    kept only if the reserves of its pairs did not change between our read and the router's.
  *
- *   pnpm --filter @pumasi/solver-sdk fixtures
+ *   pnpm --filter @jari/solver-sdk fixtures
  */
 import { writeFileSync } from "node:fs";
 import { scValToNative } from "@stellar/stellar-sdk";
-import { Chain, TESTNET, sv } from "@pumasi/sdk";
+import { Chain, TESTNET, sv } from "@jari/sdk";
 import { PairGraph, enumeratePaths, pathForTokens, rankPaths } from "../src/index.js";
 
 const chain = new Chain({ readAccount: "GAURBHL4NWIORDYGNHYLXOUIRHRQDJUY7KF27TVYBPGNBH7WKIE2SYTU" });

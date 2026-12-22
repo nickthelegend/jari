@@ -9,10 +9,10 @@
  */
 import { fromUnits } from "../packages/sdk/src/index.ts";
 import { CATALOG } from "../packages/agent/src/catalog.ts";
-import { DEPLOYMENTS, ensureUsdc, identity, pumasi, readJson, who, writeJson } from "./lib.ts";
+import { DEPLOYMENTS, ensureUsdc, identity, jari, readJson, who, writeJson } from "./lib.ts";
 
-const PUBLIC_URL = (process.env.PUMASI_PUBLIC_URL ?? "http://localhost:8787").replace(/\/$/, "");
-const p = pumasi();
+const PUBLIC_URL = (process.env.JARI_PUBLIC_URL ?? "http://localhost:8787").replace(/\/$/, "");
+const p = jari();
 const d: any = readJson(DEPLOYMENTS);
 const save = () => writeJson(DEPLOYMENTS, d);
 d.agents ??= {};

@@ -29,9 +29,9 @@ import {
   type RefTask,
   type WorkerId,
 } from "../packages/sdk/src/index.ts";
-import { ROOT, pumasi, writeJson } from "./lib.ts";
+import { ROOT, jari, writeJson } from "./lib.ts";
 
-const p = pumasi();
+const p = jari();
 const started = new Date().toISOString();
 const PAY = toUnits("25");
 const txs: { label: string; hash: string; ledger: number; expect: string; reason?: string; by?: string }[] = [];

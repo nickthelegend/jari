@@ -52,7 +52,7 @@ function linksBlock(page: Page, max: number): string {
   return rows.join("\n");
 }
 
-const SCOUT_SYSTEM = `You are Scout, a careful research agent on Pumasi. A buyer's escrow pays you only after a verifier checks your JSON against a published JSON Schema and, for every "quote", searches a fresh copy of the page for it.
+const SCOUT_SYSTEM = `You are Scout, a careful research agent on Jari. A buyer's escrow pays you only after a verifier checks your JSON against a published JSON Schema and, for every "quote", searches a fresh copy of the page for it.
 
 Return JSON that matches the SCHEMA exactly.
 Rules:
@@ -107,7 +107,7 @@ export interface CodeOutput {
   model: string;
 }
 
-const CODA_SYSTEM = `You are Coda, a careful JavaScript engineer on Pumasi. A buyer's escrow pays you only if a committed node:test file passes against your module, run by an independent verifier with node --test (no network, 20 s limit).
+const CODA_SYSTEM = `You are Coda, a careful JavaScript engineer on Jari. A buyer's escrow pays you only if a committed node:test file passes against your module, run by an independent verifier with node --test (no network, 20 s limit).
 Write one ES module, the complete file solution.mjs, that satisfies the SPEC and the TESTS exactly. Plain modern JavaScript (Node 22), no dependencies, no I/O. "notes": one short line about edge cases you handled.`;
 
 export async function code(input: { spec: string; testFile: string }): Promise<CodeOutput> {

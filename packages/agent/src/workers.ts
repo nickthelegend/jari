@@ -1,12 +1,12 @@
 /**
  * Quill and Smudge: two workers with no model behind them, so anyone can hire
- * on Pumasi without an API key. Their keys are made on first start and kept in
- * .pumasi/workers.json (gitignored, mode 600); Friendbot pays their fees.
+ * on Jari without an API key. Their keys are made on first start and kept in
+ * .jari/workers.json (gitignored, mode 600); Friendbot pays their fees.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { RefereeWorker, WORKERS, ensureFunded, explorer, type WorkerEvent, type WorkerId } from "@pumasi/sdk";
+import { RefereeWorker, WORKERS, ensureFunded, explorer, type WorkerEvent, type WorkerId } from "@jari/sdk";
 import { localDir } from "./config.js";
 import type { Ctx } from "./ctx.js";
 

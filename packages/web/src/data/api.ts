@@ -1,13 +1,13 @@
 /**
  * The agent server API (packages/agent): health, Ava's chat over SSE and the owner
- * revoke route. VITE_PUMASI_API says where it is: an address (default http://localhost:8787, the port `pnpm agent`
+ * revoke route. VITE_JARI_API says where it is: an address (default http://localhost:8787, the port `pnpm agent`
  * listens on), "same-origin" when that server also serves this page, or "off" for a static copy with no server.
  * When it does not answer, everything that needs no key still works and Ava shows "Setup required".
  */
 import { NAMES } from "./recorded";
 import { useCallback, useEffect, useState } from "react";
 
-const AT = (import.meta.env.VITE_PUMASI_API as string | undefined) || "http://localhost:8787";
+const AT = (import.meta.env.VITE_JARI_API as string | undefined) || "http://localhost:8787";
 /** Base address as shown to people and used for requests. */
 export const API = AT === "same-origin" ? location.origin : AT === "off" ? "" : AT.replace(/\/$/, "");
 /** One request to the agent server. A static copy has none, and says so without a network call. */

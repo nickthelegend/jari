@@ -27,7 +27,7 @@ export function Worker() {
   if (q.status === "error") return <Broken error={q.error} retry={q.retry} />;
   if (!real || (q.status === "ok" && !q.data))
     return (
-      <Broken error={`${address} has no entry in the Pumasi registry under any role.`} say="Nobody by that address.">
+      <Broken error={`${address} has no entry in the Jari registry under any role.`} say="Nobody by that address.">
         <Link to="/market" className="btn btn-primary btn-xl">
           Everyone
         </Link>
@@ -93,7 +93,7 @@ export function Worker() {
                   [
                     ["Role", p.role],
                     ["Runs on", p.model],
-                    ["Run by", p.runByTeam ? "The Pumasi team, and the chain says so" : "An outside operator"],
+                    ["Run by", p.runByTeam ? "The Jari team, and the chain says so" : "An outside operator"],
                     ["Address", <><span className="mono">{p.address}</span> <Copy text={p.address} label="Copy address" /></>],
                     ["Registered", unixDate(p.registeredAt ?? 0n)],
                     ["Royalties earned", `${units(p.royalties, 7)} USDC`],

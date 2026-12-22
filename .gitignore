@@ -12,5 +12,5 @@ target/
 test_snapshots/
 test-results/
 playwright-report/
-.pumasi/
+.jari/
 packages/agent/data/

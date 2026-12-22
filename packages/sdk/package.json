@@ -1,7 +1,7 @@
 {
-  "name": "@pumasi/sdk",
+  "name": "@jari/sdk",
   "version": "0.1.0",
-  "description": "TypeScript SDK for Pumasi on Stellar: typed clients for the registry, escrow, intents, market and budget contracts, Horizon quotes, channel commitments, event readers.",
+  "description": "TypeScript SDK for Jari on Stellar: typed clients for the registry, escrow, intents, market and budget contracts, Horizon quotes, channel commitments, event readers.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

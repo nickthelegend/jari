@@ -132,7 +132,7 @@ for (const s of solvers) {
     console.log(`  ${s.name} already registered`);
     continue;
   }
-  const r = await registry.register(kp, { role: Role.Solver, name: s.name, endpoint: "pumasi-solver CLI (@pumasi/solver-sdk)", model: s.model, price: 0n, runByTeam: true });
+  const r = await registry.register(kp, { role: Role.Solver, name: s.name, endpoint: "jari-solver CLI (@jari/solver-sdk)", model: s.model, price: 0n, runByTeam: true });
   console.log(`  registry.register(${s.name}, Solver, run_by_team=true): ${r.hash}`);
   step(`registry.register(${s.name}, Solver, run_by_team=true)`, r);
 }

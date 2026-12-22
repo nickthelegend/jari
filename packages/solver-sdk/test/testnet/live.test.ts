@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { scValToNative } from "@stellar/stellar-sdk";
-import { Chain, IntentsClient, TESTNET, sv } from "@pumasi/sdk";
+import { Chain, IntentsClient, TESTNET, sv } from "@jari/sdk";
 import { PairGraph, enumeratePaths, pathForTokens, rankPaths, routerAmountsOut, type Path } from "../../src/index.js";
 
 const chain = new Chain();

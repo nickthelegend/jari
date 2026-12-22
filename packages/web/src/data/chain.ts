@@ -1,10 +1,10 @@
 /**
- * Live testnet reads from the browser through @pumasi/sdk (Soroban RPC simulations of
+ * Live testnet reads from the browser through @jari/sdk (Soroban RPC simulations of
  * view calls, no key). A small cache shares results between routes; every hook gives
  * loading / ok / error with the RPC error verbatim.
  */
 import { useCallback, useEffect, useState } from "react";
-import { BudgetClient, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@pumasi/sdk";
+import { BudgetClient, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@jari/sdk";
 import { D } from "./recorded";
 
 export const P = connect(D);

@@ -10,7 +10,7 @@
  *   pnpm extend:storage --send                pay it
  *   ... --until 2027-01-24T19:36Z             when the first automatic top-up may happen (default)
  *
- * The payer is a throwaway testnet account made for this: its key lives in .pumasi/ (gitignored) and is
+ * The payer is a throwaway testnet account made for this: its key lives in .jari/ (gitignored) and is
  * never printed. Friendbot funds it. At most three are ever made.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -22,8 +22,8 @@ const TOP_UP_AT = 7 * DAY; // BUMP_AT in packages/contracts/common
 const STEP_MAX = 400; // XLM one transaction may pay
 const HEADROOM = 1.15; // the price can move between the simulation and the ledger; what isn't used comes back
 const MAX_PAYERS = 3;
-const KEYS = `${ROOT}.pumasi/extend-storage.secret`;
-const LOG = `${ROOT}.pumasi/extend-storage.jsonl`;
+const KEYS = `${ROOT}.jari/extend-storage.secret`;
+const LOG = `${ROOT}.jari/extend-storage.jsonl`;
 /** XLM for one more day of each code entry on 22 Dec 2026, 10:27 UTC. Sending stops at three times this. */
 const BASE: Record<string, number> = { escrow: 151.4, budget: 61.4, registry: 49.3, referee: 90.9, intents: 142.7, market: 109.6 };
 
@@ -93,7 +93,7 @@ async function payer(need: number): Promise<Keypair> {
   for (const k of all) if ((await spare(k.publicKey())) >= need) return k;
   if (all.length >= MAX_PAYERS) throw new Error(`all ${MAX_PAYERS} payers are spent; stopped here`);
   const k = Keypair.random();
-  mkdirSync(`${ROOT}.pumasi`, { recursive: true });
+  mkdirSync(`${ROOT}.jari`, { recursive: true });
   if (!existsSync(KEYS)) writeFileSync(KEYS, "", { mode: 0o600 });
   appendFileSync(KEYS, k.secret() + "\n");
   const res = await fetch(`${d.friendbot ?? "https://friendbot.stellar.org"}?addr=${k.publicKey()}`);

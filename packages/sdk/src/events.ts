@@ -1,5 +1,5 @@
 /**
- * Event readers. Each Pumasi event is published with two static topic symbols
+ * Event readers. Each Jari event is published with two static topic symbols
  * (e.g. "swap", "settled") followed by its #[topic] fields; the remaining
  * fields are the event's data map. `readEvents` pulls a contract's events
  * from Soroban RPC (about 7 days of history) and decodes them into records
@@ -69,7 +69,7 @@ export const TOPIC_FIELDS: Record<string, string[]> = {
   "budget.collect": [],
 };
 
-export interface PumasiEvent {
+export interface JariEvent {
   /** "swap.settled", "budget.spend", ... */
   name: string;
   contract: string;
@@ -81,7 +81,7 @@ export interface PumasiEvent {
   closedAt: string;
 }
 
-export function decodeEvent(contract: string, topics: xdr.ScVal[], value: xdr.ScVal, meta: { ledger: number; txHash: string; id: string; closedAt: string }): PumasiEvent | null {
+export function decodeEvent(contract: string, topics: xdr.ScVal[], value: xdr.ScVal, meta: { ledger: number; txHash: string; id: string; closedAt: string }): JariEvent | null {
   if (topics.length < 2) return null;
   const t = topics.map((x) => scValToNative(x));
   if (typeof t[0] !== "string" || typeof t[1] !== "string") return null;
@@ -95,9 +95,9 @@ export function decodeEvent(contract: string, topics: xdr.ScVal[], value: xdr.Sc
   return { name, contract, fields, ...meta };
 }
 
-/** Every Pumasi event of `contracts` from `startLedger` (inclusive), oldest first. */
-export async function readEvents(chain: Chain, contracts: string[], startLedger: number, opts: { names?: string[]; limit?: number } = {}): Promise<PumasiEvent[]> {
-  const out: PumasiEvent[] = [];
+/** Every Jari event of `contracts` from `startLedger` (inclusive), oldest first. */
+export async function readEvents(chain: Chain, contracts: string[], startLedger: number, opts: { names?: string[]; limit?: number } = {}): Promise<JariEvent[]> {
+  const out: JariEvent[] = [];
   let cursor: string | undefined;
   const want = opts.names ? new Set(opts.names) : null;
   const limit = opts.limit ?? 10_000;
@@ -117,10 +117,10 @@ export async function readEvents(chain: Chain, contracts: string[], startLedger:
 }
 
 /** Decode the events of one transaction from its getTransaction result (if RPC still retains it). */
-export async function txEvents(chain: Chain, hash: string): Promise<PumasiEvent[] | null> {
+export async function txEvents(chain: Chain, hash: string): Promise<JariEvent[] | null> {
   const res = await chain.server.getTransaction(hash);
   if (res.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return null;
-  const out: PumasiEvent[] = [];
+  const out: JariEvent[] = [];
   const groups = (res as rpc.Api.GetSuccessfulTransactionResponse).events?.contractEventsXdr ?? [];
   for (const group of groups) {
     for (const ce of group as any[]) {
@@ -132,7 +132,7 @@ export async function txEvents(chain: Chain, hash: string): Promise<PumasiEvent[
 }
 
 /** Decode one raw ContractEvent (from a tx's result meta). */
-export function decodeContractEvent(ce: xdr.ContractEvent, meta: { ledger: number; txHash: string; id: string; closedAt: string }): PumasiEvent | null {
+export function decodeContractEvent(ce: xdr.ContractEvent, meta: { ledger: number; txHash: string; id: string; closedAt: string }): JariEvent | null {
   const e: any = ce;
   const contract = e.contractId ? xdrContractId(e.contractId) : "";
   const v0 = e.body?.v0;
@@ -168,7 +168,7 @@ export interface SwapSettledEvent {
   txHash: string;
 }
 
-export function toSwapSettled(e: PumasiEvent): SwapSettledEvent {
+export function toSwapSettled(e: JariEvent): SwapSettledEvent {
   if (e.name !== "swap.settled") throw new Error(`not a swap.settled event: ${e.name}`);
   const f = e.fields;
   return {

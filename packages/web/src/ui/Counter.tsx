@@ -5,8 +5,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
-import type { QuoteTask, RefAnswer, RefTask, Verdict } from "@pumasi/sdk";
-import { candidates, utf8 } from "@pumasi/sdk";
+import type { QuoteTask, RefAnswer, RefTask, Verdict } from "@jari/sdk";
+import { candidates, utf8 } from "@jari/sdk";
 import type { HireWorker, Phase } from "../data/hire";
 import { AnswerView, Impression, money2 } from "./Paper";
 import { Bars } from "./Papers";

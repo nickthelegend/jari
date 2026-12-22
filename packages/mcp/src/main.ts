@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * pumasi-mcp: Pumasi's buyer tools over MCP (stdio).
+ * jari-mcp: Jari's buyer tools over MCP (stdio).
  *
- *   PUMASI_BUYER_SECRET  the key this MCP client acts with (the budget's agent);
+ *   JARI_BUYER_SECRET  the key this MCP client acts with (the budget's agent);
  *                        without it, read-only tools work and money tools answer
- *                        "Setup required: PUMASI_BUYER_SECRET"
- *   PUMASI_BUDGET        the owner's budget contract it spends through
- *   PUMASI_AGENT_URL     the Pumasi agent server whose providers / verifiers /
+ *                        "Setup required: JARI_BUYER_SECRET"
+ *   JARI_BUDGET        the owner's budget contract it spends through
+ *   JARI_AGENT_URL     the Jari agent server whose providers / verifiers /
  *                        Relay it hires (default http://localhost:8787)
- *   PUMASI_OWNER_SECRET  only with PUMASI_MCP_ROLE=owner: adds revoke_budget
+ *   JARI_OWNER_SECRET  only with JARI_MCP_ROLE=owner: adds revoke_budget
  *
  * Same tool implementations as Ava's (packages/agent/src/tools.ts).
  */
@@ -16,20 +16,20 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Ctx, HttpRemote, MCP_SAFE_READS, SetupRequired, TOOL_DEFS, Tools, describeError } from "@pumasi/agent";
+import { Ctx, HttpRemote, MCP_SAFE_READS, SetupRequired, TOOL_DEFS, Tools, describeError } from "@jari/agent";
 
-const role = process.env.PUMASI_MCP_ROLE === "owner" ? "owner" : "agent";
+const role = process.env.JARI_MCP_ROLE === "owner" ? "owner" : "agent";
 const secret = (env: string) => () => {
   const s = process.env[env];
   if (!s) throw new SetupRequired(env, "this MCP client's key");
   return Keypair.fromSecret(s);
 };
-const c = new Ctx({ budget: process.env.PUMASI_BUDGET });
-const remote = new HttpRemote(process.env.PUMASI_AGENT_URL ?? "http://localhost:8787");
-const tools = new Tools(c, remote, { buyer: secret("PUMASI_BUYER_SECRET"), owner: role === "owner" ? secret("PUMASI_OWNER_SECRET") : undefined });
+const c = new Ctx({ budget: process.env.JARI_BUDGET });
+const remote = new HttpRemote(process.env.JARI_AGENT_URL ?? "http://localhost:8787");
+const tools = new Tools(c, remote, { buyer: secret("JARI_BUYER_SECRET"), owner: role === "owner" ? secret("JARI_OWNER_SECRET") : undefined });
 const defs = TOOL_DEFS.filter((t) => role === "owner" || t.name !== "revoke_budget");
 
-const server = new Server({ name: "pumasi", version: "0.1.0" }, { capabilities: { tools: {} } });
+const server = new Server({ name: "jari", version: "0.1.0" }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: defs.map((t) => ({
     name: t.name,

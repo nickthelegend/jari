@@ -1,7 +1,7 @@
 {
-  "name": "@pumasi/agent",
+  "name": "@jari/agent",
   "version": "0.1.0",
-  "description": "Pumasi agent server: team-run providers paid per call with MPP Charge, verifiers that attest on chain, the Relay reseller, and Ava the buyer agent (Claude Haiku) with an SSE chat and read API.",
+  "description": "Jari agent server: team-run providers paid per call with MPP Charge, verifiers that attest on chain, the Relay reseller, and Ava the buyer agent (Claude Haiku) with an SSE chat and read API.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -13,7 +13,7 @@
     }
   },
   "bin": {
-    "pumasi-agent": "./dist/main.js"
+    "jari-agent": "./dist/main.js"
   },
   "files": [
     "dist",
@@ -34,9 +34,9 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
-    "@pumasi/pay": "workspace:*",
-    "@pumasi/sdk": "workspace:*",
-    "@pumasi/solver-sdk": "workspace:*",
+    "@jari/pay": "workspace:*",
+    "@jari/sdk": "workspace:*",
+    "@jari/solver-sdk": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
     "ajv": "^8.20.0"
   }

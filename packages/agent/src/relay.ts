@@ -13,7 +13,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { verifyCommitment, type Channel } from "@pumasi/sdk";
+import { verifyCommitment, type Channel } from "@jari/sdk";
 import { PKG_ROOT } from "./config.js";
 import { sha256 } from "./content.js";
 import type { Ctx } from "./ctx.js";

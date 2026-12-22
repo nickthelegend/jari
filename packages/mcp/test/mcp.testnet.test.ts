@@ -1,7 +1,7 @@
 /**
  * Live: start the built MCP server over stdio, list its tools, and call two
  * read-only ones against Stellar testnet. No key is given, so a money tool
- * must answer "Setup required: PUMASI_BUYER_SECRET".
+ * must answer "Setup required: JARI_BUYER_SECRET".
  */
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,14 +14,14 @@ const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: proces
 let client: Client;
 
 beforeAll(async () => {
-  client = new Client({ name: "pumasi-mcp-test", version: "0.0.0" });
+  client = new Client({ name: "jari-mcp-test", version: "0.0.0" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [main], env }));
 }, 30_000);
 afterAll(async () => {
   await client?.close();
 });
 
-describe("pumasi MCP server", () => {
+describe("jari MCP server", () => {
   it("lists the buyer tools (no revoke without the owner role)", async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
@@ -52,6 +52,6 @@ describe("pumasi MCP server", () => {
   it("a money tool without a key says Setup required", async () => {
     const r: any = await client.callTool({ name: "post_swap_intent", arguments: { amount_usdc: 0.1 } });
     expect(r.isError).toBe(true);
-    expect(r.content[0].text).toBe("Setup required: PUMASI_BUYER_SECRET");
+    expect(r.content[0].text).toBe("Setup required: JARI_BUYER_SECRET");
   }, 60_000);
 });

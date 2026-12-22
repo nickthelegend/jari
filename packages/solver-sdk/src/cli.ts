@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 /**
- * pumasi-solver --identity <stellar-cli-name> --name <label> [--strategy direct|split|graph]
+ * jari-solver --identity <stellar-cli-name> --name <label> [--strategy direct|split|graph]
  *               [--deployment deployments/testnet.json] [--intent <id>] [--from <id>] [--once]
  *               [--margin-bps 100] [--delay-ms 0] [--no-settle] [--plan-only] [--force-bid <units>]
- * pumasi-solver --identity <name> --yield <id> --pools <C...,C...>   take a yield intent into the best Blend pool
+ * jari-solver --identity <name> --yield <id> --pools <C...,C...>   take a yield intent into the best Blend pool
  *
  * The key comes from the stellar CLI keystore (`stellar keys show`, never
- * printed) or, without --identity, from PUMASI_SOLVER_SECRET. Every step is
+ * printed) or, without --identity, from JARI_SOLVER_SECRET. Every step is
  * one JSON line on stdout.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { connect, type Deployment } from "@pumasi/sdk";
+import { connect, type Deployment } from "@jari/sdk";
 import { Solver } from "./solver.js";
 import { takeYield } from "./yield.js";
 import type { Strategy } from "./route.js";
@@ -24,7 +24,7 @@ function arg(name: string): string | undefined {
 }
 const flag = (name: string) => process.argv.includes(`--${name}`);
 function fail(msg: string): never {
-  console.error(`pumasi-solver: ${msg}`);
+  console.error(`jari-solver: ${msg}`);
   process.exit(2);
 }
 
@@ -39,8 +39,8 @@ function loadKey(): Keypair {
     }
     return Keypair.fromSecret(out.trim().split("\n").pop()!.trim());
   }
-  const env = process.env.PUMASI_SOLVER_SECRET;
-  if (!env) fail("Setup required: pass --identity <stellar-cli-name> or set PUMASI_SOLVER_SECRET");
+  const env = process.env.JARI_SOLVER_SECRET;
+  if (!env) fail("Setup required: pass --identity <stellar-cli-name> or set JARI_SOLVER_SECRET");
   return Keypair.fromSecret(env);
 }
 

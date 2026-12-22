@@ -1,5 +1,5 @@
 /**
- * Writes the gitignored .env the agent server reads: PUMASI_<WHO>_SECRET for
+ * Writes the gitignored .env the agent server reads: JARI_<WHO>_SECRET for
  * every identity, loaded from the stellar CLI keystore. Prints names only.
  *
  *   pnpm run env      (plain `pnpm env` is pnpm's own Node version manager)
@@ -7,14 +7,14 @@
 import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { IDENTITIES, ROOT, identity } from "./lib.ts";
 
-/** verSchema -> PUMASI_VER_SCHEMA_SECRET */
-const envName = (w: string) => `PUMASI_${w.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase()}_SECRET`;
+/** verSchema -> JARI_VER_SCHEMA_SECRET */
+const envName = (w: string) => `JARI_${w.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase()}_SECRET`;
 
 const file = `${ROOT}.env`;
 const keep = existsSync(file)
   ? readFileSync(file, "utf8")
       .split("\n")
-      .filter((l) => l.trim() && !/^PUMASI_[A-Z0-9_]+_SECRET=/.test(l))
+      .filter((l) => l.trim() && !/^JARI_[A-Z0-9_]+_SECRET=/.test(l))
   : [];
 const lines: string[] = [];
 for (const [w, name] of Object.entries(IDENTITIES)) {

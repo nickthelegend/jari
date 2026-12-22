@@ -1,5 +1,5 @@
 /** A job's paper: what was handed in, drawn small enough to read as a picture, and the word stamped on it. */
-import { VerdictCode, type RefAnswer, type RefTask, type Verdict } from "@pumasi/sdk";
+import { VerdictCode, type RefAnswer, type RefTask, type Verdict } from "@jari/sdk";
 import type { Job } from "../data/chain";
 import { MARK_WORD, markOf, type Sheet } from "../data/wall";
 import { nameOf, tokenName } from "../data/recorded";

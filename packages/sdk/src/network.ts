@@ -1,4 +1,4 @@
-/** Stellar testnet constants Pumasi uses. Every address here was checked live on Dec 17 2026. */
+/** Stellar testnet constants Jari uses. Every address here was checked live on Dec 17 2026. */
 export const TESTNET = {
   name: "testnet",
   rpcUrl: "https://soroban-testnet.stellar.org",

@@ -1,13 +1,13 @@
-# @pumasi/solver-sdk
+# @jari/solver-sdk
 
-Run your own solver for [Pumasi](../../README.md) swap intents on Stellar testnet. A user escrows `amount_in`, signs a floor (`signed_min`, a Horizon strict-send quote) and a reference path. Solvers bid `promised_out`; the best bid wins and settles by handing the intents contract its legs. The contract reads Soroswap's `router_get_amounts_out` on the reference path before touching any pool, takes `reference = max(router quote, signed_min)`, walks your legs through real Soroswap pairs itself, and pays you only `(delivered - reference) * solver_bps / 10000`. If your route delivers less than the reference or your bid, the whole settle reverts.
+Run your own solver for [Jari](../../README.md) swap intents on Stellar testnet. A user escrows `amount_in`, signs a floor (`signed_min`, a Horizon strict-send quote) and a reference path. Solvers bid `promised_out`; the best bid wins and settles by handing the intents contract its legs. The contract reads Soroswap's `router_get_amounts_out` on the reference path before touching any pool, takes `reference = max(router quote, signed_min)`, walks your legs through real Soroswap pairs itself, and pays you only `(delivered - reference) * solver_bps / 10000`. If your route delivers less than the reference or your bid, the whole settle reverts.
 
 ## Quick start
 
 ```bash
-git clone <this repo> && cd pumasi && pnpm install && pnpm build
+git clone <this repo> && cd jari && pnpm install && pnpm build
 stellar keys generate my-solver --network testnet --fund         # your key stays in the stellar CLI keystore
-# register once as a Solver (role 1) in the Pumasi registry (contract id in deployments/testnet.json)
+# register once as a Solver (role 1) in the Jari registry (contract id in deployments/testnet.json)
 stellar contract invoke --id <registry> --source my-solver --network testnet -- \
   register --who my-solver --role 1 --name "My solver" --endpoint '""' --model graph --price 0 --run_by_team false
 pnpm solver --identity my-solver --name "My solver" --strategy graph      # watches new intents, bids, settles
@@ -21,16 +21,16 @@ Every step prints one JSON line (`plan`, `bid`, `skip`, `wait`, `settle`, `lost`
 | Strategy | Search |
 |---|---|
 | `direct` | Only the intent's reference path. |
-| `split` | The reference path plus the best 1- and 2-hop alternatives, split greedily over up to 4 legs. Pumasi's team-run **Hana** uses it. |
-| `graph` | Every simple path up to 3 hops over all Soroswap pairs, split greedily over up to 4 legs. Pumasi's team-run **Dul** uses it. |
+| `split` | The reference path plus the best 1- and 2-hop alternatives, split greedily over up to 4 legs. Jari's team-run **Hana** uses it. |
+| `graph` | Every simple path up to 3 hops over all Soroswap pairs, split greedily over up to 4 legs. Jari's team-run **Dul** uses it. |
 
-Options: `--margin-bps <n>` bids `n` bps under the planned output (default 100), `--from <id>` / `--once` for the watch loop, `--intent <id>` for one intent, `--no-settle`, `--delay-ms <n>`, `--deployment <file>`. Without `--identity`, the key is read from `PUMASI_SOLVER_SECRET`.
+Options: `--margin-bps <n>` bids `n` bps under the planned output (default 100), `--from <id>` / `--once` for the watch loop, `--intent <id>` for one intent, `--no-settle`, `--delay-ms <n>`, `--deployment <file>`. Without `--identity`, the key is read from `JARI_SOLVER_SECRET`.
 
 ## In code
 
 ```ts
-import { connect } from "@pumasi/sdk";
-import { Solver } from "@pumasi/solver-sdk";
+import { connect } from "@jari/sdk";
+import { Solver } from "@jari/solver-sdk";
 const p = connect(deployment);
 const solver = new Solver({ chain: p.chain, intents: p.intents, keypair, name: "Mine", strategy: "graph",
   factory: deployment.external.soroswapFactory, router: deployment.external.soroswapRouter });
@@ -47,6 +47,6 @@ await solver.watch();
 ## Honest limits
 
 - Testnet prices are not arbitraged. Horizon's floor often routes through classic SDEX/AMM pools a Soroban contract cannot touch, so only Soroban routes that beat it can settle.
-- No outside solver is registered yet; Hana and Dul are run by the Pumasi team and say so on chain (`run_by_team = true`).
+- No outside solver is registered yet; Hana and Dul are run by the Jari team and say so on chain (`run_by_team = true`).
 
 MIT, Copyright (c) 2026 Nivesh Gajengi.

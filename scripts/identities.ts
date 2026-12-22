@@ -1,5 +1,5 @@
 /**
- * Creates (if missing) and Friendbot-funds the stellar CLI identities Pumasi's
+ * Creates (if missing) and Friendbot-funds the stellar CLI identities Jari's
  * scripts use, and prints their public keys only.
  *
  *   pnpm identities

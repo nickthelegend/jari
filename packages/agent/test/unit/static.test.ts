@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { staticFile } from "../../src/static.js";
 
-const root = mkdtempSync(join(tmpdir(), "pumasi-web-"));
+const root = mkdtempSync(join(tmpdir(), "jari-web-"));
 const web = join(root, "web");
 beforeAll(() => {
   mkdirSync(join(web, "assets"), { recursive: true });

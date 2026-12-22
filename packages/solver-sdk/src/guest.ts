@@ -5,7 +5,7 @@
  * so there are no Node imports here.
  */
 import type { Keypair } from "@stellar/stellar-sdk";
-import { Role, TESTNET, ensureFunded, sha256Hex, tokenBalance, trustUsdc, type Pumasi, type Receipt, type Submitted } from "@pumasi/sdk";
+import { Role, TESTNET, ensureFunded, sha256Hex, tokenBalance, trustUsdc, type Jari, type Receipt, type Submitted } from "@jari/sdk";
 import { PairGraph } from "./graph.js";
 import { Solver, type Quote, type SolverEvent } from "./solver.js";
 
@@ -30,11 +30,11 @@ export interface GuestResult {
 }
 
 export interface GuestOptions {
-  p: Pumasi;
+  p: Jari;
   trader: Keypair;
   solver: Keypair;
   name: string;
-  /** Honest label: true when the Pumasi team is the one running this. */
+  /** Honest label: true when the Jari team is the one running this. */
   runByTeam: boolean;
   /** XLM to sell, 7-decimal units (default 20 XLM). */
   amountIn?: bigint;

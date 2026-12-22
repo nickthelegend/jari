@@ -1,11 +1,11 @@
 {
-  "name": "@pumasi/mcp",
+  "name": "@jari/mcp",
   "version": "0.1.0",
-  "description": "Pumasi as an MCP server (stdio): the buyer tools Ava uses, for any MCP client, acting with its own key through an owner's budget.",
+  "description": "Jari as an MCP server (stdio): the buyer tools Ava uses, for any MCP client, acting with its own key through an owner's budget.",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "pumasi-mcp": "./dist/main.js"
+    "jari-mcp": "./dist/main.js"
   },
   "main": "./dist/main.js",
   "files": [
@@ -19,8 +19,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "@pumasi/agent": "workspace:*",
-    "@pumasi/sdk": "workspace:*",
+    "@jari/agent": "workspace:*",
+    "@jari/sdk": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {

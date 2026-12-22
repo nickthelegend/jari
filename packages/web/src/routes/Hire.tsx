@@ -5,7 +5,7 @@
  */
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { FEE_MARGIN, LIMITS, SAMPLE_CONTRACT, SAMPLE_INVOICES, SAMPLE_MATCH, TESTNET, answerScVal, candidates, judge, solve, sv, utf8, type QuoteTask, type RefAnswer, type RefTask } from "@pumasi/sdk";
+import { FEE_MARGIN, LIMITS, SAMPLE_CONTRACT, SAMPLE_INVOICES, SAMPLE_MATCH, TESTNET, answerScVal, candidates, judge, solve, sv, utf8, type QuoteTask, type RefAnswer, type RefTask } from "@jari/sdk";
 import { Counter, CREW } from "../ui/Counter";
 import { Pick } from "../ui/Pick";
 import { lineName, money2 } from "../ui/Paper";

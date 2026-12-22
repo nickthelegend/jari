@@ -9,7 +9,7 @@ const events = (f.events as string[])
   .filter((e) => e !== null);
 
 describe("event decoding (hero settle tx, real XDR)", () => {
-  it("finds the Pumasi events of the tx and ignores token/pair events", () => {
+  it("finds the Jari events of the tx and ignores token/pair events", () => {
     const names = events.map((e) => e!.name);
     expect(names).toContain("swap.settled");
     expect(names.filter((n) => n === "registry.record").length).toBe(2);

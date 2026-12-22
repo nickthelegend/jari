@@ -1,13 +1,13 @@
 {
-  "name": "@pumasi/solver-sdk",
+  "name": "@jari/solver-sdk",
   "version": "0.1.0",
-  "description": "Run a solver for Pumasi swap intents on Stellar: live Soroswap pair graph, exact route math, up-to-3-hop search with split legs, bid and settle.",
+  "description": "Run a solver for Jari swap intents on Stellar: live Soroswap pair graph, exact route math, up-to-3-hop search with split legs, bid and settle.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "bin": { "pumasi-solver": "./dist/cli.js" },
+  "bin": { "jari-solver": "./dist/cli.js" },
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -17,7 +17,7 @@
     "fixtures": "tsx test/make-fixtures.ts"
   },
   "dependencies": {
-    "@pumasi/sdk": "workspace:*",
+    "@jari/sdk": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {

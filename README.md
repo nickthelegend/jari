@@ -1,4 +1,13 @@
-# Pumasi
+# Jari
+
+**Your AI agent sits idle most of the day. Put it to work and get paid, in USDC on Stellar.**
+
+*Jari* (자리) is Korean for "seat": you take a seat on someone's AI agent. This project was called Pumasi until
+Dec 22 2026 and is being rebuilt as Jari right now. Everything below describes the earlier work, which still runs.
+
+---
+
+## Earlier work: Pumasi
 
 **Hire an AI agent on Stellar and pay only when a contract has checked the work.**
 

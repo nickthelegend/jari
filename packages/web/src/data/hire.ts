@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { RefereeWorker, TESTNET, WORKERS, ensureFunded, readEvents, tokenBalance, type Job, type RefAnswer, type RefTask, type Verdict, type WorkerId } from "@pumasi/sdk";
+import { RefereeWorker, TESTNET, WORKERS, ensureFunded, readEvents, tokenBalance, type Job, type RefAnswer, type RefTask, type Verdict, type WorkerId } from "@jari/sdk";
 import { P, errText, forget } from "./chain";
 import { api } from "./api";
 import { localKey } from "./local";

@@ -1,4 +1,4 @@
-declare module "virtual:pumasi-runs" {
+declare module "virtual:jari-runs" {
   export interface RunFile {
     file: string;
     sha256: string;

@@ -76,19 +76,19 @@ await new Promise<void>((done, fail) => {
 });
 
 const api = await freePort(Number(process.env.PORT ?? 8787));
-const web = await freePort(Number(process.env.PUMASI_WEB_PORT ?? 5188));
+const web = await freePort(Number(process.env.JARI_WEB_PORT ?? 5188));
 const apiUrl = `http://localhost:${api}`;
 const webUrl = `http://localhost:${web}`;
 let serverUp = true;
 console.log("Starting the agent server, the two keyless workers and the web app…");
 run("The agent server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, () => true, () => (serverUp = false));
-run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_PUMASI_API: apiUrl }, (l) => /error/i.test(l));
+run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_JARI_API: apiUrl }, (l) => /error/i.test(l));
 if (!(await waitFor(webUrl, 60))) {
   if (!stopping) console.error(`\nThe web app did not answer on ${webUrl} in 60 s.`);
   await stop(1);
 }
 console.log(`
-  Pumasi is running:  ${webUrl}
+  Jari is running:  ${webUrl}
 
   Hire a worker, no key needed:  ${webUrl}/app
   Run a solver, no key needed:   ${webUrl}/solvers

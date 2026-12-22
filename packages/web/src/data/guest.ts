@@ -4,12 +4,12 @@
  * from the solver SDK, the same code `pnpm solver:try` uses.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { runGuestSolver, type GuestResult, type GuestStep, type GuestUpdate } from "@pumasi/solver-sdk";
+import { runGuestSolver, type GuestResult, type GuestStep, type GuestUpdate } from "@jari/solver-sdk";
 import { P, errText, forget } from "./chain";
 import { localKey } from "./local";
 
 /** Our own test runs say so on chain; anyone else's run is registered as an outside solver. */
-export const TEAM_RUN = import.meta.env.VITE_PUMASI_TEAM_RUN === "1";
+export const TEAM_RUN = import.meta.env.VITE_JARI_TEAM_RUN === "1";
 export const STEPS: GuestStep[] = ["wallets", "register", "post", "route", "bid", "window", "settle"];
 
 export interface GuestState {

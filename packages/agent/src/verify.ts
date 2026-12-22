@@ -141,7 +141,7 @@ syncBuiltinESMExports();`;
 /** Run the committed test file against delivered code. */
 export async function testsCheck(codeText: string, testFile: string, timeoutMs = 20_000, nodeBlocksNet = NODE_BLOCKS_NET): Promise<TestsCheckResult> {
   // the real path: Node's permission model checks resolved paths (macOS /var -> /private/var)
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "pumasi-tests-")));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "jari-tests-")));
   try {
     writeFileSync(join(dir, "solution.mjs"), codeText);
     writeFileSync(join(dir, "check.test.mjs"), testFile);

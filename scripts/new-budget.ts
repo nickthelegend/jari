@@ -11,12 +11,12 @@
  * hero swap paid to it cannot be moved by anyone and stays there.
  */
 import { BudgetClient, TESTNET, fromUnits, toUnits, tokenBalance } from "../packages/sdk/src/index.ts";
-import { DEPLOYMENTS, ensureUsdc, pumasi, readJson, who, writeJson } from "./lib.ts";
+import { DEPLOYMENTS, ensureUsdc, jari, readJson, who, writeJson } from "./lib.ts";
 import { deployBudget, demoCaps } from "./budgets.ts";
 
 const fundArg = process.argv.indexOf("--fund");
 const fund = toUnits(fundArg >= 0 ? process.argv[fundArg + 1] : "8");
-const p = pumasi();
+const p = jari();
 const d: any = readJson(DEPLOYMENTS);
 const save = () => writeJson(DEPLOYMENTS, d);
 const owner = who("owner");

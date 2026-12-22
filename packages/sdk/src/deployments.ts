@@ -47,7 +47,7 @@ export async function loadDeployment(file: string): Promise<Deployment> {
   return JSON.parse(await readFile(file, "utf8")) as Deployment;
 }
 
-export interface Pumasi {
+export interface Jari {
   chain: Chain;
   deployment: Deployment;
   registry: RegistryClient;
@@ -59,7 +59,7 @@ export interface Pumasi {
 }
 
 /** Typed clients for every contract in a deployment. */
-export function connect(deployment: Deployment, net: Partial<NetworkConfig> & { readAccount?: string } = {}): Pumasi {
+export function connect(deployment: Deployment, net: Partial<NetworkConfig> & { readAccount?: string } = {}): Jari {
   const chain = new Chain({ rpcUrl: deployment.rpc, horizonUrl: deployment.horizon, passphrase: deployment.passphrase, readAccount: deployment.accounts.deployer, ...net });
   const c = deployment.contracts;
   const budgets = new Map<string, BudgetClient>();

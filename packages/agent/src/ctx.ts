@@ -5,7 +5,7 @@
  */
 import { EventEmitter } from "node:events";
 import { Keypair } from "@stellar/stellar-sdk";
-import { BudgetClient, connect, explorer, type Pumasi } from "@pumasi/sdk";
+import { BudgetClient, connect, explorer, type Jari } from "@jari/sdk";
 import { CATALOG, type AgentId } from "./catalog.js";
 import { readDeployment, teamKey } from "./config.js";
 import { ContentStore } from "./content.js";
@@ -24,7 +24,7 @@ export interface TxRecord {
 }
 
 export class Ctx {
-  readonly p: Pumasi;
+  readonly p: Jari;
   readonly d: ReturnType<typeof readDeployment>;
   readonly content = new ContentStore();
   readonly bus = new EventEmitter();
@@ -35,7 +35,7 @@ export class Ctx {
   constructor(o: { budget?: string } = {}) {
     this.d = readDeployment();
     this.p = connect(this.d);
-    this.budgetId = o.budget ?? process.env.PUMASI_BUDGET ?? this.d.contracts.budgets.ava.contract;
+    this.budgetId = o.budget ?? process.env.JARI_BUDGET ?? this.d.contracts.budgets.ava.contract;
     this.bus.setMaxListeners(100);
   }
 

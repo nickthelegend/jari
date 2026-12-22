@@ -1,5 +1,5 @@
 /*
- * Pumasi v2 tokens: strict monochrome. Six declared colours (checked with pick.py check):
+ * Jari v2 tokens: strict monochrome. Six declared colours (checked with pick.py check):
  *   ground #020202 · raised #181818 · line #262626 · muted #9b9b9b · ink-2 #c4c4c4 · ink #fffffd
  * Every other surface is a white-alpha layer over the ground, so nothing new enters the palette.
  * No colour accents: money is an inverted white chip, surplus is hatching, refused/failed is a

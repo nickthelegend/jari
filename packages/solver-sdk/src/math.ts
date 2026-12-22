@@ -5,7 +5,7 @@
  *   hop (its library `get_amount_out`): the 0.3% fee is taken as
  *   fee = ceil(in * 3 / 1000), then out = floor((in - fee) * r_out / (r_in + in - fee)).
  *   Checked to the stroop against the live router (test/fixtures/router-cases.json).
- * - `pairAmountOut` is what the Pumasi intents contract asks a pair for, the
+ * - `pairAmountOut` is what the Jari intents contract asks a pair for, the
  *   same function as `amount_out` in intents/src/lib.rs: floor(in*997*r_out /
  *   (r_in*1000 + in*997)), then lowered until the pair's own K check
  *   (fee = ceil(in*3/1000)) holds. This is what `settle` delivers.

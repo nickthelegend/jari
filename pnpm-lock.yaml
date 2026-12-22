@@ -29,13 +29,13 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.22.0
         version: 1.22.0(zod@4.6.7)
-      '@pumasi/pay':
+      '@jari/pay':
         specifier: workspace:*
         version: link:../pay
-      '@pumasi/sdk':
+      '@jari/sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@pumasi/solver-sdk':
+      '@jari/solver-sdk':
         specifier: workspace:*
         version: link:../solver-sdk
       '@stellar/stellar-sdk':
@@ -60,10 +60,10 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.3
         version: 1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7)
-      '@pumasi/agent':
+      '@jari/agent':
         specifier: workspace:*
         version: link:../agent
-      '@pumasi/sdk':
+      '@jari/sdk':
         specifier: workspace:*
         version: link:../sdk
       '@stellar/stellar-sdk':
@@ -120,7 +120,7 @@ importers:
 
   packages/solver-sdk:
     dependencies:
-      '@pumasi/sdk':
+      '@jari/sdk':
         specifier: workspace:*
         version: link:../sdk
       '@stellar/stellar-sdk':
@@ -148,10 +148,10 @@ importers:
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@pumasi/sdk':
+      '@jari/sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@pumasi/solver-sdk':
+      '@jari/solver-sdk':
         specifier: workspace:*
         version: link:../solver-sdk
       '@stellar/stellar-sdk':

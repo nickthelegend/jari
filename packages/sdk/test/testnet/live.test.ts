@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Keypair, rpc } from "@stellar/stellar-sdk";
 import {
-  PumasiError,
+  JariError,
   Role,
   TESTNET,
   commitmentMessage,
@@ -89,7 +89,7 @@ describe("errors come back named", () => {
     const sim = await p.chain.simulate(dep.accounts.ava, p.budget().spendOp(call));
     expect(rpc.Api.isSimulationError(sim)).toBe(true);
     const e = p.chain.simError(sim as rpc.Api.SimulateTransactionErrorResponse, "spend", p.budget().id);
-    expect(e).toBeInstanceOf(PumasiError);
+    expect(e).toBeInstanceOf(JariError);
     expect(e.detail).toMatchObject({ kind: "budget", name: "CapPerKind", code: 4 });
   });
   it("a bid on the settled hero intent is refused as intents.NotOpen", async () => {

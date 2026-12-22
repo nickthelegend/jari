@@ -3,16 +3,16 @@
  *
  * Ava, her owner, three providers, five verifiers, the reseller and a solver
  * each need a testnet account. On the first start without any key in .env this
- * makes them: new keys (kept in .pumasi/agents.env, gitignored, mode 600),
+ * makes them: new keys (kept in .jari/agents.env, gitignored, mode 600),
  * Friendbot money, USDC trustlines, a budget contract of their own on the
  * budget code that is already on chain, registry entries and one resale plan.
- * Everything public goes to .pumasi/deployment.json. Each step looks at the
+ * Everything public goes to .jari/deployment.json. Each step looks at the
  * chain first, so a start that was cut off carries on where it stopped.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { BudgetClient, Role, TESTNET, connect, demoCaps, deployBudgetContract, ensureFunded, explorer, toUnits, type Pumasi } from "@pumasi/sdk";
+import { BudgetClient, Role, TESTNET, connect, demoCaps, deployBudgetContract, ensureFunded, explorer, toUnits, type Jari } from "@jari/sdk";
 import { CATALOG, envName } from "./catalog.js";
 import { REPO_ROOT, anthropicReady, loadEnv, loadEnvFile, localDir } from "./config.js";
 
@@ -34,7 +34,7 @@ const deploymentPath = () => resolve(localDir(), "deployment.json");
  */
 export function identityMode(o: { env: Record<string, string | undefined>; anthropic: boolean; saved: boolean }): "env" | "local" | "mint" | "none" {
   if (ROLES.some((r) => o.env[envName(r)])) return "env";
-  if (o.env.PUMASI_MINT === "off") return "none";
+  if (o.env.JARI_MINT === "off") return "none";
   if (o.saved) return "local";
   return o.anthropic ? "mint" : "none";
 }
@@ -94,9 +94,9 @@ export async function mintIdentities(o: { base: any; publicUrl: string; log?: (m
     save();
     log(`${label}: ${explorer.tx(r.hash)}`);
   };
-  const p: Pumasi = connect(o.base);
+  const p: Jari = connect(o.base);
   const chain = p.chain;
-  const team = process.env.PUMASI_TEAM_RUN === "1";
+  const team = process.env.JARI_TEAM_RUN === "1";
   const tag = kp.owner.publicKey().slice(-4);
   const others = ROLES.filter((r) => r !== "owner");
 
@@ -181,6 +181,6 @@ export async function ensureIdentities(o: { publicUrl: string; log?: (m: string)
     o.log?.(`${ROLES.length} identities ready in ${r.secs} s, ${r.steps.length} transactions; keys in ${keysFile()} (never committed)`);
   }
   loadEnvFile(keysFile());
-  process.env.PUMASI_DEPLOYMENT ??= deploymentPath();
+  process.env.JARI_DEPLOYMENT ??= deploymentPath();
   return mode;
 }

@@ -1,13 +1,13 @@
 /**
- * Live on Stellar testnet (needs PUMASI_AVA_SECRET in the repo .env; spends
+ * Live on Stellar testnet (needs JARI_AVA_SECRET in the repo .env; spends
  * 0.001 USDC). No mocks: the real @stellar/mpp server and client, a real
  * signed SAC transfer, Horizon for the outcome, and the agent server's read
  * API and gateway against the deployed contracts.
  */
 import http from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { horizonTx } from "@pumasi/sdk";
-import { payingFetch, paywall, readReceipt } from "@pumasi/pay";
+import { horizonTx } from "@jari/sdk";
+import { payingFetch, paywall, readReceipt } from "@jari/pay";
 import { readDeployment, teamKey } from "../../src/config.js";
 import { startServer, type Server } from "../../src/server.js";
 
@@ -110,11 +110,11 @@ describe("agent server against the deployed contracts", () => {
     expect((await r.json()).code).toBe("confirm_mismatch");
     expect((await s.ctx.budget.status()).revoked).toBe(false);
     const h = (await get("/api/health")).body;
-    expect(h.owner).toMatch(/^(ready|Setup required: PUMASI_OWNER_SECRET)$/);
+    expect(h.owner).toMatch(/^(ready|Setup required: JARI_OWNER_SECRET)$/);
   }, 30_000);
 
   it("a paid call naming a revoked budget is refused before any 402", async () => {
-    const r = await fetch(`${s.url}/providers/scout/call`, { method: "POST", headers: { "content-type": "application/json", "x-pumasi-budget": retiredBudget }, body: JSON.stringify({ url: "https://example.com" }) });
+    const r = await fetch(`${s.url}/providers/scout/call`, { method: "POST", headers: { "content-type": "application/json", "x-jari-budget": retiredBudget }, body: JSON.stringify({ url: "https://example.com" }) });
     expect(r.status).toBe(403);
     expect((await r.json()).code).toBe("budget_revoked");
   }, 30_000);

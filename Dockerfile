@@ -13,12 +13,12 @@ COPY packages/web/package.json packages/web/
 RUN pnpm install --frozen-lockfile
 COPY . .
 # the page talks to the server that serves it
-RUN pnpm run build:node && VITE_PUMASI_API=same-origin pnpm --filter @pumasi/web run build
+RUN pnpm run build:node && VITE_JARI_API=same-origin pnpm --filter @jari/web run build
 RUN rm -rf node_modules packages/*/node_modules packages/contracts packages/web/src packages/web/public \
-  && pnpm install --frozen-lockfile --prod --filter "@pumasi/agent..."
+  && pnpm install --frozen-lockfile --prod --filter "@jari/agent..."
 
 FROM node:26-slim
-ENV NODE_ENV=production PORT=8787 PUMASI_WEB_DIR=/app/packages/web/dist PUMASI_LOCAL_DIR=/data/local
+ENV NODE_ENV=production PORT=8787 JARI_WEB_DIR=/app/packages/web/dist JARI_LOCAL_DIR=/data/local
 WORKDIR /app
 COPY --from=build --chown=node:node /app ./
 # worker keys, minted identities and Relay's books live in the /data volume

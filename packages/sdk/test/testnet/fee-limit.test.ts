@@ -11,7 +11,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { beforeAll, expect, it } from "vitest";
-import { FEE_LIMIT, PumasiError, connect, ensureFunded, spendable } from "../../src/index.js";
+import { FEE_LIMIT, JariError, connect, ensureFunded, spendable } from "../../src/index.js";
 
 const p = connect(JSON.parse(readFileSync(new URL("../../../../deployments/testnet.json", import.meta.url), "utf8")));
 const payer = Keypair.random();
@@ -104,7 +104,7 @@ it("a wallet that can't pay it is told so, and nothing is sent", async () => {
   const before = await at(poor);
   const e = await p.chain.submit(poor, op, { label: "store" }).then(() => null, (x) => x);
   console.log(`poor: "${e?.message}"`);
-  expect(e).toBeInstanceOf(PumasiError);
+  expect(e).toBeInstanceOf(JariError);
   expect(e.detail.stage).toBe("fee");
   expect(e.message).toMatch(/^store: the network asks 4\d\d XLM to store this right now and this wallet has 99\. Nothing was sent\.$/);
   expect(await at(poor)).toEqual(before);

@@ -2,7 +2,7 @@
 import { useRef, type ReactNode } from "react";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router";
-import type { GuestStep, GuestUpdate } from "@pumasi/solver-sdk";
+import type { GuestStep, GuestUpdate } from "@jari/solver-sdk";
 import { agentsByRole, intents, Role, useChain, type AgentRow } from "../data/chain";
 import { STEPS, guestName, useGuestSolver, type GuestState } from "../data/guest";
 import { STRANGER, STRANGER_DARK, bustOf } from "../ui/art";
@@ -129,7 +129,7 @@ const Term = ({ code }: { code: string }) => (
     <Copy text={code} label="Copy command" />
   </div>
 );
-const OWN = `git clone <repo> && cd pumasi && pnpm install && pnpm build
+const OWN = `git clone <repo> jari && cd jari && pnpm install && pnpm build
 stellar keys generate my-solver --network testnet --fund
 stellar contract invoke --id ${D.contracts.registry.contract} \\
   --source my-solver --network testnet -- \\

@@ -1,6 +1,6 @@
 /**
  * Captures the SDK's unit-test fixtures from testnet (read-only: simulations
- * and lookups, nothing is sent). Re-run with: pnpm --filter @pumasi/sdk fixtures
+ * and lookups, nothing is sent). Re-run with: pnpm --filter @jari/sdk fixtures
  */
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { Keypair, hash, rpc } from "@stellar/stellar-sdk";

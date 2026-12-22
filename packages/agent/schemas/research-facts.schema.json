@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Pumasi research result: facts with exact quotes (v1)",
+  "title": "Jari research result: facts with exact quotes (v1)",
   "description": "What a research provider delivers for a URL. Every quote must also appear verbatim on a fresh fetch of the page; the schema verifier checks that after this schema.",
   "type": "object",
   "additionalProperties": false,

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Address, Keypair, StrKey, hash, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { PumasiError, credentialAddress, signAuthEntries, sourceAuthEntry, sv, TESTNET } from "../../src/index.js";
+import { JariError, credentialAddress, signAuthEntries, sourceAuthEntry, sv, TESTNET } from "../../src/index.js";
 
 // Auth entries testnet simulation returned for registry.register(who = throwaway) sent by pumasi-deployer.
 const f = JSON.parse(readFileSync(new URL("../fixtures/auth-register-foreign.json", import.meta.url), "utf8"));
@@ -18,7 +18,7 @@ describe("Soroban auth entries (real testnet fixture)", () => {
   });
   it("refuses with a readable error when no signer matches the address", async () => {
     const err = await signAuthEntries(entries, { source: f.source, signers: [Keypair.random()], validUntilLedger: until, passphrase: TESTNET.passphrase, label: "register" }).catch((e) => e);
-    expect(err).toBeInstanceOf(PumasiError);
+    expect(err).toBeInstanceOf(JariError);
     expect(err.message).toContain(`needs a signature from ${f.who}`);
   });
   it("signs the V2 entry with the matching key: expiration set, signature verifies", async () => {

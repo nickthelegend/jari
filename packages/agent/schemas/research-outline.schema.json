@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Pumasi research result: page outline (v1)",
+  "title": "Jari research result: page outline (v1)",
   "description": "A first milestone for a research job: the page's title, a short summary and its main topics. No quotes.",
   "type": "object",
   "additionalProperties": false,

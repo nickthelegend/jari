@@ -13,7 +13,7 @@ export const sha256 = (b: string | Uint8Array) => createHash("sha256").update(b)
 
 export class ContentStore {
   constructor(
-    readonly dir: string = process.env.PUMASI_CONTENT_DIR ?? resolve(PKG_ROOT, "data/content"),
+    readonly dir: string = process.env.JARI_CONTENT_DIR ?? resolve(PKG_ROOT, "data/content"),
     readonly runsDir: string = resolve(REPO_ROOT, "runs/content"),
   ) {
     mkdirSync(dir, { recursive: true });

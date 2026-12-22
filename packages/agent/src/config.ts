@@ -2,21 +2,21 @@
  * Server configuration. Secrets come from the environment (the gitignored
  * .env that `pnpm run env` writes); they are read once and never logged.
  *
- * - PUMASI_<WHO>_SECRET     team keys (scout, coda, hazy, relay, ver*, ava, owner, ...)
+ * - JARI_<WHO>_SECRET     team keys (scout, coda, hazy, relay, ver*, ava, owner, ...)
  * - ANTHROPIC_API_KEY       or ANTHROPIC_ENV_FILE = path of a file with that line
- * - PUMASI_DEPLOYMENT       deployments JSON (default: repo deployments/testnet.json)
- * - PUMASI_BUDGET           budget contract Ava spends through (default: deployments `ava`)
- * - PUMASI_PUBLIC_URL       URL the registry endpoints point at (default http://localhost:8787)
+ * - JARI_DEPLOYMENT       deployments JSON (default: repo deployments/testnet.json)
+ * - JARI_BUDGET           budget contract Ava spends through (default: deployments `ava`)
+ * - JARI_PUBLIC_URL       URL the registry endpoints point at (default http://localhost:8787)
  * - PORT                    default 8787
  *
  * With an Anthropic key and no team key, mint.ts makes testnet identities on
- * the first start (PUMASI_MINT=off turns that off).
+ * the first start (JARI_MINT=off turns that off).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
-import type { Deployment } from "@pumasi/sdk";
+import type { Deployment } from "@jari/sdk";
 import { envName } from "./catalog.js";
 
 export const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,13 +34,22 @@ export function loadEnvFile(file: string) {
 }
 
 /** Private local files: worker keys, minted identities. Gitignored. */
-export const localDir = () => process.env.PUMASI_LOCAL_DIR ?? resolve(REPO_ROOT, ".pumasi");
+export const localDir = () => process.env.JARI_LOCAL_DIR ?? resolve(REPO_ROOT, ".jari");
+
+/** This project was called Pumasi until Dec 22 2026: a PUMASI_X setting still counts as JARI_X. */
+export function adoptOldNames(env: NodeJS.ProcessEnv = process.env) {
+  for (const [k, v] of Object.entries(env)) {
+    const now = k.replace(/^PUMASI_/, "JARI_");
+    if (now !== k && v && !env[now]) env[now] = v;
+  }
+}
 
 let loaded = false;
 export function loadEnv() {
   if (loaded) return;
   loaded = true;
   loadEnvFile(resolve(REPO_ROOT, ".env"));
+  adoptOldNames();
   // Only ANTHROPIC_API_KEY is taken from the pointed-at file.
   const f = process.env.ANTHROPIC_ENV_FILE?.replace(/^~/, process.env.HOME ?? "~");
   if (!process.env.ANTHROPIC_API_KEY && f && existsSync(f)) {
@@ -51,7 +60,7 @@ export function loadEnv() {
 
 export function deploymentFile(): string {
   loadEnv();
-  return process.env.PUMASI_DEPLOYMENT ?? resolve(REPO_ROOT, "deployments/testnet.json");
+  return process.env.JARI_DEPLOYMENT ?? resolve(REPO_ROOT, "deployments/testnet.json");
 }
 
 export function readDeployment(): Deployment & { agents?: Record<string, any>; retired?: any[]; minted?: boolean; resalePlan?: string } {
@@ -89,7 +98,7 @@ export const CONFIG = {
     return Number(process.env.PORT ?? 8787);
   },
   get publicUrl() {
-    return (process.env.PUMASI_PUBLIC_URL ?? `http://localhost:${this.port}`).replace(/\/$/, "");
+    return (process.env.JARI_PUBLIC_URL ?? `http://localhost:${this.port}`).replace(/\/$/, "");
   },
   /** Server-side caps on what Ava's tools may spend, whatever the model says (7-decimal units). */
   caps: {

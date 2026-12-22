@@ -1,6 +1,6 @@
 /**
  * The buyer's tools: what Ava (Claude Haiku, in the chat) and any MCP client
- * can do on Pumasi. One implementation for both. Every money step goes
+ * can do on Jari. One implementation for both. Every money step goes
  * through the owner's budget contract, so the chain refuses anything over its
  * caps; the server-side caps here refuse first, whatever the model asks for.
  */
@@ -22,10 +22,10 @@ import {
   strictSendQuote,
   sv,
   toUnits,
-  PumasiError,
+  JariError,
   type MilestoneIn,
-} from "@pumasi/sdk";
-import { PairGraph, plan } from "@pumasi/solver-sdk";
+} from "@jari/sdk";
+import { PairGraph, plan } from "@jari/solver-sdk";
 import { CATALOG, PROVIDERS, SETUP_REQUIRED, X402, byId, type ProviderId, type VerifierId } from "./catalog.js";
 import { CONFIG, PKG_ROOT, anthropicReady, hasKey } from "./config.js";
 import { sha256 } from "./content.js";
@@ -280,7 +280,7 @@ export class Tools {
     const open = spendCalls.openJob(this.c.budgetId, this.c.p.escrow, { provider, token: TESTNET.usdc.sac, specHash: "00".repeat(32), milestones: sample, deadline: BigInt(Math.floor(Date.now() / 1000) + 3600) });
     // a job over the budget's limits is refused by the simulation too; `fits` already says so
     const network = await this.c.p.chain.cost(this.c.budget.spendOp(open), this.c.address("ava")).catch((e) => {
-      if (e instanceof PumasiError && e.detail.kind === "budget") return null;
+      if (e instanceof JariError && e.detail.kind === "budget") return null;
       throw e;
     });
     const fits = total <= left.perDay && total <= left.perProvider && total <= left.job && total <= CONFIG.caps.jobTotal && total <= st.balance && !st.revoked;
@@ -652,7 +652,7 @@ export class Tools {
     const f = this.remote.payingFetch(this.o.buyer().secret(), (e) => steps.push({ type: e.type, ...(e.hash ? { hash: e.hash } : {}), ms: Math.round(performance.now() - t0) }));
     const res = await f.fetch(`${this.remote.baseUrl()}/providers/${provider}/call`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-pumasi-budget": this.c.budgetId },
+      headers: { "content-type": "application/json", "x-jari-budget": this.c.budgetId },
       body: JSON.stringify(input),
     });
     const body: any = await res.json().catch(() => ({}));

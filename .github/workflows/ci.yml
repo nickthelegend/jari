@@ -54,7 +54,7 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
       - name: Build the web app
-        run: pnpm --filter @pumasi/web run build
+        run: pnpm --filter @jari/web run build
 
   image:
     runs-on: ubuntu-latest

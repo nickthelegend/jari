@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { AnimatePresence, m as motion, useInView, useReducedMotion } from "motion/react";
-import type { RefAnswer, RefTask } from "@pumasi/sdk";
+import type { RefAnswer, RefTask } from "@jari/sdk";
 import { useChain } from "../data/chain";
 import { lastVerdicts, type Judged } from "../data/judged";
 import { nameOf } from "../data/recorded";

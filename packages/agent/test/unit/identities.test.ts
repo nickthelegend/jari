@@ -6,7 +6,7 @@ import { envName } from "../../src/catalog.js";
 import { ROLES, identityMode, localIdentities } from "../../src/mint.js";
 import { localKeys } from "../../src/workers.js";
 
-const dir = mkdtempSync(join(tmpdir(), "pumasi-ids-"));
+const dir = mkdtempSync(join(tmpdir(), "jari-ids-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("where the server's keys come from", () => {
@@ -24,7 +24,7 @@ describe("where the server's keys come from", () => {
   });
   it("makes nothing without an Anthropic key, or when told not to", () => {
     expect(identityMode({ env: {}, anthropic: false, saved: false })).toBe("none");
-    expect(identityMode({ env: { PUMASI_MINT: "off" }, anthropic: true, saved: false })).toBe("none");
+    expect(identityMode({ env: { JARI_MINT: "off" }, anthropic: true, saved: false })).toBe("none");
   });
 });
 

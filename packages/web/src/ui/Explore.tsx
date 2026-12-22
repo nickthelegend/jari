@@ -25,7 +25,7 @@ export function Explore() {
   const pl = useChain("plans", plans);
   const count: Record<string, number | undefined> = { providers: pr.data?.length, jobs: jc.data, swaps: it.data?.swaps.length, solvers: so.data?.length, plans: pl.data?.length, txs: PROOF.length };
   return (
-    <nav className="xp" aria-label="Everything in Pumasi" onPointerLeave={() => setOn(null)}>
+    <nav className="xp" aria-label="Everything in Jari" onPointerLeave={() => setOn(null)}>
       {PARTS.map(([name, to, art, c]) => (
         <Link key={to} to={to} className="xp-row" onPointerEnter={(e) => e.pointerType === "mouse" && setOn(to)} onFocus={() => setOn(to)} onBlur={() => setOn(null)}>
           {on === to ? <motion.span layoutId="xp-on" className="xp-on" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 38 }} /> : null}

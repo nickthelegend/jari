@@ -63,14 +63,14 @@ function Row({ r }: { r: ProofRow }) {
   );
 }
 
-const RUN = `git clone <repo> pumasi && cd pumasi
+const RUN = `git clone <repo> jari && cd jari
 pnpm install
 pnpm start           # the app, the server and two workers
 pnpm hire            # the same job from the terminal
 pnpm solver:try      # bid on a real swap
 pnpm verify          # every recorded tx on Horizon
 pnpm verify:job 17   # one job's checks, from chain`;
-const SDK = `import { connect } from "@pumasi/sdk";
+const SDK = `import { connect } from "@jari/sdk";
 const p = connect(deployment); // deployments/testnet.json
 const r = await p.intents.receipt(9);
 // { quote, signedMin, reference, delivered,

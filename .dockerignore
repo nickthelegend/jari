@@ -2,7 +2,7 @@
 .github
 .env
 .env.*
-.pumasi
+.jari
 **/node_modules
 **/dist
 **/target

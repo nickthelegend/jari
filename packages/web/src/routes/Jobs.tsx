@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { Link, useLocation } from "react-router";
-import type { Purchase, Task } from "@pumasi/sdk";
+import type { Purchase, Task } from "@jari/sdk";
 import { P, purchases, tasks, useChain, type Job } from "../data/chain";
 import { MARK_WORD, markOf, wall, type Mark, type Sheet } from "../data/wall";
 import { Avatar, Icon } from "../ui/primitives";
