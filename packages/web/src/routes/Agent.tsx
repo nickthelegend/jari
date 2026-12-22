@@ -166,7 +166,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
 export const Most = ({ usdc, fee }: { usdc?: string; fee?: bigint | null }) => (
   <p className="j-most">
     {usdc ? `Most you can lose: ${usdc} USDC` : null}
-    {fee ? <span>{`Network fee: ${units(fee, 0)} free test XLM`}</span> : null}
+    {fee ? <span>{`Fee: ${units(fee, 0)} test XLM`}</span> : null}
   </p>
 );
 

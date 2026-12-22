@@ -6,10 +6,13 @@ file says how and at which ledger).
 
 | Suite | Command | Needs | Result |
 |---|---|---|---|
-| Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **83/83**: referee 19, intents 19, escrow 18, market 11, budget 10, registry 6 |
+| Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, referee 19, intents 19, escrow 18, split 15, market 11, budget 10, registry 6 |
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **71/71** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **20/20** |
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
+| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **18/18** |
+| `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **5/5**; a sixth opens its calls and takes 40 minutes (`RUN_LONG=1`) |
+| Both trading agents' records, worked out again | `pnpm verify:record` | nothing (no keys) | every seal, start, result and total agrees with the chain, and the prices with Reflector |
 | Proofreader accuracy | `pnpm proof` | the same model | **28/30** mistakes fixed, **9/10** correct sentences left alone (below) |
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
@@ -59,6 +62,13 @@ limit to the word and refuses the next question; closes, and the contract pays t
 
 **contracts** (`packages/contracts/*/src/test*.rs`; Soroswap factory, router and pairs and Blend v2 pool, factory,
 backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash-checked; nothing is mocked)
+- `record` (31): one test for each way to cheat we could think of (the names begin with `cheat_`; [SECURITY.md](SECURITY.md)
+  lists them), a random life of an agent whose sums, size and hash must hold, and three tests on Reflector's own code and
+  prices, copied from testnet.
+- `split` (15), against the real `market` and `registry`: filling up, leaving, the deadline, voting, each share after a
+  cancel, selling a seat, the provider's say, and a split whose storage time ran out.
+- For these two, [GitHub](.github/workflows/contracts.yml) also runs the same tests on the built file, and builds that file
+  twice from nothing to compare them byte for byte.
 - `referee` (19): exact quotes and matching invoices pay the worker inside `check`; one changed letter or a missing line
   refunds the buyer there; every rule names what is wrong; the largest task and answer fit; impossible tasks are refused
   before money moves; only the hired worker hands in, once; anyone may check, nobody twice; nobody can attest in the

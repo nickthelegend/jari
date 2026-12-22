@@ -13,7 +13,7 @@ import { Trader } from "./trader.js";
 const LOOK_MS = 20_000;
 
 export interface StartOptions {
-  /** Names from rules.ts. Default: all of them. */
+  /** Names from rules.ts. Default: all that aren't marked off. */
   names?: string[];
   dir?: string;
   deployment?: Deployment;
@@ -47,7 +47,7 @@ export async function start(o: StartOptions = {}) {
   const url = o.url ?? process.env.JARI_CALLS_URL ?? `http://127.0.0.1:${process.env.JARI_NODE_PORT ?? 8790}/calls`;
   const { chain, record } = connect(d);
   if (!record || !d.contracts.record) throw new Error("this deployment has no record contract");
-  const agents = (o.names?.length ? o.names : AGENTS.map((a) => a.name)).map((n) => AGENTS.find((a) => a.name === n) ?? unknown(n));
+  const agents = (o.names?.length ? o.names : AGENTS.filter((a) => !a.off).map((a) => a.name)).map((n) => AGENTS.find((a) => a.name === n) ?? unknown(n));
   const owner = ownerOf(dir);
   const address = owner.publicKey();
   const prices = new Prices(chain, d.contracts.record.feed);

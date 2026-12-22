@@ -7,15 +7,16 @@ import { Copy, Icon, TxLink } from "../ui/primitives";
 import { ago, short, usd } from "../data/format";
 import { HERE, agentPath, refreshNodes, useNodes } from "../data/nodes";
 import { GetModel } from "./Agent";
-import { accountUrl } from "../data/recorded";
+import { addrUrl } from "../data/recorded";
+import { P } from "../data/chain";
 
 const when = (iso: string) => ago(Date.parse(iso) / 1000);
 const clock = (secs: number) => new Date(secs * 1000).toTimeString().slice(0, 5);
 /** "ls: /Users: Operation not permitted" */
 const refused = (s: string) => s.replace(/^(?:\/\S+\/)?(?:sh|bash|zsh): (?:line \d+: )?/, "");
 const Who = ({ a }: { a: string }) => (
-  <a className="tx-link mono" href={accountUrl(a)} target="_blank" rel="noreferrer">
-    {short(a)}
+  <a className="tx-link mono" href={addrUrl(a)} target="_blank" rel="noreferrer">
+    {a === P.split?.id ? "a split" : short(a)}
   </a>
 );
 
@@ -102,6 +103,7 @@ export function Mine() {
   const info = me.info!;
   const nameOf = (id: string) => info.agents.find((a) => a.id === id)?.name ?? id;
   const paid = desk ? BigInt(desk.earned.answers) + BigInt(desk.earned.plans) : 0n;
+  const trades = new Set(info.agents.filter((a) => a.trades).map((a) => a.id));
   const seats = desk ? Object.entries(desk.seats).flatMap(([agent, s]) => s.map((x) => ({ ...x, agent }))) : [];
   const money = desk
     ? [...desk.claims.map((c) => ({ hash: c.hash, at: c.at, what: "A seat", amount: c.amount })), ...desk.closed.map((c) => ({ hash: c.hash, at: c.at, what: "By the word", amount: c.paid }))].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 5)
@@ -179,13 +181,19 @@ export function Mine() {
                     <span>
                       {nameOf(s.agent)} <Who a={s.who} />
                     </span>
-                    <b>{s.pays === "0" ? "Hasn't asked" : `${usd(s.pays, 2)} USDC at ${clock(s.ends)}`}</b>
-                    <span className="j-used" role="meter" aria-label="Answers used" aria-valuemin={0} aria-valuemax={s.calls} aria-valuenow={s.used}>
-                      <i style={{ transform: `scaleX(${Math.min(1, s.used / s.calls)})` }} />
-                    </span>
-                    <small>
-                      {s.used} of {s.calls}
-                    </small>
+                    <b>{s.pays === "0" ? (trades.has(s.agent) ? "No call seen yet" : "Hasn't asked") : `${usd(s.pays, 2)} USDC at ${clock(s.ends)}`}</b>
+                    {trades.has(s.agent) ? (
+                      <small>{s.used === 1 ? "1 call seen" : `${s.used} calls seen`}</small>
+                    ) : (
+                      <>
+                        <span className="j-used" role="meter" aria-label="Answers used" aria-valuemin={0} aria-valuemax={s.calls} aria-valuenow={s.used}>
+                          <i style={{ transform: `scaleX(${Math.min(1, s.used / s.calls)})` }} />
+                        </span>
+                        <small>
+                          {s.used} of {s.calls}
+                        </small>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>

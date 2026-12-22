@@ -43,8 +43,8 @@ function Hero() {
             Start a split
           </Link>
         </p>
-        <small>Stellar testnet. Test money.</small>
       </div>
+      <small>Stellar testnet. Test money.</small>
     </section>
   );
 }

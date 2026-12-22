@@ -7,7 +7,8 @@ import { Chair } from "./Seat";
 import { short, units, usd } from "../data/format";
 import { addrUrl } from "../data/recorded";
 import { errText } from "../data/chain";
-import { left, loadPlans, nowSecs, refreshLimits, refreshSubs, refreshWallet, seatEnds, takeBack, takeBackAlone, useSeat, wallet, type Limit } from "../data/seat";
+import { left, loadPlans, nowSecs, refreshLimits, refreshSubs, refreshWallet, seatEnds, sharedBy, takeBack, takeBackAlone, useSeat, wallet, type Limit } from "../data/seat";
+import { PART } from "../data/splits";
 import { clock } from "../routes/Agent";
 
 function OpenLimit({ l }: { l: Limit }) {
@@ -84,7 +85,10 @@ export function WalletButton() {
             <ul className="j-purse-l">
               {held.map((s) => (
                 <li key={String(s.id)}>
-                  <span>{seat.plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}</span>
+                  <span>
+                    {seat.plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}
+                    {sharedBy(seat, s) ? `, ${PART[sharedBy(seat, s)!.seats]}` : null}
+                  </span>
                   <span>{clock(seatEnds(s) - nowSecs())}</span>
                 </li>
               ))}

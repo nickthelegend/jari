@@ -36,12 +36,13 @@ export async function joinSplit(s: Split, step: (s: Step) => void) {
   after();
 }
 /** One transaction on a split this wallet is in, or buys into. */
-export async function onSplit(note: string, did: string, step: (s: Step) => void, job: (c: NonNullable<typeof P.split>) => Promise<{ hash: string }>, need = 0n) {
+export async function onSplit(note: string, did: string, step: (s: Step) => void, job: (c: NonNullable<typeof P.split>) => Promise<{ hash: string }>, need = 0n): Promise<string> {
   if (need) await readyWallet(need, step);
   step({ id: "split", note });
   const tx = await paying(step, () => job(P.split!));
   step({ id: "split", note: did, ok: true, hash: tx.hash });
   after();
+  return tx.hash;
 }
 export const price = (text: string): bigint | null => (/^\d{1,6}(\.\d{1,7})?$/.test(text.trim()) ? toUnits(text.trim()) : null);
 function after() {

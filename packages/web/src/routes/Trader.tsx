@@ -76,7 +76,7 @@ function First({ t, now }: { t: Trader; now: number }) {
         {c ? (
           <p>
             <b className="j-num">{now < c.endsAt ? clock(c.endsAt - now) : when(c.endsAt)}</b>
-            {now < c.endsAt ? `Its first call opens at ${when(c.endsAt)}` : "It has ended, and waits to be opened."}
+            {now < c.endsAt ? `Call ${c.index + 1} opens at ${when(c.endsAt)}` : "It has ended, and waits to be opened."}
           </p>
         ) : due ? (
           <p>
@@ -112,14 +112,20 @@ function Figures({ t }: { t: Trader }) {
 }
 
 // ---------------------------------------------------------------- the calls
-function Waiting({ c, mine, now }: { c: Pick<Call, "index" | "startsAt" | "endsAt" | "openBy"> & Partial<Call>; mine?: CallMessage; now: number }) {
+/** Up to three wait at once, so each has its number. `say` is for one row only: what the lock is for. */
+function Waiting({ c, mine, now, say }: { say?: boolean; c: Pick<Call, "index" | "startsAt" | "endsAt" | "openBy"> & Partial<Call>; mine?: CallMessage; now: number }) {
   const reduce = useReducedMotion();
   return (
     <motion.li layout={!reduce} className="t-now" data-mine={mine ? "" : undefined} initial={reduce ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 280, damping: 32 }}>
       <Capsule s={mine ? "open" : "sealed"} />
       <div>
         <h3>{mine ? coinLine(mine) : "Locked"}</h3>
-        {mine ? null : <p>Nobody can change it.</p>}
+        {mine ? null : (
+          <p>
+            Call {c.index + 1}
+            {say ? ". Nobody can change it." : null}
+          </p>
+        )}
         {mine?.why ? <p>{mine.why}</p> : null}
         {mine ? (
           <p className="t-yours">
@@ -183,7 +189,7 @@ function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) 
       <ul>
         <AnimatePresence initial={false}>
           {[...open].reverse().map((c) => (
-            <Waiting key={c.index} c={{ ...byIndex.get(c.index), ...c }} mine={mine.get(c.index)} now={now} />
+            <Waiting key={c.index} c={{ ...byIndex.get(c.index), ...c }} mine={mine.get(c.index)} now={now} say={t.record.finished > 0 && c === open[0]} />
           ))}
         </AnimatePresence>
         {gone.map((c) => (

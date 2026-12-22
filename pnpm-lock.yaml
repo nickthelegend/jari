@@ -198,6 +198,9 @@ importers:
 
   packages/trader:
     dependencies:
+      '@anthropic-ai/sdk':
+        specifier: ^1.22.0
+        version: 1.22.0(zod@4.6.7)
       '@jari/node':
         specifier: workspace:*
         version: link:../node
