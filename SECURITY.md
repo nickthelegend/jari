@@ -5,7 +5,7 @@ file is the threat model we built against, contract by contract, and the limits 
 [`packages/contracts/ERRORS.md`](packages/contracts/ERRORS.md); tests named here are in `packages/contracts/*/src/test*.rs`
 (counts in [TESTING.md](TESTING.md)).
 
-General properties of all five contracts:
+General properties of all six contracts:
 
 - **Immutable.** No contract has an upgrade function. Fixing a bug means a new deployment (budget v1 → v2 is the
   example).
@@ -14,6 +14,28 @@ General properties of all five contracts:
 - **Checked arithmetic.** The release profile keeps `overflow-checks = true`.
 - **Explicit auth.** Every state change names who must sign (`require_auth`), and the tests check each of those
   (`auth_is_required_where_it_should_be`, `settle_needs_only_the_solvers_signature`, and others).
+
+## referee: the verifier with no key
+
+What the contract trusts: nobody. It is listed as a milestone's only verifier and decides from its own storage.
+
+- **No evidence is taken from the caller.** `check(job, idx)` reads the stored task and answer, so whoever presses it
+  cannot change the outcome. Test: `anyone_can_check_with_no_signature_and_nobody_can_check_twice`.
+- **Nobody can attest in its name.** The escrow asks the listed verifier for its signature, and only this contract can
+  give it. Test: `nobody_can_attest_in_the_referees_name`.
+- **The buyer's task cannot be swapped.** The milestone's `check_hash` is the hash of the stored task; `attach` accepts
+  only a task with that hash, and only for a job that names the referee. Tests:
+  `attach_takes_only_the_task_the_buyer_committed_to`, `attach_refuses_a_job_that_names_another_verifier`.
+- **The worker's answer cannot be swapped.** Only the hired worker hands in, once, and an answer that differs from the
+  hash already delivered to the escrow is refused. Tests: `only_the_hired_worker_can_hand_in_and_only_once`,
+  `a_worker_who_delivered_one_hash_cannot_file_another_answer`.
+- **Impossible tasks are refused before money moves**, and the largest allowed task and answer fit in one transaction.
+  Tests: `a_task_nobody_could_pass_is_refused_before_any_money_moves`, `the_largest_task_and_answer_can_be_checked`.
+- **Answers are public.** They sit on chain from hand-in, so the referee fits work whose answer may be read by anyone.
+- **Known limit: it checks form, not worth.** Exact quotes and exact sums are proven. Whether a quote is a *useful* one
+  is not; the buyer writes the task that says what counts.
+- **Known limit: copied answers.** Another worker can read an answer once it is handed in, but only the hired worker can
+  file one for a job, so copying it earns nothing.
 
 ## intents: swap and yield intents
 
@@ -47,6 +69,9 @@ What the contract trusts: the Soroswap router for the quote, and nothing the sol
 - **Defaults.** If the winner does not settle, anyone calls `expire` after the fill window: the user is refunded in
   full and the registry records a default against the winner. Test:
   `expire_refunds_the_user_and_records_the_winners_default`.
+- **A floor out of reach.** Horizon counts classic liquidity that a contract cannot use, so a Horizon floor can be higher
+  than any route a solver has. The money would then wait for the window to close. Ava's swap tool reads both prices first
+  and posts nothing in that case; a program calling the contract directly has to make that comparison itself.
 - **Known limit: no solver bond.** A registered solver can win with a bid it never settles and hold an intent for the
   fill window (60 ledgers in the demo, about 5 minutes). The cost to it is a recorded default, not money.
 - **Yield: look-alike pools.** Both the benchmark pool and the pool a solver picks must satisfy `is_pool` on the Blend
@@ -166,21 +191,30 @@ contracts store an admin but expose no admin-only function.
 
 ## Off-chain components
 
+- **Quill and Smudge** hold their own keys and no AI. They accept only jobs whose verifier is the referee, and the page
+  runs them itself when no server answers. A page that closes mid-job leaves an open job, which anyone can refund to the
+  buyer after its deadline.
 - **Verifiers are team-run.** Schema check, Test runner and Quorum 1–3 run in the agent server under team keys. The
   Haiku rubric is never the only check: the quorum's rubric runs only after the deterministic schema and quote checks
   pass, and a failed deterministic check always means FAIL on chain.
 - **Test runner sandbox.** Delivered code runs in a child process with an empty environment, a 20 s timeout and
-  Node's permission model (read-only to its temp dir, no writes, no child processes, no network); the unit tests
-  check that writes and network are refused. Node documents its permission model as a safeguard, not a sandbox
+  Node's permission model (read-only to its temp dir, no writes, no child processes). Node 25 and newer refuse the
+  network too; on older versions the runner takes sockets and name lookups away before the delivered code loads. The unit
+  tests try a file write and nine ways to the network, in both modes. Node documents its permission model as a safeguard, not a sandbox
   for hostile code; run untrusted providers' code on an isolated machine.
 - **Page fetches.** The Schema check fetches the page fresh; a page that changes between the provider's read and the
   check can fail an honest provider. The page text it used is stored by sha256 so the verdict can be re-run.
-- **Solvers, providers and Relay are team-run** and say so on chain. No outside solver exists yet.
+- **Solvers, providers and Relay are team-run** and say so on chain, except the guests people make on the Solvers page. No
+  independent solver exists yet.
 - **Testnet prices are not arbitraged.** The recorded surplus came from mispriced testnet pools; it demonstrates the
   mechanism, not a market edge.
 
 ## Keys
 
+- **Browser wallets** are testnet keys made by the page and kept in that browser's storage. Anything that can run script on
+  the page can read them. They hold Friendbot money and must never hold more.
+- **Identities a server makes for itself** are written to `.pumasi/agents.env` (mode 600, gitignored) before any money is
+  sent to them, so an interrupted start can be resumed. In the container they live in the `/data` volume.
 - Every key lives in the stellar CLI keystore (`pnpm identities` creates `pumasi-*` identities). `pnpm run env`
   writes them into `.env` with mode 600; `.env` and `*.secret` are gitignored and only `.env.example` (empty values)
   is committed. Scripts print public keys and variable names only.
@@ -192,8 +226,8 @@ contracts store an admin but expose no admin-only function.
 
 ## Not audited
 
-No third party has reviewed these contracts or the agent server. The tests (64 contract tests against Soroswap's
-and Blend's real wasm, 109 unit tests, 26 live tests) and `pnpm verify` are our own.
+No third party has reviewed these contracts or the agent server. The tests (83 contract tests against Soroswap's
+and Blend's real wasm, 137 unit tests, 33 live tests) and `pnpm verify` are our own.
 
 ## Reporting
 
