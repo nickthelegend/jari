@@ -12,7 +12,7 @@ file says how and at which ledger).
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **8/8** |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
-| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **24/24** |
+| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **26/26** |
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **5/5**; a sixth opens its calls and takes 40 minutes (`RUN_LONG=1`) |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | The same between two installs of the server's containers, each with its own data | `bash deploy/check.sh sealed` | Docker, testnet, 45 minutes | sealed at the first ([`b19692eb`](https://stellar.expert/explorer/testnet/tx/b19692ebb241da285eb22aa8573f0adb126ffef5ba1945f84165075d4afced45)), which then refused to seal another; opened in time at the second ([`366fc34b`](https://stellar.expert/explorer/testnet/tx/366fc34b9dd85beb0c593a7e33c0522ecb20b61e563f0eff103cc761c39cd2ae)); none missed |
@@ -36,7 +36,7 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-six unit suites (**322** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
+six unit suites (**324** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so most live suites run by hand. Without a key it
