@@ -94,7 +94,7 @@ a.eyebrow:hover .eyebrow-arrow { transform: translateX(3px); }
 .nav-net { gap: 7px; }
 .nav-net .dot { animation: pulse 2.4s var(--ease) infinite; }
 .nav-menu { display: none; }
-.nav-sheet { pointer-events: auto; position: fixed; inset: 0; z-index: -1; background: rgb(2 2 2 / 0.94); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); padding: calc(var(--nav-h) + var(--s-5)) var(--margin) var(--s-8); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-5); }
+.nav-sheet { pointer-events: auto; position: fixed; inset: 0; z-index: -1; background: #020202; padding: calc(var(--nav-h) + var(--s-5)) var(--margin) var(--s-8); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-5); }
 .nav-sheet nav { display: flex; flex-direction: column; }
 .nav-sheet-link { display: flex; align-items: center; justify-content: space-between; min-height: 60px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 28px; font-weight: 620; letter-spacing: -0.035em; }
 .nav-sheet-link.active::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }

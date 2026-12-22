@@ -109,7 +109,11 @@ function ResultTile({ p }: { p: Purchase }) {
       label={
         <>
           <Amount v={p.amount} token={p.token} />
-          <span className="tile-key">{p.key ? <b className="mono">{p.key.slice(0, 32).match(/.{8}/g)!.join(" ")}</b> : <Icon name="lock" size={72} />}</span>
+          <span className="tile-subs">
+            <span>
+              <Avatar name={who} size={64} /> {who}
+            </span>
+          </span>
           <span className="tile-mark">{p.status}</span>
         </>
       }

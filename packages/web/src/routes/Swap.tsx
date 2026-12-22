@@ -8,7 +8,7 @@ import { Broken, plain } from "../ui/Broken";
 import { Drawer, Facts } from "../ui/Drawer";
 import { Rail, part } from "../ui/Rail";
 import { TxLines } from "../ui/TxLines";
-import { Avatar, BtnIco, TeamRun } from "../ui/primitives";
+import { Avatar, BtnIco, heads, TeamRun } from "../ui/primitives";
 import { useSolvers } from "../ui/Solver";
 import { units } from "../data/format";
 import { PROOF, D, tokenName } from "../data/recorded";
@@ -53,7 +53,7 @@ function Coin() {
       clearTimeout(t);
     };
   }, [amt, again]);
-  const out = q.lanes[0] && q.s !== "error" ? big(q.lanes[0].out) : "0";
+  const out = q.s === "idle" ? "0" : q.lanes[0] && q.s !== "error" ? big(q.lanes[0].out) : ""; // no price yet, no number
   const noPath = /no strict-send path/i.test(q.e ?? "");
   const n = q.lanes.length;
   return (
@@ -241,7 +241,7 @@ export function Swap() {
             ) : q.data?.yields.length ? (
               <>
                 <div className="table-wrap yld">
-                  <table className="table">
+                  <table className="table" style={heads("Parked USDC", "Got back", "Blend alone", "Extra", "Solver")}>
                     <thead>
                       <tr>
                         <th className="r">Parked USDC</th>
