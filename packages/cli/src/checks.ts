@@ -24,7 +24,7 @@ export function modelCheck(agents: Agent[], claude: Claude): boolean {
     const ok = s.state !== "offline";
     any ||= ok;
     const on = a.model.runs === "computer" ? "on this computer" : `on your API key, $${claude.spend.usd.toFixed(2)} of $${claude.spend.dailyUsd.toFixed(2)} used today`;
-    row(ok, "model", s.state === "online" ? `${a.name}: ${a.model.name} ${on}` : s.state === "offline" ? `${a.name}: ${a.model.runs === "api" && !claude.ready ? "needs ANTHROPIC_API_KEY in .env" : s.reason}` : `${a.name}: ${s.reason}. Run: pnpm model`);
+    row(ok, "model", s.state === "online" ? `${a.name}: ${a.model.name} ${on}` : s.state === "offline" ? `${a.name}: ${a.model.runs === "api" && !claude.ready ? "needs ANTHROPIC_API_KEY in .env" : s.reason}` : `${a.name}: ${s.reason}${s.state === "needs-model" ? ". Run: pnpm model" : ""}`);
   }
   return any;
 }

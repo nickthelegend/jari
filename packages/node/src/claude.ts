@@ -1,8 +1,9 @@
 /** Claude with tools, on the owner's own paid API key. Text and tool calls stream; an abort stops the bill. */
+import { randomUUID } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import type { RunEvent } from "./agents.js";
 import { Pipe } from "./pipe.js";
-import { readJson, writeJson } from "./files.js";
+import { lock, readJson, writeJson } from "./files.js";
 import { useTool, type Job, type Tool } from "./tools.js";
 
 interface Price {
@@ -33,53 +34,72 @@ export function mostUsd(model: string, bytes: number, maxTokens: number): number
 interface SpendBook {
   day: string;
   usd: number;
-  /** Calls on their way, each at the most it can cost. */
-  open: Record<string, number>;
+  /** Calls on their way, each at the most it can cost, and which program made it. */
+  open: Record<string, { most: number; by: string }>;
 }
+const today = () => new Date().toISOString().slice(0, 10);
 /**
- * What the key has cost today, for all agents together. A stranger's questions must not run up the owner's bill, so the
- * most a call can cost is set aside, on disk, before the call is made. Calls that run at the same time can't pass the
- * limit together, and one that was open when the server stopped counts in full.
+ * What the key has cost today, for everything that uses this folder: all agents, and any other program beside them. A
+ * stranger's questions must not run up the owner's bill, so the most a call can cost is set aside, on disk, before the
+ * call is made. Calls that run at the same time can't pass the limit together, and one that was open when its program
+ * stopped counts in full.
  */
 export class Spend {
   readonly dailyUsd: number;
-  private readonly book: SpendBook;
-  private next = 0;
   constructor(
     private readonly file: string,
     dailyUsd: number | string = process.env.JARI_DAILY_USD || 1,
+    /** A name of its own for each program that shares the file. */
+    private readonly by = "agents",
   ) {
     this.dailyUsd = Number(dailyUsd);
     if (!Number.isFinite(this.dailyUsd) || this.dailyUsd < 0) throw new Error(`JARI_DAILY_USD is an amount in dollars, like 2. It is "${dailyUsd}"`);
-    const was = readJson<Partial<SpendBook>>(file);
-    this.book = { day: was?.day ?? this.today(), usd: (was?.usd ?? 0) + Object.values(was?.open ?? {}).reduce((x, y) => x + y, 0), open: {} };
+    this.change((b) => {
+      for (const [id, h] of Object.entries(b.open))
+        if (h.by === by) {
+          b.usd += h.most;
+          delete b.open[id];
+        }
+    });
   }
-  private today = () => new Date().toISOString().slice(0, 10);
   /** At midnight UTC the day starts at zero; calls still on their way count for the new day. */
-  private now(): SpendBook {
-    if (this.book.day !== this.today()) Object.assign(this.book, { day: this.today(), usd: 0 });
-    return this.book;
+  private read(): SpendBook {
+    const b = readJson<SpendBook>(this.file) ?? { day: today(), usd: 0, open: {} };
+    return b.day === today() ? { ...b, open: b.open ?? {} } : { day: today(), usd: 0, open: b.open ?? {} };
   }
+  private change<T>(f: (b: SpendBook) => T): T {
+    const unlock = lock(`${this.file}.lock`);
+    try {
+      const b = this.read();
+      const out = f(b);
+      writeJson(this.file, b);
+      return out;
+    } finally {
+      unlock();
+    }
+  }
+  private free = (b: SpendBook) => Math.max(0, this.dailyUsd - b.usd - Object.values(b.open).reduce((x, y) => x + y.most, 0));
   get usd() {
-    return this.now().usd;
+    return this.read().usd;
   }
   get left() {
-    const b = this.now();
-    return Math.max(0, this.dailyUsd - b.usd - Object.values(b.open).reduce((x, y) => x + y, 0));
+    return this.free(this.read());
   }
   /** Sets `most` dollars aside. Null when that doesn't fit today. Settle it with what the call did cost, or with nothing when nobody can tell. */
   hold(most: number): ((cost?: number) => void) | null {
-    if (!(most <= this.left)) return null;
-    const id = String(this.next++);
-    const b = this.now();
-    b.open[id] = most;
-    writeJson(this.file, b);
-    return (cost = most) => {
-      if (!(id in this.book.open)) return;
-      delete this.now().open[id];
-      this.book.usd += Math.min(cost, most);
-      writeJson(this.file, this.book);
-    };
+    const id = randomUUID();
+    const fits = this.change((b) => {
+      if (!(most <= this.free(b))) return false;
+      b.open[id] = { most, by: this.by };
+      return true;
+    });
+    if (!fits) return null;
+    return (cost = most) =>
+      this.change((b) => {
+        if (!b.open[id]) return;
+        delete b.open[id];
+        b.usd += Math.min(cost, most);
+      });
   }
 }
 

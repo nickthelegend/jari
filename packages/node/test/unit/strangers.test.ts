@@ -1,5 +1,6 @@
 /** What a public address meets: the owner's daily limit, crowds, and links into private networks. */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -42,6 +43,18 @@ describe("the owner's limit for the day, for all agents together", () => {
     expect([b.usd, b.left]).toEqual([expect.closeTo(1.3, 9), expect.closeTo(0.7, 9)]);
     expect(b.hold(0.8)).toBeNull();
     expect(new Spend(f, 2).usd).toBeCloseTo(1.3, 9);
+  });
+  it("is one limit for several programs that share the folder", async () => {
+    const f = file();
+    const one = `import { Spend } from ${JSON.stringify(join(import.meta.dirname, "../../dist/claude.js"))}; const s = new Spend(${JSON.stringify(f)}, 1.005, process.argv[1]); let n = 0; for (let i = 0; i < 200; i++) { const h = s.hold(0.01); if (h) { n++; h(0.01); } } console.log(n);`;
+    const got = await Promise.all(["a", "b", "c", "d"].map((by) => new Promise<number>((ok, no) => execFile(process.execPath, ["--input-type=module", "-e", one, by], (e, out) => (e ? no(e) : ok(Number(out)))))));
+    expect(got.reduce((x, y) => x + y, 0)).toBe(100);
+    expect(new Spend(f, 1.005).left).toBeCloseTo(0.005, 9);
+    // a program that starts again pays for its own open calls, not for its neighbour's
+    const g = file();
+    new Spend(g, 1, "trader").hold(0.2);
+    expect(new Spend(g, 1, "agents").usd).toBe(0);
+    expect(new Spend(g, 1, "trader").usd).toBeCloseTo(0.2, 9);
   });
   it("starts at zero on a new day, and keeps counting what is still running", () => {
     const f = file();

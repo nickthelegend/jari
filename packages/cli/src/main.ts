@@ -81,7 +81,7 @@ async function main() {
       readPointedKey();
       const weights = new Weights();
       const local = new LocalModel(weights);
-      const claude = new Claude(new Spend(resolve(localDir(), "node/spend.json")));
+      const claude = new Claude(new Spend(resolve(localDir(), "node/spend.json"), undefined, "doctor"));
       const agents = findAgents(folders(positionals)).map((f) => makeAgent(f, { local, proof: new Proofreader(local), claude }));
       await Promise.all(agents.map((a) => a.look?.()));
       const ok = [await sandboxCheck(), modelCheck(agents, claude), await walletCheck()];
