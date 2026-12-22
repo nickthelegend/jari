@@ -14,8 +14,20 @@ export const PART: Record<number, string> = { 2: "half", 3: "a third", 4: "a qua
 export const splitPath = (id: bigint | string) => `/split/${id}`;
 export const iAmIn = (s: Split) => s.members.find((m) => m.address === wallet().publicKey()) ?? null;
 
-/** The most people this plan may be shared by; 0 while it isn't known, and for a plan nobody may share. */
-export const useAllowed = (plan: string | undefined): number => useChain(P.split && plan ? `split:allowed:${plan}` : null, () => P.split!.allowed(BigInt(plan!))).data ?? 0;
+/**
+ * The most people this plan may be shared by; 0 while it isn't known, and for a plan nobody may share. An owner says yes
+ * some seconds after the plan is on sale, so a no is asked again.
+ */
+export function useAllowed(plan: string | undefined): number {
+  const { data, retry } = useChain(P.split && plan ? `split:allowed:${plan}` : null, () => P.split!.allowed(BigInt(plan!)));
+  const no = Boolean(plan) && !data;
+  useEffect(() => {
+    if (!no) return;
+    const t = setInterval(() => document.visibilityState === "visible" && retry(), 10_000);
+    return () => clearInterval(t);
+  }, [no, plan, retry]);
+  return data ?? 0;
+}
 export const useMySplits = () => useChain("split:mine", () => (P.split ? P.split.mine(wallet().publicKey()) : Promise.resolve([])));
 
 export const startOp = (plan: bigint, periods: number, seats: number) => P.split!.op("start", [sv.address(ASKING), sv.u64(plan), sv.u32(periods), sv.u32(seats), sv.u64(nowSecs() + WAIT)]);

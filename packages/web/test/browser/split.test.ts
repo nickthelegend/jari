@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const [NODE, WEB] = [8796, 5196];
@@ -36,9 +36,11 @@ async function until<T>(what: string, look: () => Promise<T | null | undefined |
 let browser: Browser;
 let agent: string;
 const broken: string[] = [];
+const open = new Map<string, Page>();
 async function person(name: string, width = 1280, height = 800): Promise<Page> {
   const p = await (await browser.newContext({ viewport: { width, height } })).newPage();
   p.on("pageerror", (e) => broken.push(`${name}: ${e.message}`));
+  open.set(name, p);
   return p;
 }
 const press = (p: Page, name: RegExp | string) => p.getByRole("button", { name }).first().click();
@@ -62,6 +64,15 @@ beforeAll(async () => {
   agent = `http://localhost:${WEB}/traders/${on.owner}/snapback`;
   browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
 }, 600_000);
+
+/** What each of them saw, when something fails: pictures in `failed/`, which GitHub keeps for a week. */
+afterEach(async ({ task }) => {
+  if (task.result?.state !== "fail") return;
+  const to = resolve(ROOT, "packages/web/test/browser/failed");
+  mkdirSync(to, { recursive: true });
+  for (const [name, p] of open) await p.screenshot({ path: join(to, `${name}.png`), fullPage: true }).catch(() => {});
+  console.error(`${broken.join("\n")}\n${log.slice(-3000)}`);
+});
 
 afterAll(async () => {
   await browser?.close();

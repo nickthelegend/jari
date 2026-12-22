@@ -34,3 +34,11 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Three browsers, one split
         run: pnpm test:browser
+      - name: What they saw
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed
+          path: packages/web/test/browser/failed
+          retention-days: 7
+          if-no-files-found: ignore

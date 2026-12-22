@@ -6,6 +6,7 @@ target/
 !.env.example
 *.log
 cargo.txt
+packages/web/test/browser/failed/
 .DS_Store
 *.tsbuildinfo
 .vite/
