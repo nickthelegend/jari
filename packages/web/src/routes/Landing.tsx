@@ -10,6 +10,7 @@ import { Said } from "./Chat";
 import { rowsOf, useNodes } from "../data/nodes";
 import { usd } from "../data/format";
 import { useChain } from "../data/chain";
+import { D, EXPLORER } from "../data/recorded";
 import { firstRun, terminal, turnAt } from "../data/firstRun";
 import { ledger } from "../data/ledger";
 
@@ -152,6 +153,13 @@ function Ledger() {
           </li>
         ))}
       </ul>
+      <p className="j-fine">
+        Test money. The first ones are our own tests.{" "}
+        <a className="tx-link mono" href={`${EXPLORER}/contract/${D.contracts.market.contract}`} target="_blank" rel="noreferrer">
+          The contract
+          <Icon name="ext" size={14} />
+        </a>
+      </p>
     </section>
   );
 }

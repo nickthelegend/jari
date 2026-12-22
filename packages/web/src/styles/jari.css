@@ -97,6 +97,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
   .j-agent { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
   .j-stage { position: relative; top: 0; height: min(32svh, 290px); }
   .j-try .j-box textarea { max-height: 150px; }
+  .j-box .j-sample { position: absolute; top: 9px; right: 6px; }
   .j-side { padding-top: 20px; gap: 20px; }
   .j-seat, .j-need { padding: 20px; }
 }
@@ -115,7 +116,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-seat .j-pick label { flex: 1; }
 
 /* message box */
-.j-box { display: grid; gap: 8px; padding: 18px 12px 12px 20px; border-radius: 28px; background: #1a1a1a; box-shadow: inset 0 0 0 1px rgb(255 255 253 / 0.07); transition: box-shadow 160ms var(--ease); }
+.j-box { position: relative; display: grid; gap: 8px; padding: 18px 12px 12px 20px; border-radius: 28px; background: #1a1a1a; box-shadow: inset 0 0 0 1px rgb(255 255 253 / 0.07); transition: box-shadow 160ms var(--ease); }
 .j-box:focus-within { box-shadow: inset 0 0 0 1.5px rgb(255 255 253 / 0.42); }
 .j-box textarea { width: 100%; min-height: 56px; max-height: 320px; padding: 0 8px 0 0; border: 0; outline: 0; resize: none; background: transparent; font-size: 18px; line-height: 1.5; color: var(--ink); }
 .j-box textarea::placeholder { color: #9b9b9b; opacity: 1; }
@@ -293,6 +294,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .ln-ledger ul { list-style: none; margin: clamp(24px, 3vw, 44px) 0 0; padding: 0; }
 .ln-ledger li { display: grid; grid-template-columns: 1.2fr 1fr 1fr; align-items: baseline; gap: 16px; padding: 22px 0; border-top: 1px solid #242424; font-size: clamp(18px, 1.7vw, 24px); }
 .ln-ledger b { font-weight: 640; }
+.ln-ledger > p { margin: 18px 0 0; }
 .ln-ledger li > :last-child { text-align: right; color: #a8a8a8; }
 .ln-faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px clamp(28px, 5vw, 80px); }
 .ln-faq h2 { font-size: clamp(38px, 4.8vw, 72px); }

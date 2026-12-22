@@ -91,7 +91,7 @@ export function Composer(p: {
       <div className="j-box-row">
         {p.children}
         {p.sample && !p.value ? (
-          <button type="button" className="j-quiet" onClick={() => p.onChange(p.sample!)}>
+          <button type="button" className="j-quiet j-sample" onClick={() => p.onChange(p.sample!)}>
             Sample
           </button>
         ) : null}
