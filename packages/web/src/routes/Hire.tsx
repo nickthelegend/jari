@@ -148,7 +148,11 @@ function Answer({ task, value, onChange }: { task: RefTask; value: RefAnswer; on
 
 /** One line for what went wrong and what to do; the chain's own words stay a tap away. */
 function Trouble({ error }: { error: string }) {
-  const say = /insufficient|underfunded|not enough/i.test(error)
+  const say = /to store this right now/.test(error)
+    ? "Testnet storage costs too much right now."
+    : /may have gone through/.test(error)
+    ? "It may have gone through. Check first."
+    : /insufficient|underfunded|not enough/i.test(error)
     ? "Not enough XLM. Pick a smaller amount."
     : /NotFound/.test(error)
       ? "There is no such job."
@@ -277,9 +281,10 @@ export function HireDesk() {
     // the wallet may not exist yet, so the simulation borrows a public account that does
     return P.referee.op("post", P.referee.postArgs({ buyer: P.chain.readAccount, provider: D.accounts.hazy, token: TESTNET.xlm, amount: BigInt(pay) * 10_000_000n, task: d.task, deadline: BigInt(Math.floor(Date.now() / 1000) + 3600) }));
   });
-  const cost = st.cost ?? quote.cost;
-  const short = drafting && wallet.balance !== null && wallet.balance < BigInt(pay + 1) * 10_000_000n + (cost ?? 10_000_000n) + FEE_MARGIN;
-  const problem = d.problem ?? (quote.tooMuch ? "Testnet storage costs too much right now." : short ? `Only ${units(wallet.balance!, 2)} XLM left. Pick a smaller amount.` : null);
+  const cost = st.cost ?? quote;
+  const spare = wallet.balance === null ? null : wallet.balance - (cost ?? 10_000_000n) - FEE_MARGIN - 10_000_000n; // left for the worker after the fee
+  const short = drafting && spare !== null && spare < BigInt(pay) * 10_000_000n;
+  const problem = d.problem ?? (!short ? null : spare! < 50_000_000n ? "Testnet storage costs too much right now." : `Only ${units(wallet.balance!, 2)} XLM left. Pick a smaller amount.`);
 
   const go = () => {
     if (problem || !drafting) return;

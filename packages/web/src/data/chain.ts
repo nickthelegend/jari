@@ -4,7 +4,7 @@
  * loading / ok / error with the RPC error verbatim.
  */
 import { useCallback, useEffect, useState } from "react";
-import { BudgetClient, PumasiError, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@pumasi/sdk";
+import { BudgetClient, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@pumasi/sdk";
 import { D } from "./recorded";
 
 export const P = connect(D);
@@ -66,17 +66,17 @@ export function useChain<T>(key: string | null, fn: () => Promise<T>): Q<T> {
  * moment after the call stops changing, and again every 30 s. null = not known
  * (the chain is busy or would refuse the call; sending it says why).
  */
-export function useCost(key: string | null, op: () => Parameters<typeof P.chain.cost>[0]): { cost: bigint | null; tooMuch: boolean } {
-  const [st, setSt] = useState<{ cost: bigint | null; tooMuch: boolean }>({ cost: null, tooMuch: false });
+export function useCost(key: string | null, op: () => Parameters<typeof P.chain.cost>[0]): bigint | null {
+  const [cost, setCost] = useState<bigint | null>(null);
   useEffect(() => {
-    if (!key) return setSt({ cost: null, tooMuch: false });
+    if (!key) return setCost(null);
     let live = true;
     const read = () =>
       Promise.resolve()
         .then(() => P.chain.cost(op()))
         .then(
-          (cost) => live && setSt({ cost, tooMuch: false }),
-          (e) => live && setSt({ cost: null, tooMuch: e instanceof PumasiError && e.detail.stage === "fee" }),
+          (c) => live && setCost(c),
+          () => live && setCost(null),
         );
     const t = setTimeout(read, 400);
     const every = setInterval(read, 30_000);
@@ -87,7 +87,7 @@ export function useCost(key: string | null, op: () => Parameters<typeof P.chain.
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return st;
+  return cost;
 }
 
 /** Run `fn` over ids with at most `k` in flight (public RPC is shared; be polite). */
