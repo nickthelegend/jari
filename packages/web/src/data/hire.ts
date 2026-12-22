@@ -157,9 +157,11 @@ export function useHire(wallet: ReturnType<typeof useWallet>, openJob: string | 
       try {
         const [job, task, answer, verdict] = await Promise.all([P.escrow.job(id), P.referee.task(id), P.referee.answer(id), P.referee.verdict(id)]);
         if (!task) throw new Error(`Job #${idText} was not posted through the referee; see /jobs/${idText}.`);
-        const worker = await whoIs(job.provider);
+        // naming the worker can mean funding this page's own two, so the job is shown first and named after
+        const worker = job.provider === (you.current ??= localKey("you")).publicKey() ? "you" : undefined;
         const phase: Phase = verdict ? "done" : answer ? "answered" : job.status !== "Open" ? "expired" : worker === "you" ? "yours" : "working";
         patch(n, { phase, job, task, answer: answer ?? undefined, verdict: verdict ?? undefined, worker });
+        if (!worker) void whoIs(job.provider).then((w) => patch(n, { worker: w }));
         const latest = (await P.chain.server.getLatestLedger()).sequence;
         from.current = Math.max(1, latest - Math.min(100_000, Math.ceil((Date.now() / 1000 - Number(job.createdAt)) / 5) + 60));
         const ev = await events(["referee.post", "referee.handin", "referee.check"], from.current).catch(() => []);
@@ -181,7 +183,14 @@ export function useHire(wallet: ReturnType<typeof useWallet>, openJob: string | 
       void open(openJob);
     }
   }, [openJob, open]);
-  useEffect(() => () => void run.current++, []);
+  // leaving drops what is in flight; coming back (React mounts twice in development) opens the job again
+  useEffect(
+    () => () => {
+      run.current++;
+      opened.current = null;
+    },
+    [],
+  );
 
   const post = useCallback(
     async (task: RefTask, worker: HireWorker, xlm: number) => {
