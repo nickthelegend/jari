@@ -29,8 +29,8 @@ const sim = (stroops: bigint) =>
 const offer = (stroops: bigint) => payWith(payer, plain(), sim(stroops), Number(feeFor(stroops).resource));
 
 describe("the fee a call offers", () => {
-  it("adds a flat margin to the simulated fee and reports the cost without it", () => {
-    expect(feeFor(13n * XLM)).toEqual({ resource: 13n * XLM + FEE_MARGIN, cost: 13n * XLM + 100n });
+  it("adds five percent to the simulated fee and reports the cost without it", () => {
+    expect(feeFor(13n * XLM)).toEqual({ resource: (13n * XLM * (100n + FEE_MARGIN)) / 100n, cost: 13n * XLM + 100n });
   });
   it("just under 429.5 XLM: a normal transaction, offering all one can carry", () => {
     for (const asked of [427n * XLM, FEE_LIMIT - 100n]) {
@@ -46,7 +46,7 @@ describe("the fee a call offers", () => {
     const t = offer(asked) as FeeBumpTransaction;
     expect(t).toBeInstanceOf(FeeBumpTransaction);
     const inner = t.innerTransaction;
-    expect([BigInt(inner.fee), BigInt(t.fee)]).toEqual([0n, asked + FEE_MARGIN + 200n]);
+    expect([BigInt(inner.fee), BigInt(t.fee)]).toEqual([0n, (asked * (100n + FEE_MARGIN) + 99n) / 100n + 200n]);
     for (const x of [t, inner]) expect(payer.verify(x.hash(), x.signatures[0].signature)).toBe(true);
     expect([inner.sequence, JSON.stringify(inner.operations)]).toEqual([plain().sequence, JSON.stringify(plain().operations)]);
     expect(new Set(hashesOf(t)).size).toBe(2);

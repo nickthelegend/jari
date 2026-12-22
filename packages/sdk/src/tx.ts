@@ -25,21 +25,21 @@ import {
 import { TESTNET, UNIT, type NetworkConfig } from "./network.js";
 import { ERRORS, JariError, type ContractKind } from "./errors.js";
 import { SentError, payWith, sendOnce, spendable, type Payable } from "./fee-bump.js";
+import { OutOfReachError, topUp } from "./top-up.js";
 
 /** The most a normal transaction can offer: its fee is a 32-bit number of stroops, about 429.5 XLM. A dearer call goes in a fee bump. */
 export const FEE_LIMIT = 4_294_967_295n;
 /**
- * 5 XLM on top of every simulated fee. Storage rent follows the size of the
- * whole ledger and can rise between the simulation and the ledger that runs the
- * tx. The network gives back whatever part of it is not used.
+ * Percent offered on top of every simulated fee. Storage rent follows the size of the whole ledger and can rise between
+ * the simulation and the ledger that runs the tx. The network gives back whatever part of it is not used.
  */
-export const FEE_MARGIN = 50_000_000n;
+export const FEE_MARGIN = 5n;
 
 /** The fee to offer for a simulated cost. The margin never pushes a call that fits a normal transaction out of it. */
 export function feeFor(resourceFee: bigint, margin = FEE_MARGIN): { resource: bigint; cost: bigint } {
   const base = BigInt(BASE_FEE);
   const cost = resourceFee + base;
-  const resource = resourceFee + margin;
+  const resource = resourceFee + (resourceFee * margin + 99n) / 100n;
   return { resource: cost <= FEE_LIMIT && resource + base > FEE_LIMIT ? FEE_LIMIT - base : resource, cost };
 }
 
@@ -49,6 +49,18 @@ export function isFeeShort(result: xdr.TransactionResult): boolean {
   const r: any = top?.innerResultPair?.result?.result ?? top; // inside a fee bump
   const ops: any[] = r?.results ?? [];
   return ops.some((o) => o?.tr?.invokeHostFunctionResult?.type === "invokeHostFunctionInsufficientRefundableFee");
+}
+
+/** Under 1 XLM a wallet that has any can pay, and asking first would cost a request for every call. */
+const WORTH_ASKING = 10_000_000n;
+class ShortError extends Error {
+  constructor(
+    /** Stroops missing, and what the call costs. */
+    readonly short: bigint,
+    readonly cost: bigint,
+  ) {
+    super("This wallet can't pay for the next step");
+  }
 }
 
 export interface Submitted<T = unknown> {
@@ -71,7 +83,7 @@ export interface SubmitOptions<T> {
   authLedgers?: number;
   /** Called with the simulated network cost (stroops) before anything is signed. Throw to stop. */
   onCost?: (stroops: bigint) => void | Promise<void>;
-  /** Stroops offered on top of the simulated fee (default FEE_MARGIN). */
+  /** Percent offered on top of the simulated fee (default FEE_MARGIN). */
   feeMargin?: bigint;
 }
 
@@ -140,6 +152,8 @@ export class Chain {
   readonly kinds = new Map<string, ContractKind>();
   /** An existing account used as the source of read-only simulations. */
   readAccount: string;
+  /** Called while a wallet that can't pay for its next step gets more test XLM, once for each top-up. */
+  onTopUp?: (i: number, of: number) => void;
 
   constructor(opts: Partial<NetworkConfig> & { readAccount?: string; kinds?: Record<string, ContractKind> } = {}) {
     this.net = {
@@ -223,7 +237,8 @@ export class Chain {
    * ledger simulate the same number and the later one touches an entry it never
    * declared. The host rolls that back with no contract error; nothing moved, so
    * it is simulated and sent again. A contract's own refusal is never retried.
-   * A fee that ran short is simulated again and sent once more with twice the margin.
+   * A fee that ran short is simulated again and sent once more with three times the margin.
+   * A wallet that can't pay for the call gets more test XLM first, and the call is simulated again.
    */
   async submit<T = xdr.ScVal>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
     const t0 = Date.now();
@@ -233,16 +248,29 @@ export class Chain {
       try {
         return await this.submitOnce(source, op, opts, t0, margin);
       } catch (e) {
+        if (e instanceof ShortError) {
+          await this.getMore(source.publicKey(), e, opts.label ?? opOrFn(op));
+          continue;
+        }
         const d = e instanceof JariError ? e.detail : undefined;
         if (d?.feeShort) {
           if (short) throw e;
           short = true;
-          margin = 2n * FEE_MARGIN;
+          margin = 3n * FEE_MARGIN;
           continue;
         }
         if (!d || d.stage !== "chain" || !d.ledger || d.code !== undefined || i >= 5) throw e;
         await new Promise((r) => setTimeout(r, Math.random() * 3000));
       }
+    }
+  }
+
+  private async getMore(wallet: string, e: ShortError, label: string) {
+    try {
+      await topUp(this.server, wallet, e.short, { onEach: this.onTopUp, horizon: this.net.horizonUrl });
+    } catch (x) {
+      if (x instanceof OutOfReachError) throw new JariError(`${label}: storing this costs ${(e.cost / UNIT).toLocaleString("en-US")} test XLM right now, more than the faucet can give one wallet. Nothing was sent.`, { stage: "fee" });
+      throw x;
     }
   }
 
@@ -273,11 +301,11 @@ export class Chain {
       if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, target);
     }
     const fee = feeFor(BigInt(sim.minResourceFee), margin);
-    if (fee.cost > FEE_LIMIT) {
+    // judged here and not earlier: before the signatures, a simulation prices each nonce for the longest time there is
+    if (fee.resource > WORTH_ASKING) {
+      const needs = fee.resource + 2n * BigInt(BASE_FEE);
       const has = await spendable(this.server, source.publicKey());
-      if (has < fee.resource + 2n * BigInt(BASE_FEE)) {
-        throw new JariError(`${label}: the network asks ${fee.cost / UNIT} XLM to store this right now and this wallet has ${has / UNIT}. Nothing was sent.`, { stage: "fee" });
-      }
+      if (has < needs) throw new ShortError(needs - has, fee.cost);
     }
     await opts.onCost?.(fee.cost);
     return this.send(payWith(source, tx, sim, Number(fee.resource)), label, target, t0, opts);

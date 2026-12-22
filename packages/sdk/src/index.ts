@@ -4,6 +4,8 @@ export * from "./errors.js";
 export * from "./scval.js";
 export * from "./tx.js";
 export { SentError, hashesOf, payWith, sendOnce, spendable, type Payable } from "./fee-bump.js";
+export { EACH as TOP_UP, MOST as TOP_UPS_MOST, OutOfReachError, topUp, topUpsFor, topUpsUsed, type TopUp } from "./top-up.js";
+export * from "./rent.js";
 export * from "./types.js";
 export * from "./horizon.js";
 export * from "./commitment.js";

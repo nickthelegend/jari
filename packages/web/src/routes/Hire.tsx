@@ -282,7 +282,7 @@ export function HireDesk() {
     return P.referee.op("post", P.referee.postArgs({ buyer: P.chain.readAccount, provider: D.accounts.hazy, token: TESTNET.xlm, amount: BigInt(pay) * 10_000_000n, task: d.task, deadline: BigInt(Math.floor(Date.now() / 1000) + 3600) }));
   });
   const cost = st.cost ?? quote;
-  const spare = wallet.balance === null ? null : wallet.balance - (cost ?? 10_000_000n) - FEE_MARGIN - 10_000_000n; // left for the worker after the fee
+  const spare = wallet.balance === null ? null : wallet.balance - ((cost ?? 10_000_000n) * (100n + FEE_MARGIN)) / 100n - 10_000_000n; // left for the worker after the fee
   const short = drafting && spare !== null && spare < BigInt(pay) * 10_000_000n;
   const problem = d.problem ?? (!short ? null : spare! < 50_000_000n ? "Testnet storage costs too much right now." : `Only ${units(wallet.balance!, 2)} XLM left. Pick a smaller amount.`);
 

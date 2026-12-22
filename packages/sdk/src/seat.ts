@@ -160,7 +160,8 @@ export interface AnswerReceipt {
 }
 export type AnswerEvent =
   | { type: "start"; job: string; ahead: number }
-  | { type: "tool"; id: string; name: string; note: string; ok?: boolean; ms?: number }
+  /** A step the agent takes. `denied`: the sandbox refused it, in the system's own words. */
+  | { type: "tool"; id: string; name: string; note: string; ok?: boolean; ms?: number; denied?: string }
   /** An editing agent starts on part `index` of the person's text. */
   | { type: "part"; index: number; total: number; source: string; sep: string }
   | { type: "text"; delta: string }
