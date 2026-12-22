@@ -24,6 +24,8 @@ async function freePort(from: number): Promise<number> {
 }
 
 const children: { name: string; proc: ChildProcess }[] = [];
+/** Everything each of them printed, also what isn't shown: for when one doesn't come up. */
+const said = new Map<string, string>();
 let stopping = false;
 const AGENTS = "Your agents";
 async function stop(code: number) {
@@ -49,6 +51,7 @@ function run(name: string, args: string[], cwd: string, env: Record<string, stri
   // its own process group, so Ctrl-C reaches this script first and children stop in order
   const proc = spawn(process.execPath, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"], detached: true });
   const print = (b: Buffer) => {
+    said.set(name, ((said.get(name) ?? "") + b).slice(-4000));
     for (const l of b.toString().split("\n")) if (l.trim() && show(l)) console.log(l.startsWith("  ") ? l : `  ${l}`);
   };
   proc.stdout!.on("data", print);
@@ -93,7 +96,7 @@ run(AGENTS, ["--env-file-if-exists=.env", "packages/cli/dist/main.js", "start"],
 run("The earlier work's server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, (l) => /error|cannot|failed/i.test(l), () => {});
 run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_JARI_API: apiUrl, VITE_JARI_NODE: nodeUrl }, (l) => /error/i.test(l));
 if (!(await waitFor(webUrl, 60))) {
-  if (!stopping) console.error(`\nThe web app did not answer on ${webUrl} in 60 s.`);
+  if (!stopping) console.error(`\nThe web app did not answer on ${webUrl} in 60 s. It said:\n${said.get("The web app") ?? "nothing"}`);
   await stop(1);
 }
 console.log(`
