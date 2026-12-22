@@ -14,12 +14,12 @@ describe("jari", () => {
   it("says what it can do, and that a wrong word isn't one of them", () => {
     expect(jari().stdout).toContain("jari start [folder…]");
     const r = jari("sell");
-    expect([r.status, r.stdout.includes('There is no "jari sell".')]).toEqual([1, true]);
+    expect([r.status, r.stderr.includes('There is no "jari sell".')]).toEqual([1, true]);
   });
   it("init makes an agent that start can read, once", () => {
     expect(jari("init", "contract-reader").status).toBe(0);
     expect(findAgents([join(dir, "contract-reader")])[0]).toMatchObject({ id: "contract-reader", name: "Contract reader", hour: { calls: 30 } });
-    expect(jari("init", "contract-reader").stdout).toContain("is already there");
+    expect(jari("init", "contract-reader").stderr).toContain("is already there");
   });
   it("names the line that is wrong instead of starting", () => {
     jari("init", "broken");
@@ -27,7 +27,7 @@ describe("jari", () => {
     writeFileSync(file, readFileSync(file, "utf8").replace(/^price:.*/m, "price: lots"));
     const s = jari("start", "broken");
     expect(s.status).toBe(1);
-    expect(s.stdout).toMatch(/AGENT\.md, line \d+: price is an amount of USDC/);
+    expect(s.stderr).toMatch(/AGENT\.md, line \d+: price is an amount of USDC/);
   });
   it.skipIf(!sandbox().kind)("sandbox runs a command the way a job runs, and hands back its exit code", () => {
     const r = jari("sandbox", "--", "node -e 'console.log(6*7)'; exit 3");
