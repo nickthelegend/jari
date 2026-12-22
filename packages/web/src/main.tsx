@@ -16,6 +16,7 @@ import "./styles/jobs.css";
 import "./styles/job.css";
 import "./styles/market.css";
 import "./styles/swap.css";
+import "./styles/ava.css";
 import "./styles/proof.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
