@@ -164,7 +164,9 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-call .t-prices span { font-size: 13px; }
   .t-call > .tx-link, .t-call > .t-later { grid-row: 2; grid-column: 3; justify-self: end; }
   .t-tile { height: auto; padding: 20px; border-radius: 28px; }
-  .t-tile > .t-capsule, .t-tile > .t-curve { height: 172px; }
+  .t-tile { gap: 16px; }
+  .t-tile > .t-capsule { height: 172px; }
+  .t-tile > .t-curve { height: 132px; }
   .t-tile-top { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 14px; }
   .t-tile-top .chair { width: 92px; height: 92px; }
   .t-tile-row { gap: 8px; font-size: 14px; }

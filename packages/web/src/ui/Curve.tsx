@@ -43,7 +43,8 @@ export function Curve({ calls, small = false }: { calls: Call[]; small?: boolean
     return () => o.disconnect();
   }, []);
   const pts = [0, ...calls.map(accountPct)];
-  const { lo, hi, ticks } = scale(pts);
+  // a small one has no figures beside it, so it needs no round numbers: the line gets all the room
+  const { lo, hi, ticks } = small ? { lo: Math.min(-0.01, ...pts), hi: Math.max(0, ...pts), ticks: [] } : scale(pts);
   // until there are enough calls to judge, the line only fills its part of the way there
   const most = Math.max(RECORD.enough, calls.length);
   const left = small ? 0 : PAD.left;
