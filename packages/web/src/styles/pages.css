@@ -433,3 +433,21 @@
 .proof-head { margin-top: var(--s-4); }
 .more { display: flex; justify-content: center; margin: var(--s-5) 0; }
 .proof-list + .small, .more + .small { margin-top: var(--s-3); }
+
+/* ---------------------------------------- proof: where it lives, who runs it, how to run it */
+.pf-sec { padding-top: 120px; scroll-margin-top: 40px; }
+.pf-sec > h2 { margin-bottom: 34px; }
+.pf-contracts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-2); }
+.pf-contracts a { display: grid; grid-template-columns: 200px 1fr auto; align-items: center; gap: 4px 24px; min-height: 76px; border-bottom: 1px solid var(--line-2); color: var(--ink); text-decoration: none; }
+.pf-contracts b { font-size: 24px; font-weight: 640; letter-spacing: -0.02em; }
+.pf-contracts .mono { font-size: 15px; color: var(--ink-2); overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) { .pf-contracts a:hover .mono { color: var(--ink); } }
+.pf-code { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.pf-code > * { min-width: 0; margin: 0; }
+@media (max-width: 1099px) { .pf-code { grid-template-columns: 1fr; } }
+@media (max-width: 767px) {
+  .pf-sec { padding-top: 84px; }
+  .pf-contracts a { grid-template-columns: 1fr auto; padding: 14px 0; }
+  .pf-contracts .mono { grid-column: 1; }
+  .pf-contracts svg { grid-column: 2; grid-row: 1 / 3; }
+}

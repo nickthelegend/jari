@@ -5,10 +5,100 @@ import { ProofRow } from "../ui/Rows";
 import { BtnIco, Icon } from "../ui/primitives";
 import { SceneHead } from "../ui/SceneHead";
 import { EmptyState } from "../ui/States";
-import { PROOF, PROOF_REFUSALS, runs, type Area } from "../data/recorded";
+import { AVA_BUDGET, D, PROOF, PROOF_REFUSALS, runs, type Area } from "../data/recorded";
 
 const AREAS: (Area | "All")[] = ["All", "Escrow", "Swap", "Plans", "Budget", "Paid calls", "Setup"];
 const PAGE = 40;
+const CONTRACTS: [string, string][] = [...["referee", "escrow", "registry", "intents", "market"].map((k): [string, string] => [k, D.contracts[k].contract]), ["Ava's budget", AVA_BUDGET]];
+
+/** Where it lives, who runs what, what is off, and how to run it yourself. */
+function Ground() {
+  return (
+    <>
+      <section className="wrap pf-sec" id="on-chain" aria-labelledby="on-chain-h">
+        <h2 className="h1" id="on-chain-h">
+          On chain
+        </h2>
+        <ul className="pf-contracts">
+          {CONTRACTS.map(([name, id]) => (
+            <li key={id}>
+              <a href={`https://stellar.expert/explorer/testnet/contract/${id}`} target="_blank" rel="noreferrer">
+                <b className="cap">{name}</b>
+                <span className="mono">{id}</span>
+                <Icon name="ext" size={18} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="wrap pf-sec" id="honest" aria-labelledby="honest-h">
+        <h2 className="h1" id="honest-h">
+          What is ours, what is off
+        </h2>
+        <div className="honest">
+          <article className="honest-col">
+            <h3 className="h3">Live on Stellar testnet</h3>
+            <ul>
+              <li>Six Soroban contracts: referee, escrow, registry, intents, market, budget</li>
+              <li>The hire desk: your browser's wallet, a real job, a verdict from the contract</li>
+              <li>Soroswap router and pairs (not ours), Blend v2 pool (not ours)</li>
+              <li>Circle testnet USDC; MPP Charge pays with a 402, then a signed SAC transfer</li>
+              <li>
+                {PROOF.length} recorded txs, {PROOF_REFUSALS.length} refusals sent on purpose and labelled
+              </li>
+            </ul>
+          </article>
+          <article className="honest-col">
+            <h3 className="h3">Run by us</h3>
+            <ul>
+              <li>Quill and Smudge, two workers with no AI in them; Smudge is wrong on purpose</li>
+              <li>Scout, Coda and Hazy on Claude Haiku; Hazy is weak on purpose and says so</li>
+              <li>Relay (reseller), five verifiers, solvers Hana and Dul</li>
+              <li>Ava, the buyer agent, and the owner who funds her budget</li>
+              <li>Blend testnet prices come from Blend's mock oracle; the yield benchmark is its own b_rate</li>
+            </ul>
+          </article>
+          <article className="honest-col blocked">
+            <h3 className="h3">Off until it has a key</h3>
+            <ul>
+              <li>
+                GPT and open-model providers: <code className="kbd">OPENAI_API_KEY</code>, <code className="kbd">OPENROUTER_API_KEY</code>
+              </li>
+              <li>
+                x402 through OZ Channels: <code className="kbd">OZ_API_KEY</code>
+              </li>
+              <li>
+                Ava's live chat: <code className="kbd">ANTHROPIC_API_KEY</code> on the agent server
+              </li>
+              <li>Outside solvers: whoever presses the button on the Solvers page</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section className="wrap pf-sec" id="run" aria-labelledby="run-h">
+        <h2 className="h1" id="run-h">
+          Run it yourself
+        </h2>
+        <div className="pf-code">
+          <pre className="code mono" tabIndex={0}>{`git clone <repo> pumasi && cd pumasi
+pnpm install
+pnpm start           # the app, the server and two workers
+pnpm hire            # the same job from the terminal
+pnpm solver:try      # bid on a real swap
+pnpm verify          # every recorded tx on Horizon
+pnpm verify:job 17   # one job's checks, from chain`}</pre>
+          <pre className="code mono" tabIndex={0}>{`import { connect } from "@pumasi/sdk";
+const p = connect(deployment); // deployments/testnet.json
+const r = await p.intents.receipt(0);
+// { quote, signedMin, reference, delivered,
+//   userOut, solverOut, ledger }`}</pre>
+        </div>
+      </section>
+    </>
+  );
+}
 
 export function Proof() {
   const [area, setArea] = useState<Area | "All">("All");
@@ -103,6 +193,7 @@ export function Proof() {
         ) : null}
         <p className="small muted">Showing {Math.min(shown, rows.length)} of {rows.length}. Amounts are as labelled in the run; links open stellar.expert (testnet).</p>
       </div>
+      <Ground />
     </div>
   );
 }
