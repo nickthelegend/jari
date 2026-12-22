@@ -73,8 +73,37 @@ page says so.
 
 ## What a step costs when storage is dear
 
-Testnet's price for keeping a kilobyte moves a lot: on Dec 22 2026 it passed 126 XLM. Every fee on a page is read from the
-network before the button is pressed. In test XLM, by the price of a kilobyte:
+Testnet's price for keeping a kilobyte moves a lot: on Dec 22 2026 it went from under 1 XLM to over 180 for 30 days, and it
+rose by about 22 an hour. So the page asks the network for every fee before the button is pressed, and says "up to": the network's
+estimate is about 15% above what it then charges. When a wallet can't pay a fee, one sentence above the button says so. These are real charges
+from one visit that day (`pnpm record:visit`), in test XLM, and what they become when a kilobyte costs 500, 1,500 or 4,000. Only
+the rent in a fee follows that price. `packages/sdk/test/unit/visitor.test.ts` works out every row again.
+
+| Step | That day, at 184 | at 500 | at 1,500 | at 4,000 | Transaction |
+|---|---:|---:|---:|---:|---|
+| Buy test USDC | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [2d2d2dcd](https://stellar.expert/explorer/testnet/tx/2d2d2dcdc08ceecf4ce321a3880802f16724b8287e59ec417ef6838b4ac1e052) |
+| Rent a trading agent | 110 | 299 | 896 (bump) | 2,391 (bump) | [f3e1ea31](https://stellar.expert/explorer/testnet/tx/f3e1ea31e3411515edd94fc7cb467e57edca072da2801a8e07d7e3c6060502e1) |
+| Start a split | 16 | 44 | 131 | 350 | [2dd477f3](https://stellar.expert/explorer/testnet/tx/2dd477f3d1d767113ec69df7011fc920ec6557cdb2009a7012bf2090d446aa7e) |
+| Join it | 2.7 | 7.3 | 22 | 58 | [1cb266af](https://stellar.expert/explorer/testnet/tx/1cb266af2a6103ab8bd6aca8c8db84f0bbb39812c7f2b7deb265b26d0d71a5e4) |
+| Join as the last one, which starts the subscription | 112 | 305 | 915 (bump) | 2,441 (bump) | [5023f75c](https://stellar.expert/explorer/testnet/tx/5023f75cce4d21976714f1490a81b79b69458e4edc799b937c6980a9496b3633) |
+| Vote to cancel, the vote that decides | 0.7 | 1.8 | 5.5 | 15 | [b2c73a37](https://stellar.expert/explorer/testnet/tx/b2c73a37784f2f916fe24bc954d844dbeb393bb306a66a4fe6d510d7fbcdc0e4) |
+| Take your share | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [9060496d](https://stellar.expert/explorer/testnet/tx/9060496d096ae284820d445cdb15abf7b5634c1724c9a0f26db97c662c7dc595) |
+| An agent seals a call | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [5b2a6020](https://stellar.expert/explorer/testnet/tx/5b2a60200c83a6ae0aaa5a02df1d0d66143ae327e14703c040ca3c1a1aa3cb23) |
+| An agent opens a call | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [d4dedb32](https://stellar.expert/explorer/testnet/tx/d4dedb32ba45ce5b7847b3f50faac5860079206cc3fcd73a86c8b9a1f70e5eb2) |
+
+*bump*: more than the 429 XLM an ordinary transaction can offer, so it goes out inside a fee bump. A new wallet starts with the
+faucet's 10,000: enough for every step above at 4,000. When a step needs more than a wallet has, the wallet gets a top-up first, from
+new faucet accounts that merge into it, at most four times.
+
+All three ways, on testnet that day (`pnpm --filter @jari/sdk exec vitest run test/testnet/fee-limit.test.ts test/testnet/top-up.test.ts`):
+
+| What happened | Charged | Transaction |
+|---|---:|---|
+| 426 XLM asked: an ordinary transaction | 370 | [3cac7261](https://stellar.expert/explorer/testnet/tx/3cac7261f95ca42848d6337bb6005eae334dbd78e97ee64d407adb4f23b667d8) |
+| 500 XLM asked: a fee bump | 435 | [3bc473cf](https://stellar.expert/explorer/testnet/tx/3bc473cf2790bb36e9c95f397a5bfad7ffa0e1725b3d4cf10b0f31c344b522cc) |
+| 500 XLM asked, and the wallet had 99: a top-up, then a fee bump | 435 | [e2a8f393](https://stellar.expert/explorer/testnet/tx/e2a8f3934e63f9f6442218d30e78806ec5d27929b784f2fb740f7b74c730b38b) |
+
+The other steps, simulated by the network (`pnpm costs`) when a kilobyte cost 126:
 
 | Step | at 126 | at 500 | at 1,500 | at 4,000 |
 |---|---|---|---|---|

@@ -23,6 +23,16 @@ export function topUpsFor(short: bigint, used = 0): number | undefined {
   return n === 0 || n <= MOST - used ? n : undefined;
 }
 
+/** What a new wallet has for fees, in stroops: Friendbot's 10,000 XLM, less its reserve and some test USDC. */
+export const FIRST = 97_000_000_000n;
+/** Asked before anything is sent: does the wallet have it, would top-ups bring it, could only a new wallet pay it, or nobody? */
+export type Reach = "has it" | "top-up" | "new wallet" | "nobody";
+export function reachOf(needs: bigint, has: bigint, used = 0): Reach {
+  if (needs <= has) return "has it";
+  if (topUpsFor(needs - has, used) !== undefined) return "top-up";
+  return topUpsFor(needs - FIRST) !== undefined ? "new wallet" : "nobody";
+}
+
 /** Even every top-up still allowed would not be enough. Nothing was asked of Friendbot. */
 export class OutOfReachError extends Error {
   constructor(readonly short: bigint, readonly used: number) {

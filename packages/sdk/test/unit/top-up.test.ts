@@ -3,7 +3,7 @@
 import http from "node:http";
 import { Keypair, Networks, rpc } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { EACH, MOST, topUp, topUpsFor } from "../../src/top-up.js";
+import { EACH, FIRST, MOST, reachOf, topUp, topUpsFor } from "../../src/top-up.js";
 
 const xlm = (n: number) => BigInt(Math.round(n * 1e7));
 
@@ -16,6 +16,14 @@ describe("top-ups", () => {
     expect(topUpsFor(EACH * BigInt(MOST) + 1n)).toBeUndefined();
     expect([0, 1, 2, 3, 4, 5].map((used) => topUpsFor(EACH * 2n, used))).toEqual([2, 2, 2, undefined, undefined, undefined]);
     expect(topUpsFor(0n, 4)).toBe(0); // nothing missing: nothing to refuse
+  });
+  it("says before a payment whether the wallet can make it, and what would help", () => {
+    expect(reachOf(xlm(110), xlm(9_700))).toBe("has it");
+    expect(reachOf(xlm(12_000), xlm(9_700))).toBe("top-up");
+    expect(reachOf(xlm(12_000), xlm(500), 3)).toBe("new wallet"); // it may have one more, and needs two
+    expect(reachOf(xlm(12_000), xlm(500), 4)).toBe("new wallet");
+    expect(reachOf(FIRST + EACH * BigInt(MOST), 0n, 4)).toBe("new wallet");
+    expect(reachOf(FIRST + EACH * BigInt(MOST) + 1n, 0n)).toBe("nobody");
   });
   it("refuses on any network but testnet, before it asks for anything", async () => {
     for (const net of [{ passphrase: Networks.PUBLIC }, { passphrase: Networks.PUBLIC, friendbotUrl: "FRIENDBOT" }, { passphrase: Networks.FUTURENET, friendbotUrl: "FRIENDBOT" }, { passphrase: Networks.TESTNET }]) {

@@ -84,6 +84,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-price { font-size: 16px; color: var(--ink-2); white-space: nowrap; }
 .j-price b { font-size: 44px; font-weight: 640; letter-spacing: -0.045em; line-height: 1; color: var(--ink); margin-right: 2px; }
 .j-when { display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px; }
+.j-short { font-size: 16px; font-weight: 580; line-height: 1.35; text-align: center; text-wrap: balance; }
 .j-most { font-size: 16px; font-weight: 580; text-align: center; }
 .j-most span { display: block; margin-top: 4px; font-size: 15px; font-weight: 450; color: var(--ink-2); }
 .j-past { display: grid; gap: 18px; padding: 20px; border-radius: 28px; background: #171717; min-width: 0; }

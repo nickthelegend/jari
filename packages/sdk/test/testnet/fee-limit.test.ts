@@ -5,13 +5,13 @@
  * can offer, then one it really charges more than that for, which only a fee
  * bump can pay. On the second, the reply to the send is thrown away after it
  * arrived, as when a phone drops off the network: it must still be paid once.
- * Costs about 900 test XLM, all of it from Friendbot.
+ * And a wallet that has next to nothing gets more from the faucet first. Costs about 1,400 test XLM, all from Friendbot.
  */
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { beforeAll, expect, it } from "vitest";
-import { FEE_LIMIT, JariError, connect, ensureFunded, spendable } from "../../src/index.js";
+import { FEE_LIMIT, connect, ensureFunded, spendable, topUpsUsed } from "../../src/index.js";
 
 const p = connect(JSON.parse(readFileSync(new URL("../../../../deployments/testnet.json", import.meta.url), "utf8")));
 const payer = Keypair.random();
@@ -92,7 +92,7 @@ it("just over: a fee bump carries it, and a lost reply does not pay twice", asyn
   expect(after.seq).toBe(before.seq + 1n);
 }, 180_000);
 
-it("a wallet that can't pay it is told so, and nothing is sent", async () => {
+it("a wallet with 99 XLM gets one top-up first, and then pays it in a fee bump", async () => {
   const poor = Keypair.random();
   const open = new TransactionBuilder(await p.chain.server.getAccount(payer.publicKey()), { fee: "10000", networkPassphrase: p.chain.net.passphrase })
     .addOperation(Operation.createAccount({ destination: poor.publicKey(), startingBalance: "100" }))
@@ -100,12 +100,14 @@ it("a wallet that can't pay it is told so, and nothing is sent", async () => {
     .build();
   open.sign(payer);
   await p.chain.send(open, "open a wallet", undefined, Date.now());
-  const { op } = await priced(LIMIT + 2, LIMIT + 60);
-  const before = await at(poor);
-  const e = await p.chain.submit(poor, op, { label: "store" }).then(() => null, (x) => x);
-  console.log(`poor: "${e?.message}"`);
-  expect(e).toBeInstanceOf(JariError);
-  expect(e.detail.stage).toBe("fee");
-  expect(e.message).toMatch(/^store: the network asks 4\d\d XLM to store this right now and this wallet has 99\. Nothing was sent\.$/);
-  expect(await at(poor)).toEqual(before);
-}, 120_000);
+  const { op } = await priced((LIMIT + 3) * CUSHION, (LIMIT + 8) * CUSHION);
+  expect(xlm((await at(poor)).money)).toBeLessThan(100);
+  const told: string[] = [];
+  p.chain.onTopUp = (i, of) => told.push(`${i} of ${of}`);
+  const r = await p.chain.submit(poor, op, { label: "store" });
+  console.log(`poor: ${xlm(r.feeCharged!)} paid by ${poor.publicKey()} after ${told.length} top-up, ${r.hash}`);
+  expect(told).toEqual(["1 of 1"]);
+  expect(await topUpsUsed(poor.publicKey())).toBe(1);
+  expect(BigInt(r.feeCharged!)).toBeGreaterThan(FEE_LIMIT);
+  expect((await horizon(r.hash)).fee_bump_transaction.hash).toBe(r.hash);
+}, 180_000);

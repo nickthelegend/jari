@@ -6,11 +6,13 @@ import { Chair, State, sitter } from "../ui/Seat";
 import { Copy, Icon, TxLink } from "../ui/primitives";
 import { Progress, useRun } from "../ui/Run";
 import { faceOf } from "./Trader";
-import { clock, useNow } from "./Agent";
+import { Most, Short, clock, useNow } from "./Agent";
+import { useCost } from "../data/chain";
+import { outOfReach, useReach } from "../data/reach";
 import { usd, when } from "../data/format";
 import { agentPath, anyRows, chatPath, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat, wallet } from "../data/seat";
-import { PART, iAmIn, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
+import { PART, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
 import { isTrader } from "../data/traders";
 
 export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
@@ -153,6 +155,8 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   const take = (usdc: bigint, note: string, did: string) => void doing.run(async () => onTook({ usdc, hash: await onSplit(note, did, step, (c) => c.take(wallet(), s.id)) }));
   const act = (job: () => Promise<unknown>) => void doing.run(async () => (await job(), again()));
   const { busy, step } = doing;
+  const fee = useCost(s.state === "waiting" && !me && !busy ? `join:${s.id}:${s.members.length}` : null, () => joinOp(s.id));
+  const reach = useReach(fee);
   const over = s.state === "running" && holds?.running === false;
   const later = s.state === "running" && !over && me;
   const forSale = s.members.filter((m) => m.asks !== null && m !== me);
@@ -194,9 +198,11 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               </b>
               {r?.card.trades ? "You see every call." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
             </p>
-            <Big disabled={busy} onClick={() => act(() => joinSplit(s, step))}>
+            <Short reach={busy ? null : reach} trades={Boolean(r?.card.trades)} />
+            <Big disabled={busy || outOfReach(reach)} onClick={() => act(() => joinSplit(s, step))}>
               {busy ? "Paying" : `I'm in, ${usd(s.part, 2)} USDC`}
             </Big>
+            <Most fee={fee} />
             <p className="j-fine">Not full by {when(s.until)}? You take it all back.</p>
           </>
         ) : null}

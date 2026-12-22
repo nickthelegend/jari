@@ -31,6 +31,7 @@ export function useAllowed(plan: string | undefined): number {
 export const useMySplits = () => useChain("split:mine", () => (P.split ? P.split.mine(wallet().publicKey()) : Promise.resolve([])));
 
 export const startOp = (plan: bigint, periods: number, seats: number) => P.split!.op("start", [sv.address(ASKING), sv.u64(plan), sv.u32(periods), sv.u32(seats), sv.u64(nowSecs() + WAIT)]);
+export const joinOp = (id: bigint) => P.split!.op("join", [sv.address(ASKING), sv.u64(id)]);
 export async function startSplit(r: AgentRow, plan: Plan, periods: number, seats: number, step: (s: Step) => void): Promise<bigint> {
   await readyWallet(partOf(plan.pricePerPeriod, periods, seats), step);
   await stillOnline(r);

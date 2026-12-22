@@ -1,7 +1,7 @@
 /** One agent: take a seat, or ask it one thing. Both are on the first screen. */
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import type { Plan } from "@jari/sdk";
+import type { Plan, Reach } from "@jari/sdk";
 import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../ui/Seat";
 import { Icon, TxLink } from "../ui/primitives";
 import { Past } from "../ui/Past";
@@ -11,6 +11,7 @@ import { errText, useCost } from "../data/chain";
 import { chatPath, findAgent, useNodes, type AgentRow } from "../data/nodes";
 import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
 import { PART, splitPath } from "../data/splits";
+import { outOfReach, useReach } from "../data/reach";
 import { Progress, useRun } from "../ui/Run";
 import { SplitCard } from "../ui/SplitCard";
 
@@ -87,6 +88,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
   const good = plan && plan.provider === r.owner.address;
   const mine = seatWith(seat, r, now);
   const fee = useCost(good && !mine && !busy ? `seat:${plan.id}:${n}` : null, () => seatOp(plan!.id, n));
+  const reach = useReach(fee);
   if (mine) {
     const split = sharedBy(seat, mine);
     const ends = seatEnds(mine);
@@ -148,7 +150,8 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             </div>
           </div>
           <p className="j-fine">{good ? `${rent ? "You see each call the moment it is sealed." : `${plan.callsPerPeriod} answers each ${every}.`}${rent && n < 2 ? "" : ` Cancel returns the ${every}s that haven't begun.`}` : offered ? "Reading the price" : "Its plans are being listed"}</p>
-          <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
+          <Short reach={busy ? null : reach} trades={rent} />
+          <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy || outOfReach(reach)} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
             {busy ? (rent ? "Renting" : "Subscribing") : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
           </button>
           <Most usdc={rent ? undefined : total === null ? "…" : usd(total, 2)} fee={fee} />
@@ -157,16 +160,24 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
         <h2>Every seat is taken</h2>
       )}
       <Progress r={doing} />
-      {dear ? <Past agent={r.card.id} /> : null}
+      {dear || reach === "nobody" ? <Past agent={r.card.id} /> : null}
     </>
   );
 }
 
-/** `fee` is what Stellar takes to store it at this minute. Testnet's faucet gives it. */
+/** Above a button that the wallet can't pay for as it is: what happens, or what to do. */
+export const Short = ({ reach, trades }: { reach: Reach | null; trades: boolean }) =>
+  reach === null || reach === "has it" ? null : (
+    <p className="j-short" role="status">
+      {reach === "top-up" ? "The faucet gives you more test XLM first." : reach === "new wallet" ? "This wallet is used up: open Jari in a private window." : trades ? "Too dear to store today. Finished calls are free to read." : "Too dear to store today. Here is a real past run."}
+    </p>
+  );
+
+/** `fee` is what Stellar asks to store it at this minute; it gives back what it doesn't use, about a seventh. Testnet's faucet pays it. */
 export const Most = ({ usdc, fee }: { usdc?: string; fee?: bigint | null }) => (
   <p className="j-most">
     {usdc ? `Most you can lose: ${usdc} USDC` : null}
-    {fee ? <span>{`Fee: ${units(fee, 0)} test XLM`}</span> : null}
+    {fee ? <span>{`Fee: up to ${units(fee, 0)} test XLM`}</span> : null}
   </p>
 );
 
@@ -180,6 +191,7 @@ function AskOnce({ r }: { r: AgentRow }) {
   const open = openLimit(seat, r);
   const { card } = r;
   const fee = useCost(mine || open ? null : `limit:${r.owner.address}/${card.id}:${limit}`, () => limitOp(r, limit));
+  const reach = useReach(fee);
   const ask = () => {
     void askAgent(r, text, limit);
     void go(chatPath(r));
@@ -198,9 +210,11 @@ function AskOnce({ r }: { r: AgentRow }) {
         </p>
       </div>
       {open ? <Meter spent={spent(open)} deposit={BigInt(open.deposit)} /> : null}
-      {box}
+      <Short reach={reach} trades={false} />
+      {outOfReach(reach) ? null : box}
       <p className="j-fine">Stop when you like. The rest comes back.</p>
       <Most usdc={open ? usd(open.deposit, 2) : limit} fee={fee} />
+      {reach === "nobody" ? <Past agent={card.id} /> : null}
     </>
   );
 }
