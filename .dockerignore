@@ -6,7 +6,7 @@
 **/node_modules
 **/dist
 **/target
-**/data/
+packages/agent/data
 **/.vite
 packages/contracts
 docs
