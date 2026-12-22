@@ -999,6 +999,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "jari-split"
+version = "0.1.0"
+dependencies = [
+ "pumasi-market",
+ "pumasi-registry",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "jiff"
 version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"

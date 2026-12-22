@@ -183,3 +183,19 @@ A failed check is not an error: `check` returns a `Verdict` with a code (0 pass,
 | 10 | `BadSeal` | This does not open the oldest call's seal. |
 | 11 | `NoPrice` | Reflector has no price for a tick yet, or its history no longer reaches it. |
 | 12 | `NothingMissed` | miss() while every open call can still be opened. |
+
+## split (`jari-split`)
+
+| Code | Name | Meaning |
+|---:|---|---|
+| 1 | `NotFound` | No split with this number. |
+| 2 | `BadSeats` | The provider allows no split of this plan, or not by this many; a split has 2 to 4 seats. |
+| 3 | `BadTime` | No periods or too many, or a deadline that is not within the next 30 days. |
+| 4 | `Full` | Every seat is taken. |
+| 5 | `TooLate` | The deadline has passed. |
+| 6 | `AlreadyIn` | Already a member. |
+| 7 | `NotIn` | Not a member. |
+| 8 | `Running` | The subscription is running: vote to cancel it, or sell the seat. |
+| 9 | `NotRunning` | The subscription has not started, or was cancelled. |
+| 10 | `AlreadyTaken` | This member already took their share. |
+| 11 | `NotForSale` | This seat is not for sale at this price. |
