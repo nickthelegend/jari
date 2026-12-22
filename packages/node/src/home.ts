@@ -150,7 +150,7 @@ const MARK = "JARI-MOVE-1";
 /** What moves: the wallet and its books, and whatever the trading agents keep. */
 const TAKES = (name: string) => name === "node" || name.startsWith("trader");
 /** What the new place makes again: the open model, and the server's own markers. */
-const MADE_AGAIN = new Set(["models", "node/home.json", "node/running", "node/calls.token", "node/jobs"]);
+const MADE_AGAIN = new Set(["models", "node/home.json", "node/running", "node/calls.token", "node/port", "node/jobs"]);
 function gather(dir: string, at: string, out: Record<string, string>) {
   for (const e of readdirSync(join(dir, at), { withFileTypes: true })) {
     const p = `${at}/${e.name}`;

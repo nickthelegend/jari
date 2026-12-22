@@ -10,11 +10,21 @@ import type { Store } from "./store.js";
  */
 export type Answer = { is: "taken" } | { is: "refused"; why: string } | { is: "later"; why: string };
 
+/** Where the owner's server takes calls: it writes its port to node/port at every start. */
+export function callsUrl(dir: string): string {
+  const f = resolve(dir, "node/port");
+  return process.env.JARI_CALLS_URL ?? `http://127.0.0.1:${process.env.JARI_NODE_PORT ?? (existsSync(f) ? readFileSync(f, "utf8").trim() : 8790)}/calls`;
+}
+
 /** `dir` is the data folder: the server writes its token to node/calls.token when it first starts. */
 export async function post(m: CallMessage, dir: string, url: string): Promise<Answer> {
   const token = resolve(dir, "node/calls.token");
   if (!existsSync(token)) return { is: "later", why: "the owner's server hasn't been started yet" };
   try {
+    // a sealed call and the token are for the owner's server only, and any program can listen on a port
+    const who = await fetch(new URL("/health", url), { signal: AbortSignal.timeout(8_000) }).then((r) => r.json() as Promise<{ owner?: string }>, () => null);
+    if (!who) return { is: "later", why: "the owner's server doesn't answer" };
+    if (who.owner !== m.record.owner) return { is: "later", why: `${new URL(url).host} isn't this owner's server` };
     const r = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${readFileSync(token, "utf8").trim()}` },

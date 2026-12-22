@@ -7,7 +7,7 @@ import { deployment, isHome, localDir, occupy } from "@jari/node";
 import { Prices } from "./prices.js";
 import { AGENTS, type Agent } from "./rules.js";
 import { Store } from "./store.js";
-import { post, tell } from "./tell.js";
+import { callsUrl, post, tell } from "./tell.js";
 import { Trader } from "./trader.js";
 
 const LOOK_MS = 20_000;
@@ -44,7 +44,6 @@ export async function start(o: StartOptions = {}) {
   const dir = o.dir ?? localDir();
   const d = o.deployment ?? deployment();
   const say = o.say ?? plainSay;
-  const url = o.url ?? process.env.JARI_CALLS_URL ?? `http://127.0.0.1:${process.env.JARI_NODE_PORT ?? 8790}/calls`;
   const { chain, record } = connect(d);
   if (!record || !d.contracts.record) throw new Error("this deployment has no record contract");
   const agents = (o.names?.length ? o.names : AGENTS.filter((a) => !a.off).map((a) => a.name)).map((n) => AGENTS.find((a) => a.name === n) ?? unknown(n));
@@ -85,7 +84,7 @@ export async function start(o: StartOptions = {}) {
     let done = false;
     try {
       const telling = keepAt(agent.name, async () => {
-        const a = await tell(store, (m) => post(m, dir, url), say1);
+        const a = await tell(store, (m) => post(m, dir, o.url ?? callsUrl(dir)), say1);
         if (a?.is === "later" && !done) throw new Error(`a call waits for the renters: ${a.why}`);
         return !done;
       });

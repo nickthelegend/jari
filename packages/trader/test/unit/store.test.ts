@@ -7,13 +7,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
 import { pack, unpack } from "@jari/node";
 import type { CallMessage } from "@jari/sdk";
-import { Store, post, tell, type Secret } from "../../src/index.js";
+import { Store, callsUrl, post, tell, type Secret } from "../../src/index.js";
 
 let dir: string;
 beforeEach(() => (dir = mkdtempSync(join(tmpdir(), "jari-trader-"))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 const secret = (index: number, seal = String(index)): Secret => ({ index, seal, coin: "BTC", up: true, salt: "00", why: "x" });
-const message = (index: number) => ({ v: 1, agent: "trend", index }) as CallMessage;
+const message = (index: number) => ({ v: 1, agent: "trend", index, record: { contract: "C", owner: "G", n: 0 } }) as CallMessage;
 
 describe("an agent's folder", () => {
   it("keeps the same key, and only its owner can read any file in it", () => {
@@ -77,9 +77,12 @@ describe("telling the owner's server", () => {
   let url: string;
   let answers: number[];
   let got: { auth?: string; index: number }[];
+  let owner: string;
   beforeEach(async () => {
     [answers, got] = [[], []];
+    owner = message(0).record.owner;
     server = createServer((q, r) => {
+      if (q.url === "/health") return void r.end(JSON.stringify({ ok: true, owner }));
       let body = "";
       q.on("data", (b) => (body += b)).on("end", () => {
         got.push({ auth: q.headers.authorization, index: JSON.parse(body).index });
@@ -125,6 +128,16 @@ describe("telling the owner's server", () => {
     rmSync(join(dir, "node/calls.token"));
     expect(await post(message(0), dir, url)).toEqual({ is: "later", why: "the owner's server hasn't been started yet" });
     expect(got).toEqual([]);
+  });
+  it("another owner's server on that port gets neither the call nor the token", async () => {
+    owner = "somebody else";
+    expect(await post(message(0), dir, url)).toEqual({ is: "later", why: `${new URL(url).host} isn't this owner's server` });
+    expect(got).toEqual([]);
+  });
+  it("finds the server on the port it wrote down, or on 8790", () => {
+    expect(callsUrl(dir)).toBe("http://127.0.0.1:8790/calls");
+    writeFileSync(join(dir, "node/port"), "8792");
+    expect(callsUrl(dir)).toBe("http://127.0.0.1:8792/calls");
   });
   it("a call that is sealed while another is being sent stays in the box", async () => {
     const s = box();

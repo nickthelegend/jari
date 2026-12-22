@@ -8,7 +8,7 @@ import { Calls } from "./calls.js";
 import { Claude, Spend } from "./claude.js";
 import { Desk, type Say } from "./desk.js";
 import { GoneError, occupy } from "./home.js";
-import { REPO, localDir, readPointedKey } from "./files.js";
+import { REPO, localDir, readPointedKey, writeSecret } from "./files.js";
 import { LocalModel } from "./local-model.js";
 import { Owner, ownerKey } from "./owner.js";
 import { Proofreader } from "./proofread.js";
@@ -75,6 +75,8 @@ async function open(o: StartOptions, say: Say, free: () => void) {
     await new Promise((r) => server.close(r));
     throw new Error(`${here} answers, but it's another program. Pick another port with --port.`);
   }
+  // where the trading agents find it: `pnpm start` takes another port when 8790 is busy
+  writeSecret(resolve(localDir(), "node/port"), String((server.address() as AddressInfo).port));
 
   let over = false;
   let leave!: (why: string) => void;
