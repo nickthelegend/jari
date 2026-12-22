@@ -114,13 +114,29 @@ describe("test-runner verifier", () => {
     expect(r.pass).toBe(false);
   }, 10_000);
 
-  it("delivered code cannot write files or use the network", async () => {
+  it("delivered code cannot write files", async () => {
     const w = await testsCheck(`import fs from "node:fs"; export const parseDuration = () => { fs.writeFileSync("/tmp/pumasi-pwn", "x"); return 0; };`, testFile);
     expect(w.pass).toBe(false);
     expect(w.stdout).toContain("ERR_ACCESS_DENIED");
-    const probe = `import { test } from "node:test"; import assert from "node:assert/strict"; import { go } from "./solution.mjs";
-test("net", async () => { await assert.rejects(go()); });`;
-    const n = await testsCheck(`export const go = () => fetch("https://example.com");`, probe);
+  });
+  // false = the guard for Nodes whose permission model leaves the network open
+  it.each([undefined, false])("delivered code cannot reach the network (Node's own block: %s)", async (nodeBlocksNet) => {
+    const probe = `import { test } from "node:test"; import assert from "node:assert/strict"; import * as s from "./solution.mjs";
+const denied = (e) => { for (let x = e; x; x = x.cause) if (x.code === "ERR_ACCESS_DENIED") return true; throw e; };
+for (const [name, go] of Object.entries(s)) test(name, () => assert.rejects(async () => go(), denied));`;
+    const code = `import net from "node:net"; import { connect } from "node:net"; import http from "node:http"; import dgram from "node:dgram"; import dns, { promises } from "node:dns";
+const up = (s) => new Promise((ok, no) => { s.once("connect", ok); s.once("error", no); });
+export const byFetch = () => fetch("http://127.0.0.1:18999");
+export const bySocket = () => up(connect(18999, "127.0.0.1"));
+export const byNewSocket = () => up(new net.Socket().connect(18999, "127.0.0.1"));
+export const byHttp = () => new Promise((ok, no) => http.get("http://127.0.0.1:18999", ok).once("error", no));
+export const byUdp = () => new Promise((ok, no) => { const s = dgram.createSocket("udp4"); s.once("error", no); s.send("x", 18999, "127.0.0.1", (e) => (e ? no(e) : ok())); });
+export const byName = () => promises.resolve4("example.com");
+export const byLookup = () => new Promise((ok, no) => dns.lookup("example.com", (e) => (e ? no(e) : ok())));
+export const byServer = () => new Promise((ok, no) => net.createServer().once("error", no).listen(0, ok));
+export const byBinding = () => process.binding("tcp_wrap");`;
+    const n = await testsCheck(code, probe, 20_000, nodeBlocksNet);
+    expect(n.stdout).toMatch(/pass 9/);
     expect(n.pass).toBe(true);
   });
 });

@@ -122,15 +122,33 @@ export interface TestsCheckResult {
   codeSha256: string;
 }
 
+/** From Node 25, --permission also refuses the network. */
+const NODE_BLOCKS_NET = process.allowedNodeEnvironmentFlags.has("--allow-net");
+/**
+ * Older Nodes leave the network open under --permission. There this module runs
+ * before the delivered code and takes sockets and name lookups away for good:
+ * the process cannot start another one or reach Node's internals, so there is
+ * no second copy to find.
+ */
+const NO_NET = `import net from "node:net"; import dgram from "node:dgram"; import dns from "node:dns"; import { syncBuiltinESMExports } from "node:module";
+const no = () => { throw Object.assign(new Error("The test runner has no network"), { code: "ERR_ACCESS_DENIED" }); };
+const off = (o, names) => { for (const n of names) if (typeof o[n] === "function") Object.defineProperty(o, n, { value: no, writable: false, configurable: false }); };
+off(net.Socket.prototype, ["connect"]); off(net.Server.prototype, ["listen"]);
+off(dgram, ["createSocket"]); off(dgram.Socket.prototype, ["bind", "connect", "send"]);
+for (const o of [dns, dns.promises, dns.Resolver.prototype, dns.promises.Resolver.prototype]) off(o, Object.getOwnPropertyNames(o).filter((n) => /^(lookup|resolve|reverse)/.test(n)));
+syncBuiltinESMExports();`;
+
 /** Run the committed test file against delivered code. */
-export async function testsCheck(codeText: string, testFile: string, timeoutMs = 20_000): Promise<TestsCheckResult> {
+export async function testsCheck(codeText: string, testFile: string, timeoutMs = 20_000, nodeBlocksNet = NODE_BLOCKS_NET): Promise<TestsCheckResult> {
   // the real path: Node's permission model checks resolved paths (macOS /var -> /private/var)
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "pumasi-tests-")));
   try {
     writeFileSync(join(dir, "solution.mjs"), codeText);
     writeFileSync(join(dir, "check.test.mjs"), testFile);
     // run the file itself: node:test then stays in this one locked-down process on every Node from 22.13
-    const args = ["--permission", `--allow-fs-read=${dir}`, "check.test.mjs"];
+    const guard = `data:text/javascript,${encodeURIComponent(NO_NET)}`;
+    const net = nodeBlocksNet ? [] : [...(NODE_BLOCKS_NET ? ["--allow-net"] : []), "--import", guard];
+    const args = ["--permission", `--allow-fs-read=${dir}`, ...net, "check.test.mjs"];
     const t0 = performance.now();
     const r = await new Promise<{ code: number | null; out: string; err: string; timedOut: boolean }>((res) => {
       const child = spawn(process.execPath, args, { cwd: dir, env: {}, stdio: ["ignore", "pipe", "pipe"] });
@@ -155,7 +173,7 @@ export async function testsCheck(codeText: string, testFile: string, timeoutMs =
       exitCode: r.code,
       timedOut: r.timedOut,
       ms: Math.round(performance.now() - t0),
-      command: `node ${args.join(" ").split(dir).join("<tmp>")}`,
+      command: `node ${args.join(" ").split(dir).join("<tmp>").replace(guard, "<no network>")}`,
       stdout: clean(r.out),
       stderr: clean(r.err),
       testFileSha256: sha256(testFile),
