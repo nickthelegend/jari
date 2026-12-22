@@ -34,12 +34,19 @@ export const FEE_LIMIT = 4_294_967_295n;
  * the simulation and the ledger that runs the tx. The network gives back whatever part of it is not used.
  */
 export const FEE_MARGIN = 5n;
+/**
+ * And never less than 0.1 XLM on top. A contract that pays for more storage once its entry gets old can cost 0.005 XLM
+ * in the simulation and 0.035 one ledger later, which no percentage covers.
+ */
+export const LEAST_MARGIN = 1_000_000n;
 
 /** The fee to offer for a simulated cost. The margin never pushes a call that fits a normal transaction out of it. */
 export function feeFor(resourceFee: bigint, margin = FEE_MARGIN): { resource: bigint; cost: bigint } {
   const base = BigInt(BASE_FEE);
   const cost = resourceFee + base;
-  const resource = resourceFee + (resourceFee * margin + 99n) / 100n;
+  const part = (resourceFee * margin + 99n) / 100n;
+  const least = margin > 0n ? (LEAST_MARGIN * margin) / FEE_MARGIN : part;
+  const resource = resourceFee + (part > least ? part : least);
   return { resource: cost <= FEE_LIMIT && resource + base > FEE_LIMIT ? FEE_LIMIT - base : resource, cost };
 }
 
