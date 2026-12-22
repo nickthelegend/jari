@@ -60,6 +60,8 @@ export async function isHome(chain: Chain, address: string, dir = localDir()): P
   return !c || c.id === s?.id || c.id === s?.from;
 }
 
+/** Does a program run from this folder? */
+export const running = (folder: string, beat = BEAT_MS) => Date.now() - (statSync(resolve(folder, "running"), { throwIfNoEntry: false })?.mtimeMs ?? 0) < 3 * beat;
 /** One running program for each folder (`node/`, `trader/<name>/`): it touches a file every ten seconds and removes it at the end. */
 export async function occupy(folder = resolve(localDir(), "node"), beat = BEAT_MS): Promise<() => void> {
   const f = resolve(folder, "running");

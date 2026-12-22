@@ -1,5 +1,5 @@
 /** Agent folders: what is read from them, what is refused and why, and what an agent's tools really do. */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -52,8 +52,36 @@ describe("AGENT.md", () => {
     expect(() => parse({}, "Hi")).toThrow("write its instructions under the settings");
     expect(() => parseAgent("You explain things.", dir, "AGENT.md")).toThrow("AGENT.md, line 1");
   });
-  it("the three that come with Jari are all good", () => {
-    expect(findAgents([join(REPO, "agents")]).map((a) => [a.id, a.model, a.edits])).toEqual([["proofreader", "qwen3.5-2b", true], ["reviewer", "claude-haiku-5-5", false], ["watcher", "claude-haiku-5-5", false]]);
+  it("the ones that come with Jari are all good", () => {
+    expect(findAgents([join(REPO, "agents")]).map((a) => [a.id, a.trades ? "trades" : a.model, a.edits])).toEqual([["proofreader", "qwen3.5-2b", true], ["reviewer", "claude-haiku-5-5", false], ["snapback", "trades", false], ["trend", "trades", false], ["watcher", "claude-haiku-5-5", false]]);
+  });
+  it("a trading agent says when its calls come, and has no model or price by the word", () => {
+    const text = (over: Record<string, string | null> = {}) => `---\n${Object.entries({ kind: "trades", name: "Trend", job: "Follows the move", every: "120 min from 00:01", hold: "120 min", hour: "0.10", week: "2.00", seats: "10", ...over }).filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\nEvery two hours it looks at four coins.`;
+    const f = parseAgent(text(), join(dir, "trend"), "AGENT.md");
+    expect(f).toMatchObject({ id: "trend", hour: { price: 1_000_000n, calls: 1 }, week: { price: 20_000_000n, calls: 84 }, seats: 10, trades: { every: 7200, from: 60, hold: 7200 } });
+    for (const [over, why] of [
+      [{ price: "0.01" }, 'there is no setting "price" for a trading agent'],
+      [{ every: "2 h" }, "line 5: every is written like 120 min from 00:01"],
+      [{ every: "50 min from 00:01" }, "a whole number of times"],
+      [{ every: "60 min from 01:01" }, "within its first stretch"],
+      [{ hold: "20 min" }, "hold is 30 to 720 min"],
+      [{ hold: "31 min" }, "in steps of 5"],
+      [{ hold: null }, "hold is missing"],
+      [{ hour: "0.10 for 20" }, "hour is an amount of USDC"],
+    ] as const) expect(() => parseAgent(text(over as Record<string, string | null>), join(dir, "trend"), "AGENT.md"), JSON.stringify(over)).toThrow(why);
+    expect(() => parseAgent(good({ kind: "chats" }), join(dir, "x"), "AGENT.md")).toThrow("the only kind is trades");
+  });
+  it("a trading agent is on sale only where its trading program has run, and online while it runs", () => {
+    const a = makeAgent(findAgents([join(REPO, "agents/trend")])[0], engines());
+    const at = join(dir, "local/trader/trend");
+    expect([a.here(), a.state().state]).toEqual([false, "offline"]);
+    mkdirSync(at, { recursive: true });
+    expect([a.here(), a.state()]).toEqual([true, { state: "offline", reason: "Its trading program is off" }]);
+    writeFileSync(join(at, "running"), "");
+    expect(a.state()).toEqual({ state: "online" });
+    utimesSync(join(at, "running"), new Date(), new Date(Date.now() - 40_000));
+    expect(a.state().state).toBe("offline");
+    expect(() => a.run("Hi", new AbortController().signal, [])).toThrow("answers no questions");
   });
   it("two folders with one name are refused, and so is an empty one", () => {
     const [a, b] = [put("one/same", good()), put("two/same", good())];

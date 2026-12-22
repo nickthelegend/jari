@@ -9,37 +9,11 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { StrKey } from "@stellar/stellar-sdk";
+import { StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { RECORD, type AgentRef, type CallMessage, type Coin, type SavedEvent, type SavedRecord } from "@jari/sdk";
 import { Refused } from "./channels.js";
 import { localDir, readJson, sha256, writeJson, writeSecret } from "./files.js";
 
-export interface AgentRef {
-  contract: string;
-  owner: string;
-  /** The owner's agent number in that contract. */
-  n: number;
-}
-export interface CallMessage {
-  v: 1;
-  /** The agent's folder name. */
-  agent: string;
-  record: AgentRef;
-  index: number;
-  coin: string;
-  up: boolean;
-  salt: string;
-  hash: string;
-  /** 7 decimals, in the agent's pretend account. */
-  size: string;
-  committedAt: number;
-  startsAt: number;
-  endsAt: number;
-  openBy: number;
-  commitTx: string;
-  ledger: number;
-  /** One line from the agent. */
-  why: string | null;
-}
 /** null: the ledger has this call, sealed over exactly this. A string: what is wrong with it. Throws when the chain can't be read. */
 export type CheckCall = (m: CallMessage) => Promise<string | null>;
 
@@ -61,8 +35,7 @@ export function readCall(x: any): CallMessage | null {
     StrKey.isValidEd25519PublicKey(r.owner) &&
     count(r.n) &&
     count(x.index) &&
-    typeof x.coin === "string" &&
-    /^[A-Z0-9]{1,9}$/.test(x.coin) &&
+    RECORD.coins.includes(x.coin as Coin) &&
     typeof x.up === "boolean" &&
     hex64(x.salt) &&
     hex64(x.hash) &&
@@ -133,6 +106,15 @@ export class Calls {
     return Boolean(had);
   }
 
+  /**
+   * For everyone: the events the agent has saved, which are all on the public ledger, and its reasons for the calls that
+   * are open there. A reason comes out only after the event that opened its call.
+   */
+  saved(agent: string, dir = resolve(localDir(), "trader", agent)): SavedRecord {
+    const events = readJson<SavedEvent[]>(resolve(dir, "events.json")) ?? [];
+    const open = new Set(events.filter((e) => e.kind === "reveal").map((e) => Number((scValToNative(xdr.ScVal.fromXDR(e.data, "base64")) as unknown[])[0])));
+    return { events, why: Object.fromEntries(this.of(agent).flatMap((m) => (open.has(m.index) && m.why ? [[m.index, m.why]] : []))) };
+  }
   recordOf = (agent: string): AgentRef | null => this.state.agents[agent] ?? null;
   /** For renters only. Newest first. */
   of(agent: string): CallMessage[] {

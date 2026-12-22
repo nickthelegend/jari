@@ -1,9 +1,8 @@
 /** The owner's HTTP server. Anyone may list agents and ask; only this computer may see the desk or fetch a model. */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AnswerEvent } from "@jari/sdk";
-import type { Calls } from "./calls.js";
 import { Refused, type Signed } from "./channels.js";
-import type { Ask, Desk } from "./desk.js";
+import type { Ask, Desk, SeeCalls } from "./desk.js";
 import { Gate, visitor } from "./gate.js";
 import type { Weights } from "./weights.js";
 
@@ -43,7 +42,8 @@ async function body<T>(req: IncomingMessage): Promise<T> {
   throw new Refused("bad_json", "The request isn't JSON.");
 }
 
-export function serve(desk: Desk, weights: Weights, { gate = new Gate(), calls }: { gate?: Gate; calls?: Calls } = {}): Server {
+export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
+  const { calls } = desk;
   const json = (res: ServerResponse, status: number, data: unknown) => {
     res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
     res.end(JSON.stringify(data));
@@ -88,6 +88,14 @@ export function serve(desk: Desk, weights: Weights, { gate = new Gate(), calls }
         }
         return void res.end();
       }
+      // a trading agent: its record for everyone, its sealed calls for the people who rent it
+      if (req.method === "GET" && path.startsWith("/record/")) {
+        const a = desk.agents.find((x) => x.trades && x.here() && path === `/record/${x.id}`);
+        if (!a || !calls) throw new Refused("no_agent", "There is no such trading agent here.", 404);
+        return json(res, 200, calls.saved(a.id));
+      }
+      if (what === "POST /calls/open") return json(res, 200, await desk.seeCalls(await body<SeeCalls>(req)));
+      if (what === "POST /calls/new") return json(res, 200, await desk.newCalls(String((await body<{ key: string }>(req)).key)));
       if (what === "POST /calls" && calls) {
         // only the owner's own trading agents: they run on this computer and can read its private folder
         if (who || !calls.allowed(req.headers.authorization)) throw new Refused("owner_only", "Only this owner's trading agents can do that, on this computer.", 403);

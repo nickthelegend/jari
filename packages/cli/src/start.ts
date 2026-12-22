@@ -43,7 +43,7 @@ export async function runStart(f: StartFlags): Promise<void> {
   }
   if (!f.json) {
     line();
-    for (const a of node.agents) if (a.state().state !== "offline") line(`${bold(a.name)}  ${dim(`${fromUnits(a.unitPrice * 10n)} USDC for 100 words, ${fromUnits(a.hour.price)} an hour, ${a.seats} seats`)}`);
+    for (const a of node.agents) if (a.here() && a.state().state !== "offline") line(`${bold(a.name)}  ${dim(`${a.trades ? `a call every ${a.trades.every / 60} min` : `${fromUnits(a.unitPrice * 10n)} USDC for 100 words`}, ${fromUnits(a.hour.price)} an hour, ${a.seats} seats`)}`);
     line();
     line(node.open ? `Online at ${f.url ?? process.env.JARI_NODE_URL}` : `Online for this computer, at ${node.here}. For everyone: --url https://your.address`);
     line(dim("Ctrl-C pays everyone out and takes them offline."));

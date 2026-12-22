@@ -2,8 +2,9 @@
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
-import { connect, type Deployment } from "@jari/sdk";
+import { checkCall, connect, type Deployment } from "@jari/sdk";
 import { findAgents, makeAgent, type Agent } from "./agents.js";
+import { Calls } from "./calls.js";
 import { Claude, Spend } from "./claude.js";
 import { Desk, type Say } from "./desk.js";
 import { GoneError, occupy } from "./home.js";
@@ -61,7 +62,8 @@ async function open(o: StartOptions, say: Say, free: () => void) {
   await owner.home.look().catch((e) => {
     if (e instanceof GoneError) throw e;
   });
-  const desk = new Desk(c, owner, agents, say);
+  const calls = c.record && agents.some((a) => a.trades) ? new Calls(owner.address, (m) => checkCall(c.chain, m)) : undefined;
+  const desk = new Desk(c, owner, agents, say, undefined, calls);
   const server = serve(desk, weights);
   await new Promise<void>((ok, no) => server.once("error", no).listen(port, process.env.JARI_NODE_HOST ?? "127.0.0.1", ok));
   const here = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -84,7 +86,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
         await owner.open();
         if (o.listed ?? outside) await owner.list(agents);
         // an agent that can't work yet isn't put on sale: every plan costs a fee
-        if (!where.wordOnly) for (const a of agents) if (a.state().state !== "offline") await owner.sell(a);
+        if (!where.wordOnly) for (const a of agents) if (a.here() && a.state().state !== "offline") await owner.sell(a);
         return true;
       } catch (e) {
         if (e instanceof GoneError) {

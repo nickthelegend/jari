@@ -74,11 +74,12 @@ export class Owner {
 
   /** Puts the owner in the registry, or updates the address and models it shows. */
   async list(agents: Agent[]) {
-    const model = [...new Set(agents.map((a) => a.model.name))].join(", ");
+    const answer = agents.filter((a) => !a.trades);
+    const model = [...new Set((answer.length ? answer : agents).map((a) => a.model.name))].join(", ");
     const now = await this.c.registry.get(this.address, Role.Provider);
     if (now && now.name === this.o.name && now.endpoint === this.o.endpoint && now.model === model) return;
     const tx = await this.send((k) =>
-      this.c.registry.register(k, { role: Role.Provider, name: this.o.name, endpoint: this.o.endpoint, model, price: agents[0].unitPrice, runByTeam: this.o.runByTeam }),
+      this.c.registry.register(k, { role: Role.Provider, name: this.o.name, endpoint: this.o.endpoint, model, price: answer[0]?.unitPrice ?? 1n, runByTeam: this.o.runByTeam }),
     );
     this.o.say({ kind: "listed", text: `listed as ${this.o.name}, ${this.o.endpoint}`, tx: tx.hash });
   }
@@ -105,7 +106,7 @@ export class Owner {
       ids[every] = String(tx.returnValue);
       this.saved.plans[agent.id] = ids;
       writeJson(this.file, this.saved);
-      this.o.say({ kind: "listed", text: `${agent.name}, by the ${every}: ${fromUnits(t.price)} USDC, ${t.calls} answers`, tx: tx.hash });
+      this.o.say({ kind: "listed", text: `${agent.name}, by the ${every}: ${fromUnits(t.price)} USDC, ${agent.trades ? "every call as it is sealed" : `${t.calls} answers`}`, tx: tx.hash });
     }
   }
 }
