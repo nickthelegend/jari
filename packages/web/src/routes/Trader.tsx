@@ -1,0 +1,275 @@
+/** One trading agent: its record first, then what it costs to see the calls, then every call it ever made. */
+import { useEffect } from "react";
+import { Link, useParams } from "react-router";
+import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
+import { RECORD, nextCall, type Call, type CallMessage } from "@jari/sdk";
+import { Curve, signed } from "../ui/Curve";
+import { Chair, State } from "../ui/Seat";
+import { Icon, TxLink } from "../ui/primitives";
+import { day, when } from "../data/format";
+import { refreshSubs, seatWith, useSeat } from "../data/seat";
+import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
+import { TakeSeat, clock, useNow } from "./Agent";
+
+/** The capsule a call is sealed in. */
+const Capsule = ({ s, eager = false }: { s: "sealed" | "open" | "missed"; eager?: boolean }) => <img className="t-capsule" src={`/art/call-${s}.webp`} alt="" width={900} height={900} loading={eager ? "eager" : "lazy"} decoding="async" />;
+const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up" : "down"}`;
+const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
+
+// ---------------------------------------------------------------- the record
+const over = (l: List | null) => (l?.calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
+
+function Record({ t, list }: { t: Trader; list: List | null }) {
+  const { record: r } = t;
+  const done = over(list);
+  return (
+    <section className="t-stage" aria-label="Its record">
+      <div className="t-lead">
+        {r.tooEarly ? (
+          <>
+            <h2>Too early to tell</h2>
+            <p>
+              <b>{signed(r.resultPct)}</b> after {r.finished} of {RECORD.enough} calls
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="t-big">{signed(r.resultPct)}</h2>
+            <p>every call, after costs</p>
+          </>
+        )}
+      </div>
+      <Curve calls={done} />
+    </section>
+  );
+}
+
+/** Before its first result there is no curve to show: only the call that waits, and when it can be read. */
+function First({ t, now }: { t: Trader; now: number }) {
+  const c = t.record.open[0];
+  const due = t.row?.card.state === "online" && t.row.card.trades ? nextCall(t.row.card.trades, now) : null;
+  return (
+    <section className="t-stage t-first" aria-label="Its record">
+      <Capsule s="sealed" eager />
+      <div>
+        <h2>{c ? "Its first call is sealed." : "No calls yet"}</h2>
+        {c ? (
+          <p>
+            <b className="j-num">{now < c.endsAt ? clock(c.endsAt - now) : when(c.endsAt)}</b>
+            {now < c.endsAt ? `until it can be opened, at ${when(c.endsAt)}` : "It has ended, and waits to be opened."}
+          </p>
+        ) : due ? (
+          <p>
+            <b className="j-num">{clock(due - now)}</b>
+            until the first, at {when(due)}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function Figures({ t }: { t: Trader }) {
+  const { record: r } = t;
+  const rows: [string, string][] = [
+    ["Calls", String(r.made)],
+    ["Won", String(r.won)],
+    ["Missed", String(r.missed)],
+    ["Worst fall", `${r.worstFallPct.toFixed(2)}%`],
+    ...(r.noPrice ? [["No price", String(r.noPrice)] as [string, string]] : []),
+  ];
+  return (
+    <dl className="t-figures">
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// ---------------------------------------------------------------- the calls
+function Waiting({ c, mine, now }: { c: Pick<Call, "index" | "startsAt" | "endsAt" | "openBy"> & Partial<Call>; mine?: CallMessage; now: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.li layout={!reduce} className="t-now" data-mine={mine ? "" : undefined} initial={reduce ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 280, damping: 32 }}>
+      <Capsule s={mine ? "open" : "sealed"} />
+      <div>
+        <h3>{mine ? coinLine(mine) : "Sealed"}</h3>
+        {mine?.why ? <p>{mine.why}</p> : null}
+        {mine ? (
+          <p className="t-yours">
+            <Icon name="lock" size={16} /> Only renters see this. It matches the seal.
+          </p>
+        ) : null}
+      </div>
+      <p className="t-until">
+        <b className="j-num">{now < c.startsAt ? clock(c.startsAt - now) : now < c.endsAt ? clock(c.endsAt - now) : "Ended"}</b>
+        <span>{now < c.startsAt ? `starts at ${when(c.startsAt)}` : now < c.endsAt ? `ends at ${when(c.endsAt)}` : `to be opened by ${when(c.openBy)}`}</span>
+      </p>
+      <p className="t-size">
+        {c.sizePct === undefined ? null : <span>Size {Math.round(c.sizePct)}%</span>}
+        {c.commitTx ? <TxLink hash={c.commitTx} label={when(c.committedAt!)} /> : null}
+      </p>
+    </motion.li>
+  );
+}
+const Done = ({ c, why }: { c: Call; why?: string }) => (
+  <li className="t-call" data-state={c.state}>
+    <Capsule s={c.state === "missed" ? "missed" : "open"} />
+    <div>
+      <h3>{c.state === "missed" ? "Missed" : coinLine(c)}</h3>
+      <p>{c.state === "missed" ? "Never opened, so it lost its whole size." : c.state === "no price" ? "Reflector had no price. It counts neither way." : (why ?? "")}</p>
+    </div>
+    <p className="t-prices">
+      {c.startPrice && c.endPrice ? (
+        <>
+          {price(c.startPrice)} <Icon name="arrow" size={14} /> {price(c.endPrice)}
+        </>
+      ) : null}
+      <span>
+        {when(c.startsAt)} to {when(c.endsAt).replace(/^.*, /, "")}
+      </span>
+    </p>
+    <b className="t-result">{c.state === "no price" ? "No price" : signed(c.resultPct ?? -100)}</b>
+    {c.closeTx ? <TxLink hash={c.closeTx} label="Stellar" /> : <span className="t-later">Not posted</span>}
+  </li>
+);
+
+function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) {
+  const mine = useRented(t);
+  const { open } = t.record;
+  const byIndex = new Map((list?.calls ?? []).map((c) => [c.index, c]));
+  const gone = (list?.calls ?? []).filter((c) => c.state !== "sealed" && !open.some((o) => o.index === c.index));
+  return (
+    <section className="t-calls">
+      <header>
+        <h2>Calls</h2>
+        {list?.proven ? (
+          <span className="t-proven" title="The list adds up to the hash the contract keeps">
+            <Icon name="check" size={16} weight="bold" /> Nothing left out
+          </span>
+        ) : null}
+      </header>
+      {list?.proven === false ? (
+        <p className="j-warn" role="alert">
+          This list is not complete. It doesn't add up to the hash on Stellar, so don't trust it.
+        </p>
+      ) : null}
+      <ul>
+        <AnimatePresence initial={false}>
+          {[...open].reverse().map((c) => (
+            <Waiting key={c.index} c={{ ...byIndex.get(c.index), ...c }} mine={mine.get(c.index)} now={now} />
+          ))}
+        </AnimatePresence>
+        {gone.map((c) => (
+          <Done key={c.index} c={c} why={list?.why[c.index]} />
+        ))}
+      </ul>
+      {!open.length && !gone.length ? <p className="j-fine">{list ? "None yet" : "Reading them from Stellar"}</p> : null}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- the owner's other agents
+/** Longer than any two calls lie apart. */
+const SILENT = 26 * 3600;
+export const stopped = (t: Trader, now: number) => t.record.lastAt !== null && now - t.record.lastAt > SILENT;
+export function TraderLine({ t, now }: { t: Trader; now: number }) {
+  const { record: r } = t;
+  return (
+    <Link to={traderPath(t)} className="t-line">
+      <Chair who="trader" />
+      <span>
+        <b>{t.name}</b>
+        {stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"}
+      </span>
+      <span>
+        <b>{r.finished ? signed(r.resultPct) : "…"}</b>
+        {r.finished === 1 ? "1 call" : `${r.finished} calls`}
+      </span>
+      <Icon name="arrow" size={18} />
+    </Link>
+  );
+}
+
+function Rent({ t }: { t: Trader }) {
+  const { row } = t;
+  const held = Boolean(seatWith(useSeat(), row ?? NOBODY));
+  if (row && held) return <TakeSeat r={row} />;
+  if (row?.card.state === "online")
+    return (
+      <section className="j-seat" aria-label="Rent it">
+        <TakeSeat r={row} />
+      </section>
+    );
+  return (
+    <div className="j-need">
+      <h2>{row?.card.reason ?? "Its computer is off"}</h2>
+      <p>You can't rent it now. Its record is on Stellar.</p>
+    </div>
+  );
+}
+const NOBODY = { owner: { address: "" }, card: { plans: [] } } as unknown as NonNullable<Trader["row"]>;
+
+export function TraderPage() {
+  const { owner = "", agent = "" } = useParams();
+  const { traders, loaded, error } = useTraders();
+  const now = useNow();
+  useEffect(() => void refreshSubs().catch(() => {}), []);
+  const t = traders.find((x) => traderPath(x) === `/traders/${owner}/${agent}`) ?? null;
+  const list = useCalls(t);
+  if (!t)
+    return (
+      <div className="j-page wrap">
+        <div className="j-none">
+          <Chair who="trader" eager />
+          <h1>{error ? "Stellar can't be read now." : loaded ? "There is no such agent." : "Reading its record"}</h1>
+          {loaded ? (
+            <Link to="/traders" className="btn btn-primary btn-xl">
+              See the others
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    );
+  const others = traders.filter((x) => x.ref.owner === owner && x !== t);
+  const { record: r, row } = t;
+  return (
+    <div className="t-page wrap">
+      <header className="t-head">
+        <Chair who="trader" eager />
+        <div>
+          <div className="j-line">
+            {row ? <State s={row.card.state} /> : null}
+            {t.ours ? <span className="j-tag">Ours</span> : null}
+            {r.firstAt ? <span className="j-fine">Since {day(r.firstAt)}</span> : null}
+          </div>
+          <h1 className="j-h1">{t.name}</h1>
+          {row ? <p>{row.card.job}</p> : null}
+        </div>
+      </header>
+      <div className="t-main">
+        {r.finished ? <Record t={t} list={list} /> : <First t={t} now={now} />}
+        <Figures t={t} />
+      </div>
+      <aside className="t-side">
+        <Rent t={t} />
+      </aside>
+      <div className="t-rest">
+        <Calls t={t} list={list} now={now} />
+        {others.length ? (
+          <section className="t-others">
+            <h2>Same owner</h2>
+            {others.map((o) => (
+              <TraderLine key={o.id + o.ref.n} t={o} now={now} />
+            ))}
+          </section>
+        ) : null}
+        <p className="j-fine">Reflector's prices, not real fills. Past results are not a promise.</p>
+      </div>
+    </div>
+  );
+}

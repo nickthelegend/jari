@@ -1,6 +1,6 @@
 /** One agent: take a seat, or ask it one thing. Both are on the first screen. */
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import type { Plan } from "@jari/sdk";
 import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../ui/Seat";
 import { Icon, TxLink } from "../ui/primitives";
@@ -72,11 +72,13 @@ function Steps({ steps }: { steps: Step[] }) {
   );
 }
 
-function TakeSeat({ r }: { r: AgentRow }) {
+export function TakeSeat({ r }: { r: AgentRow }) {
   const seat = useSeat();
   const now = useNow();
-  const [every, setEvery] = useState<"hour" | "week">("hour");
-  const [n, setN] = useState(3);
+  // a trading agent is worth a longer look than an hour
+  const rent = Boolean(r.card.trades);
+  const [every, setEvery] = useState<"hour" | "week">(rent ? "week" : "hour");
+  const [n, setN] = useState(rent ? 1 : 3);
   const [steps, setSteps] = useState<Step[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +113,7 @@ function TakeSeat({ r }: { r: AgentRow }) {
       <section className="j-seat is-yours" aria-label="Your seat">
         <Chair who="you" />
         <div>
-          <h2>Your seat</h2>
+          <h2>{rent ? "You rent it" : "Your seat"}</h2>
           <b className="j-num">{clock(Math.max(0, ends - now))}</b>
         </div>
         {mine.status === "Active" && rest > 0n ? (
@@ -145,7 +147,7 @@ function TakeSeat({ r }: { r: AgentRow }) {
       {free || busy ? (
         <>
           <div className="j-when">
-            <Pick label="Pay by the" hide value={every} onChange={(v) => (setEvery(v), setN(v === "hour" ? 3 : 1))} options={[["hour", "Hour"], ["week", "Week"]]} />
+            <Pick label="Pay by the" hide value={every} onChange={(v) => (setEvery(v), setN(v === "hour" && !rent ? 3 : 1))} options={[["hour", "Hour"], ["week", "Week"]]} />
             <div className="j-count">
               <button type="button" aria-label={`One ${every} less`} disabled={n <= 1} onClick={() => setN(n - 1)}>
                 −
@@ -158,11 +160,11 @@ function TakeSeat({ r }: { r: AgentRow }) {
               </button>
             </div>
           </div>
-          <p className="j-fine">{good ? `${plan.callsPerPeriod} answers each ${every}. Cancel returns the ${every}s that haven't begun.` : offered ? "Reading the price" : "Its plans are being listed"}</p>
+          <p className="j-fine">{good ? `${rent ? "You see each call the moment it is sealed." : `${plan.callsPerPeriod} answers each ${every}.`}${rent && n < 2 ? "" : ` Cancel returns the ${every}s that haven't begun.`}` : offered ? "Reading the price" : "Its plans are being listed"}</p>
           <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
-            {busy ? "Subscribing" : total ? `Subscribe, ${usd(total, 2)} USDC` : "Subscribe"}
+            {busy ? (rent ? "Renting" : "Subscribing") : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
           </button>
-          <Most usdc={total === null ? "…" : usd(total, 2)} fee={fee} />
+          <Most usdc={total === null ? "…" : usd(total, 2)} fee={fee} word={rent ? "You pay" : undefined} />
         </>
       ) : (
         <h2>Every seat is taken</h2>
@@ -179,9 +181,9 @@ function TakeSeat({ r }: { r: AgentRow }) {
 }
 
 /** `fee` is what Stellar takes to store it at this minute. Testnet's faucet gives it. */
-const Most = ({ usdc, fee }: { usdc: string; fee?: bigint | null }) => (
+const Most = ({ usdc, fee, word = "Most you can lose" }: { usdc: string; fee?: bigint | null; word?: string }) => (
   <p className="j-most">
-    Most you can lose: {usdc} USDC
+    {word}: {usdc} USDC
     {fee ? <span>{`Network fee: ${units(fee, 0)} free test XLM`}</span> : null}
   </p>
 );
@@ -266,6 +268,7 @@ export function AgentPage() {
       </div>
     );
   const { card } = r;
+  if (card.trades) return <Navigate to={`/traders/${owner}/${agent}`} replace />;
   return (
     <div className="j-agent wrap">
       <div className="j-stage">

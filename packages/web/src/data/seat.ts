@@ -262,9 +262,9 @@ export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: 
   await readyWallet(total, step);
   const { seats } = await stillOnline(r);
   if (seats.taken >= seats.total) throw new Error("Someone just took the last seat. Nothing was paid.");
-  step({ id: "seat", note: "Taking your seat" });
+  step({ id: "seat", note: r.card.trades ? "Renting it" : "Taking your seat" });
   const tx = await paying(step, () => P.market.subscribe(wallet(), plan.id, periods));
-  step({ id: "seat", note: "Your seat", ok: true, hash: tx.hash });
+  step({ id: "seat", note: r.card.trades ? "You rent it" : "Your seat", ok: true, hash: tx.hash });
   await refreshSubs();
   void refreshWallet();
   void refreshNodes();

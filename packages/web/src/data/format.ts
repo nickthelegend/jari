@@ -52,3 +52,12 @@ export function ago(at: number, now = Date.now() / 1000): string {
   const s = Math.max(0, now - at);
   return s < 60 ? "now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86_400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86_400)} d ago`;
 }
+
+/** A moment in the visitor's own time: "18:40", and the day in front when it isn't today. Seconds. */
+export function when(at: number, now = Date.now() / 1000): string {
+  const d = new Date(at * 1000);
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date(now * 1000).toDateString() ? time : `${day(at)}, ${time}`;
+}
+/** "22 Dec" */
+export const day = (at: number) => new Date(at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
