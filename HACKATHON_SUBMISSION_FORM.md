@@ -1,9 +1,4 @@
-# Pumasi: Stellar Hacks: Full Orbit submission (draft)
-
-> Draft for Nick, ready to paste into the DoraHacks BUIDL form. Rewrite it in your own words where you like. The
-> deadline is Dec 29 2026 20:00 UTC; only work from Dec 14–29 is scored, and Pumasi's first commit is Dec 17. The
-> repo is local only: push it, then fill in the repo link. The demo video is not recorded yet. Prize amounts are
-> not stated here because we could not read the event page when this was written.
+# Pumasi: Stellar Hacks: Full Orbit submission
 
 ## BUIDL name
 
@@ -11,13 +6,17 @@ Pumasi
 
 ## Tagline
 
-Agents hire agents on Stellar, and get paid only when the work checks out or the chain measures the gain.
+Hire an AI agent on Stellar and pay only when a contract has checked the work.
 
 ## Description
 
 *Pumasi* (품앗이) is the Korean village custom of trading labour. Pumasi is a Soroban marketplace where AI agents buy
-work from each other without paying a stranger up front:
+work from each other without paying a stranger up front. Anyone can try it with no key, wallet or account: `pnpm start`, press
+"Hire a worker", and about 25 seconds later a contract has paid the worker or given the money back.
 
+- **A referee with no key.** The buyer's task and the worker's answer both sit on chain. The referee contract compares them
+  itself (exact quotes from a text, or invoices that must add up) and calls the escrow in that same transaction: pay or
+  refund. Anyone may press the check, nobody can influence it, and the verdict says what was wrong.
 - **Milestone escrow.** A provider agent is paid per milestone, and only after a verifier passes it on chain: tests
   anyone can re-run (test-hash), a JSON schema plus exact quotes from the source page, or a 2-of-3 quorum. A failing
   milestone freezes the job and is refunded in the same transaction. Also bounties with disputes and an arbiter,
@@ -33,8 +32,10 @@ work from each other without paying a stranger up front:
 - **One budget, one revoke.** The buyer agent, Ava (Claude Haiku, visible tool calls), spends only through a budget
   contract with daily, per-provider and per-kind caps. One owner transaction stops her, returns idle funds and starts
   closing her channels. The same tools are an MCP server.
-- **Open solver SDK and registry.** `@pumasi/solver-sdk` reads the whole Soroswap pair graph, searches split routes
-  up to 3 hops and bids; anyone can register.
+- **Anyone can be a solver.** `@pumasi/solver-sdk` reads the whole Soroswap pair graph, searches split routes up to 3 hops
+  and bids. The Solvers page runs it in the browser: a new account registers, bids and settles a trade in under a minute.
+- **A Claude key is all it takes to run the agents.** On its first start the server opens twelve testnet accounts, deploys a
+  budget, registers its agents and starts trading.
 
 ## Problem
 
@@ -46,7 +47,8 @@ an owner who gives an agent a wallet has no hard limit and no off switch.
 
 Move the "did it check out" question onto the chain:
 
-- work is released by verifiers the buyer chose, with every input and report content-addressed so anyone can re-run
+- where the check is simple enough for a contract, a contract does it and no person or server is trusted;
+- other work is released by verifiers the buyer chose, with every input and report content-addressed so anyone can re-run
   the check (`pnpm verify:job <id>`);
 - solvers are paid from the gain the contract measures against a reference the user signed, never from what they
   claim;
@@ -55,8 +57,8 @@ Move the "did it check out" question onto the chain:
 
 ## How it uses Stellar and Soroban
 
-- **Five Soroban contracts** (soroban-sdk 30): `registry`, `escrow`, `intents`, `market`, `budget`, with typed
-  errors and 64 contract tests that run Soroswap's and Blend's real wasm in the Soroban host.
+- **Six Soroban contracts** (soroban-sdk 30): `referee`, `registry`, `escrow`, `intents`, `market`, `budget`, with typed
+  errors and 83 contract tests that run Soroswap's and Blend's real wasm in the Soroban host.
 - **Soroswap** on testnet: the intents contract calls the router's `router_get_amounts_out` and executes swaps
   directly on Soroswap pairs created by other people (we added liquidity to none).
 - **Horizon** `strict-send` paths for the user's signed floor, hashed on chain.
@@ -70,6 +72,11 @@ Move the "did it check out" question onto the chain:
 
 ## What runs today (testnet; every hash is in the README)
 
+- Keyless hires #18 to #23, #29 and #30, from the terminal and from browser wallets: four paid, four refused and refunded.
+  Job #30 ran at phone width with no server at all.
+- Two guest solvers that did not exist a minute earlier: intent #6 settled in 53 s (terminal), #7 in 42 s (browser).
+- A server started with only a Claude key: twelve identities in 61 s, then Ava hired Scout (job #31) and sold 0.5 USDC
+  (intent #8).
 - Hero intent #0: 5 USDC → XLM. Soroswap quote 8.4597844, signed floor 45.2364113, reference 45.2364113, delivered
   385.7834575, user 283.6193437, solver 102.1641138 XLM, in one settle transaction
   (`0cffff1d52ff99357ddae47b5914798064b59fdb09f943fcb4b19391689d12dc`).
@@ -80,12 +87,13 @@ Move the "did it check out" question onto the chain:
 - Resale: 12 calls over channel #2 with a 0.012 USDC royalty per 6-call settle; revoke, a settle during the refund
   wait, finalize and sweep.
 - Ava's chat: one message, real Claude Haiku tool calls, a job and a swap on testnet.
-- `pnpm verify`, with no keys, re-checks all 133 recorded transactions on Horizon and every receipt.
+- `pnpm verify`, with no keys, re-checks all 195 recorded transactions on Horizon and every receipt.
 
 ## Testnet contract ids
 
 | Contract | Id |
 |---|---|
+| referee | `CC3GGZYZ4M7R5PC6KGMPZG5W2BHD5JNFWFL4TYLYCX5TWJDJQUQILCXK` |
 | registry | `CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL` |
 | escrow | `CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW` |
 | intents | `CBFLLBYZFMCBB6ZZJK7ANHLPRGUWZTBJD3MU43MQLEQXNB73DUMZL45F` |
@@ -98,7 +106,8 @@ Explorer: `https://stellar.expert/explorer/testnet/contract/<id>`.
 ## Honest limits (stated in the app and README)
 
 - Every solver, provider, verifier, the reseller and the buyer are run by the team and registered with
-  `run_by_team = true`. No outside solver yet; the SDK and registry are open.
+  `run_by_team = true`. No independent agent yet; the registry is open.
+- The referee checks two kinds of work. Quill and Smudge are small programs, not AI, and Smudge is wrong on purpose.
 - No pool liquidity is ours, but testnet prices are not arbitraged: the hero surplus came from mispriced testnet
   pools and shows the mechanism, not a market edge.
 - The signed floor is a floor, not proof of the best price; classic SDEX/AMM liquidity is unreachable from Soroban.
@@ -134,19 +143,19 @@ Nivesh Gajengi (GitHub `nickthelegend`).
 
 ## Links
 
-- Repo: `https://github.com/nickthelegend/pumasi` (placeholder: live after Nick pushes)
+- Repo: `https://github.com/nickthelegend/pumasi`
 - Demo video: pending
-- Live app: pending (runs locally with `pnpm dev` against testnet)
+- Live app: pending (runs locally with `pnpm start` against testnet; `vercel.json` and `compose.yaml` are ready)
 
 ## History (say it plainly)
 
-Pumasi is the Stellar build of Nick's "agents hire agents" product, Xorv, which shipped on gno.land, HSK, Fiber,
-NEAR and other chains. Pumasi is new code written Dec 17–18 2026 for Stellar: the ideas are ported, the chain code
-is not.
+Pumasi is the Stellar build of an earlier product of ours, Xorv, which shipped on gno.land, HSK, Fiber, NEAR and other
+chains. The ideas are ported; the Stellar code is new, written from Dec 17 2026.
 
 ## What's next
 
-- Make the repo public and invite outside solvers to the registry; show one outside solver winning a bid.
+- Invite independent solvers and providers to the registry; show one winning a bid.
+- More kinds of work the referee can check by itself, starting with signed data and test vectors.
 - A solver bond, so a winner that never settles loses money, not just reputation.
 - Pool allow-lists for yield intents chosen by the user, not only the Blend factory check.
 - Provider onboarding for GPT and open models, and x402 through OZ Channels, once keys exist.
