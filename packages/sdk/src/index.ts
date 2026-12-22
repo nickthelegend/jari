@@ -19,6 +19,7 @@ export * from "./samples.js";
 export * from "./receipt.js";
 export * from "./wallet.js";
 export * from "./note.js";
+export * from "./rating.js";
 export { RegistryClient, type RegisterArgs } from "./contracts/registry.js";
 export { EscrowClient, milestoneScVal, type OpenJobArgs, type PostTaskArgs, type LockPurchaseArgs } from "./contracts/escrow.js";
 export { RefereeClient, type PostArgs } from "./contracts/referee.js";
