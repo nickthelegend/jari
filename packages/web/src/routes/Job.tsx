@@ -14,6 +14,7 @@ import { jobTitle, railFrom } from "../data/derive";
 import { REC_JOBS, content, isTeam, nameOf, tokenName } from "../data/recorded";
 import { isoShort, short, units, unixDate } from "../data/format";
 import { STRANGER, STRANGER_DARK, bustOf } from "../ui/art";
+import { Standing } from "../ui/Standing";
 import { AnswerView, taskTitle } from "../ui/Paper";
 import { Broken } from "../ui/Broken";
 import { Drawer, Facts } from "../ui/Drawer";
@@ -34,7 +35,7 @@ function Side({ a, role, got, unit, i, light }: { a: string; role: "Worker" | "B
   const won = got > 0n;
   return (
     <div className={`jb-side jb-${role.toLowerCase()}`} data-won={won ? "" : undefined}>
-      <img src={bust.src} alt="" width={bust.w} height={bust.h} />
+      <Standing bust={bust} />
       {won ? (
         <motion.p className="jb-stub" initial={reduce ? false : { x: role === "Worker" ? "-34vw" : "34vw", y: "-16vh", rotate: 0, opacity: 0 }} animate={{ x: 0, y: 0, rotate: role === "Worker" ? 7 : -7, opacity: 1 }} transition={{ type: "spring", stiffness: 90, damping: 15, delay: 0.75 + i * 0.12, opacity: { duration: 0.05, delay: 0.75 + i * 0.12 } }}>
           <b>{units(got, 4)}</b> {unit}

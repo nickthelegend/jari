@@ -48,3 +48,16 @@ html.dw-lock { overflow: hidden; }
 }
 .dw-body > .chip { align-self: flex-start; }
 .dw-body > .table-wrap { flex: none; }
+
+/* somebody on the floor: a tight dark line under the base, then their own reflection */
+.stand { position: relative; display: inline-block; }
+.stand img { display: block; width: auto; height: 100%; max-width: none; }
+.stand::before { content: ""; position: absolute; z-index: -1; left: 9%; right: 9%; bottom: -1.4%; height: 3.4%; border-radius: 50%; background: #000; filter: blur(5px); }
+.stand .stand-floor { position: absolute; left: 0; top: 99.2%; transform: scaleY(-1); opacity: 0.34; filter: blur(2.5px); -webkit-mask: linear-gradient(0deg, #000, transparent 17%); mask: linear-gradient(0deg, #000, transparent 17%); }
+
+/* the stop panel */
+.stop-big { font-size: 76px; line-height: 0.95 !important; font-weight: 740; letter-spacing: -0.06em; color: var(--ink) !important; font-variant-numeric: tabular-nums; }
+.stop-big small { display: block; margin-top: 10px; font-size: 22px; letter-spacing: -0.03em; font-weight: 620; }
+@media (max-width: 767px) {
+  .stop-big { font-size: 58px; }
+}
