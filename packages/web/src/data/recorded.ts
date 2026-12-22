@@ -148,7 +148,7 @@ function buildProof(): ProofRow[] {
     const area = areaOf(label);
     rows.push({ source, label: unitText(label), hash, ledger: ledger ?? 0, expect: extra.expect ?? "success", ...extra, area, contract: contractFor(area, label, runBudget), amount: amountOf(label) });
   };
-  for (const k of ["registry", "escrow", "intents", "market"]) {
+  for (const k of ["registry", "escrow", "intents", "market", "referee"]) {
     const x = D.contracts[k];
     add("deployments", `${k}: wasm upload`, x.uploadTx, x.uploadLedger);
     add("deployments", `${k}: deploy ${x.contract}`, x.deployTx, x.deployLedger);
