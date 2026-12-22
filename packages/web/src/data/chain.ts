@@ -23,6 +23,11 @@ export function load<T>(key: string, fn: () => Promise<T>, force = false): Promi
   return entry.p as Promise<T>;
 }
 
+/** What an earlier read left behind, if it is still fresh. */
+export const peek = <T>(key: string): T | undefined => {
+  const hit = cache.get(key);
+  return hit && Date.now() - hit.at < TTL ? (hit.v as T | undefined) : undefined;
+};
 /** Drop cached reads after this page changed what they show. */
 export const forget = (...keys: string[]) => keys.forEach((k) => cache.delete(k));
 

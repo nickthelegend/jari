@@ -11,6 +11,9 @@ import "./styles/paper.css";
 import "./styles/scene.css";
 import "./styles/landing.css";
 import "./styles/hire.css";
+import "./styles/shared.css";
+import "./styles/jobs.css";
+import "./styles/job.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router";
@@ -21,8 +24,8 @@ import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
 import { AppPage } from "./routes/App";
 import { Market, ProviderDetail } from "./routes/Market";
-import { Jobs, JobDetail } from "./routes/Jobs";
-import { ReceiptPage } from "./routes/Receipt";
+import { Jobs } from "./routes/Jobs";
+import { JobPage } from "./routes/Job";
 import { Swap, SwapDetail } from "./routes/Swap";
 import { Solvers } from "./routes/Solvers";
 import { Plans } from "./routes/Plans";
@@ -40,8 +43,8 @@ const router = createBrowserRouter([
       { path: "/market", element: <Market /> },
       { path: "/market/:address", element: <ProviderDetail /> },
       { path: "/jobs", element: <Jobs /> },
-      { path: "/jobs/:id", element: <JobDetail /> },
-      { path: "/jobs/:id/receipt", element: <ReceiptPage /> },
+      { path: "/jobs/:id", element: <JobPage /> },
+      { path: "/jobs/:id/receipt", element: <JobPage /> },
       { path: "/swap", element: <Swap /> },
       { path: "/swap/:id", element: <SwapDetail /> },
       { path: "/solvers", element: <Solvers /> },
