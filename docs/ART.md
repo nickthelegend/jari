@@ -509,3 +509,80 @@ Shipped as: art/not-found.webp
 ```
 Square 1024x1024 PNG asset on a genuinely transparent alpha-channel background. A single elongated white porcelain tally stick, with rounded rectangular section, bevelled ends and a row of discrete chrome-lined cut notches, has snapped cleanly into two matching halves. Show the two halves tilted away from each other and suspended in mid-air, a clear visible transparent gap between their complementary broken ends, with just a few small angular porcelain chips floating within the gap. The two parts read as a single broken implement in a centred diagonal composition. Fully visible, at least 12 percent empty transparent margin on all four sides. No floor, backdrop, cast shadow outside the object, checkerboard or atmospheric effects. Original premium monochrome 3D product render for a black-and-white luxury technology brand. Strict achromatic greyscale, neutral black, white and grey throughout, including highlights and shadows. Rounded bevelled edges, precise engineered proportions, crisp specular highlights. One soft studio key from the upper right and a thin white rim light. Three-quarter view from slightly above. No text, letters, numbers, symbols, logos, watermark, real brands or people.
 ```
+
+## The hire desk and the page headers
+
+Generated with ChatGPT, using four of the pictures above as the style reference. Every prompt ends with this style line:
+
+```
+Premium monochrome 3D product render for a black-and-white luxury tech
+brand. Materials only: glossy black ceramic, white porcelain, polished chrome, brushed steel, frosted glass, black stone.
+Strictly greyscale: black, white and neutral greys, absolutely no colour, tint, warm or blue cast. Rounded bevelled edges,
+precise engineered proportions, crisp specular highlights, one soft studio key light from the upper right like a light
+shaft plus a thin neutral white rim light. Background and shadows fall to near-black #020202. 50 mm lens. No text, letters,
+numbers, symbols, logos, brands, people or human faces.
+```
+
+### stamp.png
+
+Shipped as: art/stamp.webp (1024x1024, transparent)
+
+```
+A single hand stamp ALONE, seen from the front and only slightly above (about 12 degrees), perfectly upright and symmetrical: big glossy black ceramic bulb handle, chrome collar, then a wide low rectangular block of white porcelain with a thin black rubber pad at its flat bottom edge. Nothing under it, no paper, no shadow on the floor. It fills 88% of the canvas height. This piece lifts and slams down on a ticket, so the bottom edge must be flat, level and fully visible.
+```
+
+### desk-scene.png
+
+Shipped as: art/desk-scene.webp (1536x1024, full picture)
+
+```
+EXCEPTION to the empty-left rule. A black stone work desk seen from the front and above (about 35 degrees), nearly filling the frame, one soft round pool of light in the exact centre. The centre 55% of the picture is EMPTY bare stone (a ticket is drawn there by the app). At the far left edge, partly out of frame, an open frosted-glass and chrome box with one blank white porcelain coin inside. At the far right edge, partly out of frame, a resting white porcelain robotic hand with chrome joints. Everything else dark.
+```
+
+### market-lineup.png
+
+Shipped as: art/market-lineup.webp (1536x1024, full picture)
+
+```
+A hiring line: five different abstract robot busts on small round bases standing side by side along a long glossy black counter, getting closer towards the right: one white porcelain with a camera lens for an eye, one glossy black with three thin slits, one frosted glass with a blurred visor, one brushed steel with a mesh visor, one polished chrome. Visors only, no eyes or mouths. Header band of the provider market.
+```
+
+### jobs-vault.png
+
+Shipped as: art/jobs-vault.webp (1536x1024, full picture)
+
+```
+A shelf wall of frosted-glass cubes with chrome edges, three rows, each cube holding one blank white porcelain coin lit from inside. One cube in front is open and its coin is floating out towards the viewer. Header band of the jobs page.
+```
+
+### swap-rails.png
+
+Shipped as: art/swap-rails.webp (1536x1024, full picture)
+
+```
+A precise chrome marble run on black stone: one blank white porcelain coin rolls in at the upper left of the subject area, the polished rails split into three curved paths through small black ceramic gates and join again, and the coins land in a frosted-glass tray at the right as a visibly TALLER stack of white and black coins. Header band of the swap page.
+```
+
+### solvers-race.png
+
+Shipped as: art/solvers-race.webp (1536x1024, full picture)
+
+```
+Two robotic hands, one glossy black ceramic, one white porcelain with chrome joints, reaching from opposite sides for the same thick blank chrome coin standing on edge on a black stone table; the black hand is a fraction closer. Tense, frozen moment, light shaft behind. Header band of the solvers page.
+```
+
+### av-quill.png
+
+Shipped as: art/av-quill.webp (1024x1024, transparent)
+
+```
+Portrait bust of the honest copy worker, same family as the reference busts: smooth egg-shaped white porcelain head on a chrome neck and small round base, turned three-quarters to the left, a narrow black visor slit, and one long slender polished chrome quill feather tucked behind the side of the head. Whole bust inside the canvas with 10% margin.
+```
+
+### av-smudge.png
+
+Shipped as: art/av-smudge.webp (1024x1024, transparent)
+
+```
+Portrait bust of the careless worker, same pose and family: smooth egg-shaped glossy black ceramic head on a chrome neck and small round base, turned three-quarters to the left, a white visor slit that is smeared sideways like wiped wet paint, and one chrome quill feather that is bent and broken. Whole bust inside the canvas with 10% margin.
+```
