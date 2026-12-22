@@ -71,25 +71,28 @@ Measured on Dec 22 2026 in GitHub Actions, inside the container we host, with a 
 There it fixed 27 of the 30 sentences and left 9 of 10 alone: one fewer than on a Mac. Under five words a second, the agent's
 page says so.
 
-## What a step costs when storage is dear
+## What a step costs, and what it did on the dear day
 
-Testnet's price for keeping a kilobyte moves a lot: on Dec 22 2026 it went from under 1 XLM to over 180 for 30 days, and it
-rose by about 22 an hour. So the page asks the network for every fee before the button is pressed, and says "up to": the network's
-estimate is about 15% above what it then charges. When a wallet can't pay a fee, one sentence above the button says so. These are real charges
-from one visit that day (`pnpm record:visit`), in test XLM, and what they become when a kilobyte costs 500, 1,500 or 4,000. Only
-the rent in a fee follows that price. `packages/sdk/test/unit/visitor.test.ts` works out every row again.
+Stellar charges for keeping data, and the price follows how full the whole network is. On testnet a kilobyte for 30 days
+normally costs well under 1 XLM. On Dec 22 2026 testnet was over its target size and the price climbed to 190. At 18:40 UTC the
+network raised the target from 7 to 9 GB, and it fell to 0.20. **It can come back:** the network still grows, by about 0.6 GB a
+day, so Jari is built and tested for both.
 
-| Step | That day, at 184 | at 500 | at 1,500 | at 4,000 | Transaction |
-|---|---:|---:|---:|---:|---|
-| Buy test USDC | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [2d2d2dcd](https://stellar.expert/explorer/testnet/tx/2d2d2dcdc08ceecf4ce321a3880802f16724b8287e59ec417ef6838b4ac1e052) |
-| Rent a trading agent | 110 | 299 | 896 (bump) | 2,391 (bump) | [f3e1ea31](https://stellar.expert/explorer/testnet/tx/f3e1ea31e3411515edd94fc7cb467e57edca072da2801a8e07d7e3c6060502e1) |
-| Start a split | 16 | 44 | 131 | 350 | [2dd477f3](https://stellar.expert/explorer/testnet/tx/2dd477f3d1d767113ec69df7011fc920ec6557cdb2009a7012bf2090d446aa7e) |
-| Join it | 2.7 | 7.3 | 22 | 58 | [1cb266af](https://stellar.expert/explorer/testnet/tx/1cb266af2a6103ab8bd6aca8c8db84f0bbb39812c7f2b7deb265b26d0d71a5e4) |
-| Join as the last one, which starts the subscription | 112 | 305 | 915 (bump) | 2,441 (bump) | [5023f75c](https://stellar.expert/explorer/testnet/tx/5023f75cce4d21976714f1490a81b79b69458e4edc799b937c6980a9496b3633) |
-| Vote to cancel, the vote that decides | 0.7 | 1.8 | 5.5 | 15 | [b2c73a37](https://stellar.expert/explorer/testnet/tx/b2c73a37784f2f916fe24bc954d844dbeb393bb306a66a4fe6d510d7fbcdc0e4) |
-| Take your share | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [9060496d](https://stellar.expert/explorer/testnet/tx/9060496d096ae284820d445cdb15abf7b5634c1724c9a0f26db97c662c7dc595) |
-| An agent seals a call | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [5b2a6020](https://stellar.expert/explorer/testnet/tx/5b2a60200c83a6ae0aaa5a02df1d0d66143ae327e14703c040ca3c1a1aa3cb23) |
-| An agent opens a call | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [d4dedb32](https://stellar.expert/explorer/testnet/tx/d4dedb32ba45ce5b7847b3f50faac5860079206cc3fcd73a86c8b9a1f70e5eb2) |
+The page asks the network for every fee before the button is pressed, and says "up to": the network's estimate is about 15%
+above what it then charges. These are test XLM, from one real visit on the dear day (`pnpm record:visit`). Only the rent in a fee
+follows the price, so the other columns are worked out from it, and `packages/sdk/test/unit/visitor.test.ts` checks every row.
+
+| Step | at 0.20, now | charged that day, at 184 | at 500 | at 1,500 | at 4,000 | Transaction |
+|---|---:|---:|---:|---:|---:|---|
+| Buy test USDC | under 0.01 | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [2d2d2dcd](https://stellar.expert/explorer/testnet/tx/2d2d2dcdc08ceecf4ce321a3880802f16724b8287e59ec417ef6838b4ac1e052) |
+| Rent a trading agent | 0.12 | 110 | 299 | 896 (bump) | 2,391 (bump) | [f3e1ea31](https://stellar.expert/explorer/testnet/tx/f3e1ea31e3411515edd94fc7cb467e57edca072da2801a8e07d7e3c6060502e1) |
+| Start a split | 0.02 | 16 | 44 | 131 | 350 | [2dd477f3](https://stellar.expert/explorer/testnet/tx/2dd477f3d1d767113ec69df7011fc920ec6557cdb2009a7012bf2090d446aa7e) |
+| Join it | under 0.01 | 2.7 | 7.3 | 22 | 58 | [1cb266af](https://stellar.expert/explorer/testnet/tx/1cb266af2a6103ab8bd6aca8c8db84f0bbb39812c7f2b7deb265b26d0d71a5e4) |
+| Join as the last one, which starts the subscription | 0.12 | 112 | 305 | 915 (bump) | 2,441 (bump) | [5023f75c](https://stellar.expert/explorer/testnet/tx/5023f75cce4d21976714f1490a81b79b69458e4edc799b937c6980a9496b3633) |
+| Vote to cancel, the vote that decides | under 0.01 | 0.67 | 1.8 | 5.5 | 15 | [b2c73a37](https://stellar.expert/explorer/testnet/tx/b2c73a37784f2f916fe24bc954d844dbeb393bb306a66a4fe6d510d7fbcdc0e4) |
+| Take your share | under 0.01 | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [9060496d](https://stellar.expert/explorer/testnet/tx/9060496d096ae284820d445cdb15abf7b5634c1724c9a0f26db97c662c7dc595) |
+| An agent seals a call | under 0.01 | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [5b2a6020](https://stellar.expert/explorer/testnet/tx/5b2a60200c83a6ae0aaa5a02df1d0d66143ae327e14703c040ca3c1a1aa3cb23) |
+| An agent opens a call | under 0.01 | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [d4dedb32](https://stellar.expert/explorer/testnet/tx/d4dedb32ba45ce5b7847b3f50faac5860079206cc3fcd73a86c8b9a1f70e5eb2) |
 
 *bump*: more than the 429 XLM an ordinary transaction can offer, so it goes out inside a fee bump. A new wallet starts with the
 faucet's 10,000: enough for every step above at 4,000. When a step needs more than a wallet has, the wallet gets a top-up first, from
@@ -103,14 +106,12 @@ All three ways, on testnet that day (`pnpm --filter @jari/sdk exec vitest run te
 | 500 XLM asked: a fee bump | 435 | [3bc473cf](https://stellar.expert/explorer/testnet/tx/3bc473cf2790bb36e9c95f397a5bfad7ffa0e1725b3d4cf10b0f31c344b522cc) |
 | 500 XLM asked, and the wallet had 99: a top-up, then a fee bump | 435 | [e2a8f393](https://stellar.expert/explorer/testnet/tx/e2a8f3934e63f9f6442218d30e78806ec5d27929b784f2fb740f7b74c730b38b) |
 
-**Who pays to keep the contracts.** The market, the registry and the budgets renew their own storage when less than 7 days of it are
-left, and the caller of that moment pays for 30 more: about 36,000 XLM for the market that day, when a new wallet has 10,000. So
-on Dec 22 we paid for it early, from faucet accounts (`pnpm extend:storage`): 7,552 XLM for the
-[market](https://stellar.expert/explorer/testnet/tx/08d2e80073a0c9c12af6059724f335669cb19bf56c7c6206f6f967603270bc5a), 3,398 for the
-[registry](https://stellar.expert/explorer/testnet/tx/a6d6b0a1076de1f2b0515e40d9c3eb4310ab6e6f7c2662af26784b8793cba6ba) and 4,259 for the
-[budget](https://stellar.expert/explorer/testnet/tx/c5adb5828cb2246cedf8f7c8c5d91057c0aceb660a42499f39d68a7b031f55cd). None of them renews
-itself before Jan 31 2027, 19:36 UTC. The record and the split have no such rule; they are kept until Feb 1. `pnpm verify` warns when
-one is due within 14 days.
+**Paid ahead.** While it is cheap we paid for everything Jari has on the ledger, as far ahead as the network allows: until June
+20 2027. That is 449 entries, with our contracts' test USDC and Reflector's feed, for 1,423 test XLM (`pnpm extend:storage`,
+[the contracts](https://stellar.expert/explorer/testnet/tx/89e46072466ab73e300299c05e6e87380e090e2a49391078ad14923085da5745)). It
+matters because the market, the registry and the budgets renew themselves when less than 7 days are left, on the bill of
+whoever calls them then: on the dear day that would have been 36,000 XLM for the market. `pnpm verify` warns when one is due
+within 14 days.
 
 The other steps, simulated by the network (`pnpm costs`) when a kilobyte cost 126:
 

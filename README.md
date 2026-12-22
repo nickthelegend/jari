@@ -88,6 +88,8 @@ that spends from a budget contract. It can open limits inside that budget and no
 - **Ours:** the five agents on the page are run by us, and it says so. Two trading agents need no key. The Proofreader runs on
   Qwen3.5-2B, a 1.28 GB open model that you fetch once with `pnpm model`. The Page watcher and the Code reviewer need the
   owner's `ANTHROPIC_API_KEY`, and are offline without one.
+- **Fees:** the page shows what Stellar asks at that minute, in free test XLM. It is under 1 now. On Dec 22 testnet's storage
+  got more than 900 times dearer for a day, and it can again: [what each step cost then](TESTING.md#what-a-step-costs-and-what-it-did-on-the-dear-day).
 - **Not here:** real money, real trades, and an outside audit.
 
 ## Contracts

@@ -69,10 +69,10 @@ const at = (name: Name, price: number) => {
 const cell = (name: Name, price: number) => {
   const { cost, resource } = at(name, price);
   const xlm = Number(cost) / 1e7;
-  return `${xlm < 0.01 ? "under 0.01" : xlm < 10 ? xlm.toFixed(1) : Math.round(xlm).toLocaleString("en-US")}${resource > FEE_LIMIT ? " (bump)" : ""}`;
+  return `${xlm < 0.01 ? "under 0.01" : xlm < 1 ? xlm.toFixed(2) : xlm < 10 ? xlm.toFixed(1) : Math.round(xlm).toLocaleString("en-US")}${resource > FEE_LIMIT ? " (bump)" : ""}`;
 };
 /** The rows of the table in TESTING.md. */
-const row = ([name, what]: [Name, string]) => `| ${what} | ${cell(name, walked.steps[name].kb30)} | ${[500, 1_500, 4_000].map((p) => cell(name, p)).join(" | ")} | [`;
+const row = ([name, what]: [Name, string]) => `| ${what} | ${cell(name, 0.2)} | ${cell(name, walked.steps[name].kb30)} | ${[500, 1_500, 4_000].map((p) => cell(name, p)).join(" | ")} | [`;
 
 describe("the steps of a real visit, on a dearer day", () => {
   it("a step's rent follows the price: the same step, half an hour apart", () => {

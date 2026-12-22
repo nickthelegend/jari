@@ -137,9 +137,9 @@ in [`deployments/testnet.json`](../deployments/testnet.json).
 | `budget` for e2e run 1 (revoked at the end of the run) | [`CCOYOMYG…6R6M`](https://stellar.expert/explorer/testnet/contract/CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M) | `2e0f9a439680…` | [`1e2c1bed…`](https://stellar.expert/explorer/testnet/tx/1e2c1bed6f1480001a57857c2413f2861b05f28de773154633f70c0682f622bb) |
 | `budget` for e2e run 2 (revoked at the end of the run) | [`CAL6XLX7…6URW`](https://stellar.expert/explorer/testnet/contract/CAL6XLX7MDKQ2BO5UCJ6QK3QSGNOBNPYC36NE2SDCHM72FJGR53K6URW) | `2e0f9a439680…` | [`49576ddf…`](https://stellar.expert/explorer/testnet/tx/49576ddf4fbc4f55b0d41617f5580fa895700660d0d58fcc778c76d7136d315c) |
 
-**Storage.** On 22 December 2026 testnet storage rent spiked, so the storage of these six contracts was extended that day,
-from outside and without a redeploy: it now lasts until 31 January 2027 or longer. `pnpm extend:storage --all` prints the
-current dates and the price of extending it again; `--send --most <XLM>` pays from throwaway testnet accounts.
+**Storage.** On 22 December 2026 testnet storage rent spiked, and it fell again the same evening. Everything these six
+contracts keep is now paid for until 20 June 2027, from outside and without a redeploy. `pnpm extend:storage` prints the dates and
+the price of extending it again; `--send --most <XLM>` pays from a throwaway testnet account.
 
 The referee was added on Dec 21 as a new contract. The five contracts before it did not change, and every old id and link
 still works.
