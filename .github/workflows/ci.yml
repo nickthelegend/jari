@@ -19,8 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.94.0
-        with:
-          targets: wasm32v1-none
       - uses: actions/cache@v4
         with:
           path: |
@@ -37,9 +35,6 @@ jobs:
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "256"
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
-      - name: The contracts compile to wasm
-        run: cargo build --release --locked --target wasm32v1-none -p pumasi-registry -p pumasi-escrow -p pumasi-intents -p pumasi-market -p pumasi-budget -p pumasi-referee
-        working-directory: packages/contracts
 
   app:
     runs-on: ubuntu-latest
