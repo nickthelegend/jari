@@ -23,6 +23,8 @@ interface Saved {
 export function ownerKey(): Keypair {
   const file = resolve(localDir(), "node/owner.secret");
   if (existsSync(file)) return Keypair.fromSecret(readFileSync(file, "utf8").trim());
+  if (process.env.JARI_WALLET === "moved")
+    throw new Error(`No wallet has been moved into ${localDir()} yet, so nothing starts. A new one would be a second owner, with a second trading record beside the first. Move yours in: jari move | ssh <this computer> jari take. To begin with a new owner here on purpose: JARI_WALLET=new`);
   const kp = Keypair.random();
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, kp.secret(), { mode: 0o600 });

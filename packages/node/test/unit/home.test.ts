@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterAll, describe, expect, it } from "vitest";
-import { localDir, occupy, pack, sealedCalls, sealedLine, unpack } from "../../src/index.js";
+import { localDir, occupy, ownerKey, pack, sealedCalls, sealedLine, unpack } from "../../src/index.js";
 import { REPO, writeJson, writeSecret } from "../../src/files.js";
 
 const all = mkdtempSync(join(tmpdir(), "jari-home-"));
@@ -17,6 +17,25 @@ const packedBy = (x: unknown) => {
   const body = gzipSync(JSON.stringify(x)).toString("base64");
   return `JARI-MOVE-1 ${createHash("sha256").update(body).digest("hex")} ${body}\n`;
 };
+
+describe("a computer that waits for a moved wallet", () => {
+  it("never makes one of its own, and says what to do", () => {
+    const was = process.env.JARI_LOCAL_DIR;
+    process.env.JARI_LOCAL_DIR = folder();
+    process.env.JARI_WALLET = "moved";
+    try {
+      expect(() => ownerKey()).toThrow(/No wallet has been moved into .+ jari move \| ssh .+ jari take/);
+      expect(existsSync(localDir())).toBe(false);
+      process.env.JARI_WALLET = "new";
+      const made = ownerKey().publicKey();
+      process.env.JARI_WALLET = "moved";
+      expect(ownerKey().publicKey()).toBe(made);
+    } finally {
+      delete process.env.JARI_WALLET;
+      process.env.JARI_LOCAL_DIR = was;
+    }
+  });
+});
 
 describe("moving a wallet to another computer", () => {
   const key = Keypair.random();

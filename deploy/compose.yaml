@@ -23,6 +23,8 @@ services:
       # dollars a day for all agents together
       JARI_DAILY_USD: ${JARI_DAILY_USD:-2}
       JARI_MAX_CHARS: "12000"
+      # it only starts with the wallet that was moved in; "new" lets it make one
+      JARI_WALLET: ${JARI_WALLET:-moved}
       JARI_LISTED: ${JARI_LISTED:-}
       JARI_PLANS: ${JARI_PLANS:-}
     volumes:
