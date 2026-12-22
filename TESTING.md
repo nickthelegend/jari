@@ -60,6 +60,11 @@ A second machine cloned it too, and three people split a trading agent there in 
 fixed: `pnpm start` gave up on a page that was running, where `localhost` is an IPv6 address; needless pnpm warnings; `pnpm
 verify` said nothing while it built; and a test that failed for the root user.
 
+GitHub's free minutes for this month ran out on Dec 22. So commit
+[`fa7bcc8`](https://github.com/nickthelegend/jari/commit/fa7bcc8) ran the same commands on a Mac (macOS, Node 22, a new clone with an
+empty package store): all of them passed. Not run there: the Docker job, which last passed at
+[`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf).
+
 **Low-memory profile.** `pnpm test:contracts` is `cargo test --release -j 2` with the workspace's release profile
 (`opt-level = "z"`, LTO, one codegen unit). With little free memory, use a lighter release
 profile with the same tests and the same `overflow-checks = true`:
