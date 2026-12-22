@@ -191,7 +191,7 @@ export function Desk({ phase, task, answer, verdict, jobId, pay, who, onStamp, e
   useEffect(() => {
     const box = desk.current?.getBoundingClientRect();
     if (quiet || phase === "draft" || !box) return;
-    if (matchMedia("(min-width: 1100px)").matches && box.top > 60 && box.top < innerHeight / 3) return;
+    if (box.top > 60 && box.bottom <= innerHeight) return;
     const top = box.top + scrollY - 84;
     scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
   }, [phase, reduce, quiet]);
