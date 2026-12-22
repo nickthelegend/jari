@@ -14,10 +14,10 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
-      // The hero still is the landing's LCP; preload it only there.
+      // The stamp is the landing's largest image; preload it only there.
       if (location.pathname === "/") {
         var l = document.createElement("link");
-        l.rel = "preload"; l.as = "image"; l.href = "/art/hero-still.webp"; l.setAttribute("fetchpriority", "high");
+        l.rel = "preload"; l.as = "image"; l.href = "/art/stamp.webp"; l.setAttribute("fetchpriority", "high");
         document.head.appendChild(l);
       }
     </script>

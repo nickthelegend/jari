@@ -1,8 +1,9 @@
-/** App shell: a floating island nav (logo, links with a gliding pill, Testnet + Open app; full-screen sheet on phone), route fade, and the closing-plate footer. */
+/** App shell: a floating island nav (logo, links with a gliding pill, Testnet + Open app; full-screen sheet on phone), route fade, and the footer (big on the front page only). */
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useOutlet } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { BtnIco, Icon } from "./primitives";
+import { Explore } from "./Explore";
 import { D } from "../data/recorded";
 
 const LINKS = [
@@ -102,7 +103,6 @@ function Nav() {
                 </motion.div>
               ))}
             </nav>
-            <p className="small muted">Stellar testnet. Every number on these pages is read from chain or from a committed recorded run.</p>
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -110,47 +110,21 @@ function Nav() {
   );
 }
 
-function Footer() {
+const FOOT = [["/app", "Hire"], ["/app?tab=ava", "Ava"], ...LINKS, ["/proof#on-chain", "On chain"]] as const;
+
+/** The front page closes with the whole product, one big word each. Every other page gets one line. */
+function Footer({ big }: { big: boolean }) {
   return (
-    <footer className="footer">
-      <div className="wrap">
-        <div className="footer-cells">
-          <div className="footer-cell footer-brand">
-            <Logo />
-            <p className="small muted">
-              Pumasi (품앗이) is the Korean village labour exchange: neighbours trade work and everyone keeps the tally. Here the tally is a Stellar contract.
-            </p>
-          </div>
-          <div className="footer-cell">
-            <p className="label">Product</p>
-            <Link to="/app">Hire a worker</Link>
-            <Link to="/app?tab=ava">Ava chat</Link>
-            <Link to="/market">Provider market</Link>
-            <Link to="/jobs">Milestone jobs</Link>
-            <Link to="/swap">Swap intents</Link>
-          </div>
-          <div className="footer-cell">
-            <p className="label">Ledger</p>
-            <Link to="/plans">Plans and resale</Link>
-            <Link to="/budget">Owner budget</Link>
-            <Link to="/solvers">Solvers</Link>
-            <Link to="/proof">Every recorded tx</Link>
-          </div>
-          <div className="footer-cell">
-            <p className="label">Contracts on testnet</p>
-            {(["referee", "escrow", "registry", "intents", "market"] as const).map((k) => (
-              <a key={k} href={`https://stellar.expert/explorer/testnet/contract/${D.contracts[k].contract}`} target="_blank" rel="noreferrer" title={D.contracts[k].contract}>
-                <span className="cap">{k}</span> <Icon name="ext" size={14} />
-              </a>
-            ))}
-          </div>
-        </div>
-        <p className="footer-word" aria-hidden="true">
-          Pumasi
-        </p>
-        <div className="footer-base small muted">
-          <span>MIT · Copyright (c) 2026 Nivesh Gajengi</span>
-          <span>Testnet only. Team-run agents and solvers are labelled team-run on chain and here.</span>
+    <footer className={big ? "" : "foot-sm"}>
+      {big ? <Explore /> : null}
+      <div className="wrap foot">
+        <Logo />
+        <div className="foot-links">
+          {(big ? FOOT.filter(([to]) => to.startsWith("/app") || to.includes("#")) : FOOT).map(([to, label]) => (
+            <Link key={to} to={to}>
+              {label}
+            </Link>
+          ))}
         </div>
       </div>
     </footer>
@@ -173,7 +147,16 @@ export function Layout() {
   const loc = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [loc.pathname]);
+    if (!loc.hash) return;
+    // the page may still be loading its chunk, so give its section a few tries to appear
+    let tries = 0;
+    const id = setInterval(() => {
+      const el = document.getElementById(loc.hash.slice(1));
+      if (el) el.scrollIntoView();
+      if (el || ++tries > 40) clearInterval(id);
+    }, 50);
+    return () => clearInterval(id);
+  }, [loc.pathname, loc.hash]);
   return (
     <>
       <a className="skip" href="#main">
@@ -183,7 +166,7 @@ export function Layout() {
       <main id="main">
         <RouteFade />
       </main>
-      <Footer />
+      <Footer big={loc.pathname === "/"} />
     </>
   );
 }
