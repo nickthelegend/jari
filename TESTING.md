@@ -10,7 +10,7 @@ file says how and at which ledger).
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **120/120** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **86/86** |
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
-| `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **10/10** |
+| `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **13/13** |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
 | `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **26/26** |
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **5/5**; a sixth opens its calls and takes 40 minutes (`RUN_LONG=1`) |
@@ -36,7 +36,7 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-six unit suites (**326** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
+six unit suites (**329** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so most live suites run by hand. Without a key it
