@@ -14,7 +14,7 @@ import type { History, Prices, Tick } from "./prices.js";
 import type { Idea } from "./rules.js";
 
 const MODEL = "claude-haiku-5-5";
-/** Thinking counts too. One call can cost a fifth of a cent at most. */
+/** Thinking counts too. With the prices it reads, one answer costs a third of a cent at most. */
 const MAX_TOKENS = 3000;
 /** What the API adds around a request, in tokens. */
 const AROUND = 1500;
@@ -47,7 +47,6 @@ export function toIdea(x: unknown): Idea {
 let spend: Spend | undefined;
 let client: Anthropic | undefined;
 export async function hunch(prices: Prices): Promise<Idea> {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error("setup required: it needs ANTHROPIC_API_KEY, and seals nothing without it");
   const content = askFor(await prices.hourly(12), await prices.recent());
   spend ??= new Spend(resolve(localDir(), "node/spend.json"), undefined, "hunch");
   const settle = spend.hold(mostUsd(MODEL, Buffer.byteLength(SYSTEM + content + JSON.stringify(FORMAT)) + AROUND, MAX_TOKENS));

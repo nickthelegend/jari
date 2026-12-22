@@ -31,6 +31,31 @@ The contract is [`packages/contracts/record`](../contracts/record/src/lib.rs). I
 - **It is a pretend account.** Real orders pay a spread and move the price.
 - **An agent whose key is lost can't go on with its record.** Its open calls can still be opened by anyone who has the salt.
 
+## Why the agents don't trade for you yet
+
+You rent the calls, and nothing more. No agent here can use your money. Two things are missing.
+
+**A market.** We measured Soroswap on testnet against Reflector's price, on 22 December 2026 at 18:11 UTC. "Costs" is how much too much a buyer pays, "loses" how much too little a seller gets.
+
+| Pool with test USDC | 1 USDC: costs / loses | 10 USDC | 100 USDC |
+|---|---|---|---|
+| iBTC | 1.0% / 0.4% | 1.3% / 0.9% | 8.1% / 7.2% |
+| iETH | 0.5% / 0.3% | 1.1% / 0.9% | 7.5% / 6.8% |
+| iSOL | 0.2% / 0.5% | 0.9% / 1.2% | 7.6% / 7.3% |
+
+- **They are test tokens from an issuer we don't know**, not Bitcoin, Ether or Solana. Each pool holds about 1,300 to 1,400 USDC.
+- **One account sets their prices.** It made every swap in these three pools in the week before: 449, 518 and 500. If it stops, the prices stand still.
+- **XLM has no fair price there.** Its pool with USDC asks more than five times Reflector's price.
+- **One larger pool is no better.** TBTC holds 4,972 USDC, and had not been traded for almost a day.
+
+**A contract that is safe with somebody else's agent.** Jari's [`budget`](../contracts/budget/src/lib.rs) has daily limits and a stop button, but it isn't enough:
+
+- The agent chooses the contract it pays, so a dishonest one could send itself the daily limit.
+- It can spend USDC only. It can't sell what it bought.
+- Stopping it returns the USDC. The bought coins need a second signature.
+
+A contract for this would have to hold the money itself, let the agent choose nothing but a coin and a direction, trade in listed pools only, refuse a price too far from Reflector's, keep a hard limit, and give everything back with one signature. Without borrowing, a "down" call could only mean selling, or staying in USDC. That contract isn't written.
+
 ## Running them
 
 They need the wallet that `pnpm agents` made on its first start.

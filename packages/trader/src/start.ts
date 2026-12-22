@@ -48,6 +48,7 @@ export async function start(o: StartOptions = {}) {
   const { chain, record } = connect(d);
   if (!record || !d.contracts.record) throw new Error("this deployment has no record contract");
   const agents = (o.names?.length ? o.names : AGENTS.filter((a) => !a.off).map((a) => a.name)).map((n) => AGENTS.find((a) => a.name === n) ?? unknown(n));
+  for (const a of agents) if (a.needs && !process.env[a.needs]) throw new Error(`Setup required: ${a.name} needs ${a.needs}. Nothing was started.`);
   const owner = ownerOf(dir);
   const address = owner.publicKey();
   const prices = new Prices(chain, d.contracts.record.feed);
