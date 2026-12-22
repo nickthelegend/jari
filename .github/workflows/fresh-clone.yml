@@ -57,6 +57,7 @@ jobs:
           export -f up
           ok=0; timed "pnpm start, the first time" bash -c up || ok=$?
           cat ../start.log
+          [ $ok = 0 ] || { cat /etc/hosts; cd packages/web; (timeout 60 node node_modules/vite/bin/vite.js --port 5299 --strictPort --debug 2>&1 | tail -80) & sleep 30; curl -sv localhost:5299/ 2>&1 | head -40; }
           exit $ok
       - name: The pages open
         run: |
