@@ -35,9 +35,11 @@ export function TraderTile({ t, now, i = 0 }: { t: Trader; now: number; i?: numb
           <span>
             <b>{r.missed}</b> missed
           </span>
-          <span>
-            <b>{r.worstFallPct.toFixed(2)}%</b> worst fall
-          </span>
+          {r.finished ? (
+            <span>
+              <b>{r.worstFallPct.toFixed(2)}%</b> worst fall
+            </span>
+          ) : null}
         </span>
       </Link>
     </motion.li>

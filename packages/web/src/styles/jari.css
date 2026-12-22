@@ -48,7 +48,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-tile-row { grid-row: 4; display: flex; align-items: baseline; gap: 6px; margin-top: 18px; font-size: 15px; color: #a8a8a8; }
 .j-tile-row b { color: var(--ink); font-size: 17px; font-weight: 640; }
 .j-tile-row { align-items: center; }
-.j-seats { display: inline-flex; gap: 6px; margin-left: auto; }
+.j-seats { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 16px; white-space: nowrap; }
 .j-seats svg { fill: var(--ink); stroke: var(--ink); }
 .j-seats svg[data-taken] { fill: #3d3d3d; stroke: #3d3d3d; }
 .j-tile[data-off] { background: #121212; }
