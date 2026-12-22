@@ -26,16 +26,16 @@ const Amount = ({ v, token }: { v: bigint; token: string }) => (
 );
 
 const spring = { type: "spring", stiffness: 380, damping: 36 } as const;
-function Tile({ children, i }: { children: ReactNode; i: number }) {
+function Tile({ children, i, big = false }: { children: ReactNode; i: number; big?: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <motion.li layout={!reduce} initial={reduce ? false : { opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0 } }} transition={reduce ? { duration: 0 } : { ...spring, delay: Math.min(i, 14) * 0.018 }}>
+    <motion.li className={big ? "wall-big" : undefined} layout={!reduce} initial={reduce ? false : { opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0 } }} transition={reduce ? { duration: 0 } : { ...spring, delay: Math.min(i, 14) * 0.018 }}>
       {children}
     </motion.li>
   );
 }
 
-export function PaperTile({ s, still = false }: { s: Sheet; still?: boolean }) {
+export function PaperTile({ s, still = false, big = false }: { s: Sheet; still?: boolean; big?: boolean }) {
   const mark = markOf(s.job);
   const id = s.job.id.toString();
   const reduce = useReducedMotion();
@@ -43,7 +43,7 @@ export function PaperTile({ s, still = false }: { s: Sheet; still?: boolean }) {
     <Link to={mark === "open" && s.byContract ? `/app?job=${id}` : `/jobs/${id}`} className="tile" data-mark={mark} aria-label={paperLabel(s)}>
       <motion.span layoutId={reduce || still ? undefined : `paper-${id}`} className="tile-back" aria-hidden="true" />
       <Amount v={s.job.total} token={s.job.token} />
-      {s.task && s.answer ? <Drawn task={s.task} answer={s.answer} verdict={s.verdict} /> : s.byContract ? null : <Parts job={s.job} />}
+      {s.task && s.answer ? <Drawn task={s.task} answer={s.answer} verdict={s.verdict} big={big} /> : s.byContract ? null : <Parts job={s.job} />}
       <span className="tile-mark">{MARK_WORD[mark]}</span>
     </Link>
   );
@@ -186,7 +186,7 @@ export function Jobs() {
           </li>
           {side.status === "loading" ? Array.from({ length: 14 }, (_, i) => <li key={i} className="tile" data-mark="wait" style={{ animationDelay: `${i * 70}ms` }} />) : null}
           <AnimatePresence initial={false} mode="popLayout">
-            {jobsTab ? shown.map((s, i) => <Tile key={s.job.id.toString()} i={i}><PaperTile s={s} /></Tile>) : null}
+            {jobsTab ? shown.map((s, i) => <Tile key={s.job.id.toString()} i={i} big={!i && shown.length > 2}><PaperTile s={s} big={!i && shown.length > 2} /></Tile>) : null}
             {tab === "bounties" ? tq.data?.map((t, i) => <Tile key={`t${t.id}`} i={i}><BountyTile t={t} /></Tile>) : null}
             {tab === "results" ? pq.data?.map((p, i) => <Tile key={`p${p.id}`} i={i}><ResultTile p={p} /></Tile>) : null}
           </AnimatePresence>
