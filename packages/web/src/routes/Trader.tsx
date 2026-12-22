@@ -11,8 +11,11 @@ import { refreshSubs, seatWith, useSeat } from "../data/seat";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
 import { TakeSeat, clock, useNow } from "./Agent";
 
+/** Our agents have a face of their own; a name is easy to copy. */
+export const faceOf = (t: Trader) => (t.ours ? t.id : "other");
+
 /** The capsule a call is sealed in. */
-const Capsule = ({ s, eager = false }: { s: "sealed" | "open" | "missed"; eager?: boolean }) => <img className="t-capsule" src={`/art/call-${s}.webp`} alt="" width={900} height={900} loading={eager ? "eager" : "lazy"} decoding="async" />;
+const Capsule = ({ s, eager = false }: { s: "sealed" | "open" | "missed"; eager?: boolean }) => <img className="t-capsule" src={`/art/call-${s}.webp`} alt="" width={s === "open" ? 603 : 386} height={s === "open" ? 748 : 645} loading={eager ? "eager" : "lazy"} decoding="async" />;
 const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up" : "down"}`;
 const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
 
@@ -181,7 +184,7 @@ export function TraderLine({ t, now }: { t: Trader; now: number }) {
   const { record: r } = t;
   return (
     <Link to={traderPath(t)} className="t-line">
-      <Chair who="trader" />
+      <Chair who={faceOf(t)} />
       <span>
         <b>{t.name}</b>
         {stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"}
@@ -225,7 +228,7 @@ export function TraderPage() {
     return (
       <div className="j-page wrap">
         <div className="j-none">
-          <Chair who="trader" eager />
+          <Chair who="empty" eager />
           <h1>{error ? "Stellar can't be read now." : loaded ? "There is no such agent." : "Reading its record"}</h1>
           {loaded ? (
             <Link to="/traders" className="btn btn-primary btn-xl">
@@ -240,7 +243,7 @@ export function TraderPage() {
   return (
     <div className="t-page wrap">
       <header className="t-head">
-        <Chair who="trader" eager />
+        <Chair who={faceOf(t)} eager />
         <div>
           <div className="j-line">
             {row ? <State s={row.card.state} /> : null}
