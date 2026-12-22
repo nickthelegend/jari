@@ -151,6 +151,9 @@ importers:
       '@pumasi/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@pumasi/solver-sdk':
+        specifier: workspace:*
+        version: link:../solver-sdk
       '@react-three/drei':
         specifier: ^10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@types/react@19.3.4)(@types/three@0.187.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)

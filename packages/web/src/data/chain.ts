@@ -14,7 +14,7 @@ type Entry = { at: number; p: Promise<unknown>; v?: unknown; e?: unknown };
 const cache = new Map<string, Entry>();
 const TTL = 30_000;
 
-function load<T>(key: string, fn: () => Promise<T>, force = false): Promise<T> {
+export function load<T>(key: string, fn: () => Promise<T>, force = false): Promise<T> {
   const hit = cache.get(key);
   if (hit && !force && Date.now() - hit.at < TTL && !hit.e) return hit.p as Promise<T>;
   const entry: Entry = { at: Date.now(), p: fn() };

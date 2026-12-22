@@ -5,8 +5,8 @@
  */
 import { AnimatePresence, m as motion } from "motion/react";
 import { units } from "../data/format";
-import { nameOf } from "../data/recorded";
-import { Avatar, Status, TeamRun, TxLink } from "./primitives";
+import { Avatar, Status, TxLink } from "./primitives";
+import { SolverName, useSolvers } from "./Solver";
 import { EmptyState } from "./States";
 
 export interface LadderBid {
@@ -45,6 +45,7 @@ export function BidLadder({
   window?: string;
   refusals?: LadderRefusal[];
 }) {
+  const solverOf = useSolvers();
   const sorted = [...bids].sort((a, b) => (b.promisedOut > a.promisedOut ? 1 : b.promisedOut < a.promisedOut ? -1 : 0));
   const leader = winner ?? sorted[0]?.solver;
   const lineAt = sorted.findIndex((b) => b.promisedOut < line);
@@ -60,14 +61,10 @@ export function BidLadder({
     <section className="ladder card-flat" aria-label={`Bids for ${title}`}>
       <header className="ladder-head">
         <div>
-          <p className="label">Bid ladder</p>
           <h3 className="h3">{title}</h3>
+          {win ? <p className="small muted">{win}</p> : null}
         </div>
         <div className="row">
-          {win ? <span className="chip chip-muted mono">{win}</span> : null}
-          <span className="chip chip-cobalt">
-            {bids.length} bid{bids.length === 1 ? "" : "s"}
-          </span>
           <Status s={status} />
         </div>
       </header>
@@ -96,16 +93,16 @@ export function BidLadder({
               >
                 <span className="mono ladder-rank">{r.rank}</span>
                 <span className="ladder-who">
-                  <Avatar name={nameOf(r.b.solver) ?? "?"} size={28} />
-                  <span className="ladder-name">{nameOf(r.b.solver) ?? r.b.solver.slice(0, 6)}</span>
-                  <TeamRun />
+                  <Avatar name={solverOf(r.b.solver).name} size={36} />
+                  <span className="ladder-name">
+                    <SolverName who={r.b.solver} of={solverOf} />
+                  </span>
                 </span>
                 <span className="mono ladder-out">
                   {units(r.b.promisedOut, 4)} <span className="muted">{unit}</span>
                 </span>
                 <span className={`mono ladder-vs ${r.b.promisedOut >= line ? "kaki" : "fail"}`}>{vs(r.b.promisedOut)}</span>
-                <span className="mono ladder-share muted">{solverBps / 100}% of surplus</span>
-                <span className="mono ladder-ledger muted">L{r.b.ledger.toLocaleString("en-US")}</span>
+                <span className="ladder-share muted">keeps {solverBps / 100}% of the extra</span>
                 {r.b.solver === leader ? <span className="chip chip-kaki ladder-flag">{status === "Settled" ? "winner" : "leading"}</span> : <span />}
               </motion.li>
             ),
@@ -115,7 +112,7 @@ export function BidLadder({
       )}
       {refusals.length ? (
         <div className="ladder-refusals">
-          <p className="label">Refused on chain (labelled)</p>
+          <p className="label">Refused on chain</p>
           {refusals.map((x) => (
             <p key={x.hash} className="refusal-line small">
               <span className="chip chip-fail">{x.reason ?? "refused"}</span>

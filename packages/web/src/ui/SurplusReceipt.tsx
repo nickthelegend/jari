@@ -103,10 +103,9 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
     <span className="receipt-sheet receipt-sheet-1" aria-hidden="true" />
     <article className={`receipt receipt-${variant}`} aria-label={`Surplus receipt for intent #${r.id}`}>
       <header className="receipt-head">
-        <p className="label">{settled ? "Settled in one tx" : reverted ? "Settle reverted" : `Intent ${r.status.toLowerCase()}`}</p>
-        <Status s={settled ? "Settled" : reverted ? "Failed" : r.status}>{settled ? "Filled" : reverted ? "Reverted: delivered < reference" : r.status}</Status>
-        <span className="receipt-ledger mono">{r.ledger ? `ledger ${r.ledger.toLocaleString("en-US")}` : ""}</span>
-      </header>
+        <p className="label">{settled ? "Settled in one transaction" : reverted ? "Settle reverted" : `Intent ${r.status.toLowerCase()}`}</p>
+        <Status s={settled ? "Settled" : reverted ? "Failed" : r.status}>{settled ? "Settled" : reverted ? "Reverted: delivered < reference" : r.status}</Status>
+              </header>
 
       <div className="receipt-pair">
         <span className="h3">
@@ -115,7 +114,7 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
         {settled ? (
           <p className="receipt-surplus">
             <span className="num kaki">+{units(surplus, 2)}</span>
-            <span className="unit">{r.tokenOut} surplus over the reference</span>
+            <span className="unit">{r.tokenOut} more than it had to beat</span>
           </p>
         ) : null}
       </div>
@@ -166,14 +165,14 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
 
           <div className="receipt-split">
             <span className="split-chip split-user">
-              User +{units(userSurplus, 2)} {r.tokenOut} <span className="split-pct">({userPct}% of surplus)</span>
+              Trader +{units(userSurplus, userSurplus < 1_000_000n ? 5 : 2)} {r.tokenOut} <span className="split-pct">{userPct}%</span>
             </span>
             <span className="split-chip split-solver">
-              Solver +{units(r.solverOut, 2)} {r.tokenOut} <span className="split-pct">({bps(r.solverBps)} of surplus)</span>
+              Solver +{units(r.solverOut, r.solverOut < 1_000_000n ? 5 : 2)} {r.tokenOut} <span className="split-pct">{bps(r.solverBps)}</span>
             </span>
           </div>
           <p className="small muted receipt-total">
-            User received {units(r.userOut, 2)} {r.tokenOut} in total: the reference plus {userPct}% of the surplus.
+            The trader received {units(r.userOut, 2)} {r.tokenOut} in all.
           </p>
         </>
       ) : reverted ? (
@@ -183,7 +182,49 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
       )}
 
       {variant === "full" ? (
+        <>
         <div className="kv receipt-rows">
+          <Row k="Reference" tip="max(Soroswap quote, signed floor), computed on chain in the settle tx">
+            <span className="mono strong">
+              {exact(r.reference)} {r.tokenOut}
+            </span>
+            <span className="chip chip-cobalt">= max: {quoteIsRef ? "Soroswap quote" : "signed floor"}</span>
+          </Row>
+          <Row k="Delivered" tip="The intents contract's own balance delta after walking the solver's legs">
+            <span className="mono strong">
+              {exact(r.delivered)} {r.tokenOut}
+            </span>
+            {r.promisedOut ? <span className="muted small">bid promised {units(r.promisedOut, 4)}</span> : null}
+          </Row>
+          <Row k="To user" tip="delivered − solver cut, paid in the same tx">
+            <span className="mono">
+              {exact(r.userOut)} {r.tokenOut}
+            </span>
+          </Row>
+          <Row k="To solver" tip="(delivered − reference) × solver_bps / 10 000">
+            <span className="mono">
+              {exact(r.solverOut)} {r.tokenOut}
+            </span>
+            <span className="muted small">{bps(r.solverBps)} of the surplus, nothing of the reference</span>
+          </Row>
+          {r.solver ? (
+            <Row k="Solved by" tip="The winning bid's solver, from the on-chain registry">
+              <Addr a={r.solver} copy />
+              {r.solverTeam && !r.solverName ? <TeamRun /> : null}
+            </Row>
+          ) : null}
+          {r.settleTx ? (
+            <Row k="Transaction" tip="The one settle tx: quote read, legs walked, delivered measured, user and solver paid, settled event emitted">
+              <TxLink hash={r.settleTx} full />
+              <Copy text={r.settleTx} label="Copy tx hash" />
+            </Row>
+          ) : null}
+        </div>
+        <details className="behind receipt-more">
+          <summary>
+            <Icon name="arrow" size={16} /> How each number was worked out
+          </summary>
+          <div className="kv receipt-rows">
           <Row k="Intent" tip="Swap intent id on the intents contract">
             <span className="mono">#{r.id}</span>
             {r.postedLedger ? <span className="muted small">posted at ledger {r.postedLedger.toLocaleString("en-US")}</span> : null}
@@ -217,40 +258,11 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
               </span>
             ) : null}
           </Row>
-          <Row k="Reference" tip="max(Soroswap quote, signed floor), computed on chain in the settle tx">
-            <span className="mono strong">
-              {exact(r.reference)} {r.tokenOut}
-            </span>
-            <span className="chip chip-cobalt">= max: {quoteIsRef ? "Soroswap quote" : "signed floor"}</span>
-          </Row>
-          <Row k="Delivered" tip="The intents contract's own balance delta after walking the solver's legs">
-            <span className="mono strong">
-              {exact(r.delivered)} {r.tokenOut}
-            </span>
-            {r.promisedOut ? <span className="muted small">bid promised {units(r.promisedOut, 4)}</span> : null}
-          </Row>
           <Row k="Surplus" tip="delivered − reference">
             <span className="mono kaki strong">
               +{exact(surplus)} {r.tokenOut}
             </span>
           </Row>
-          <Row k="To user" tip="delivered − solver cut, paid in the same tx">
-            <span className="mono">
-              {exact(r.userOut)} {r.tokenOut}
-            </span>
-          </Row>
-          <Row k="To solver" tip="(delivered − reference) × solver_bps / 10 000">
-            <span className="mono">
-              {exact(r.solverOut)} {r.tokenOut}
-            </span>
-            <span className="muted small">{bps(r.solverBps)} of the surplus, nothing of the reference</span>
-          </Row>
-          {r.solver ? (
-            <Row k="Solved by" tip="The winning bid's solver, from the on-chain registry">
-              <Addr a={r.solver} copy />
-              {r.solverTeam && !r.solverName ? <TeamRun /> : null}
-            </Row>
-          ) : null}
           {r.legs?.length ? (
             <Row k="Route" tip="Each leg = amount + Soroswap pairs walked by the contract itself. Pair creators from stellar.expert, LP balances from Soroban RPC (runs/pools-*.json)">
               <div className="route">
@@ -280,13 +292,9 @@ export function SurplusReceipt({ r, state = "ok", error, retry, variant = "full"
               </div>
             </Row>
           ) : null}
-          {r.settleTx ? (
-            <Row k="Transaction" tip="The one settle tx: quote read, legs walked, delivered measured, user and solver paid, settled event emitted">
-              <TxLink hash={r.settleTx} full />
-              <Copy text={r.settleTx} label="Copy tx hash" />
-            </Row>
-          ) : null}
-        </div>
+          </div>
+        </details>
+        </>
       ) : (
         <footer className="receipt-foot">
           {r.settleTx ? <TxLink hash={r.settleTx} /> : null}
