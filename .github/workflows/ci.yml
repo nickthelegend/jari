@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, trading-record]
+    branches: [main, trading-record, jari-work]
   pull_request:
 
 permissions:
