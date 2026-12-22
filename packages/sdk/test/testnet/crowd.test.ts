@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
-import { SAMPLE_QUOTES, TESTNET, connect, ensureFunded, taskHash } from "../../src/index.js";
+import { SAMPLE_QUOTES, TESTNET, connect, ensureFunded, solve, taskHash } from "../../src/index.js";
 
 // Two buyers who press "hire" in the same second simulate the same next job id;
 // the later one lands on an entry it never declared and fails. Nothing moved, so the client tries again.
@@ -24,6 +24,11 @@ describe("several buyers at once (testnet)", () => {
       expect(j.buyer).toBe(ks[i].publicKey());
       expect(j.milestones[0].checkHash).toBe(taskHash(SAMPLE_QUOTES));
     });
-    console.log(rs.map((r) => `job ${r.returnValue} ${r.hash}`).join("\n"));
-  }, 180_000);
+    // every worker does the job, so the test leaves no money waiting
+    const worker = (i: number) => ks[(i + 1) % ks.length];
+    await Promise.all(rs.map((r, i) => p.referee.handIn(worker(i), r.returnValue, 0, solve(SAMPLE_QUOTES))));
+    const vs = await Promise.all(rs.map((r, i) => p.referee.check(ks[i], r.returnValue)));
+    expect(vs.map((v) => v.returnValue.pass)).toEqual([true, true, true, true]);
+    console.log(rs.map((r, i) => `job ${r.returnValue}: post ${r.hash}, check ${vs[i].hash}`).join("\n"));
+  }, 240_000);
 });
