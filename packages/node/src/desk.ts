@@ -217,7 +217,8 @@ export class Desk extends EventEmitter {
       let total = 0n;
       if (channel !== null) {
         const book = this.channels.books[channel];
-        const due = Math.min(ending === "finished" ? meter.finished : meter.soFar, job.had ?? Infinity);
+        // at the limit every word sent was a whole one: only the next one was held back
+        const due = Math.min(ending === "finished" || ending === "limit" ? meter.finished : meter.soFar, job.had ?? Infinity);
         if (ending !== "unpaid" && ending !== "error" && !gone.aborted) {
           emit({ type: "owed", units: base + due });
           await this.channels.paidUp(channel, base + due, this.payWaitMs, gone);

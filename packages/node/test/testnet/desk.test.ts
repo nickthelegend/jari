@@ -112,8 +112,9 @@ describe("asking an agent", () => {
   }, 90_000);
 
   it("stops at the limit, and never over it", async () => {
+    // 0.05 USDC buys 500 words; this text is over 700
     const info = await nodeInfo(url);
-    const { receipt, signed } = await ask({ url, info, agent: "proofreader", text: `${LONG}\n\n${LONG}\n\n${LONG}`, payer }).done;
+    const { receipt, signed } = await ask({ url, info, agent: "proofreader", text: Array(5).fill(LONG).join("\n\n"), payer }).done;
     console.log("    limit reached after", receipt.words, "words, total", fromUnits(receipt.total));
     expect(receipt.ending).toBe("limit");
     expect(BigInt(signed!.cumulative)).toBeLessThanOrEqual(toUnits("0.05"));
