@@ -174,12 +174,19 @@ export const avatarArt = (name: string) => AVATAR_ART.find(([re]) => re.test(nam
 export function Avatar({ name, size = 40 }: { name: string; size?: number; tone?: string }) {
   const art = avatarArt(name || "");
   const n = /quorum (\d)/i.exec(name)?.[1];
+  const face = (
+    <span className="avatar" style={{ width: size, height: size }} aria-hidden="true">
+      <img src={`/art/${art}.webp`} alt="" width={size} height={size} loading="lazy" decoding="async" />
+    </span>
+  );
+  // the three quorum checkers share a face, so each carries its number beside it
   if (art)
-    return (
-      <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden="true">
-        <img src={`/art/${art}.webp`} alt="" width={size} height={size} loading="lazy" decoding="async" />
-        {n ? <span className="avatar-n">{n}</span> : null}
+    return n ? (
+      <span className="avatar-with" style={{ fontSize: Math.max(15, size * 0.38) }}>
+        {face} <b aria-hidden="true">{n}</b>
       </span>
+    ) : (
+      face
     );
   return (
     <span className="avatar" style={{ width: size, height: size }} aria-hidden="true">
