@@ -16,8 +16,10 @@ const free = (port: number, host?: string) =>
     s.once("error", () => done(false));
     s.listen(port, host, () => s.close(() => done(true)));
   });
+/** Given out, and not in use yet: nothing listens there until its server has started. */
+const given = new Set<number>();
 async function freePort(from: number): Promise<number> {
-  for (let p = from; p < from + 200; p++) if ((await free(p)) && (await free(p, "127.0.0.1"))) return p;
+  for (let p = from; p < from + 200; p++) if (!given.has(p) && (await free(p)) && (await free(p, "127.0.0.1"))) return given.add(p), p;
   throw new Error(`no free port from ${from}`);
 }
 
