@@ -613,8 +613,8 @@ fn a_long_random_life_keeps_its_sums_its_size_and_its_hash() {
     let missed: i128 = w
         .log
         .iter()
-        .filter_map(|v| <(u32, u64, u64)>::try_from_val(&w.env, v).ok().filter(|_| Vec::<Val>::try_from_val(&w.env, v).unwrap().len() == 3))
-        .map(|m| m.1 as i128)
+        .filter(|v| Vec::<Val>::try_from_val(&w.env, *v).unwrap().len() == 3)
+        .map(|v| <(u32, u64, u64)>::try_from_val(&w.env, v).unwrap().1 as i128)
         .sum();
     assert_eq!(b.account as i128, ACCOUNT as i128 + sum - missed);
     assert!(b.made > 60 && b.missed > 3 && b.won > 5);
