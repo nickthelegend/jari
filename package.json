@@ -32,6 +32,8 @@
     "e2e": "pnpm run build:node >/dev/null && tsx scripts/e2e.ts",
     "verify:job": "pnpm run build:node >/dev/null && tsx scripts/verify-job.ts",
     "costs": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/step-costs.ts",
+    "record:start": "tsx scripts/record-start.ts",
+    "record:command": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-command.ts",
     "record:alone": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-alone.ts",
     "record": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/record-run.ts",
     "jari": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && pnpm --filter @jari/cli run build >/dev/null && node --env-file-if-exists=.env packages/cli/dist/main.js",

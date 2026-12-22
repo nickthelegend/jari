@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": { "jari": "./dist/main.js" },
+  "exports": { "./buyer": "./dist/buyer.js", "./tools": "./dist/tools.js" },
   "files": ["dist"],
   "scripts": {
     "build": "tsc -p tsconfig.json",

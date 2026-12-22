@@ -25,7 +25,11 @@ export interface Source {
   bytes: number;
   sha256: string;
   url: string;
+  /** How long nothing may arrive, and how long to wait before the next try. */
+  quietMs?: number;
+  retryMs?: number;
 }
+class Dropped extends Error {}
 
 export class Weights {
   state: WeightsState = "missing";
@@ -79,8 +83,23 @@ export class Weights {
     if (this.state !== "missing") return this.settled();
     this.error = null;
     this.state = "getting";
-    this.job = this.download().catch((e) => this.fail(e));
+    this.job = this.tries().catch((e) => this.fail(e));
     return this.job;
+  }
+  /** A line that drops or goes quiet is picked up again by itself, as long as something still arrives. */
+  private async tries() {
+    for (let quiet = 0; ; ) {
+      const had = this.got;
+      try {
+        return await this.download();
+      } catch (e) {
+        if (!(e instanceof Dropped)) throw e;
+        quiet = this.got > had ? 0 : quiet + 1;
+        if (quiet >= 5) throw e;
+        this.state = "getting";
+        await new Promise((r) => setTimeout(r, this.source.retryMs ?? 3000));
+      }
+    }
   }
   private async download() {
     mkdirSync(dirname(this.file), { recursive: true });
@@ -96,18 +115,32 @@ export class Weights {
     if (this.source.bytes > 100_000_000 && free < need) throw new Error(`Not enough disk space: ${(need / 1e9).toFixed(1)} GB needed, ${(free / 1e9).toFixed(1)} GB free.`);
     this.got = from;
     if (from < this.source.bytes) {
-      const res = await fetch(this.source.url, { headers: from ? { range: `bytes=${from}-` } : {} });
-      if (!res.ok || !res.body) throw new Error(`The model's host answered HTTP ${res.status}. Try again in a minute.`);
-      if (from && res.status !== 206) this.got = from = 0;
-      const count = async function* (this: Weights, src: AsyncIterable<Uint8Array>) {
-        for await (const b of src) {
-          this.got += b.byteLength;
-          yield b;
-        }
-      }.bind(this);
-      await pipeline(Readable.fromWeb(res.body as any), count, createWriteStream(part, { flags: from ? "a" : "w" }));
+      const cut = new AbortController();
+      // a connection that stays open but sends nothing would wait for ever
+      const waitMs = this.source.quietMs ?? 30_000;
+      let quiet = setTimeout(() => cut.abort(), waitMs);
+      try {
+        const res = await fetch(this.source.url, { headers: from ? { range: `bytes=${from}-` } : {}, signal: cut.signal });
+        if (res.status >= 500 || res.status === 429) throw new Dropped(`The model's host answered HTTP ${res.status}. Try again in a minute.`);
+        if (!res.ok || !res.body) throw new Error(`The model's host answered HTTP ${res.status}. Try again in a minute.`);
+        if (from && res.status !== 206) this.got = from = 0;
+        const count = async function* (this: Weights, src: AsyncIterable<Uint8Array>) {
+          for await (const b of src) {
+            clearTimeout(quiet);
+            quiet = setTimeout(() => cut.abort(), waitMs);
+            this.got += b.byteLength;
+            yield b;
+          }
+        }.bind(this);
+        await pipeline(Readable.fromWeb(res.body as any), count, createWriteStream(part, { flags: from ? "a" : "w" }), { signal: cut.signal });
+      } catch (e) {
+        if (e instanceof Dropped || (e as Error).message.startsWith("The model's host") || (e as NodeJS.ErrnoException).code === "ENOSPC") throw e;
+        throw new Dropped(cut.signal.aborted ? "The download went quiet. Try again: it carries on where it stopped." : "The connection to the model's host broke. Try again: it carries on where it stopped.");
+      } finally {
+        clearTimeout(quiet);
+      }
     }
-    if (this.sizeOf(part) !== this.source.bytes) throw new Error("The download stopped early. Try again: it carries on where it stopped.");
+    if (this.sizeOf(part) !== this.source.bytes) throw new Dropped("The download stopped early. Try again: it carries on where it stopped.");
     await this.check(part);
   }
 }

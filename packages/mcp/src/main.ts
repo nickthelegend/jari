@@ -1,52 +1,34 @@
 #!/usr/bin/env node
 /**
- * jari-mcp: Jari's buyer tools over MCP (stdio).
+ * Jari for other AI agents, over MCP (stdio): who is online, set a limit, ask, stop, take the rest back.
  *
- *   JARI_BUYER_SECRET  the key this MCP client acts with (the budget's agent);
- *                        without it, read-only tools work and money tools answer
- *                        "Setup required: JARI_BUYER_SECRET"
- *   JARI_BUDGET        the owner's budget contract it spends through
- *   JARI_AGENT_URL     the Jari agent server whose providers / verifiers /
- *                        Relay it hires (default http://localhost:8787)
- *   JARI_OWNER_SECRET  only with JARI_MCP_ROLE=owner: adds revoke_budget
- *
- * Same tool implementations as Ava's (packages/agent/src/tools.ts).
+ * The owner runs `jari connect` once. That makes the budget contract the money comes from and writes this server into
+ * .mcp.json. The key used here can only put limits on agents, inside that budget.
  */
+import { readFileSync } from "node:fs";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { Keypair } from "@stellar/stellar-sdk";
-import { Ctx, HttpRemote, MCP_SAFE_READS, SetupRequired, TOOL_DEFS, Tools, describeError } from "@jari/agent";
+import { Buyer } from "@jari/cli/buyer";
+import { TOOLS } from "@jari/cli/tools";
+import { connect, type Deployment } from "@jari/sdk";
 
-const role = process.env.JARI_MCP_ROLE === "owner" ? "owner" : "agent";
-const secret = (env: string) => () => {
-  const s = process.env[env];
-  if (!s) throw new SetupRequired(env, "this MCP client's key");
-  return Keypair.fromSecret(s);
-};
-const c = new Ctx({ budget: process.env.JARI_BUDGET });
-const remote = new HttpRemote(process.env.JARI_AGENT_URL ?? "http://localhost:8787");
-const tools = new Tools(c, remote, { buyer: secret("JARI_BUYER_SECRET"), owner: role === "owner" ? secret("JARI_OWNER_SECRET") : undefined });
-const defs = TOOL_DEFS.filter((t) => role === "owner" || t.name !== "revoke_budget");
-
-const server = new Server({ name: "jari", version: "0.1.0" }, { capabilities: { tools: {} } });
-server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: defs.map((t) => ({
-    name: t.name,
-    description: t.description + (MCP_SAFE_READS.includes(t.name as any) ? " (read-only)" : " (sends a Stellar testnet transaction)"),
-    inputSchema: t.input_schema as any,
-  })),
-}));
-server.setRequestHandler(CallToolRequestSchema, async (req) => {
-  const name = req.params.name;
-  if (!defs.some((t) => t.name === name)) return { isError: true, content: [{ type: "text", text: `unknown tool ${name}` }] };
-  try {
-    const out = await tools.run(name, (req.params.arguments ?? {}) as Record<string, unknown>, role);
-    return { content: [{ type: "text", text: JSON.stringify(out, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2) }] };
-  } catch (e) {
-    if (e instanceof SetupRequired) return { isError: true, content: [{ type: "text", text: `Setup required: ${e.env}` }] };
-    const d = describeError(e);
-    return { isError: true, content: [{ type: "text", text: `${d.code}: ${d.error}` }] };
-  }
-});
-await server.connect(new StdioServerTransport());
+if (process.env.JARI_MCP_TOOLS === "earlier") await import("./earlier.js");
+else {
+  const buyer = new Buyer(connect(JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? new URL("../../../deployments/testnet.json", import.meta.url), "utf8")) as Deployment));
+  const server = new Server({ name: "jari", version: "0.2.0" }, { capabilities: { tools: {} } });
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema, annotations: { readOnlyHint: t.reads === true, openWorldHint: true } })),
+  }));
+  server.setRequestHandler(CallToolRequestSchema, async (req) => {
+    const tool = TOOLS.find((t) => t.name === req.params.name);
+    const say = (text: string, isError = false) => ({ isError, content: [{ type: "text" as const, text }] });
+    if (!tool) return say(`There is no tool "${req.params.name}".`, true);
+    try {
+      return say(JSON.stringify(await tool.run(buyer, req.params.arguments ?? {}), null, 1));
+    } catch (e) {
+      return say((e as Error).message, true);
+    }
+  });
+  await server.connect(new StdioServerTransport());
+}

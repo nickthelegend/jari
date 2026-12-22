@@ -1,7 +1,7 @@
 {
   "name": "@jari/mcp",
   "version": "0.1.0",
-  "description": "Jari as an MCP server (stdio): the buyer tools Ava uses, for any MCP client, acting with its own key through an owner's budget.",
+  "description": "Jari for other AI agents, over MCP: see who is online, set a limit, ask, stop, take the rest back, inside a budget contract.",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -20,6 +20,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@jari/agent": "workspace:*",
+    "@jari/cli": "workspace:*",
     "@jari/sdk": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0"
   },
