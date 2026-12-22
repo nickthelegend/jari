@@ -1,8 +1,8 @@
 /** Splitting a subscription: pick an agent, or open the page a friend sent you. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { answersEach, type Split as SplitT, type SplitMember } from "@jari/sdk";
-import { Chair, State, sitter } from "../ui/Seat";
+import { answersEach, partOf, type Split as SplitT } from "@jari/sdk";
+import { Chair, CutSeat, Pick, State, sitter, type Place } from "../ui/Seat";
 import { Copy, Icon, TxLink } from "../ui/primitives";
 import { Progress, useRun } from "../ui/Run";
 import { faceOf } from "./Trader";
@@ -12,7 +12,7 @@ import { outOfReach, useReach } from "../data/reach";
 import { usd, when } from "../data/format";
 import { agentPath, anyRows, chatPath, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat, wallet } from "../data/seat";
-import { PART, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
+import { PART, SEATS, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
 import { isTrader } from "../data/traders";
 
 export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
@@ -23,30 +23,45 @@ const span = (n: number, secs: bigint) => {
 };
 
 // ---------------------------------------------------------------- pick an agent
-function Choice({ r }: { r: AgentRow }) {
+const weekOf = (r: AgentRow | undefined) => r?.card.plans.find((p) => p.every === "week")?.id;
+const keyOf = (r: AgentRow) => `${r.owner.address}/${r.card.id}`;
+function Choice({ r, of, onLook }: { r: AgentRow; of: number; onLook: () => void }) {
   const { plans } = useSeat();
-  const id = r.card.plans.find((p) => p.every === "week")?.id;
+  const id = weekOf(r);
   const most = useAllowed(id);
   useEffect(() => void (id && loadPlans([id]).catch(() => {})), [id]);
   const plan = id ? plans[id] : undefined;
   if (most < 2) return null;
   const on = r.card.state === "online";
   const Line = on ? Link : "span";
+  const n = Math.min(of, most);
   return (
-    <li>
-      <Line to={on ? `${pathOf(r)}#split` : (undefined as never)} className="t-line" data-off={on ? undefined : ""}>
+    <li onPointerEnter={onLook} onFocus={onLook}>
+      <Line to={on ? `${pathOf(r)}#split` : (undefined as never)} {...(on ? { state: { of: n } } : {})} className="t-line" data-off={on ? undefined : ""}>
         <Chair {...sitter(r.card)} />
         <span>
           <b>{r.card.name}</b>
           {on ? r.card.job : "Offline now"}
         </span>
         <span>
-          <b>{plan ? usd((plan.pricePerPeriod + BigInt(most) - 1n) / BigInt(most), 2) : "…"}</b>
-          USDC a week each
+          <b>{plan ? usd(partOf(plan.pricePerPeriod, 1, n), 2) : "…"}</b>
+          {n < of ? `a week each, ${n} at most` : "a week each"}
         </span>
         {on ? <Icon name="arrow" size={18} /> : null}
       </Line>
     </li>
+  );
+}
+/** What a split is, before anybody reads the list: one chair, cut into as many parts as there are friends, with what each pays. */
+function Parts({ r, of, onPick }: { r: AgentRow | undefined; of: number; onPick: (n: number) => void }) {
+  const id = weekOf(r);
+  const plan = useSeat().plans[id ?? ""];
+  return (
+    <div className="s-parts">
+      <CutSeat of={of} place={() => "taken"} under={plan ? () => <b>{usd(partOf(plan.pricePerPeriod, 1, of), 2)}</b> : () => <b>&nbsp;</b>} />
+      <p>{r && plan ? `${r.card.name}, USDC a week each` : " "}</p>
+      <Pick label="How many of you" hide big value={String(of)} onChange={(v) => onPick(Number(v))} options={SEATS.map((s) => [s, Number(s) === of ? `${s} people` : s] as const)} />
+    </div>
   );
 }
 const SAID: Record<SplitT["state"], (s: SplitT) => string> = { waiting: (s) => `${s.members.length} of ${s.seats} in`, late: () => "It didn't fill", running: () => "Everyone's in", cancelled: () => "Cancelled" };
@@ -60,57 +75,64 @@ export function SplitHome() {
   const rows = anyRows(n)
     .filter((r) => r.card.plans.length && !r.card.wordOnly)
     .sort((a, b) => Number(b.card.state === "online") - Number(a.card.state === "online"));
+  const [of, setOf] = useState(4);
+  // the chair carries the price of the agent you look at
+  const [look, setLook] = useState("");
+  const shown = rows.find((r) => keyOf(r) === look) ?? rows.find((r) => weekOf(r));
   return (
     <div className="j-page wrap s-home">
       <h1 className="j-h1">Pick an agent to split</h1>
-      <ul className="s-list">
-        {rows.map((r) => (
-          <Choice key={`${r.owner.address}/${r.card.id}`} r={r} />
-        ))}
-      </ul>
-      {n.loaded && !rows.length ? <p className="j-warn">No owner's computer answers now.</p> : null}
-      {mine.data?.length ? (
-        <section>
-          <h2>Yours</h2>
-          <ul className="s-list">
-            {[...mine.data].reverse().map((s) => {
-              const r = rowOfPlan(n, s.plan, plans[String(s.plan)]?.provider ?? "");
-              return (
-                <li key={String(s.id)}>
-                  <Link to={splitPath(s.id)} className="t-line">
-                    <Chair {...faceOfRow(r)} />
-                    <span>
-                      <b>{r?.card.name ?? plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}</b>
-                      {SAID[s.state](s)}
-                    </span>
-                    <span>
-                      <b>{usd(s.part, 2)}</b>
-                      USDC each
-                    </span>
-                    <Icon name="arrow" size={18} />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
+      <Parts r={shown} of={of} onPick={setOf} />
+      <div>
+        <ul className="s-list">
+          {rows.map((r) => (
+            <Choice key={keyOf(r)} r={r} of={of} onLook={() => setLook(keyOf(r))} />
+          ))}
+        </ul>
+        {n.loaded && !rows.length ? <p className="j-warn">No owner's computer answers now.</p> : null}
+        {mine.data?.length ? (
+          <section>
+            <h2>Yours</h2>
+            <ul className="s-list">
+              {[...mine.data].reverse().map((s) => {
+                const r = rowOfPlan(n, s.plan, plans[String(s.plan)]?.provider ?? "");
+                return (
+                  <li key={String(s.id)}>
+                    <Link to={splitPath(s.id)} className="t-line">
+                      <Chair {...faceOfRow(r)} />
+                      <span>
+                        <b>{r?.card.name ?? plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}</b>
+                        {SAID[s.state](s)}
+                      </span>
+                      <span>
+                        <b>{usd(s.part, 2)}</b>
+                        USDC each
+                      </span>
+                      <Icon name="arrow" size={18} />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+      </div>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- one split
-export const FRIENDS = ["friend-1", "friend-2", "friend-3", "friend-4"];
-/** Who has paid, in the light. The ones who are still missing wait in the dark. */
-function Row({ s, me }: { s: SplitT; me: SplitMember | null }) {
+/** The seat they share: who has paid is lit, a free part waits in the dark. Once everyone is in it closes into one chair, until somebody wants out. */
+function Shares({ s }: { s: SplitT }) {
+  const place = (i: number): Place => {
+    const m = s.members[i];
+    return !m || m.paidBack ? "free" : m.asks !== null ? "sale" : "taken";
+  };
+  const apart = s.members.some((m) => m.asks !== null || m.wantsOut);
   return (
-    <ul className="s-row" data-seats={s.seats} aria-label={`${s.members.length} of ${s.seats} have paid`}>
-      {Array.from({ length: s.seats }, (_, i) => (
-        <li key={i} data-in={s.members[i] ? "" : undefined}>
-          <Chair who={s.members[i] && s.members[i] === me ? "you" : FRIENDS[i]} eager />
-        </li>
-      ))}
-    </ul>
+    <div className="s-cut" role="img" aria-label={`${s.members.length} of ${s.seats} have paid`}>
+      <CutSeat of={s.seats} place={place} whole={s.state === "running" && !apart} under={(i) => (s.state === "waiting" ? <b>{usd(s.part, 2)}</b> : s.members[i]?.asks ? <b>{usd(s.members[i].asks, 2)}</b> : null)} eager />
+    </div>
   );
 }
 const Big = ({ children, disabled, onClick, plain = false }: { children: ReactNode; disabled?: boolean; onClick: () => void; plain?: boolean }) => (
@@ -175,6 +197,14 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   if (me) asked.current = me.asks;
   const sold = !me && s.state === "running" ? asked.current : null;
 
+  // after paying, leaving, a sale or a cancel there is a new page to read, and it starts at the top
+  const page = `${s.state}/${Boolean(me)}/${over}`;
+  const last = useRef(page);
+  useEffect(() => {
+    if (last.current !== page) window.scrollTo(0, 0);
+    last.current = page;
+  }, [page]);
+
   const title =
     s.state === "waiting" ? (me ? `You're in. ${s.members.length} of ${s.seats}.` : `Take ${PART[s.seats]} of this seat.`)
     : s.state === "late" ? "It didn't fill."
@@ -186,7 +216,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
     : "It's full.";
   return (
     <div className="s-page wrap">
-      <Row s={s} me={me} />
+      <Shares s={s} />
       <div className="s-side">
         <Link to={r ? pathOf(r) : "/split"} className="s-what">
           <Chair {...faceOfRow(r)} />

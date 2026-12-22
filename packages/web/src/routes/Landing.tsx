@@ -3,12 +3,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { partOf, type Call } from "@jari/sdk";
-import { Chair, Pick } from "../ui/Seat";
+import { CutSeat, Pick } from "../ui/Seat";
 import { Capsule, Opening } from "../ui/Capsule";
 import { signed } from "../ui/Curve";
 import { Icon, TxLink, useInView } from "../ui/primitives";
 import { TraderTile } from "./Traders";
-import { FRIENDS } from "./Split";
 import { clock, useNow } from "./Agent";
 import { ago, day, usd, when } from "../data/format";
 import { useChain } from "../data/chain";
@@ -26,11 +25,11 @@ function Hero() {
     <section className="ln-hero">
       <picture className="ln-room">
         <source media="(max-width: 767px)" srcSet="/art/hero-row-phone.webp" />
-        <img src="/art/hero-row-empty.webp" alt="" width={2400} height={1350} fetchPriority="high" />
+        <img src="/art/hero-row-empty.webp" alt="" width={2992} height={941} fetchPriority="high" />
       </picture>
       <picture className="ln-room ln-lit" data-on={lit ? "" : undefined}>
         <source media="(max-width: 767px)" srcSet="/art/hero-row-phone.webp" />
-        <img src="/art/hero-row.webp" alt="A row of figures in the dark. One stands in the light." width={2400} height={1350} onLoad={() => setLit(true)} />
+        <img src="/art/hero-row.webp" alt="A row of empty chairs in the dark. In the one that is lit sits Trend, a chrome figure with a ring around its head." width={2992} height={941} onLoad={() => setLit(true)} />
       </picture>
       <div className="ln-say wrap">
         <h1>
@@ -150,7 +149,6 @@ function Records() {
 function Friends() {
   const { traders } = useTraders();
   const { plans } = useSeat();
-  const reduce = useReducedMotion();
   const [picked, pick] = useState("4");
   const n = Number(picked);
   const week = traders.find((t) => t.row?.card.plans.some((p) => p.every === "week"))?.row?.card.plans.find((p) => p.every === "week")?.id;
@@ -162,16 +160,7 @@ function Friends() {
         <h2>One seat, four friends.</h2>
         <Pick label="How many" hide big value={picked} onChange={pick} options={SEATS.map((s) => [s, s] as const)} />
       </div>
-      <ul>
-        <AnimatePresence initial={false} mode="popLayout">
-          {FRIENDS.slice(0, n).map((who) => (
-            <motion.li key={who} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 32 }}>
-              <Chair who={who} />
-              {plan ? <b>{usd(partOf(plan.pricePerPeriod, 1, n), 2)}</b> : null}
-            </motion.li>
-          ))}
-        </AnimatePresence>
-      </ul>
+      <CutSeat of={n} place={() => "taken"} under={plan ? () => <b>{usd(partOf(plan.pricePerPeriod, 1, n), 2)}</b> : undefined} />
       <div className="wrap">
         <p>{plan ? `USDC a week each. Alone: ${usd(plan.pricePerPeriod, 2)}.` : ""}</p>
         <Link to="/split" className="btn btn-primary btn-xl">
@@ -182,17 +171,11 @@ function Friends() {
   );
 }
 /** What happens when it doesn't go to plan, each with the transaction where it did. */
-function Way({ title, chairs, tx, what }: { title: string; chairs: [who: string, lit: boolean][]; tx: { hash: string; at: number; usdc: bigint }; what: string }) {
+function Way({ title, lit, tx, what }: { title: string; lit: boolean[]; tx: { hash: string; at: number; usdc: bigint }; what: string }) {
   return (
     <li className="t-tile ln-way">
       <h3>{title}</h3>
-      <div aria-hidden>
-        {chairs.map(([who, lit]) => (
-          <span key={who} data-in={lit ? "" : undefined}>
-            <Chair who={who} />
-          </span>
-        ))}
-      </div>
+      <CutSeat of={lit.length} place={(i) => (lit[i] ? "taken" : "free")} />
       <p className="t-tile-row">
         <span>
           <b>{usd(tx.usdc, 2)} USDC</b>
@@ -208,8 +191,8 @@ function Ways() {
   return (
     <section className="ln-ways wrap">
       <ul className="t-tiles">
-        <Way title="Not full? It all comes back." chairs={[["friend-1", true], ["friend-3", false], ["friend-2", false]]} tx={cameBack} what="came back" />
-        <Way title="Want out? Sell your place." chairs={[["friend-3", false], ["friend-4", true]]} tx={sold} what="for a place" />
+        <Way title="Not full? It all comes back." lit={[true, false, false]} tx={cameBack} what="came back" />
+        <Way title="Want out? Sell your place." lit={[false, true]} tx={sold} what="for a place" />
       </ul>
     </section>
   );

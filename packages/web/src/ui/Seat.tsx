@@ -1,5 +1,5 @@
 /** The seat, and everything that hangs off it: who sits there, what it costs, what you have spent, and the receipt. */
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { m as motion, AnimatePresence, useReducedMotion } from "motion/react";
 import type { AgentCard } from "@jari/sdk";
 import { Facts } from "./Drawer";
@@ -13,6 +13,41 @@ export function Chair({ who, off = false, eager = false }: { who: string; off?: 
   return <img className="chair" data-off={off ? "" : undefined} src={`/art/${CHAIRS[who] ?? CHAIRS.other}.webp`} alt="" width={1200} height={1200} loading={eager ? "eager" : "lazy"} decoding="async" />;
 }
 export const sitter = (card: AgentCard) => ({ who: card.id in CHAIRS ? card.id : "other", off: card.state === "offline" });
+
+// the art: a chair 1,112 wide on a canvas of 1,400, its slices pushed 46 apart
+const CANVAS = 1400;
+const GAP = 46;
+export type Place = "taken" | "free" | "sale";
+/** One seat cut into a slice for each friend. A place that is taken is lit, a free one waits in the dark, one for sale has a white line around it. `whole` closes them into one chair. */
+export function CutSeat({ of, place, under, whole = false, eager = false }: { of: number; place: (i: number) => Place; under?: (i: number) => ReactNode; whole?: boolean; eager?: boolean }) {
+  const reduce = useReducedMotion();
+  const at = Array.from({ length: of }, (_, i) => i - (of - 1) / 2);
+  const shut = (x: number) => `${(-x * GAP * 100) / CANVAS}%`;
+  const pic = { alt: "", width: CANVAS, height: 1254, loading: eager ? "eager" : "lazy", decoding: "async" } as const;
+  return (
+    <div className="j-cut" data-whole={whole ? "" : undefined}>
+      <div aria-hidden="true">
+        <AnimatePresence initial={false}>
+          {at.map((x, i) => (
+            <motion.div key={`${of}-${i}`} style={{ zIndex: 9 - Math.round(Math.abs(x) * 2) }} initial={reduce ? false : { opacity: 0, x: shut(x) }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ type: "spring", stiffness: 220, damping: 26 }}>
+              <img {...pic} src={`/art/seat-${of}-${i + 1}.webp`} data-place={place(i)} style={{ "--shut": shut(x) } as CSSProperties} />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        {eager ? <img {...pic} className="j-cut-whole" src="/art/seat-whole.webp" /> : null}
+      </div>
+      {under ? (
+        <ul>
+          {at.map((x, i) => (
+            <li key={i} style={{ left: `${50 + (x * (1112 / of + GAP) * 100) / CANVAS}%` }}>
+              {under(i)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 /** One small seat per seat: white is free, dark is taken. Too many to count at a glance: one, and how many are left. */
 export function Seats({ total, taken }: { total: number; taken: number }) {

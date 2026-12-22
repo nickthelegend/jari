@@ -1,6 +1,6 @@
 /** Two to four friends pay for one place together. It stands beside the price for one, with the same weight. */
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { answersEach, partOf } from "@jari/sdk";
 import { Pick } from "./Seat";
 import { Progress, useRun } from "./Run";
@@ -20,7 +20,9 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
   const id = r.card.plans.find((p) => p.every === every)?.id;
   const plan = id ? seat.plans[id] : undefined;
   const most = useAllowed(id);
-  const [picked, pick] = useState("4");
+  // how many were picked on the split page
+  const asked = String((useLocation().state as { of?: number } | null)?.of);
+  const [picked, pick] = useState(SEATS.find((s) => s === asked) ?? "4");
   const seats = Math.min(Number(picked), most);
   const each = plan && most ? partOf(plan.pricePerPeriod, n, seats) : null;
   const away = r.card.state !== "online";

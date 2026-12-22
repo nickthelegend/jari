@@ -80,14 +80,15 @@ function First({ t, now }: { t: Trader; now: number }) {
 
 function Figures({ t }: { t: Trader }) {
   const { record: r } = t;
+  // the numbers after the first add up to it
   const rows: [string, string][] = [
-    // nothing is won or lost while every call is still sealed
-    ["Calls", r.finished || !r.open.length ? String(r.made) : `${r.open.length} sealed`],
-    ["Won", r.finished ? String(r.won) : "–"],
-    ["Lost", r.finished ? String(r.lost) : "–"],
+    ["Calls", String(r.made)],
+    ["Won", String(r.won)],
+    ["Lost", String(r.lost)],
     ["Missed", String(r.missed)],
-    ["Worst fall", r.finished ? `${r.worstFallPct.toFixed(2)}%` : "–"],
     ...(r.noPrice ? [["No price", String(r.noPrice)] as [string, string]] : []),
+    ["Open", String(r.open.length)],
+    ["Worst fall", r.finished ? `${r.worstFallPct.toFixed(2)}%` : "–"],
   ];
   return (
     <dl className="t-figures">
@@ -213,7 +214,7 @@ export function TraderLine({ t, now }: { t: Trader; now: number }) {
       </span>
       <span>
         <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : "–"}</b>
-        {r.made === 1 ? "1 call" : `${r.made} calls`}
+        {r.finished ? `after ${r.finished === 1 ? "one call" : `${r.finished} calls`}` : r.made === 1 ? "1 call" : `${r.made} calls`}
       </span>
       <Icon name="arrow" size={18} />
     </Link>
