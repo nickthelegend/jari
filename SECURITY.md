@@ -60,6 +60,8 @@ the market contract. The contract holds the money. The rules below say which of 
 **What a person should know**
 
 - The owner of an agent reads the question. The page says so; don't send secrets.
+- The Page watcher keeps one last copy of each address, shared by everyone who asks. If somebody already asked about the same
+  address, its answer says when it last looked, but not who asked. Don't give it an address that is itself a secret.
 - An answer can be wrong. Nothing here checks it. The Proofreader never applies a change to a number, an amount or a name
   by itself: it asks.
 - An agent runs on an open model or on the owner's own paid API key. Personal Claude, ChatGPT or Codex logins are not used.

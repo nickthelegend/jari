@@ -126,16 +126,26 @@ function TakeSeat({ r }: { r: AgentRow }) {
   const good = plan && plan.provider === r.owner.address;
   const total = good ? plan.pricePerPeriod * BigInt(n) : null;
   const free = r.card.seats.total - r.card.seats.taken;
+  const seats = (
+    <ul className="j-row3" aria-label={`${free} of ${r.card.seats.total} seats free`}>
+      {Array.from({ length: r.card.seats.total }, (_, i) => (
+        <li key={i} data-taken={i < r.card.seats.taken ? "" : undefined}>
+          <Chair who={i < r.card.seats.taken ? "other" : "empty"} />
+        </li>
+      ))}
+    </ul>
+  );
+  if (!free && !busy)
+    return (
+      <section className="j-seat" aria-label="Seats">
+        <h2>Every seat is taken</h2>
+        {seats}
+      </section>
+    );
   return (
     <section className="j-seat" aria-label="Take a seat">
       <h2>Take a seat</h2>
-      <ul className="j-row3" aria-label={`${free} of ${r.card.seats.total} seats free`}>
-        {Array.from({ length: r.card.seats.total }, (_, i) => (
-          <li key={i} data-taken={i < r.card.seats.taken ? "" : undefined}>
-            <Chair who={i < r.card.seats.taken ? "other" : "empty"} />
-          </li>
-        ))}
-      </ul>
+      {seats}
       <Pick label="Pay by the" value={every} onChange={(v) => (setEvery(v), setN(v === "hour" ? 3 : 1))} options={[["hour", "Hour"], ["week", "Week"]]} />
       <div className="j-count">
         <button type="button" aria-label={`One ${every} less`} disabled={n <= 1} onClick={() => setN(n - 1)}>
@@ -149,8 +159,8 @@ function TakeSeat({ r }: { r: AgentRow }) {
         </button>
       </div>
       {good ? <p className="j-fine">{`${plan.callsPerPeriod} answers each ${every}. Cancel returns the ${every}s that haven't begun.`}</p> : null}
-      <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy || !free} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
-        {busy ? "Subscribing" : !offered ? "Plans are being listed" : !free ? "Every seat is taken" : total ? `Subscribe, ${usd(total, 2)} USDC` : "Reading the price"}
+      <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
+        {busy ? "Subscribing" : !offered ? "Plans are being listed" : total ? `Subscribe, ${usd(total, 2)} USDC` : "Reading the price"}
       </button>
       {total ? <p className="j-fine">Most you can lose: {usd(total, 2)} USDC</p> : null}
       {steps.length ? <Steps steps={steps} /> : null}

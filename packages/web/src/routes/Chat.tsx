@@ -11,13 +11,13 @@ import { agentPath, chatPath, findAgent, rowsOf, useNodes, type AgentRow } from 
 import { LIMITS, askAgent, chatKey, isBusy, left, loadPlans, openLimit, refreshLimits, refreshSubs, seatWith, spent, stopAnswer, takeBack, takeBackAlone, useSeat, type Limit, type Turn } from "../data/seat";
 import { GetModel, LIMIT_PICK, clock, useNow } from "./Agent";
 
-/** `code`, **bold** and links; nothing an agent writes is ever treated as HTML. */
+/** `code` (closed or cut off by Stop), **bold** and links; nothing an agent writes is ever treated as HTML. */
 const inline = (s: string) =>
-  s.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|https?:\/\/[^\s)<>"'`]+)/).map((x, i) =>
+  s.split(/(`[^`\n]+(?:`|$)|\*\*[^*\n]+\*\*|https?:\/\/[^\s)<>"'`]+)/).map((x, i) =>
     i % 2 === 0 ? (
       x
     ) : x[0] === "`" ? (
-      <code key={i}>{x.slice(1, -1)}</code>
+      <code key={i}>{x.replace(/^`|`$/g, "")}</code>
     ) : x[0] === "*" ? (
       <strong key={i}>{inline(x.slice(2, -2))}</strong>
     ) : (
@@ -161,8 +161,16 @@ export function Chat() {
     return () => removeEventListener("scroll", on);
   }, []);
   useEffect(() => {
-    if (near.current) end.current?.scrollIntoView({ block: "end" });
+    if (near.current) end.current?.scrollIntoView({ block: "end", behavior: "instant" });
   }, [turns.length, last?.text, last?.state, last?.steps.length]);
+  // a conversation opens at its end; the page's own scroll to the top on a new route comes first
+  useEffect(() => {
+    const id = setTimeout(() => {
+      near.current = true;
+      end.current?.scrollIntoView({ block: "end", behavior: "instant" });
+    }, 30);
+    return () => clearTimeout(id);
+  }, [key, n.loaded]);
 
   const tabs = useRef<HTMLElement>(null);
   useEffect(() => {
