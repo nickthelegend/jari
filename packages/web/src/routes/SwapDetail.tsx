@@ -1,20 +1,21 @@
-/** /swap/:id: one swap as a split stick. Each person stands on the piece they got. */
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+/** /swap/:id: the coin's two halves have met. The rails out of its rim compare what came back with the market price and the solver's fee. */
+import { useMemo, type ReactNode } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Link, useParams } from "react-router";
 import { sha256Hex } from "@pumasi/sdk";
 import { intentFull, latestLedger, useChain, type IntentFull } from "../data/chain";
 import { receiptFrom } from "../data/derive";
-import { STRANGER, STRANGER_DARK, bustOf } from "../ui/art";
+import { STRANGER_DARK, bustOf } from "../ui/art";
 import { Broken } from "../ui/Broken";
 import { Drawer, Facts } from "../ui/Drawer";
-import { Stick, shares } from "../ui/Stick";
+import { Rail, part } from "../ui/Rail";
+import { Standing } from "../ui/Standing";
 import { TxLines } from "../ui/TxLines";
 import { Addr, Avatar, Copy, Icon, TeamRun, TxLink } from "../ui/primitives";
 import { useSolvers } from "../ui/Solver";
 import { bps, exact, units } from "../data/format";
-import { PAIR_CHECKS, REC_INTENTS, D, contractUrl, nameOf, quoteText, tokenName } from "../data/recorded";
-import { reasonOf } from "./Swap";
+import { PAIR_CHECKS, REC_INTENTS, D, contractUrl, quoteText, tokenName } from "../data/recorded";
+import { Half, fit, reasonOf } from "./Swap";
 
 const WORD: Record<string, string> = { Open: "Open", Settled: "Settled", Expired: "Expired", Cancelled: "Cancelled" };
 
@@ -171,90 +172,94 @@ export function SwapDetail() {
         </Link>
       </Broken>
     );
-  if (f.status === "loading")
-    return (
-      <div className="sd" aria-busy="true">
-        <p className="sr-only" role="status">
-          Reading the swap
-        </p>
-        <div className="sd-row">
-          <span className="stk sd-load" />
-        </div>
-      </div>
-    );
-  const i = f.data.intent;
-  const [tin, tout] = [tokenName(i.tokenIn), tokenName(i.tokenOut)];
-  const done = i.status === "Settled" && i.reference > 0n;
-  const best = f.data.bids.reduce((m, b) => (b.promisedOut > m ? b.promisedOut : m), 0n);
+  const ref = f.data?.intent;
+  const [tin, tout] = ref ? [tokenName(ref.tokenIn), tokenName(ref.tokenOut)] : ["", ""];
+  const done = !!ref && ref.status === "Settled" && ref.reference > 0n;
+  const open = ref?.status === "Open";
+  const best = (f.data?.bids ?? []).reduce((m, b) => (b.promisedOut > m ? b.promisedOut : m), 0n);
+  const market = !ref ? 0n : done ? ref.reference : ref.signedMin;
   // an open swap shows the best promise so far, split the way the contract would split it
-  const top = done ? i.delivered : best > i.signedMin ? best : i.signedMin;
-  const had = done ? i.reference : i.signedMin;
-  const extra = top > had ? top - had : 0n;
-  const cut = done ? i.solverOut : (extra * BigInt(i.solverBps)) / 10_000n;
-  const p = shares(had, extra - cut, cut);
-  const s = i.winner ? of(i.winner) : null;
-  const ava = /^Ava/.test(nameOf(i.user) ?? "");
-  const trader = ava ? bustOf("Ava")! : STRANGER;
-  const solver = (s && bustOf(s.name)) ?? STRANGER_DARK;
-  const left = i.status === "Open" && led.status === "ok" ? Math.max(0, i.bidUntil - led.data) * 5 : null;
-  const at = (n: 0 | 1 | 2) => ({ "--x": `${p.slice(0, n).reduce((a, b) => a + b, 0) + p[n] / 2}%`, "--w": p[n] }) as CSSProperties;
-  const rise = (d: number) => (reduce ? {} : { initial: { y: 90, opacity: 0 }, animate: { y: 0, opacity: 1 }, transition: { type: "spring", stiffness: 210, damping: 20, delay: d } }) as object;
+  const promised = open && best > market ? best : 0n;
+  const fee = done ? ref!.solverOut : ((promised > market ? promised - market : 0n) * BigInt(ref?.solverBps ?? 0)) / 10_000n;
+  const got = done ? ref!.userOut : promised - fee;
+  const s = ref?.winner ? of(ref.winner) : null;
+  const who = s?.name ?? "Solver";
+  const bust = (s && bustOf(s.name)) ?? STRANGER_DARK;
+  const left = open && led.status === "ok" ? Math.max(0, ref!.bidUntil - led.data) * 5 : null;
+  const whole = got > market ? got : market;
+  const join = (x: number) => (reduce ? {} : { initial: { x }, animate: { x: 0 }, transition: { type: "spring", stiffness: 260, damping: 22 } }) as object;
   return (
-    <div className="sd" data-status={i.status.toLowerCase()}>
+    <div className="sd" data-status={ref?.status.toLowerCase() ?? "wait"} aria-busy={!ref}>
       <Link to="/swap" className="jb-back" aria-label="Swaps">
         <Icon name="arrow" size={24} weight="bold" />
       </Link>
-      <header className="sd-top">
-        <h1>
-          <span className="sr-only">Swap {id}: </span>
-          {extra > 0n ? <>+{units(extra, 2)}</> : units(had, 2)} <small>{tout}</small>
-        </h1>
-        <p>{done ? "Extra" : i.status === "Open" ? (left ? `${left} seconds left` : "Bidding closed") : WORD[i.status] ?? i.status}</p>
-      </header>
-      <div className="sd-row">
-        <div className="sd-people">
-          <div className="sd-who sd-coin" style={at(0)}>
-            <motion.div {...rise(0)}>
-              <img src="/art/coin.webp" alt="" width={320} height={280} />
-              <b>
-                {units(i.amountIn, 2)} <small>{tin}</small>
-              </b>
-            </motion.div>
-            <p>
-              <span>{done ? "Had to beat" : "Floor"}</span>
-              <strong>{units(had, 2)}</strong>
-            </p>
+      <div className="sd-coin">
+        <motion.div className="sw-half sw-in" {...join(-150)}>
+          <Half side="l" upright />
+          <span className="sw-k">Sold</span>
+          <b style={fit(ref ? units(ref.amountIn, 2) : "0")}>{ref ? units(ref.amountIn, 2) : null}</b>
+          <span className="sw-t">{tin}</span>
+        </motion.div>
+        <motion.div className="sw-half sw-out" {...join(150)}>
+          <Half side="r" upright />
+          <span className="sw-k">{done || !ref ? "Got" : open ? "Best bid" : "Got"}</span>
+          <b style={fit(units(got, 2))}>{ref ? units(got, 2) : null}</b>
+          <span className="sw-t">{tout}</span>
+        </motion.div>
+      </div>
+      {ref ? (
+        <div className="sd-tell">
+          <h1>
+            <span className="sr-only">Swap {id}: </span>
+            {got > market ? <>+{units(got - market, 2)}</> : (WORD[ref.status] ?? ref.status)}
+          </h1>
+          <p>{open ? (left ? `${left} seconds left to bid` : "Bidding closed") : got > market ? `${tout} above the market price` : `${units(ref.amountIn, 2)} ${tin} went back`}</p>
+          <ul className="sd-rails">
+            {got > 0n ? (
+              <li>
+                <span>
+                  {open ? "Best bid" : "Got"} <b>{units(got, 2)}</b>
+                </span>
+                <Rail kind="white" share={part(got, whole)} />
+              </li>
+            ) : null}
+            <li>
+              <span>
+                {done ? "Market price" : "Lowest accepted"} <b>{units(market, 2)}</b>
+              </span>
+              <Rail kind="chrome" share={part(market, whole)} i={1} />
+            </li>
+            {fee > 0n ? (
+              <li>
+                <span>
+                  Solver's fee <b>{units(fee, 2)}</b>
+                </span>
+                <Rail kind="chrome" share={part(fee, whole)} i={2} />
+              </li>
+            ) : null}
+          </ul>
+          <div className="sd-act">
+            <Drawer label={`${f.data!.bids.length} ${f.data!.bids.length === 1 ? "bid" : "bids"}`} title="Bids">
+              <Bids f={f.data!} />
+            </Drawer>
+            <Drawer label="On chain" title={`Swap ${id}`}>
+              <OnChain f={f.data!} />
+            </Drawer>
           </div>
-          {extra > 0n ? (
-            <>
-              <div className="sd-who sd-trader" style={at(1)}>
-                <motion.img {...rise(0.2)} src={trader.src} alt="" width={trader.w} height={trader.h} />
-                <p>
-                  <span>{ava ? "Ava" : "Trader"}</span>
-                  <strong>+{units(extra - cut, 2)}</strong>
-                </p>
-              </div>
-              <div className="sd-who sd-solver" style={at(2)}>
-                <motion.img {...rise(0.32)} src={solver.src} alt="" width={solver.w} height={solver.h} />
-                <p>
-                  <span>{s?.name ?? "Solver"}</span>
-                  <strong>+{units(cut, 2)}</strong>
-                  {s ? s.team ? <TeamRun /> : <b className="chip chip-team">outside</b> : null}
-                </p>
-              </div>
-            </>
-          ) : null}
         </div>
-        <Stick parts={p} total={Number(top) || 1} label={`Had to beat ${units(had, 2)} ${tout}. Trader's extra ${units(extra - cut, 2)}. Solver's cut ${units(cut, 2)}.`} />
-      </div>
-      <div className="sd-act">
-        <Drawer label={`${f.data.bids.length} ${f.data.bids.length === 1 ? "bid" : "bids"}`} title="Bids">
-          <Bids f={f.data} />
-        </Drawer>
-        <Drawer label="On chain" title={`Swap ${id}`}>
-          <OnChain f={f.data} />
-        </Drawer>
-      </div>
+      ) : (
+        <p className="sr-only" role="status">
+          Reading the swap
+        </p>
+      )}
+      {s ? (
+        <figure className="sd-who">
+          <figcaption>
+            {who} {s.team ? <TeamRun /> : <span className="chip chip-team">outside</span>}
+          </figcaption>
+          <Standing bust={bust} />
+        </figure>
+      ) : null}
     </div>
   );
 }
