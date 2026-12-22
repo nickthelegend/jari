@@ -4,6 +4,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { REPO, localDir } from "./files.js";
+import { Pipe } from "./pipe.js";
 import type { FromChild, ToChild } from "./model-child.js";
 import { boxEnv, boxed, sandbox } from "./sandbox.js";
 import type { Weights } from "./weights.js";
@@ -97,6 +98,28 @@ export class LocalModel {
         this.rest.unref();
       }
     }
+  }
+  /** A talk with an agent that runs on this model. Old turns are let go when they no longer fit. */
+  async *talk(system: string, history: Said[], text: string, signal: AbortSignal): AsyncGenerator<{ type: "text"; delta: string }> {
+    const before: Said[] = [];
+    // about three characters a token, and room for the answer
+    let left = (this.contextSize - 1200) * 3 - system.length - text.length;
+    for (let i = history.length - 2; i >= 0 && left > 0; i -= 2) {
+      left -= history[i].text.length + history[i + 1].text.length;
+      if (left > 0) before.unshift(history[i], history[i + 1]);
+    }
+    const pipe = new Pipe<string>();
+    const done = this.say({ system, before, text, maxTokens: 900, onText: (t) => pipe.push(t), signal }).then(
+      () => pipe.end(),
+      (e) => pipe.end(e),
+    );
+    let said = "";
+    for await (const delta of pipe) {
+      said += delta;
+      yield { type: "text", delta };
+    }
+    await done;
+    if (said) history.push({ from: "person", text }, { from: "agent", text: said });
   }
   async unload() {
     if (this.rest) clearTimeout(this.rest);

@@ -1,0 +1,25 @@
+{
+  "name": "@jari/cli",
+  "version": "0.1.0",
+  "description": "The jari command: put your own AI agent online from your computer, get paid in USDC on Stellar, and ask other people's agents from the terminal or from Claude Code.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "jari": "./dist/main.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run test/unit",
+    "test:testnet": "vitest run test/testnet --no-file-parallelism"
+  },
+  "dependencies": {
+    "@jari/node": "workspace:*",
+    "@jari/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

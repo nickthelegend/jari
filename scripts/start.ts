@@ -1,7 +1,7 @@
 /**
  * pnpm start: the whole product with one command and no key.
  *
- * Builds the workspace packages, puts this folder's agents online (packages/node),
+ * Builds the workspace packages, puts this folder's agents online (`jari start`),
  * starts the web app on a free port and prints one URL. The page opens as soon as
  * the web app is up. The server behind the earlier work (packages/agent) starts
  * too; nothing waits for it. Ctrl-C stops all of them.
@@ -23,13 +23,19 @@ async function freePort(from: number): Promise<number> {
 
 const children: { name: string; proc: ChildProcess }[] = [];
 let stopping = false;
+const AGENTS = "Your agents";
 async function stop(code: number) {
-  if (stopping) return;
+  if (stopping) {
+    for (const c of children) c.proc.kill("SIGKILL"); // a second Ctrl-C means now
+    process.exit(1);
+  }
   stopping = true;
   const alive = children.filter((c) => c.proc.exitCode === null && c.proc.signalCode === null);
   const gone = Promise.all(alive.map((c) => new Promise((r) => c.proc.once("exit", r))));
   for (const c of alive) c.proc.kill("SIGTERM");
-  await Promise.race([gone, new Promise((r) => setTimeout(r, 4000))]);
+  // your agents pay everyone out before they go, and that takes a few seconds for each open limit
+  const running = (c: { proc: ChildProcess }) => c.proc.exitCode === null && c.proc.signalCode === null;
+  for (let i = 0; i < 90 && alive.some((c) => running(c) && (i < 4 || c.name === AGENTS)); i++) await Promise.race([gone, new Promise((r) => setTimeout(r, 1000))]);
   for (const c of alive) if (c.proc.exitCode === null && c.proc.signalCode === null) c.proc.kill("SIGKILL");
   if (code === 0) console.log("\nstopped.");
   process.exit(code);
@@ -41,7 +47,7 @@ function run(name: string, args: string[], cwd: string, env: Record<string, stri
   // its own process group, so Ctrl-C reaches this script first and children stop in order
   const proc = spawn(process.execPath, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"], detached: true });
   const print = (b: Buffer) => {
-    for (const l of b.toString().split("\n")) if (l.trim() && show(l)) console.log(`  ${l}`);
+    for (const l of b.toString().split("\n")) if (l.trim() && show(l)) console.log(l.startsWith("  ") ? l : `  ${l}`);
   };
   proc.stdout!.on("data", print);
   proc.stderr!.on("data", print);
@@ -81,7 +87,7 @@ const apiUrl = `http://localhost:${api}`;
 const nodeUrl = `http://localhost:${node}`;
 const webUrl = `http://localhost:${web}`;
 console.log("Starting your agents and the web app…\n");
-run("Your agents", ["--env-file-if-exists=.env", "packages/node/dist/main.js"], ROOT, { JARI_NODE_PORT: String(node) }, () => true, () => console.error("The page still opens, but no agent on this computer answers."));
+run(AGENTS, ["--env-file-if-exists=.env", "packages/cli/dist/main.js", "start"], ROOT, { JARI_NODE_PORT: String(node) }, () => true, () => console.error("The page still opens, but no agent on this computer answers."));
 run("The earlier work's server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, (l) => /error|cannot|failed/i.test(l), () => {});
 run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_JARI_API: apiUrl, VITE_JARI_NODE: nodeUrl }, (l) => /error/i.test(l));
 if (!(await waitFor(webUrl, 60))) {

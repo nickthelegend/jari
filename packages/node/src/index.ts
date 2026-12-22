@@ -1,9 +1,13 @@
 export * from "./agents.js";
 export * from "./channels.js";
+export * from "./claude.js";
 export * from "./desk.js";
+export { REPO, localDir, readPointedKey } from "./files.js";
+export { LocalModel } from "./local-model.js";
 export * from "./owner.js";
 export * from "./pipe.js";
 export * from "./proofread.js";
+export * from "./sandbox.js";
 export { fromHere, serve } from "./server.js";
 export * from "./start.js";
 export * from "./subs.js";

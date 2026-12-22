@@ -3,11 +3,9 @@
  * Nothing here logs or keeps what people wrote, only its hash.
  */
 import { randomBytes } from "node:crypto";
-import { EventEmitter } from "node:events";
 import { resolve } from "node:path";
-import type Anthropic from "@anthropic-ai/sdk";
 import { StrKey } from "@stellar/stellar-sdk";
-import { Meter, TESTNET, fromUnits, payRef, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub } from "@jari/sdk";
+import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub } from "@jari/sdk";
 import type { Agent } from "./agents.js";
 import { Channels, Refused, checkChannel, type Closed, type Signed } from "./channels.js";
 import { localDir, readJson, sha256, writeJson } from "./files.js";
@@ -37,6 +35,40 @@ export interface DeskJob extends AnswerReceipt {
   who: string;
 }
 
+/** Something the owner may want to see while it happens. Never the question or the answer; a link or a command its agent used, yes. */
+export interface Happening {
+  kind: "asked" | "tool" | "answered" | "paid" | "listed" | "note" | "trouble";
+  text: string;
+  tx?: string;
+  job?: string;
+  /** Contract units of USDC that reached the owner. */
+  amount?: string;
+}
+export type Say = (h: Happening) => void;
+
+/** One answer while it is being written. */
+export interface Live {
+  id: string;
+  agent: string;
+  who: string;
+  since: string;
+  words: number;
+  steps: { id: string; name: string; note: string; ok?: boolean; ms?: number; denied?: string }[];
+}
+export interface SeatNow {
+  sub: string;
+  who: string;
+  every: "hour" | "week";
+  /** Answers used in this period, of how many. */
+  used: number;
+  calls: number;
+  /** Seconds: when this period ends, and when the seat does. */
+  ends: number;
+  until: number;
+  /** What this period pays once it ends; "0" until the agent has answered in it. */
+  pays: string;
+}
+
 const PAY_WAIT_MS = 10_000;
 const IDLE_CLOSE_MS = 10 * 60_000;
 const MAX_WAITING = 12;
@@ -44,29 +76,48 @@ const HISTORY_TURNS = 24;
 const now = () => Math.floor(Date.now() / 1000);
 const nobody = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-export class Desk extends EventEmitter {
+export class Desk {
   readonly channels: Channels;
   readonly subs: Subs;
   private readonly jobs = new Map<string, Job>();
   private readonly onChannel = new Map<string, Job>();
   private readonly lanes = { computer: new Line(1), api: new Line(3) };
-  private readonly talks = new Map<string, { at: number; messages: Anthropic.MessageParam[] }>();
+  private readonly talks = new Map<string, { at: number; messages: unknown[] }>();
   private readonly recentFile = resolve(localDir(), "node/jobs.json");
   private recent: DeskJob[];
   private closing = new Map<string, Promise<Closed>>();
   private later = new Map<string, number>();
+  readonly live = new Map<string, Live>();
+  private readonly pausedFile = resolve(localDir(), "node/paused.json");
+  private readonly paused: Set<string>;
 
   constructor(
     readonly c: Jari,
     readonly owner: Owner,
     readonly agents: Agent[],
-    readonly log: (s: string) => void,
+    readonly say: Say,
     readonly payWaitMs = PAY_WAIT_MS,
   ) {
-    super();
     this.channels = new Channels(resolve(localDir(), "node/channels.json"), c.market.id);
     this.subs = new Subs(resolve(localDir(), "node/subs.json"));
     this.recent = readJson<DeskJob[]>(this.recentFile) ?? [];
+    this.paused = new Set(readJson<string[]>(this.pausedFile) ?? []);
+  }
+
+  private log = (text: string) => this.say({ kind: "note", text });
+  /** An agent's state, as its owner has set it. */
+  state(a: Agent): ReturnType<Agent["state"]> {
+    if (this.owner.setup) return { state: "offline", reason: this.owner.setup };
+    if (this.leaving) return { state: "offline", reason: "Its owner is closing up" };
+    if (this.paused.has(a.id)) return { state: "offline", reason: "Its owner switched it off" };
+    return a.state();
+  }
+  /** The owner takes one agent off the market, or puts it back. An answer that is being written is finished. */
+  switch(id: string, on: boolean) {
+    if (!this.agents.some((a) => a.id === id)) throw new Refused("no_agent", "There is no such agent here.", 404);
+    if (on) this.paused.delete(id);
+    else this.paused.add(id);
+    writeJson(this.pausedFile, [...this.paused]);
   }
 
   private agentOfPlan = (plan: bigint) => this.agents.find((a) => Object.values(this.owner.plans(a.id)).includes(String(plan))) ?? null;
@@ -91,14 +142,14 @@ export class Desk extends EventEmitter {
       token: TESTNET.usdc.sac,
       ...(this.owner.setup ? { setup: this.owner.setup } : {}),
       agents: this.agents.map((a) => {
-        const s = a.state();
+        const s = this.state(a);
         const plans = this.owner.plans(a.id);
         return {
           id: a.id,
           name: a.name,
           job: a.job,
           model: a.model,
-          ...(this.owner.setup && s.state === "online" ? { state: "offline" as const, reason: this.owner.setup } : s),
+          ...s,
           unitPrice: String(a.unitPrice),
           plans: (["hour", "week"] as const).flatMap((every) => (plans[every] === undefined ? [] : [{ id: plans[every]!, every }])),
           ...(this.owner.o.wordOnly ? { wordOnly: true as const } : {}),
@@ -116,8 +167,7 @@ export class Desk extends EventEmitter {
   async ask(q: Ask, emit: (e: AnswerEvent) => void, gone: AbortSignal): Promise<void> {
     const agent = this.agents.find((a) => a.id === q.agent);
     if (!agent) throw new Refused("no_agent", "There is no such agent here.", 404);
-    if (this.owner.setup) throw new Refused("offline", this.owner.setup, 503);
-    const state = agent.state();
+    const state = this.state(agent);
     if (state.state !== "online") throw new Refused("offline", state.reason ?? "This agent is offline.", 503);
     if (typeof q.text !== "string" || !q.text.trim()) throw new Refused("empty", "Write something first.");
     if (q.text.length > agent.maxChars) throw new Refused("too_long", `That is ${q.text.length.toLocaleString("en-US")} characters; ${agent.name} takes ${agent.maxChars.toLocaleString("en-US")} at a time.`, 413);
@@ -174,7 +224,9 @@ export class Desk extends EventEmitter {
     let failed: string | null = null;
     let first = 0;
     let last = 0;
-    this.emit("job", { id: job.id, agent: agent.id, state: "started" });
+    const live: Live = { id: job.id, agent: agent.id, who, since: new Date().toISOString(), words: 0, steps: [] };
+    this.live.set(job.id, live);
+    this.say({ kind: "asked", job: job.id, text: `${agent.name}  ${nobody(who)}, ${sub ? "from a seat" : "by the word"}` });
     try {
       emit({ type: "start", job: job.id, ahead: lane.ahead });
       await lane.run(async () => {
@@ -182,6 +234,7 @@ export class Desk extends EventEmitter {
         for await (const e of run) {
           if (signal.aborted) break;
           if (e.type === "part") meter.part();
+          if (e.type === "tool") this.step(live, e);
           if (e.type === "text") {
             if (channel !== null) {
               const book = this.channels.books[channel];
@@ -198,6 +251,7 @@ export class Desk extends EventEmitter {
               book.owed = Math.max(book.owed, base + units);
             }
             meter.add(e.delta);
+            live.words = meter.words;
             last = Date.now();
             first ||= last;
           }
@@ -251,16 +305,24 @@ export class Desk extends EventEmitter {
         this.subs.add(sub.id, { job: job.id, period: sub.period, words: meter.words, ending, questionHash: receipt.questionHash, answerHash: receipt.answerHash, at: receipt.at });
       this.recent = [{ ...receipt, who }, ...this.recent].slice(0, 200);
       writeJson(this.recentFile, this.recent);
-      this.log(`${agent.name}  ${nobody(who)}  ${meter.words} words, ${ending}${channel !== null ? `, ${fromUnits(receipt.cost)} USDC signed` : `, subscription ${sub!.id}`}${failed ? `  (${failed})` : ""}`);
+      this.say({ kind: failed ? "trouble" : "answered", job: job.id, text: `${failed ?? ENDED[ending]}  ${meter.words} words${channel !== null ? `, ${fromUnits(receipt.cost)} USDC signed` : ""}` });
       if (failed) emit({ type: "error", code: "agent_failed", message: failed });
       emit({ type: "done", receipt });
     } finally {
       gone.removeEventListener("abort", quit);
       this.jobs.delete(job.id);
+      this.live.delete(job.id);
       if (channel !== null) this.onChannel.delete(channel);
       finished();
-      this.emit("job", { id: job.id, agent: agent.id, state: "ended" });
     }
+  }
+  /** A tool starts, then ends: the owner sees which one, and what the sandbox refused. */
+  private step(live: Live, e: Extract<AnswerEvent, { type: "tool" }>) {
+    const { type: _, ...step } = e;
+    const at = live.steps.findIndex((s) => s.id === e.id);
+    if (at < 0) live.steps.push(step);
+    else live.steps[at] = step;
+    if (e.ok !== undefined) this.say({ kind: "tool", job: live.id, text: `${e.note}  ${e.denied ?? `${((e.ms ?? 0) / 1000).toFixed(1)} s`}` });
   }
   private talk(key: string) {
     const t = this.talks.get(key);
@@ -268,7 +330,7 @@ export class Desk extends EventEmitter {
       t.at = Date.now();
       return t.messages;
     }
-    const fresh = { at: Date.now(), messages: [] as Anthropic.MessageParam[] };
+    const fresh = { at: Date.now(), messages: [] as unknown[] };
     this.talks.set(key, fresh);
     if (this.talks.size > 500) this.talks.delete(this.talks.keys().next().value!);
     return fresh.messages;
@@ -310,7 +372,7 @@ export class Desk extends EventEmitter {
       const after = await this.c.market.channel(BigInt(id));
       b.closed = { hash: tx.hash, paid: String(after.settled), back: String(after.refunded), at: new Date().toISOString() };
       this.channels.save();
-      this.log(`limit ${id} closed: ${fromUnits(after.settled)} USDC to you, ${fromUnits(after.refunded)} back to ${nobody(b.payer)}  tx ${tx.hash}`);
+      this.say({ kind: "paid", text: `${fromUnits(after.settled)} USDC by the word, ${fromUnits(after.refunded)} back to ${nobody(b.payer)}`, tx: tx.hash, amount: String(after.settled) });
       return b.closed;
     })().finally(() => this.closing.delete(id));
     this.closing.set(id, p);
@@ -320,7 +382,10 @@ export class Desk extends EventEmitter {
   /** Every half minute: note which agents are online, close idle or closing channels, claim periods that ended. */
   async tick() {
     if (this.owner.setup) return;
-    for (const a of this.agents) if (a.state().state === "online") this.subs.beat(a.id, now());
+    for (const a of this.agents) {
+      await a.look?.();
+      if (this.state(a).state === "online") this.subs.beat(a.id, now());
+    }
     const open = Object.entries(this.channels.books).filter(([id, b]) => !b.closed && !this.onChannel.has(id));
     if (open.length) {
       const states = await this.c.market.channels(open.map(([id]) => BigInt(id)));
@@ -332,16 +397,48 @@ export class Desk extends EventEmitter {
         } else if (ch.status === "Closing" || Date.now() - b.usedAt > IDLE_CLOSE_MS) await this.retry(`close ${id}`, () => this.settle(id));
       }
     }
-    if (Object.keys(this.subs.state.uses).length) {
-      const all = (await this.allSubs(0)).filter((s) => s.provider === this.owner.address);
-      for (const d of this.subs.due(all, this.agentOfPlan, now()))
-        await this.retry(`claim ${d.sub.id}/${d.period}`, async () => {
+    await this.claim();
+  }
+  private claiming: Promise<number> | null = null;
+  /** Claims every period that has ended and was used. Returns how many are still to be claimed. */
+  claim(now_ = false): Promise<number> {
+    if (now_) for (const k of this.later.keys()) if (k.startsWith("claim ")) this.later.delete(k);
+    return (this.claiming ??= this.claimAll().finally(() => (this.claiming = null)));
+  }
+  private async claimAll() {
+    if (!Object.keys(this.subs.state.uses).length) return 0;
+    const all = (await this.allSubs(0)).filter((s) => s.provider === this.owner.address);
+    const due = this.subs.due(all, this.agentOfPlan, now());
+    const before = this.subs.state.claims.length;
+    for (const d of due)
+      await this.retry(`claim ${d.sub.id}/${d.period}`, async () => {
           const tx = await this.owner.send((k) => this.c.market.claimPeriod(k, d.sub.id, d.period, d.receiptHash));
           this.subs.state.claims.push({ sub: String(d.sub.id), period: d.period, amount: String(d.sub.pricePerPeriod), receiptHash: d.receiptHash, hash: tx.hash, at: new Date().toISOString() });
           this.subs.save();
-          this.log(`subscription ${d.sub.id}, period ${d.period + 1}: claimed ${fromUnits(d.sub.pricePerPeriod)} USDC  tx ${tx.hash}`);
+          this.say({ kind: "paid", text: `${fromUnits(d.sub.pricePerPeriod)} USDC for a seat, ${nobody(d.sub.subscriber)}`, tx: tx.hash, amount: String(d.sub.pricePerPeriod) });
         });
-    }
+    return due.length - (this.subs.state.claims.length - before);
+  }
+
+  private leaving = false;
+  /**
+   * Closing up: no new questions, the answers being written end here, and every open limit is settled, so nobody has to
+   * wait an hour for the rest of their money. Returns how many couldn't be.
+   */
+  async leave(): Promise<number> {
+    this.leaving = true;
+    const working = [...this.jobs.values()];
+    for (const j of working) j.abort.abort();
+    await Promise.all(working.map((j) => j.done));
+    if (this.owner.setup) return 0;
+    const open = Object.entries(this.channels.books).filter(([, b]) => !b.closed && b.signed.sig);
+    let left = 0;
+    for (const [id] of open)
+      await this.settle(id).catch((e) => {
+        left++;
+        this.say({ kind: "trouble", text: `limit ${id} couldn't be closed: ${(e as Error).message}` });
+      });
+    return left;
   }
   /** A failed chain step is said out loud and tried again five minutes later, not every tick. */
   private async retry(what: string, job: () => Promise<unknown>) {
@@ -351,22 +448,43 @@ export class Desk extends EventEmitter {
       this.later.delete(what);
     } catch (e) {
       this.later.set(what, Date.now() + 5 * 60_000);
-      this.log(`could not ${what}: ${(e as Error).message}. Trying again in 5 minutes.`);
+      this.say({ kind: "trouble", text: `could not ${what}: ${(e as Error).message}. Trying again in 5 minutes.` });
     }
   }
 
   /** What the owner sees about their own agents. No names, no texts. */
-  view() {
+  async view() {
     const books = Object.values(this.channels.books);
     const sum = (x: string[]) => String(x.reduce((a, b) => a + BigInt(b), 0n));
+    const today = new Date().toISOString().slice(0, 10);
+    const closed = books.filter((b) => b.closed);
+    const { claims, uses } = this.subs.state;
+    const all = await this.allSubs(15_000).catch(() => null);
+    const seats: Record<string, SeatNow[]> = {};
+    for (const a of this.agents)
+      seats[a.id] = seated(all ? this.subsOf(a, all) : [], a.seats).flatMap((s) => {
+        const p = periodAt(s, now());
+        if (p === null) return [];
+        const every = String(s.plan) === this.owner.plans(a.id).hour ? "hour" : "week";
+        const used = this.subs.used(s.id, p);
+        return [{ sub: String(s.id), who: s.subscriber, every, used, calls: a[every].calls, ends: Number(s.start) + Number(s.periodSecs) * (p + 1), until: endOf(s), pays: used ? String(s.pricePerPeriod) : "0" } satisfies SeatNow];
+      });
     return {
-      working: this.jobs.size,
+      live: [...this.live.values()],
       jobs: this.recent.slice(0, 30),
-      answers: this.recent.length,
-      earned: { answers: sum(books.filter((b) => b.closed).map((b) => b.closed!.paid)), plans: sum(this.subs.state.claims.map((c) => c.amount)) },
+      today: {
+        answers: this.recent.filter((j) => j.at.startsWith(today)).length,
+        earned: sum([...claims.filter((c) => c.at.startsWith(today)).map((c) => c.amount), ...closed.filter((b) => b.closed!.at.startsWith(today)).map((b) => b.closed!.paid)]),
+      },
+      earned: { answers: sum(closed.map((b) => b.closed!.paid)), plans: sum(claims.map((c) => c.amount)) },
       signed: sum(books.filter((b) => !b.closed).map((b) => b.signed.cumulative)),
-      claims: this.subs.state.claims.slice(-10).reverse(),
-      closed: books.filter((b) => b.closed?.hash).map((b) => ({ channel: b.signed.channel, ...b.closed! })).slice(-10).reverse(),
+      seats,
+      /** Periods that have ended, were used, and aren't claimed yet. */
+      due: sum((all ? this.subs.due(all.filter((s) => s.provider === this.owner.address), this.agentOfPlan, now()) : []).map((d) => String(d.sub.pricePerPeriod))),
+      answered: Object.values(uses).flat().length,
+      claims: claims.slice(-10).reverse(),
+      closed: closed.filter((b) => b.closed!.hash).map((b) => ({ channel: b.signed.channel, ...b.closed! })).slice(-10).reverse(),
     };
   }
 }
+const ENDED: Record<Ending, string> = { finished: "finished", stopped: "stopped by the person", limit: "reached their limit", unpaid: "they stopped paying", error: "failed" };

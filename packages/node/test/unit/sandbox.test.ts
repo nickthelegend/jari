@@ -1,5 +1,5 @@
 /** The sandbox itself, on this computer: real commands, refused by the real system. */
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -41,10 +41,13 @@ describe.skipIf(!here.kind)(`a job in ${here.kind ?? `no sandbox (${here.why})`}
     expect(r.out).toMatch(/^HOME=\.$/m);
   });
   it("can't see the home folder, the parent folder or this repository", async () => {
-    for (const p of [homedir(), join(home, "node"), process.cwd(), join(process.cwd(), "package.json")]) {
-      const r = await runInBox(`ls '${p}' && echo SEEN`, box);
-      expect(r.out, p).not.toContain("SEEN");
+    // Linux shows an empty folder where the job's own path goes through one; nothing that is really in it
+    for (const p of [homedir(), join(home, "node"), process.cwd()]) {
+      const r = await runInBox(`ls -a '${p}'`, box);
+      const seen = r.out.split("\n");
+      expect(readdirSync(p).filter((f) => f !== "jobs" && seen.includes(f)), p).toEqual([]);
     }
+    expect((await runInBox(`cat '${join(process.cwd(), "package.json")}' && echo SEEN`, box)).out).not.toContain("SEEN");
   });
   it("can't follow a link out of its folder", async () => {
     const r = await runInBox(`ln -s '${join(home, "node/owner.secret")}' key; cat key && echo SEEN`, box);

@@ -74,16 +74,22 @@ export function serve(desk: Desk, weights: Weights): Server {
         await desk.ask(q, emit, gone.signal);
         return void res.end();
       }
-      if (what === "GET /desk" || what === "POST /model") {
+      if (what === "GET /desk" || what === "POST /desk/switch" || what === "POST /desk/claim" || what === "POST /model") {
         if (!fromHere(req)) throw new Refused("owner_only", "Only the agent's owner can do that, on their own computer.", 403);
-        if (what === "GET /desk") return json(res, 200, desk.view());
+        if (what === "GET /desk") return json(res, 200, await desk.view());
+        if (what === "POST /desk/switch") {
+          const b = await body<{ agent: string; on: boolean }>(req);
+          desk.switch(String(b.agent), b.on === true);
+          return json(res, 200, { agent: b.agent, on: b.on === true });
+        }
+        if (what === "POST /desk/claim") return json(res, 200, { left: await desk.claim(true) });
         void weights.get();
         return json(res, 202, { state: weights.state, got: weights.got, bytes: weights.source.bytes });
       }
       throw new Refused("not_found", "Nothing here.", 404);
     } catch (e) {
       const r = e instanceof Refused ? e : new Refused("failed", (e as Error).message || "Something went wrong.", 502);
-      if (!(e instanceof Refused)) desk.log(`${req.method} ${path} failed: ${r.message}`);
+      if (!(e instanceof Refused)) desk.say({ kind: "trouble", text: `${req.method} ${path} failed: ${r.message}` });
       if (res.headersSent) {
         res.write(`data: ${JSON.stringify({ type: "error", code: r.code, message: r.message })}\n\n`);
         res.end();

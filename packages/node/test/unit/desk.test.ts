@@ -7,7 +7,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { commitPublicKeyHex, signCommitment, type Channel, type Sub } from "@jari/sdk";
 import { afterAll, describe, expect, it } from "vitest";
 import { Channels, Line, MIN_REFUND_WAIT, Pipe, Refused, Subs, Weights, checkChannel, fromHere, type Signed } from "../../src/index.js";
-import { Spend } from "../../src/haiku.js";
+import { Spend, costUsd } from "../../src/claude.js";
 
 const dir = mkdtempSync(join(tmpdir(), "jari-node-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -262,8 +262,15 @@ describe("the owner's bill", () => {
   it("stops at the day's limit", () => {
     const s = new Spend(join(dir, "spend.json"), 0.001);
     expect(s.over).toBe(false);
-    s.add({ input_tokens: 5000, output_tokens: 1200 } as any);
+    s.add("claude-haiku-5-5", { input_tokens: 5000, output_tokens: 1200 } as any);
     expect(s.usd).toBeCloseTo(0.0011, 6);
     expect(s.over).toBe(true);
+  });
+  it("counts what the cache wrote and read, and the dearer price of a long prompt", () => {
+    const u = { input_tokens: 1_000_000, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+    expect(costUsd("claude-sonnet-5-6", u)).toBeCloseTo(2, 9);
+    expect(costUsd("claude-haiku-5-5", u)).toBeCloseTo(0.5, 9);
+    expect(costUsd("claude-haiku-5-5", { ...u, input_tokens: 10_000, cache_creation_input_tokens: 40_000, cache_read_input_tokens: 50_000 })).toBeCloseTo(0.001 + 0.005 + 0.0005, 9);
+    expect(costUsd("claude-haiku-5-5", { ...u, input_tokens: 10_000, cache_creation_input_tokens: 40_000, cache_read_input_tokens: 50_001 })).toBeCloseTo(0.005 + 0.025 + 0.00250005, 9);
   });
 });

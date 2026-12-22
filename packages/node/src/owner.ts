@@ -5,9 +5,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Role, TESTNET, ensureFunded, trustUsdc, type Jari, type Submitted } from "@jari/sdk";
+import { Role, TESTNET, ensureFunded, fromUnits, trustUsdc, type Jari, type Submitted } from "@jari/sdk";
 import { HOUR, WEEK, type Agent } from "./agents.js";
 import { localDir, readJson, writeJson } from "./files.js";
+import type { Say } from "./desk.js";
 import { Line } from "./pipe.js";
 
 export interface PlanIds {
@@ -38,7 +39,7 @@ export class Owner {
   constructor(
     readonly c: Jari,
     readonly key: Keypair,
-    readonly o: { name: string; endpoint: string; runByTeam: boolean; wordOnly?: boolean; log: (s: string) => void },
+    readonly o: { name: string; endpoint: string; runByTeam: boolean; wordOnly?: boolean; say: Say },
   ) {
     this.address = key.publicKey();
     this.saved = readJson<Saved>(this.file) ?? { plans: {} };
@@ -52,7 +53,7 @@ export class Owner {
   async open() {
     this.setup = "Making its account on Stellar";
     try {
-      if (await ensureFunded(this.c.chain, this.address)) this.o.log("made a testnet account");
+      if (await ensureFunded(this.c.chain, this.address)) this.o.say({ kind: "note", text: "made an account on Stellar testnet" });
       const lines = await fetch(`${TESTNET.horizonUrl}/accounts/${this.address}`).then((r) => (r.ok ? r.json() : null));
       const has = (lines as any)?.balances?.some((b: any) => b.asset_code === TESTNET.usdc.code && b.asset_issuer === TESTNET.usdc.issuer);
       if (!has) await this.send((k) => trustUsdc(this.c.chain, k));
@@ -71,7 +72,7 @@ export class Owner {
     const tx = await this.send((k) =>
       this.c.registry.register(k, { role: Role.Provider, name: this.o.name, endpoint: this.o.endpoint, model, price: agents[0].unitPrice, runByTeam: this.o.runByTeam }),
     );
-    this.o.log(`listed as "${this.o.name}" at ${this.o.endpoint}  tx ${tx.hash}`);
+    this.o.say({ kind: "listed", text: `listed as ${this.o.name}, ${this.o.endpoint}`, tx: tx.hash });
   }
 
   /** The contract can't change a plan, so new terms are a new plan. */
@@ -96,7 +97,7 @@ export class Owner {
       ids[every] = String(tx.returnValue);
       this.saved.plans[agent.id] = ids;
       writeJson(this.file, this.saved);
-      this.o.log(`${agent.name} can be booked by the ${every}: plan ${tx.returnValue}  tx ${tx.hash}`);
+      this.o.say({ kind: "listed", text: `${agent.name}, by the ${every}: ${fromUnits(t.price)} USDC, ${t.calls} answers`, tx: tx.hash });
     }
   }
 }
