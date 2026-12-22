@@ -5,10 +5,11 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "jari-mcp": "./dist/main.js"
+    "jari-mcp": "./bin/jari-mcp.js"
   },
   "main": "./dist/main.js",
   "files": [
+    "bin",
     "dist",
     "README.md"
   ],

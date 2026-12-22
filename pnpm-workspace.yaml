@@ -10,6 +10,11 @@ ignoredOptionalDependencies:
   - "@node-llama-cpp/win-x64-cuda-ext"
   - "@node-llama-cpp/win-x64-vulkan"
 
+# Both come with what they need already built.
+ignoredBuiltDependencies:
+  - esbuild
+  - node-llama-cpp
+
 # Nothing published in the last three days is picked up when versions are resolved.
 minimumReleaseAge: 4320
 overrides:

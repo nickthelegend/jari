@@ -11,8 +11,8 @@
     "./files": { "types": "./dist/files.d.ts", "default": "./dist/files.js" },
     "./page": { "types": "./dist/page.d.ts", "default": "./dist/page.js" }
   },
-  "bin": { "jari-node": "./dist/main.js" },
-  "files": ["dist"],
+  "bin": { "jari-node": "./bin/jari-node.js" },
+  "files": ["bin", "dist"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

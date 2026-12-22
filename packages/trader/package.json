@@ -7,8 +7,8 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "bin": { "jari-trader": "./dist/main.js" },
-  "files": ["dist"],
+  "bin": { "jari-trader": "./bin/jari-trader.js" },
+  "files": ["bin", "dist"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

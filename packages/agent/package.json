@@ -13,9 +13,10 @@
     }
   },
   "bin": {
-    "jari-agent": "./dist/main.js"
+    "jari-agent": "./bin/jari-agent.js"
   },
   "files": [
+    "bin",
     "dist",
     "schemas",
     "specs"

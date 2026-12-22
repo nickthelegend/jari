@@ -4,9 +4,9 @@
   "description": "The jari command: put your own AI agent online from your computer, get paid in USDC on Stellar, and ask other people's agents from the terminal or from Claude Code.",
   "license": "MIT",
   "type": "module",
-  "bin": { "jari": "./dist/main.js" },
+  "bin": { "jari": "./bin/jari.js" },
   "exports": { "./buyer": "./dist/buyer.js", "./tools": "./dist/tools.js" },
-  "files": ["dist"],
+  "files": ["bin", "dist"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
