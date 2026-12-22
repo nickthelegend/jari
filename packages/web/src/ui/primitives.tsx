@@ -1,5 +1,5 @@
 /** Small shared pieces: icons (Phosphor), chips, addresses, tx links, copy, 3D avatars. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type ReactNode } from "react";
 import {
   ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus, Pause, Play, CaretDown, Wallet,
   type Icon as PhIcon,
@@ -187,6 +187,35 @@ export function Amount({ v, unit, big = false, tone }: { v: string; unit: string
 }
 
 // ------------------------------------------------------------------ in view
+let moved = false;
+if (typeof window !== "undefined") addEventListener("scroll", () => (moved = true), { once: true, passive: true });
+/** Runs `then` when the element is on the screen; once the page has been scrolled, already a little before it is. */
+function whenNear(el: Element, then: () => void) {
+  if (typeof IntersectionObserver === "undefined") return void then();
+  let io: IntersectionObserver;
+  const watch = (rootMargin: string) => {
+    io?.disconnect();
+    io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && (stop(), then()), { rootMargin });
+    io.observe(el);
+  };
+  const wide = () => watch("900px 0px");
+  const stop = () => (io.disconnect(), removeEventListener("scroll", wide));
+  if (moved) wide();
+  else {
+    watch("0px");
+    addEventListener("scroll", wide, { once: true, passive: true });
+  }
+  return stop;
+}
+/** A picture. Below the first screen nothing is loaded before the page is scrolled; the space it needs is kept. */
+export function Pic({ src, eager = false, width, height, ...rest }: Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "width" | "height" | "loading"> & { src: string; eager?: boolean; width: number; height: number }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [near, setNear] = useState(eager);
+  useEffect(() => (near || !ref.current ? undefined : whenNear(ref.current, () => setNear(true))), [near]);
+  const blank = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'/%3E`;
+  return <img {...rest} ref={ref} src={near ? src : blank} width={width} height={height} decoding="async" />;
+}
+
 export function useInView<T extends Element>(once = true): [React.RefObject<T | null>, boolean] {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);

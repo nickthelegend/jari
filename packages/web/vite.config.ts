@@ -46,8 +46,14 @@ function jariRuns(): Plugin {
   };
 }
 
+/** Link previews only take a full address for the share card. SITE_URL is where the page will live; Vercel says so by itself. */
+function shareCard(): Plugin {
+  const site = process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
+  return { name: "jari-share-card", transformIndexHtml: (html) => html.replace('content="/art/og-card', () => `content="${site.replace(/\/$/, "")}/art/og-card`) };
+}
+
 export default defineConfig({
-  plugins: [react(), jariRuns()],
+  plugins: [react(), jariRuns(), shareCard()],
   define: { global: "globalThis" },
   resolve: { alias: { buffer: "buffer/" } },
   server: { port: Number(process.env.JARI_WEB_PORT ?? 5188) },

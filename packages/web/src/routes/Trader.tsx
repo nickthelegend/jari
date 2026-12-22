@@ -108,7 +108,7 @@ function Waiting({ c, mine, now, say }: { say?: boolean; c: Pick<Call, "index" |
   const reduce = useReducedMotion();
   return (
     <motion.li layout={!reduce} className="t-now" data-mine={mine ? "" : undefined} initial={reduce ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 280, damping: 32 }}>
-      <Capsule s={mine ? "open" : "sealed"} />
+      <Capsule s={mine ? "open" : "sealed"} small />
       <div>
         <h3>{mine ? coinLine(mine) : "Locked"}</h3>
         {mine ? null : (
@@ -137,7 +137,7 @@ function Waiting({ c, mine, now, say }: { say?: boolean; c: Pick<Call, "index" |
 }
 const Done = ({ c, why }: { c: Call; why?: string }) => (
   <li className="t-call" data-state={c.state}>
-    <Capsule s={c.state === "missed" ? "missed" : "open"} />
+    <Capsule s={c.state === "missed" ? "missed" : "open"} small />
     <div>
       <h3>{c.state === "missed" ? "Missed" : coinLine(c)}</h3>
       <p>{c.state === "missed" ? "Never opened, so it lost its whole size." : c.state === "no price" ? "Reflector had no price. It counts neither way." : (why ?? "")}</p>
@@ -207,7 +207,7 @@ export function TraderLine({ t, now }: { t: Trader; now: number }) {
   const { record: r } = t;
   return (
     <Link to={traderPath(t)} className="t-line">
-      <Chair who={faceOf(t)} />
+      <Chair who={faceOf(t)} small />
       <span>
         <b>{t.name}</b>
         {stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"}

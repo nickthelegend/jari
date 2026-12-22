@@ -24,7 +24,7 @@ function Hero() {
   return (
     <section className="ln-hero">
       <picture className="ln-room">
-        <source media="(max-width: 767px)" srcSet="/art/hero-row-phone.webp" />
+        <source media="(max-width: 767px)" srcSet="/art/hero-row-phone-empty.webp" />
         <img src="/art/hero-row-empty.webp" alt="" width={2992} height={941} fetchPriority="high" />
       </picture>
       <picture className="ln-room ln-lit" data-on={lit ? "" : undefined}>
@@ -175,7 +175,7 @@ function Way({ title, lit, tx, what }: { title: string; lit: boolean[]; tx: { ha
   return (
     <li className="t-tile ln-way">
       <h3>{title}</h3>
-      <CutSeat of={lit.length} place={(i) => (lit[i] ? "taken" : "free")} />
+      <CutSeat small of={lit.length} place={(i) => (lit[i] ? "taken" : "free")} />
       <p className="t-tile-row">
         <span>
           <b>{usd(tx.usdc, 2)} USDC</b>

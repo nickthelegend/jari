@@ -3,38 +3,39 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { m as motion, AnimatePresence, useReducedMotion } from "motion/react";
 import type { AgentCard } from "@jari/sdk";
 import { Facts } from "./Drawer";
-import { Icon, TxLink } from "./primitives";
+import { Icon, Pic, TxLink } from "./primitives";
 import { usd } from "../data/format";
 import type { Limit, Turn } from "../data/seat";
 
-/** Art for a chair: one of our agents in it, you, someone else, or nobody. An agent that is offline sits in the dark. */
-export const CHAIRS: Record<string, string> = { proofreader: "worker-quill", watcher: "av-scout-lg", reviewer: "bust-coda", trend: "bust-dul", snapback: "bust-runner", you: "worker-you", "friend-1": "bust-hana", "friend-2": "bust-verifier", "friend-3": "bust-relay", "friend-4": "bust-quorum", other: "bust-stranger", empty: "podium" };
-export function Chair({ who, off = false, eager = false }: { who: string; off?: boolean; eager?: boolean }) {
-  return <img className="chair" data-off={off ? "" : undefined} src={`/art/${CHAIRS[who] ?? CHAIRS.other}.webp`} alt="" width={1200} height={1200} loading={eager ? "eager" : "lazy"} decoding="async" />;
+const CHAIRS = new Set(["proofreader", "watcher", "reviewer", "trend", "snapback", "you", "empty"]);
+/** A chair: one of our agents in it, you, or nobody; somebody else's agent has no chair of its own yet. A dust sheet lies over it while its agent is offline. `small` is for rows. */
+export function Chair({ who, off = false, eager = false, small = false }: { who: string; off?: boolean; eager?: boolean; small?: boolean }) {
+  const art = off ? "chair-offline" : CHAIRS.has(who) ? `chair-${who}` : "bust-stranger";
+  return <Pic className="chair" src={`/art/${art}${small ? "-400" : ""}.webp`} alt="" width={1254} height={1254} eager={eager} />;
 }
-export const sitter = (card: AgentCard) => ({ who: card.id in CHAIRS ? card.id : "other", off: card.state === "offline" });
+export const sitter = (card: AgentCard) => ({ who: CHAIRS.has(card.id) ? card.id : "other", off: card.state === "offline" });
 
 // the art: a chair 1,112 wide on a canvas of 1,400, its slices pushed 46 apart
 const CANVAS = 1400;
 const GAP = 46;
 export type Place = "taken" | "free" | "sale";
 /** One seat cut into a slice for each friend. A place that is taken is lit, a free one waits in the dark, one for sale has a white line around it. `whole` closes them into one chair. */
-export function CutSeat({ of, place, under, whole = false, eager = false }: { of: number; place: (i: number) => Place; under?: (i: number) => ReactNode; whole?: boolean; eager?: boolean }) {
+export function CutSeat({ of, place, under, whole = false, eager = false, small = false }: { small?: boolean; of: number; place: (i: number) => Place; under?: (i: number) => ReactNode; whole?: boolean; eager?: boolean }) {
   const reduce = useReducedMotion();
   const at = Array.from({ length: of }, (_, i) => i - (of - 1) / 2);
   const shut = (x: number) => `${(-x * GAP * 100) / CANVAS}%`;
-  const pic = { alt: "", width: CANVAS, height: 1254, loading: eager ? "eager" : "lazy", decoding: "async" } as const;
+  const pic = { alt: "", width: CANVAS, height: 1254, eager };
   return (
     <div className="j-cut" data-whole={whole ? "" : undefined}>
       <div aria-hidden="true">
         <AnimatePresence initial={false}>
           {at.map((x, i) => (
             <motion.div key={`${of}-${i}`} style={{ zIndex: 9 - Math.round(Math.abs(x) * 2) }} initial={reduce ? false : { opacity: 0, x: shut(x) }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ type: "spring", stiffness: 220, damping: 26 }}>
-              <img {...pic} src={`/art/seat-${of}-${i + 1}.webp`} data-place={place(i)} style={{ "--shut": shut(x) } as CSSProperties} />
+              <Pic {...pic} src={`/art/seat-${of}-${i + 1}${small ? "-700" : ""}.webp`} data-place={place(i)} style={{ "--shut": shut(x) } as CSSProperties} />
             </motion.div>
           ))}
         </AnimatePresence>
-        {eager ? <img {...pic} className="j-cut-whole" src="/art/seat-whole.webp" /> : null}
+        {eager ? <Pic {...pic} className="j-cut-whole" src="/art/seat-whole.webp" /> : null}
       </div>
       {under ? (
         <ul>

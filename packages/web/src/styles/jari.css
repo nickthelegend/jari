@@ -1,7 +1,6 @@
 /* Jari: the seat. One dark room (#0d0d0d, the colour the renders fade into), white type, one bright control per screen. */
 html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .chair { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
-.chair[data-off] { filter: brightness(0.32) contrast(0.9); }
 .j-h1 { font-size: clamp(44px, 6.6vw, 96px); font-weight: 640; letter-spacing: -0.05em; line-height: 0.96; }
 .j-fine { font-size: 15px; line-height: 1.45; color: #a8a8a8; }
 .j-num { font-size: 44px; font-weight: 640; letter-spacing: -0.045em; line-height: 1; }

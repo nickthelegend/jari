@@ -97,7 +97,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
     const rest = BigInt(Math.max(0, mine.periods - begun)) * mine.pricePerPeriod;
     return (
       <section className="j-seat is-yours" aria-label="Your seat">
-        <Chair who="you" />
+        <Chair who="you" small />
         <div>
           <h2>{split ? `You have ${PART[split.seats]} of it` : rent ? "You rent it" : "Your seat"}</h2>
           <b className="j-num">{clock(Math.max(0, ends - now))}</b>

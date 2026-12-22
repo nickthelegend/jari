@@ -19,7 +19,7 @@ export function TraderTile({ t, now, i = 0 }: { t: Trader; now: number; i?: numb
     <motion.li initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: i * 0.06 }}>
       <Link to={traderPath(t)} className="t-tile" data-off={stopped(t, now) ? "" : undefined}>
         <span className="t-tile-top">
-          <Chair who={faceOf(t)} eager={i < 3} />
+          <Chair who={faceOf(t)} small eager={i < 3} />
           <span>
             <span className="j-tile-name">{t.name}</span>
             <span className="j-tile-job">{stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : (t.row?.card.job ?? (r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"))}</span>

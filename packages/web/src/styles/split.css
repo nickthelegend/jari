@@ -12,10 +12,10 @@ html:has(.s-page) { --ground: #0d0d0d; }
 .s-home h2 { margin: 56px 0 0; font-size: 30px; font-weight: 640; letter-spacing: -0.04em; }
 .s-list { list-style: none; margin: clamp(22px, 3vw, 38px) 0 0; padding: 0; display: grid; gap: 10px; }
 .s-home h2 + .s-list { margin-top: 18px; }
-.s-list .t-line { grid-template-columns: 76px minmax(0, 1fr) auto 24px; padding-block: 16px; font-size: 17px; }
+.s-list .t-line { grid-template-columns: 96px minmax(0, 1fr) auto 24px; padding-block: 16px; font-size: 17px; }
 .s-list .t-line[data-off] { background: #111; color: #8f8f8f; }
 .s-list .t-line[data-off] b { color: #a8a8a8; }
-.s-list .t-line .chair { width: 76px; height: 92px; }
+.s-list .t-line .chair { width: 96px; height: 96px; }
 .s-list .t-line b { font-size: 26px; letter-spacing: -0.04em; }
 
 .s-page { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 440px); gap: clamp(28px, 4vw, 72px); align-items: center; min-height: calc(100svh - var(--nav-h)); padding-block: 24px 72px; }
@@ -39,8 +39,8 @@ html:has(.s-page) { --ground: #0d0d0d; }
 .s-side { display: grid; gap: 20px; min-width: 0; }
 .s-side .j-h1 { font-size: clamp(40px, 4.6vw, 68px); }
 .s-side .btn-xl { width: 100%; }
-.s-what { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 14px; color: var(--ink-2); text-decoration: none; font-size: 16px; }
-.s-what .chair { width: 56px; height: 72px; }
+.s-what { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 14px; color: var(--ink-2); text-decoration: none; font-size: 16px; }
+.s-what .chair { width: 76px; height: 76px; }
 .s-what b { display: block; font-size: 21px; font-weight: 620; letter-spacing: -0.03em; color: var(--ink); }
 .s-what .j-state { align-self: center; }
 .s-facts { display: grid; gap: 6px; font-size: 18px; color: var(--ink-2); }
@@ -67,8 +67,8 @@ html:has(.s-page) { --ground: #0d0d0d; }
   .s-page { padding-top: 6px; }
   .s-cut { --cut: 32svh; }
   .s-parts { --cut: 36svh; margin-top: 18px; }
-  .s-list .t-line { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px 12px 10px; font-size: 15px; }
+  .s-list .t-line { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px 12px 10px; font-size: 15px; }
   .s-list .t-line > svg { display: none; }
-  .s-list .t-line .chair { width: 58px; height: 74px; }
+  .s-list .t-line .chair { width: 76px; height: 76px; }
   .s-list .t-line b { font-size: 21px; }
 }

@@ -84,7 +84,7 @@ export function Agents() {
             <ul>
               {away.map((o) => (
                 <li key={o.address}>
-                  <Chair who="empty" off />
+                  <Chair who="empty" off small />
                   <span>{o.name}</span>
                 </li>
               ))}
