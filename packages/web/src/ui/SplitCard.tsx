@@ -25,7 +25,7 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
   const each = plan && most ? partOf(plan.pricePerPeriod, n, seats) : null;
   const away = r.card.state !== "online";
   const fee = useCost(each && !doing.busy && !away ? `split:${id}:${n}:${seats}` : null, () => startOp(plan!.id, n, seats));
-  const reach = useReach(fee);
+  const reach = useReach(fee, each ?? 0n);
   // only where its owner allows it, and there is a place to share
   if (most < 2 || !plan || seatWith(seat, r) || r.card.seats.taken >= r.card.seats.total) return null;
   return (

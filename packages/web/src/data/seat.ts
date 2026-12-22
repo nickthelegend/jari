@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { Buffer } from "buffer";
 import {
-  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, periodAt, endOf, nodeInfo, tokenBalance, toUnits,
+  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, periodAt, endOf, nodeInfo, tokenBalance, toUnits, spendable, topUp,
   type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Split, type Sub,
 } from "@jari/sdk";
 import { P, errText } from "./chain";
@@ -120,6 +120,9 @@ export async function refreshWallet() {
   const [usdc, xlm] = await Promise.all([tokenBalance(P.chain, USDC, me).catch(() => null), tokenBalance(P.chain, TESTNET.xlm, me).catch(() => null)]);
   set({ usdc, xlm });
 }
+/** XLM a wallet sells for its first test USDC, and what it has to have for that: the trustline takes half an XLM. */
+const SELL = toUnits(20);
+export const TO_BUY = toUnits(21);
 /** A funded wallet holding at least `need` USDC. Every step it takes is reported, with its transaction. */
 export async function readyWallet(need: bigint, step: (s: Step) => void) {
   const me = wallet();
@@ -129,7 +132,11 @@ export async function readyWallet(need: bigint, step: (s: Step) => void) {
   await ensureFunded(P.chain, me.publicKey());
   step({ id: "wallet", note: "Your testnet wallet", ok: true });
   step({ id: "usdc", note: "Getting test USDC" });
-  const tx = await paying(step, () => buyUsdc(P.chain, me, toUnits(20)));
+  const tx = await paying(step, async () => {
+    const short = TO_BUY - (await spendable(P.chain.server, me.publicKey()));
+    if (short > 0n) await topUp(P.chain.server, me.publicKey(), short, { onEach: P.chain.onTopUp, horizon: P.chain.net.horizonUrl });
+    return buyUsdc(P.chain, me, SELL);
+  });
   step({ id: "usdc", note: "Test USDC", ok: true, hash: tx.hash });
   await refreshWallet();
 }

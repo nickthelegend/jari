@@ -163,7 +163,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   const act = (job: () => Promise<unknown>) => void doing.run(async () => (await job(), again()));
   const { busy, step } = doing;
   const fee = useCost(s.state === "waiting" && !me && !busy && on ? `join:${s.id}:${s.members.length}` : null, () => joinOp(s.id));
-  const reach = useReach(fee);
+  const reach = useReach(fee, s.part);
   const over = s.state === "running" && holds?.running === false;
   const later = s.state === "running" && !over && me;
   const forSale = s.members.filter((m) => m.asks !== null && m !== me);

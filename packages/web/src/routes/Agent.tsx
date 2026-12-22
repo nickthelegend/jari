@@ -1,7 +1,7 @@
 /** One agent: take a seat, or ask it one thing. Both are on the first screen. */
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import type { Plan, Reach } from "@jari/sdk";
+import { toUnits, type Plan, type Reach } from "@jari/sdk";
 import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../ui/Seat";
 import { Icon, TxLink } from "../ui/primitives";
 import { Past } from "../ui/Past";
@@ -89,7 +89,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
   const away = r.card.state !== "online";
   const mine = seatWith(seat, r, now);
   const fee = useCost(good && !mine && !busy && !away ? `seat:${plan.id}:${n}` : null, () => seatOp(plan!.id, n));
-  const reach = useReach(fee);
+  const reach = useReach(fee, good ? plan.pricePerPeriod * BigInt(n) : 0n);
   if (mine) {
     const split = sharedBy(seat, mine);
     const ends = seatEnds(mine);
@@ -178,7 +178,7 @@ export const Short = ({ reach, trades }: { reach: Reach | null; trades: boolean 
 export const Most = ({ usdc, fee }: { usdc?: string; fee?: bigint | null }) => (
   <p className="j-most">
     {usdc ? `Most you can lose: ${usdc} USDC` : null}
-    {fee ? <span>{`Fee: up to ${units(fee, 0)} test XLM`}</span> : null}
+    {fee ? <span>{`Fee: up to ${fee < 100_000_000n ? units(fee + 99_999n, 2) : units(fee + 9_999_999n, 0)} test XLM`}</span> : null}
   </p>
 );
 
@@ -192,7 +192,7 @@ function AskOnce({ r }: { r: AgentRow }) {
   const open = openLimit(seat, r);
   const { card } = r;
   const fee = useCost(mine || open ? null : `limit:${r.owner.address}/${card.id}:${limit}`, () => limitOp(r, limit));
-  const reach = useReach(fee);
+  const reach = useReach(fee, toUnits(limit));
   const ask = () => {
     void askAgent(r, text, limit);
     void go(chatPath(r));

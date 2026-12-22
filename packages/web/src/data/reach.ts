@@ -5,16 +5,18 @@
 import { useEffect, useState } from "react";
 import { FIRST_XLM, feeFor, reachOf, spendable, topUpsUsed, type Reach } from "@jari/sdk";
 import { P } from "./chain";
-import { useSeat, wallet } from "./seat";
+import { TO_BUY, useSeat, wallet } from "./seat";
 
-export function useReach(fee: bigint | null): Reach | null {
-  const { xlm } = useSeat();
+/** `usdc` is the price: a wallet without it buys some with its XLM first. */
+export function useReach(fee: bigint | null, usdc: bigint): Reach | null {
+  const { xlm, usdc: holds } = useSeat();
+  const buys = (holds ?? 0n) < usdc;
   const [reach, setReach] = useState<Reach | null>(null);
   useEffect(() => {
     if (!fee) return setReach(null);
     let live = true;
     const me = wallet().publicKey();
-    const needs = feeFor(fee).resource;
+    const needs = feeFor(fee).resource + (buys ? TO_BUY : 0n);
     (async () => {
       // a wallet that isn't on the ledger yet gets the faucet's first 10,000 when the button is pressed
       const has = await spendable(P.chain.server, me).catch((e: Error) => (/not found/i.test(e.message) ? FIRST_XLM : Promise.reject(e)));
@@ -26,7 +28,7 @@ export function useReach(fee: bigint | null): Reach | null {
     return () => {
       live = false;
     };
-  }, [fee, xlm]);
+  }, [fee, xlm, buys]);
   return reach;
 }
 /** Nobody should press a button that can't work. */
