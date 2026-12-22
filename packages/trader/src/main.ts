@@ -9,6 +9,6 @@ try {
   await t.all;
   process.exit(0);
 } catch (e) {
-  console.error((e as Error).message);
+  plainSay((e as Error).message);
   process.exit(1);
 }

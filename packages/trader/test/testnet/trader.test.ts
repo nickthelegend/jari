@@ -2,7 +2,7 @@
  * The trader against the live record contract on Stellar testnet, with Reflector's live prices and throwaway accounts.
  * Opening a call takes at least 40 minutes, so that part is `RUN_LONG=1`; the agents that run every day do it too.
  */
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -81,6 +81,15 @@ describe("one agent, from its first start on", () => {
     for (const c of a.open) expect(p.store.secrets().some((s) => s.seal === c.seal)).toBe(true);
     expect(foldEvents(p.store.events())).toBe(a.chain);
   }, 180_000);
+
+  it("a folder that can't be written stops new calls, and says so", async () => {
+    await due();
+    const p = parts("b");
+    chmodSync(p.store.dir, 0o500);
+    await expect(new Trader(quick, p).step()).rejects.toThrow(/^IT SEALS NOTHING NEW: .*EACCES/);
+    chmodSync(p.store.dir, 0o700);
+    expect((await readAgent(chain, { contract: r.id, owner: owner.publicKey(), n: 0 }))!.made).toBe(2);
+  }, 120_000);
 
   it("when the wallet lives elsewhere it seals nothing, and stays until its own calls are opened", async () => {
     await due();

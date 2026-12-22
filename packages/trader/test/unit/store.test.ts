@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -28,6 +28,14 @@ describe("an agent's folder", () => {
     expect(files.sort()).toEqual(["agent.secret", "calls.json", "events.json", "outbox.json", "sealed.json"]);
     for (const f of files) expect(statSync(join(s.dir, f)).mode & 0o777).toBe(0o600);
     expect(statSync(s.dir).mode & 0o777).toBe(0o700);
+  });
+  it("says so when it can't be written, and what was there stays readable", () => {
+    const s = new Store(join(dir, "trend"));
+    s.keep(secret(0));
+    chmodSync(s.dir, 0o500);
+    expect(() => s.keep(secret(1))).toThrow(/EACCES/);
+    chmodSync(s.dir, 0o700);
+    expect(s.secrets()).toEqual([secret(0)]);
   });
   it("never drops a salt, even when a number is sealed twice", () => {
     const s = new Store(dir);

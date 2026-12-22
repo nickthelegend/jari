@@ -1,5 +1,5 @@
 /** Puts the pieces together: the owner's wallet, the record contract, the agents, and one folder for each of them. */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { connect, type Deployment } from "@jari/sdk";
@@ -21,7 +21,17 @@ export interface StartOptions {
   url?: string;
   say?: (text: string, tx?: string) => void;
 }
-export const plainSay = (text: string, tx?: string) => console.log(`${new Date().toISOString().slice(0, 19)}Z  ${text}${tx ? `  tx ${tx}` : ""}`);
+/**
+ * A line in the log. When the disk is full the line is lost and the next one is tried again: a log must never end a
+ * program that has calls to open, and `console.log` stays silent for good after one failed write.
+ */
+export function plainSay(text: string, tx?: string) {
+  try {
+    writeSync(1, `${new Date().toISOString().slice(0, 19)}Z  ${text}${tx ? `  tx ${tx}` : ""}\n`);
+  } catch {
+    /* nowhere left to say it */
+  }
+}
 
 /** The owner's wallet, the one the server uses. It is never made here. */
 export function ownerOf(dir: string): Keypair {

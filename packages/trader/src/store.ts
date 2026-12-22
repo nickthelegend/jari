@@ -1,5 +1,5 @@
 /** What an agent has to remember between starts. It all lies in `<data folder>/trader/<name>/`, so a move carries it. */
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from "node:fs";
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { CallMessage, Coin, Hex, SavedEvent } from "@jari/sdk";
@@ -28,9 +28,12 @@ export class Store {
   private write(name: string, text: string) {
     const f = resolve(this.dir, name);
     const file = openSync(`${f}.new`, "w", 0o600);
-    writeSync(file, text);
-    fsyncSync(file);
-    closeSync(file);
+    try {
+      writeFileSync(file, text); // all of it, or an error: a full disk can take half of one write
+      fsyncSync(file);
+    } finally {
+      closeSync(file);
+    }
     renameSync(`${f}.new`, f);
     const folder = openSync(this.dir, "r");
     fsyncSync(folder);
@@ -51,8 +54,11 @@ export class Store {
   }
 
   secrets = (): Secret[] => this.read("calls.json", []);
-  /** Added, never replaced: a commit that looked lost may still have landed, and then its salt is needed. */
-  keep = (s: Secret) => this.write("calls.json", JSON.stringify([...this.secrets(), s], null, 1));
+  /** Added, never replaced: a commit that looked lost may still have landed, and then its salt is needed. Read back before it returns. */
+  keep(s: Secret) {
+    this.write("calls.json", JSON.stringify([...this.secrets(), s], null, 1));
+    if (JSON.stringify(this.secrets().at(-1)) !== JSON.stringify(s)) throw new Error("calls.json doesn't hold what was written");
+  }
 
   /** The calls that still have to be opened. `jari move` reads this file, and warns when there is little time left. */
   saveSealed(calls: { index: number; endsAt: number; openBy: number }[]) {
