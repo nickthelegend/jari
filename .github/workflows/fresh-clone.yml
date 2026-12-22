@@ -55,7 +55,7 @@ jobs:
           pnpm start > ../start.log 2>&1 &
           up() { for i in $(seq 1 400); do grep -q "Jari is running" ../start.log && return 0; sleep 1; done; return 1; }
           export -f up
-          timed "pnpm start, the first time" bash -c up; ok=$?
+          ok=0; timed "pnpm start, the first time" bash -c up || ok=$?
           cat ../start.log
           exit $ok
       - name: The pages open
