@@ -35,7 +35,7 @@ export async function tell(store: Store, send: (m: CallMessage) => Promise<Answe
   for (const m of store.outbox().waiting) {
     a = await send(m);
     if (a.is === "later") return a;
-    if (a.is === "refused") say(`the owner's server refused call ${m.index}: ${a.why}`);
+    say(a.is === "taken" ? `the renters have call ${m.index}` : `the owner's server refused call ${m.index}: ${a.why}`);
     // read again: a step may have added a call in the meantime
     const o = store.outbox();
     store.saveOutbox({ ...o, waiting: o.waiting.filter((x) => x.index !== m.index) });

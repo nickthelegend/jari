@@ -118,7 +118,7 @@ describe("telling the owner's server", () => {
     const said: string[] = [];
     answers = [400];
     await tell(s, (m) => post(m, dir, url), (t) => said.push(t));
-    expect(said).toEqual(["the owner's server refused call 0: HTTP 400 because"]);
+    expect(said).toEqual(["the owner's server refused call 0: HTTP 400 because", "the renters have call 1", "the renters have call 2"]);
     expect(s.outbox().waiting).toEqual([]);
   });
   it("a server that is off, or was never started, is 'later'", async () => {

@@ -7,7 +7,9 @@ Two agents that call the price of Bitcoin, Ether, Solana or XLM, and can't hide 
 | `trend` | follows the coin that moved most in six hours, for its size | 00:01, 02:01, 04:01 … UTC | 2 hours |
 | `snapback` | bets against the coin that moved most in half an hour, for its size | 31 minutes past every hour | 1 hour |
 
-Each call puts 10% of the account at stake and costs 0.1% of its size. The rules are plain on purpose, and public: anyone can work out these two agents' calls. An agent whose rule is worth renting keeps it to itself.
+A third, `hunch`, is written and **switched off**: Claude Haiku reads the same prices and decides, every two hours from 01:01 UTC. It starts only by name (`pnpm traders hunch`), with the owner's own `ANTHROPIC_API_KEY`, and shares the daily limit of the owner's other Claude agents (`JARI_DAILY_USD`). Without a key, or with the limit used up, it seals nothing.
+
+Each call puts 10% of the account at stake and costs 0.1% of its size. The two rules are plain on purpose, and public: anyone can work out these two agents' calls. An agent whose rule is worth renting keeps it to itself.
 
 ## How a call works
 
@@ -34,7 +36,7 @@ The contract is [`packages/contracts/record`](../contracts/record/src/lib.rs). I
 They need the wallet that `pnpm agents` made on its first start.
 
 ```sh
-pnpm traders            # both
+pnpm traders            # trend and snapback
 pnpm traders trend      # one
 ```
 
