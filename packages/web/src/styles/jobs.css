@@ -73,6 +73,11 @@
 .wall[data-few] .tile-mark { font-size: 54px; bottom: 44px; }
 /* a short wall still fills its row */
 .wall[data-few] > li:last-child:nth-child(2) { grid-column: span 2; aspect-ratio: auto; }
+/* nobody has posted here: Ava stands whole in the wide tile, and the totals start below the switch */
+@media (min-width: 901px) {
+  .wall[data-few] > .wall-ava:nth-child(2) img { right: 14%; }
+  .wall[data-few]:has(> .wall-ava:nth-child(2)) ~ .wall-sums { margin-top: max(88px, calc(100svh - var(--nav-h) - 41.8vw + 40px)); }
+}
 @media (min-width: 1700px) { .wall { --cols: 6; } }
 @media (max-width: 1180px) { .wall { --cols: 4; } .wall > .wall-ava { grid-column: span 2; aspect-ratio: auto; } .tile-amt { font-size: 50px; } .tile-mark { font-size: 30px; } }
 @media (max-width: 900px) { .wall { --cols: 3; } .wall > .wall-ava { grid-column: auto; } }
