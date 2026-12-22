@@ -28,6 +28,8 @@
  *    has its floor record, reference and split worked out again.
  * 6. Every Jari run: verify-jari.ts.
  *
+ * It ends with a warning, which fails nothing, when a contract's storage has to be paid for within 14 days.
+ *
  * Labelled refusals are checked by their decoded contract error
  * (e.g. "budget.CapPerKind expected") while RPC retains the tx.
  *
@@ -38,6 +40,7 @@ import { execFileSync } from "node:child_process";
 import { TESTNET, horizonTx, moneyChecks, refereeChecks, sha256Hex, verdictText, toSwapSettled, txEvents, toUnits, fromUnits } from "../packages/sdk/src/index.ts";
 import { ROOT, jari, readJson } from "./lib.ts";
 import { recordedSettles, recordedTxs, runFiles, type RecordedTx } from "./runs.ts";
+import { DAY, dueOf, kept } from "./kept.ts";
 import { checkPools } from "./pools-not-ours.ts";
 import { jariTxs, verifyJari } from "./verify-jari.ts";
 
@@ -334,6 +337,14 @@ await verifyJari((ok, what) => {
   jariChecks++;
   ok ? console.log(`ok    ${what}`) : fail(what);
 });
+
+console.log("\n== storage on testnet");
+for (const c of kept(d)) {
+  const { ends, due } = await dueOf(p.chain, c);
+  const date = (t: number) => new Date(t).toISOString().slice(0, 10);
+  const what = c.early ? `${c.name}: the first call after ${date(due)} has to pay for 30 more days` : `${c.name}: kept until ${date(ends)}, and nobody can call it after that`;
+  console.log(due - Date.now() < 14 * DAY ? `WARN  ${what}. Pay early with pnpm extend:storage` : `ok    ${what}`);
+}
 
 console.log(failures ? `\n${failures} check(s) FAILED` : `\nall checks passed: ${claims.length} transactions, ${settles.length} settles, ${pools.rows.length} pairs, ${refJobs} referee jobs, ${jariChecks} checks of Jari's runs`);
 process.exit(failures ? 1 : 0);

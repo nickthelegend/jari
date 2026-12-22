@@ -1,5 +1,5 @@
 /** Paying for storage: how long the network keeps a ledger entry, and making it longer. Anyone may, and nothing in the entry changes. */
-import { Address, BASE_FEE, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { Account, Address, BASE_FEE, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { payWith, spendable } from "./fee-bump.js";
 import type { Hex } from "./scval.js";
 import { topUp } from "./top-up.js";
@@ -27,14 +27,23 @@ export async function keptUntil(chain: Chain, keys: xdr.LedgerKey[]): Promise<{ 
   });
 }
 
+const extend = (chain: Chain, from: Account, keys: xdr.LedgerKey[], days: number) =>
+  new TransactionBuilder(from, { fee: BASE_FEE, networkPassphrase: chain.net.passphrase })
+    .addOperation(Operation.extendFootprintTtl({ extendTo: Math.ceil(days * DAY) }))
+    .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
+    .setTimeout(120)
+    .build();
+/** What keeping them for `days` from now costs at this minute, in stroops. Nothing is signed or sent. */
+export async function costToKeep(chain: Chain, keys: xdr.LedgerKey[], days: number): Promise<bigint> {
+  const sim = await patient(() => chain.server.simulateTransaction(extend(chain, new Account(chain.readAccount, "0"), keys, days)));
+  if (rpc.Api.isSimulationError(sim)) throw chain.simError(sim, "keep");
+  return feeFor(BigInt(sim.minResourceFee)).cost;
+}
+
 /** Pay so that every one of `keys` is kept for `days` from now. */
 export async function keep(chain: Chain, payer: Keypair, keys: xdr.LedgerKey[], days: number, onCost?: (stroops: bigint) => void): Promise<Submitted> {
   for (let tries = 0; ; tries++) {
-    const tx = new TransactionBuilder(await chain.server.getAccount(payer.publicKey()), { fee: BASE_FEE, networkPassphrase: chain.net.passphrase })
-      .addOperation(Operation.extendFootprintTtl({ extendTo: Math.ceil(days * DAY) }))
-      .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
-      .setTimeout(120)
-      .build();
+    const tx = extend(chain, await chain.server.getAccount(payer.publicKey()), keys, days);
     const sim = await patient(() => chain.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw chain.simError(sim, "keep");
     const fee = feeFor(BigInt(sim.minResourceFee));

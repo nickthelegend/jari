@@ -7,7 +7,7 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **111/111** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **120/120** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **86/86** |
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **8/8** |
@@ -35,7 +35,7 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-six unit suites (**313** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
+six unit suites (**322** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so the live suites run by hand.
@@ -102,6 +102,15 @@ All three ways, on testnet that day (`pnpm --filter @jari/sdk exec vitest run te
 | 426 XLM asked: an ordinary transaction | 370 | [3cac7261](https://stellar.expert/explorer/testnet/tx/3cac7261f95ca42848d6337bb6005eae334dbd78e97ee64d407adb4f23b667d8) |
 | 500 XLM asked: a fee bump | 435 | [3bc473cf](https://stellar.expert/explorer/testnet/tx/3bc473cf2790bb36e9c95f397a5bfad7ffa0e1725b3d4cf10b0f31c344b522cc) |
 | 500 XLM asked, and the wallet had 99: a top-up, then a fee bump | 435 | [e2a8f393](https://stellar.expert/explorer/testnet/tx/e2a8f3934e63f9f6442218d30e78806ec5d27929b784f2fb740f7b74c730b38b) |
+
+**Who pays to keep the contracts.** The market, the registry and the budgets renew their own storage when less than 7 days of it are
+left, and the caller of that moment pays for 30 more: about 36,000 XLM for the market that day, when a new wallet has 10,000. So
+on Dec 22 we paid for it early, from faucet accounts (`pnpm extend:storage`): 7,552 XLM for the
+[market](https://stellar.expert/explorer/testnet/tx/08d2e80073a0c9c12af6059724f335669cb19bf56c7c6206f6f967603270bc5a), 3,398 for the
+[registry](https://stellar.expert/explorer/testnet/tx/a6d6b0a1076de1f2b0515e40d9c3eb4310ab6e6f7c2662af26784b8793cba6ba) and 4,259 for the
+[budget](https://stellar.expert/explorer/testnet/tx/c5adb5828cb2246cedf8f7c8c5d91057c0aceb660a42499f39d68a7b031f55cd). None of them renews
+itself before Jan 31 2027, 19:36 UTC. The record and the split have no such rule; they are kept until Feb 1. `pnpm verify` warns when
+one is due within 14 days.
 
 The other steps, simulated by the network (`pnpm costs`) when a kilobyte cost 126:
 
