@@ -56,9 +56,11 @@ export class PumasiError extends Error {
       /** Raw host error text. */
       raw?: string;
       /** "simulation" or "chain". */
-      stage?: "simulation" | "send" | "chain";
+      stage?: "simulation" | "fee" | "send" | "chain";
       hash?: string;
       ledger?: number;
+      /** The fee set aside for storage rent was too small when the tx ran. */
+      feeShort?: boolean;
     } = {},
   ) {
     super(message);

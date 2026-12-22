@@ -23,8 +23,35 @@ import {
   xdr,
   type Transaction,
 } from "@stellar/stellar-sdk";
-import { TESTNET, type NetworkConfig } from "./network.js";
+import { TESTNET, UNIT, type NetworkConfig } from "./network.js";
 import { ERRORS, PumasiError, type ContractKind } from "./errors.js";
+
+/** The most one transaction can offer: its fee is a 32-bit number of stroops, about 429.5 XLM. */
+export const FEE_LIMIT = 4_294_967_295n;
+/**
+ * 5 XLM on top of every simulated fee. Storage rent follows the size of the
+ * whole ledger and can rise between the simulation and the ledger that runs the
+ * tx. The network gives back whatever part of it is not used.
+ */
+export const FEE_MARGIN = 50_000_000n;
+
+/** The fee to offer for a simulated cost, or a readable error when no transaction can carry it. */
+export function feeFor(resourceFee: bigint, label: string, margin = FEE_MARGIN): { resource: bigint; cost: bigint } {
+  const base = BigInt(BASE_FEE);
+  const cost = resourceFee + base;
+  if (cost > FEE_LIMIT) {
+    throw new PumasiError(`${label}: the network asks ${cost / UNIT} XLM to store this right now and a transaction can carry 429 at most. Nothing was sent. Try again later.`, { stage: "fee" });
+  }
+  const resource = resourceFee + margin;
+  return { resource: resource + base > FEE_LIMIT ? FEE_LIMIT - base : resource, cost };
+}
+
+/** True when the network stopped a tx because the refundable part of its fee ran out. */
+export function isFeeShort(result: xdr.TransactionResult): boolean {
+  const r: any = result.result;
+  const ops: any[] = r?.results ?? [];
+  return ops.some((o) => o?.tr?.invokeHostFunctionResult?.type === "invokeHostFunctionInsufficientRefundableFee");
+}
 
 export interface Submitted<T = unknown> {
   hash: string;
@@ -46,6 +73,10 @@ export interface SubmitOptions<T> {
   authLedgers?: number;
   /** Poll attempts (1 s apart, default 60). */
   attempts?: number;
+  /** Called with the simulated network cost (stroops) before anything is signed. Throw to stop. */
+  onCost?: (stroops: bigint) => void | Promise<void>;
+  /** Stroops offered on top of the simulated fee (default FEE_MARGIN). */
+  feeMargin?: bigint;
 }
 
 /** Address an auth entry authorises for, across every address-credential variant. */
@@ -167,6 +198,18 @@ export class Chain {
     return out;
   }
 
+  /**
+   * What the network would charge for this call now, in stroops. Nothing is
+   * signed or sent; `source` does not have to exist unless the call moves its money.
+   */
+  async cost(op: xdr.Operation, source = this.readAccount): Promise<bigint> {
+    const tx = new TransactionBuilder(new Account(source, "0"), { fee: BASE_FEE, networkPassphrase: this.net.passphrase }).addOperation(op).setTimeout(30).build();
+    const sim = await patient(() => this.server.simulateTransaction(tx));
+    const label = opOrFn(op);
+    if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, opContract(op));
+    return feeFor(BigInt(sim.minResourceFee), label).cost;
+  }
+
   /** Simulate an op as `source` would send it (no signing). */
   async simulate(source: string, op: xdr.Operation): Promise<rpc.Api.SimulateTransactionResponse> {
     const account = await this.server.getAccount(source);
@@ -184,21 +227,30 @@ export class Chain {
    * ledger simulate the same number and the later one touches an entry it never
    * declared. The host rolls that back with no contract error; nothing moved, so
    * it is simulated and sent again. A contract's own refusal is never retried.
+   * A fee that ran short is simulated again and sent once more with twice the margin.
    */
   async submit<T = xdr.ScVal>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
     const t0 = Date.now();
+    let margin = opts.feeMargin ?? FEE_MARGIN;
+    let short = false;
     for (let i = 0; ; i++) {
       try {
-        return await this.submitOnce(source, op, opts, t0);
+        return await this.submitOnce(source, op, opts, t0, margin);
       } catch (e) {
         const d = e instanceof PumasiError ? e.detail : undefined;
+        if (d?.feeShort) {
+          if (short) throw e;
+          short = true;
+          margin = 2n * FEE_MARGIN;
+          continue;
+        }
         if (!d || d.stage !== "chain" || !d.ledger || d.code !== undefined || i >= 5) throw e;
         await new Promise((r) => setTimeout(r, Math.random() * 3000));
       }
     }
   }
 
-  private async submitOnce<T>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T>, t0: number): Promise<Submitted<T>> {
+  private async submitOnce<T>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T>, t0: number, margin: bigint): Promise<Submitted<T>> {
     const label = opts.label ?? opOrFn(op);
     const target = opContract(op);
     const account = await this.server.getAccount(source.publicKey());
@@ -224,6 +276,9 @@ export class Chain {
       sim = await this.server.simulateTransaction(tx);
       if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, target);
     }
+    const fee = feeFor(BigInt(sim.minResourceFee), label, margin);
+    await opts.onCost?.(fee.cost);
+    sim.transactionData.setResourceFee(fee.resource.toString());
     const ready = rpc.assembleTransaction(tx, sim).build();
     ready.sign(source);
     return this.send(ready, label, target, t0, opts);
@@ -267,7 +322,8 @@ export class Chain {
     } catch {
       events = [];
     }
-    return this.describe(events, `transaction failed on chain`, label, target, { stage: "chain", hash: res.txHash, ledger: res.ledger });
+    const feeShort = isFeeShort(res.resultXdr);
+    return this.describe(events, feeShort ? "the network's storage price rose while this was being sent, so nothing moved. Try again in a minute" : "transaction failed on chain", label, target, { stage: "chain", hash: res.txHash, ledger: res.ledger, ...(feeShort && { feeShort }) });
   }
 
   describe(
@@ -275,7 +331,7 @@ export class Chain {
     raw: string,
     label: string,
     target: string | undefined,
-    extra: { stage: "simulation" | "chain"; hash?: string; ledger?: number },
+    extra: { stage: "simulation" | "chain"; hash?: string; ledger?: number; feeShort?: boolean },
   ): PumasiError {
     // The first error event names the contract the error started in.
     let contract: string | undefined;
