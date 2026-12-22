@@ -1,6 +1,7 @@
 /** The owner's HTTP server. Anyone may list agents and ask; only this computer may see the desk or fetch a model. */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AnswerEvent } from "@jari/sdk";
+import type { Calls } from "./calls.js";
 import { Refused, type Signed } from "./channels.js";
 import type { Ask, Desk } from "./desk.js";
 import { Gate, visitor } from "./gate.js";
@@ -42,7 +43,7 @@ async function body<T>(req: IncomingMessage): Promise<T> {
   throw new Refused("bad_json", "The request isn't JSON.");
 }
 
-export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
+export function serve(desk: Desk, weights: Weights, { gate = new Gate(), calls }: { gate?: Gate; calls?: Calls } = {}): Server {
   const json = (res: ServerResponse, status: number, data: unknown) => {
     res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
     res.end(JSON.stringify(data));
@@ -86,6 +87,11 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
           out();
         }
         return void res.end();
+      }
+      if (what === "POST /calls" && calls) {
+        // only the owner's own trading agents: they run on this computer and can read its private folder
+        if (who || !calls.allowed(req.headers.authorization)) throw new Refused("owner_only", "Only this owner's trading agents can do that, on this computer.", 403);
+        return json(res, 200, { stored: await calls.take(await body(req)) });
       }
       if (what === "GET /desk" || what === "POST /desk/switch" || what === "POST /desk/claim" || what === "POST /model") {
         if (who) throw new Refused("owner_only", "Only the agent's owner can do that, on their own computer.", 403);
