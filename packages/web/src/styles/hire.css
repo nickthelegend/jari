@@ -168,7 +168,9 @@
   .hd-money, .hd-trail { grid-row: 2; }
   .hd-trail { grid-column: 1; }
   .hd-money { grid-column: 2; justify-self: start; margin: 0 0 0 -18px; }
-  .hd[data-phase="draft"] .hd-money { grid-column: 1; }
+  .hd[data-phase="draft"] .hd-money { grid-column: 1; flex-direction: column; align-items: flex-start; padding: 4px 18px; border-radius: 22px; }
+  .hd[data-phase="draft"] .hd-money > * { min-height: 32px; }
+  .hd[data-phase="draft"] .hd-money > a { min-height: 44px; }
   .hd-btns { grid-column: 3; grid-row: 2; justify-self: end; }
   .hd-btns .btn-xl { min-width: clamp(200px, 18vw, 260px); }
   .hd-btns .btn-outline { min-width: 0; }

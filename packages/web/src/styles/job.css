@@ -1,7 +1,7 @@
 /* One job: its paper hangs between the two people, and the stub goes to one of them. */
 .jb { --paper-w: min(480px, 33vw); position: relative; isolation: isolate; margin: 0 10px 10px; height: calc(100svh - var(--nav-h) - 10px); min-height: 640px; border-radius: 28px; overflow: clip; color: var(--ink); background: linear-gradient(#1a1a1a 0 72%, #101010); }
 .jb[data-mark="paid"] { color: #020202; background: linear-gradient(#cfcfcd 0 64%, #b4b4b2); }
-.jb[data-mark="expired"], .jb[data-mark="late"], .jb[data-mark="open"], .jb[data-mark="wait"] { background: linear-gradient(#4a4a4a 0 66%, #343434); }
+.jb[data-mark="expired"], .jb[data-mark="late"], .jb[data-mark="open"] { background: linear-gradient(#4a4a4a 0 66%, #343434); }
 
 .jb-back { position: absolute; z-index: 5; left: 20px; top: 20px; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
 .jb-back svg { transform: rotate(180deg); }

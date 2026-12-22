@@ -73,7 +73,9 @@
 .wall[data-few] { --cols: 3; }
 .wall[data-few] .tile-amt { font-size: 100px; }
 .wall[data-few] .tile-key { font-size: 34px; }
-.wall[data-few] .tile-mark { font-size: 54px; }
+.wall[data-few] .tile-mark { font-size: 54px; bottom: 44px; }
+/* a short wall still fills its row */
+.wall[data-few] > li:last-child:nth-child(2) { grid-column: span 2; aspect-ratio: auto; }
 @media (min-width: 1700px) { .wall { --cols: 6; } }
 @media (max-width: 1180px) { .wall { --cols: 4; } .wall > .wall-ava { grid-column: span 2; aspect-ratio: auto; } .tile-amt { font-size: 50px; } .tile-mark { font-size: 30px; } }
 @media (max-width: 900px) { .wall { --cols: 3; } .wall > .wall-ava { grid-column: auto; } }
@@ -81,7 +83,9 @@
   .wall, .wall[data-few] { --cols: 2; }
   .wall[data-few] .tile-amt { font-size: 46px; }
   .wall[data-few] .tile-key { font-size: 15px; }
-  .wall[data-few] .tile-mark { font-size: 23px; }
+  .wall[data-few] .tile-mark { font-size: 23px; bottom: 20px; }
+  .wall[data-few] > li:last-child:nth-child(2) { grid-column: auto; aspect-ratio: 195 / 230; }
+  .wall[data-few] > li:last-child:nth-child(3) { grid-column: span 2; aspect-ratio: 390 / 230; }
   .wall > .wall-ava { grid-column: span 2; aspect-ratio: 390 / 250; }
   .tile[data-mark="ava"] img { right: 4%; height: 100%; }
   .wall > li { aspect-ratio: 195 / 230; }

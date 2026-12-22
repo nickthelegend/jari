@@ -392,7 +392,7 @@ export function HireDesk() {
           <div className="hd-money">
             {cost !== null ? (
               <span>
-                Network <b>{units(cost, 1)} XLM</b>
+                Network fee <b>{units(cost, 1)} XLM</b>
               </span>
             ) : null}
             <a className="hd-wallet" href={accountUrl(wallet.address)} target="_blank" rel="noreferrer">
