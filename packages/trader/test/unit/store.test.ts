@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -32,9 +32,8 @@ describe("an agent's folder", () => {
   it("says so when it can't be written, and what was there stays readable", () => {
     const s = new Store(join(dir, "trend"));
     s.keep(secret(0));
-    chmodSync(s.dir, 0o500);
-    expect(() => s.keep(secret(1))).toThrow(/EACCES/);
-    chmodSync(s.dir, 0o700);
+    mkdirSync(join(s.dir, "calls.json.new")); // in the way of the write, for every user: root may write to a read-only folder
+    expect(() => s.keep(secret(1))).toThrow(/EISDIR/);
     expect(s.secrets()).toEqual([secret(0)]);
   });
   it("never drops a salt, even when a number is sealed twice", () => {
