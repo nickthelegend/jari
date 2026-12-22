@@ -43,20 +43,23 @@ export function ProofRow({ r }: { r: ProofRec }) {
       <span className="mono proof-ledger">{r.ledger ? r.ledger.toLocaleString("en-US") : "n/a"}</span>
       <span className="proof-action">
         <span className="proof-label">{r.label}</span>
-        <span className="proof-sub mono">
-          {r.by ? `${r.by} · ` : ""}
-          {r.source}
-        </span>
+        {r.by ? <span className="proof-sub">Sent by {r.by}</span> : null}
         {refused && r.reason ? <span className="small fail proof-reason">{r.reason}</span> : null}
       </span>
       <span className="proof-contract">
-        <span className="chip chip-muted" title={r.contract ?? ""}>
+        <span className="cap" title={r.contract ?? ""}>
           {r.contract ? (nameOf(r.contract)?.replace(" contract", "") ?? AREA_CHIP[r.area]) : AREA_CHIP[r.area]}
         </span>
       </span>
-      <span className="mono proof-amt">{r.amount ? `${r.amount.value} ${r.amount.unit}` : "n/a"}</span>
+      <span className="mono proof-amt">{r.amount ? `${r.amount.value} ${r.amount.unit}` : ""}</span>
       <span className="proof-status">
-        {refused ? <span className="status status-fail">refused · labelled</span> : <span className="status status-pass">success</span>}
+        {refused ? (
+          <span className="status status-fail">Refused</span>
+        ) : (
+          <span className="proof-ok">
+            <Icon name="check" size={16} /> Success
+          </span>
+        )}
       </span>
       <a className="arrow-btn" href={txUrl(r.hash)} target="_blank" rel="noreferrer" aria-label={`Open ${r.hash.slice(0, 10)} on stellar.expert`}>
         <Icon name="ext" />

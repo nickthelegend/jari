@@ -2,9 +2,9 @@
 import { useMemo, useState } from "react";
 import { m as motion } from "motion/react";
 import { ProofRow } from "../ui/Rows";
-import { Icon, PageArt } from "../ui/primitives";
+import { BtnIco, Icon } from "../ui/primitives";
+import { SceneHead } from "../ui/SceneHead";
 import { EmptyState } from "../ui/States";
-import { StatStrip } from "../ui/StatStrip";
 import { PROOF, PROOF_REFUSALS, runs, type Area } from "../data/recorded";
 
 const AREAS: (Area | "All")[] = ["All", "Escrow", "Swap", "Plans", "Budget", "Paid calls", "Setup"];
@@ -24,23 +24,25 @@ export function Proof() {
   const count = (a: Area | "All") => (a === "All" ? PROOF.length : PROOF.filter((p) => p.area === a).length);
   return (
     <div className="page">
-      <div className="wrap">
-        <div className="page-head">
-          <div>
-            <h1 className="h1">Proof</h1>
-            <p className="lede">Every tx the recorded runs sent, newest first. Refusals were sent on purpose to show a guard holds and are labelled. Re-check all of them against Horizon without keys: <code className="kbd">pnpm verify</code>.</p>
-          </div>
-          <PageArt name="proof-stamp" />
-        </div>
-        <StatStrip
-          compact
-          stats={[
-            { label: "Recorded txs", value: PROOF.length, source: "deployments + runs/*.json" },
-            { label: "Succeeded", value: PROOF.length - PROOF_REFUSALS.length, source: "expect = success", tone: "pass" },
-            { label: "Refused on purpose", value: PROOF_REFUSALS.length, source: "expect = failure, labelled", tone: "fail" },
-            { label: "Run files", value: runs.length, source: "bundled at build time, sha256 kept" },
-          ]}
-        />
+      <SceneHead
+        kind="object"
+        art="proof-stamp"
+        title="Every transaction we sent"
+        actions={
+          <a href="#txs" className="btn btn-primary">
+            Look one up <BtnIco />
+          </a>
+        }
+        figures={[
+          { label: "recorded", value: PROOF.length },
+          { label: "succeeded", value: PROOF.length - PROOF_REFUSALS.length },
+          { label: "refused on purpose", value: PROOF_REFUSALS.length },
+          { label: "run files", value: runs.length },
+        ]}
+      >
+        The refusals are here too: each one was sent to show a guard holds. Check them all yourself with <code className="kbd">pnpm verify</code>, no key needed.
+      </SceneHead>
+      <div className="wrap" id="txs">
         <div className="tabs" role="tablist" aria-label="Area">
           {AREAS.map((a) => (
             <button key={a} type="button" role="tab" aria-selected={area === a} className="tab" onClick={() => (setArea(a), setShown(PAGE))}>

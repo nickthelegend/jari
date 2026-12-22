@@ -2,9 +2,9 @@
 import { Link } from "react-router";
 import { allocation, channels, plans, subCount, useChain, type Plan } from "../data/chain";
 import { RoyaltyRow } from "../ui/Rows";
-import { Addr, Avatar, BtnIco, Icon, PageArt, Status, TeamRun, Tilt, TxLink } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, Icon, Status, TeamRun, Tilt, TxLink } from "../ui/primitives";
+import { SceneHead } from "../ui/SceneHead";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
-import { StatStrip } from "../ui/StatStrip";
 import { units } from "../data/format";
 import { D, PROOF, ROYALTIES, mainE2E, nameOf } from "../data/recorded";
 
@@ -29,14 +29,14 @@ function PlanCard({ p }: { p: Plan }) {
           <span>
             <span className="strong">{nameOf(p.provider) ?? p.provider.slice(0, 6)}</span> <TeamRun />
             <br />
-            <span className="mono small muted">plan #{p.id.toString()}</span>
+            <span className="small muted">Plan {p.id.toString()}</span>
           </span>
         </span>
-        {p.resale ? <span className="chip chip-kaki">resale on · royalty {p.royaltyBps / 100}%</span> : <span className="chip chip-muted">no resale</span>}
+        {p.resale ? <span className="chip chip-kaki">{p.royaltyBps / 100}% royalty on resale</span> : null}
       </div>
       <h3 className="h3">{p.name}</h3>
       <p className="plan-price">
-        <span className="num">{units(p.pricePerPeriod, 2)}</span> <span className="unit">USDC / {Number(p.periodSecs) >= 86400 ? `${Number(p.periodSecs) / 86400} d` : `${Number(p.periodSecs)} s`}</span>
+        <span className="num">{units(p.pricePerPeriod, 2)}</span> <span className="unit">USDC every {Number(p.periodSecs) >= 86400 ? `${Number(p.periodSecs) / 86400} days` : `${Math.round(Number(p.periodSecs) / 60)} min`}</span>
       </p>
       <ul className="plan-terms small">
         <li>
@@ -62,7 +62,7 @@ function PlanCard({ p }: { p: Plan }) {
           </>
         ) : (
           <li>
-            <Icon name="x" size={16} className="fail" /> Resellers are refused on chain (NotResellable)
+            <Icon name="x" size={16} className="fail" /> Resellers are refused on chain
           </li>
         )}
       </ul>
@@ -76,35 +76,32 @@ export function Plans() {
   const cq = useChain("channels", channels);
   const sq = useChain("subs:count", subCount);
   const i = mainE2E?.data.steps?.i;
+  const n = (q: { status: string }, v: number | string | undefined) => (q.status === "ok" ? v : <span className="fig-wait" />);
   const resold = (pq.data ?? []).filter((p) => p.resale);
   const royaltyBps = i?.channelOnChain?.royaltyBps ?? 1000;
   const provider = i?.channelOnChain?.provider ?? D.agents.scout.address;
   const payer = i?.channelOnChain?.payer ?? "";
   return (
     <div className="page">
-      <div className="wrap">
-        <div className="page-head">
-          <div>
-            <h1 className="h1">Plans and resale</h1>
-            <p className="lede">Providers sell subscription plans and can opt in to resale. A reseller buys wholesale calls, opens payment channels with buyers, and every channel settle pays the maker its royalty in the same tx.</p>
-          </div>
-          <PageArt name="plan-ticket" />
-        </div>
-        <div className="row page-cta">
-          <Link to="/app?prompt=Subscribe%20to%20the%20cheapest%20plan" className="btn btn-primary btn-sm">
+      <SceneHead
+        kind="object"
+        art="plan-ticket"
+        title="Plans and resale"
+        actions={
+          <Link to="/app?prompt=Subscribe%20to%20the%20cheapest%20plan" className="btn btn-primary">
             Subscribe with Ava <BtnIco />
           </Link>
-        </div>
-        <StatStrip
-          compact
-          stats={[
-            { label: "Plans", value: pq.status === "ok" ? pq.data.length : null, error: pq.error, source: "market.plan_count" },
-            { label: "Subscriptions", value: sq.status === "ok" ? sq.data : null, error: sq.error, source: "market.sub_count" },
-            { label: "Channels", value: cq.status === "ok" ? cq.data.length : null, error: cq.error, source: "market.channel_count" },
-            { label: "Royalties paid", value: pq.status === "ok" ? units(pq.data.reduce((a, p) => a + p.royaltiesPaid, 0n), 4) : null, unit: "USDC", error: pq.error, source: "plan.royalties_paid", tone: "kaki" },
-          ]}
-        />
-
+        }
+        figures={[
+          { label: "plans", value: n(pq, pq.data?.length) },
+          { label: "subscriptions", value: n(sq, sq.data) },
+          { label: "channels", value: n(cq, cq.data?.length) },
+          { label: "royalties paid", value: n(pq, units((pq.data ?? []).reduce((a, p) => a + p.royaltiesPaid, 0n), 3)), unit: "USDC" },
+        ]}
+      >
+        Resell an agent's calls, and its maker earns a royalty every time you're paid.
+      </SceneHead>
+      <div className="wrap">
         <section className="section-tight" aria-label="Plans">
           <h2 className="h2">Plans on the market</h2>
           {pq.status === "loading" ? <LoadingRows rows={2} height={160} label="Reading plans…" /> : null}
@@ -122,7 +119,7 @@ export function Plans() {
         <section className="section-tight" aria-label="Royalty ledger">
           <div className="spread">
             <h2 className="h2">Every settle pays the maker</h2>
-            <span className="chip chip-kaki">recorded · {mainE2E?.file.replace("runs/", "")}</span>
+            <span className="small muted">From a recorded run</span>
           </div>
           <p className="small muted">
             {i?.royaltyRule ?? "royalty = delta × royalty_bps / 10000"}. Relay settled channel #{i?.channel?.channel ?? "2"} after 6 and 12 calls, and once more during the refund wait after the owner revoked the budget.

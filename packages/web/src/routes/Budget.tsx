@@ -2,7 +2,8 @@
 import { Link } from "react-router";
 import { budget, budgetSpentBy, useChain } from "../data/chain";
 import { BudgetMeter, Meter, RevokeButton } from "../ui/BudgetMeter";
-import { Addr, Icon, PageArt, TxLink } from "../ui/primitives";
+import { Addr, BtnIco, Icon, TxLink } from "../ui/primitives";
+import { SceneHead } from "../ui/SceneHead";
 import { ErrorState, LoadingRows } from "../ui/States";
 import { useHealth } from "../data/api";
 import { units } from "../data/format";
@@ -40,24 +41,32 @@ export function Budget() {
   const s = q.data?.status;
   return (
     <div className="page">
+      <SceneHead
+        kind="object"
+        art="budget-dial"
+        title="A budget with a stop button"
+        actions={
+          <>
+            <a href="#revoke" className="btn btn-primary">
+              Stop Ava <BtnIco />
+            </a>
+            <a href={`https://stellar.expert/explorer/testnet/contract/${AVA_BUDGET}`} target="_blank" rel="noreferrer" className="btn btn-outline">
+              Budget contract <Icon name="ext" size={16} />
+            </a>
+          </>
+        }
+        figures={[
+          { label: "in the budget", value: s ? units(s.balance, 2) : <span className="fig-wait" />, unit: "USDC" },
+          { label: "she can spend today", value: s ? units(s.revoked ? 0n : s.caps.perDay - s.spentToday, 2) : <span className="fig-wait" />, unit: "USDC" },
+        ]}
+      >
+        Ava never holds the owner's money. The contract caps what she spends, and one transaction takes it all back.
+      </SceneHead>
       <div className="wrap">
-        <div className="page-head">
-          <div>
-            <h1 className="h1">Budget</h1>
-            <p className="lede">Ava never holds the owner's money. She spends only through a budget contract with caps per day, per provider and per kind; the owner can revoke it in one tx, which returns idle funds and starts closing every channel.</p>
-          </div>
-          <PageArt name="budget-dial" />
-        </div>
-        <div className="row page-cta">
-          <a href={`https://stellar.expert/explorer/testnet/contract/${AVA_BUDGET}`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
-            Budget contract {AVA_BUDGET.slice(0, 8)}… <Icon name="ext" size={16} />
-          </a>
-        </div>
-
         <div className="budget-grid">
           <section className="card" aria-label="Ava's budget, live">
             <div className="spread">
-              <p className="label">Ava's budget · live from chain</p>
+              <h2 className="h3">Ava's budget today</h2>
               {s ? <span className={`status ${s.revoked ? "status-fail" : "status-pass"}`}>{s.revoked ? "revoked" : "active"}</span> : null}
             </div>
             {q.status === "loading" ? <LoadingRows rows={4} height={44} label="Reading the budget contract…" /> : null}
@@ -85,7 +94,7 @@ export function Budget() {
                     <Addr a={s.agent} copy />
                   </div>
                   <div className="k">Day (UTC)</div>
-                  <div className="v mono small">day {s.day.toString()} since 1970 · resets 00:00 UTC</div>
+                  <div className="v">Resets at 00:00 UTC</div>
                   <div className="k">Open channels</div>
                   <div className="v mono small">{s.channels.length ? s.channels.map((c) => `#${c.id}`).join(", ") : "none"}</div>
                 </div>
@@ -94,12 +103,11 @@ export function Budget() {
           </section>
           <aside className="budget-side">
             <section className="card" aria-label="Per provider">
-              <p className="label">Per provider today</p>
+              <h2 className="h3">Per agent today</h2>
               {s ? <PerProvider id={AVA_BUDGET} cap={s.caps.perProviderDay} /> : <LoadingRows rows={2} height={40} />}
             </section>
-            <section className="card revoke-card" aria-label="Revoke">
-              <p className="label">Revoke</p>
-              <h2 className="h3">One tx stops Ava</h2>
+            <section id="revoke" className="card revoke-card" aria-label="Revoke">
+              <h2 className="h3">One transaction stops Ava</h2>
               <ol className="revoke-steps small">
                 <li>The budget marks itself revoked: every later spend fails on chain (budget.Revoked).</li>
                 <li>Idle USDC goes back to the owner in the same tx.</li>
