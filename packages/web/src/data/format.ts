@@ -23,9 +23,7 @@ export const exact = (v: bigint | string | number) => units(v, 7);
 export const money = (v: bigint | string | number, unit: string, dp = 4) => `${units(v, dp)} ${unit}`;
 
 export const short = (s: string | null | undefined, a = 4, b = 4) => (!s ? "—" : s.length <= a + b + 1 ? s : `${s.slice(0, a)}…${s.slice(-b)}`);
-export const hash8 = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 
-export const pct = (part: bigint, whole: bigint, dp = 1) => (whole === 0n ? "—" : `${(Number((part * 100000n) / whole) / 1000).toFixed(dp)}%`);
 export const bps = (b: number) => `${(b / 100).toFixed(b % 100 ? 1 : 0)}%`;
 
 export const unixDate = (secs: bigint | number | string) => {

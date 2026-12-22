@@ -1,6 +1,5 @@
-/** Small shared pieces: icons (Phosphor), eyebrow, boxed word, chips, addresses, tx links, copy, 3D avatars, reveal, tilt. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as RPE } from "react";
-import { m as motion, useReducedMotion } from "motion/react";
+/** Small shared pieces: icons (Phosphor), chips, addresses, tx links, copy, 3D avatars. */
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus, Pause, Play, CaretDown,
   type Icon as PhIcon,
@@ -37,23 +36,6 @@ export function Icon({ name, size = 18, className, weight = "regular" }: { name:
 }
 
 // ------------------------------------------------------------------ eyebrow, boxed word
-export function Eyebrow({ tag, children, href }: { tag: string; children: ReactNode; href?: string }) {
-  const inner = (
-    <>
-      <span className="eyebrow-tag">{tag}</span>
-      <span className="eyebrow-text">{children}</span>
-      {href ? <Icon name="arrow" size={16} className="eyebrow-arrow" /> : null}
-    </>
-  );
-  return href ? (
-    <a className="eyebrow" href={href}>
-      {inner}
-    </a>
-  ) : (
-    <span className="eyebrow">{inner}</span>
-  );
-}
-export const Boxed = ({ children }: { children: ReactNode }) => <span className="boxed">{children}</span>;
 
 /** A keycap button's nested trailing icon (button-in-button). */
 export const BtnIco = ({ name = "arrow" }: { name?: string }) => (
@@ -203,25 +185,7 @@ export function Amount({ v, unit, big = false, tone }: { v: string; unit: string
   );
 }
 
-/** A route's 3D object, top right of the page head. Decorative; the still floats gently unless reduced motion. */
-export function PageArt({ name, size = 200 }: { name: string; size?: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.img
-      className="page-art"
-      src={`/art/${name}.webp`}
-      alt=""
-      width={size}
-      height={size}
-      decoding="async"
-      initial={reduce ? false : { opacity: 0, y: 10, rotate: -2 }}
-      animate={reduce ? undefined : { opacity: 1, y: [0, -4, 0], rotate: 0 }}
-      transition={reduce ? undefined : { opacity: { duration: 0.24 }, rotate: { duration: 0.4 }, y: { duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: 0.4 } }}
-    />
-  );
-}
-
-// ------------------------------------------------------------------ in view + reveal (motion)
+// ------------------------------------------------------------------ in view
 export function useInView<T extends Element>(once = true): [React.RefObject<T | null>, boolean] {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
@@ -244,57 +208,6 @@ export function useInView<T extends Element>(once = true): [React.RefObject<T | 
   }, [once]);
   return [ref, seen];
 }
-
-const EASE = [0.22, 1, 0.36, 1] as const;
-/** Fade + 8px rise on first view. `i` staggers siblings 40ms apart, capped at 8. */
-export function Reveal({ children, as = "div", className = "", i = 0, delay, ...rest }: { children: ReactNode; as?: "div" | "section" | "li" | "article" | "aside" | "header"; className?: string; i?: number; delay?: number; [k: string]: any }) {
-  const reduce = useReducedMotion();
-  const M = motion[as] as typeof motion.div;
-  const d = delay !== undefined ? delay / 1000 : Math.min(i, 8) * 0.04;
-  return (
-    <M
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-      transition={{ duration: 0.24, ease: EASE, delay: d }}
-      {...rest}
-    >
-      {children}
-    </M>
-  );
-}
-
-const finePointer = () => typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
-/** Pointer-only perspective tilt (max ~5deg) with a moving specular sheen. Touch and reduced motion get a still card. */
-export function Tilt({ children, className = "", max = 5, as = "div", ...rest }: { children: ReactNode; className?: string; max?: number; as?: "div" | "article" | "section"; [k: string]: any }) {
-  // Pointer-only tilt: CSS variables set outside React, eased by a CSS transition; off under reduced motion and on touch.
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLElement>(null);
-  const on = !reduce && finePointer();
-  const Tag = as as "div";
-  const set = (x: number, y: number) => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.setProperty("--rx", `${((0.5 - y) * 2 * max).toFixed(2)}deg`);
-    el.style.setProperty("--ry", `${((x - 0.5) * 2 * max).toFixed(2)}deg`);
-    el.style.setProperty("--mx", `${x * 100}%`);
-    el.style.setProperty("--my", `${y * 100}%`);
-  };
-  const move = (e: RPE<HTMLElement>) => {
-    if (!on || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    set((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
-  };
-  return (
-    <Tag ref={ref as any} className={`tilt ${on ? "tilt-on" : ""} ${className}`} onPointerMove={move} onPointerLeave={() => on && set(0.5, 0.5)} {...rest}>
-      {on ? <span className="tilt-sheen" aria-hidden="true" /> : null}
-      {children}
-    </Tag>
-  );
-}
-
-export const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** A table's column names, handed to CSS: on a phone each row stacks and every value carries its own label. */
 export const heads = (...names: string[]) => Object.fromEntries(names.map((n, i) => [`--h${i + 1}`, JSON.stringify(n)])) as CSSProperties;

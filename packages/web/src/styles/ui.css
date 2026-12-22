@@ -6,12 +6,6 @@
 .info { color: var(--muted); display: inline-grid; }
 
 /* ------------------------------------------------ eyebrow pill, boxed word */
-.eyebrow { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 16px 5px 5px; border-radius: var(--r-pill); background: var(--s2); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 500; max-width: 100%; }
-.eyebrow-tag { background: var(--porcelain); color: var(--ground); border-radius: var(--r-pill); padding: 7px 12px; font: 600 14px/1.3 var(--font-sans); flex: none; }
-.eyebrow-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.eyebrow-arrow { transition: transform var(--dur-2) var(--ease); }
-a.eyebrow:hover .eyebrow-arrow { transform: translateX(3px); }
-.boxed { display: inline-block; padding: 0 0.14em 0.04em; margin: 0 0.02em; background: var(--porcelain); color: var(--ground); border-radius: 0.16em; line-height: 1; box-shadow: inset 0 0.03em 0 #fff, 0 0.12em 0 var(--line-solid), 0 0.3em 0.5em -0.2em #000; }
 
 /* ------------------------------------------------ copy, tx, address, avatar, amount */
 .copy-btn { width: 32px; height: 32px; border-radius: var(--r-xs); display: inline-grid; place-items: center; color: var(--muted); flex: none; position: relative; border: 0; background: transparent; }
@@ -52,20 +46,12 @@ a.eyebrow:hover .eyebrow-arrow { transform: translateX(3px); }
 }
 
 /* ------------------------------------------------ tilt cards (pointer only; motion drives --rx/--ry) */
-.tilt { transform-style: preserve-3d; will-change: transform; }
-.tilt-on { transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 420ms var(--ease), box-shadow var(--dur-2) var(--ease); will-change: transform; }
-.tilt-sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--dur-2) var(--ease); background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 253 / 0.08), transparent 60%); z-index: 0; }
-.tilt:hover .tilt-sheen { opacity: 1; }
 /* reputation: five carved notches, filled = passed */
 .cell-link { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 620; min-height: 44px; }
 .cell-link:hover { text-decoration: underline; }
 
 /* ------------------------------------------------ milestone rail: bevelled tokens on a carved groove */
 .verdict { display: flex; flex-direction: column; gap: 4px; padding: 8px 0 0; border-top: 1px dashed var(--line-2); align-items: flex-start; }
-
-/* ------------------------------------------------ bid ladder: stacked slabs, the leader raised and inverted */
-@container (max-width: 640px) {
-}
 
 /* ------------------------------------------------ budget: the 3D dial, cap grooves, revoke sheet */
 @property --a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
