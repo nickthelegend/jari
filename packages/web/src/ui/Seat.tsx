@@ -111,11 +111,11 @@ export function Composer(p: {
 }
 
 /** One choice out of a few. `label` may end in ", USDC": the unit is dropped where there is no room for it. */
-export function Pick<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+export function Pick<T extends string>({ label, value, options, onChange, hide = false, big = false }: { label: string; hide?: boolean; big?: boolean; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   const name = useId();
   return (
-    <fieldset className="j-pick">
-      <legend>
+    <fieldset className={big ? "j-pick is-big" : "j-pick"}>
+      <legend className={hide ? "sr-only" : undefined}>
         {label.split(", ")[0]}
         {label.includes(", ") ? <span className="j-unit">, {label.split(", ")[1]}</span> : null}
       </legend>

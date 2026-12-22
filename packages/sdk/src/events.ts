@@ -123,6 +123,27 @@ export async function readEvents(chain: Chain, contracts: string[], startLedger:
   return out.slice(0, limit);
 }
 
+/**
+ * The newest events of one kind, newest first. RPC reads at most 10,000 ledgers a call and keeps about seven days, so
+ * this walks back a window at a time until it has `want` events or has gone `back` ledgers (17,280 is about a day).
+ */
+export async function newestEvents(chain: Chain, contract: string, name: string, want: number, back = 60_000): Promise<JariEvent[]> {
+  const [a, b] = name.split(".");
+  const topics = [[xdr.ScVal.scvSymbol(a), xdr.ScVal.scvSymbol(b)].map((x) => x.toXDR("base64")).concat(TOPIC_FIELDS[name].map(() => "*"))];
+  const latest = (await chain.server.getLatestLedger()).sequence;
+  const out: JariEvent[] = [];
+  for (let end = latest; end > latest - back && out.length < want; end -= 9_000) {
+    const res = await chain.server.getEvents({ filters: [{ type: "contract", contractIds: [contract], topics }], startLedger: Math.max(1, end - 9_000), endLedger: end + 1, limit: 1000 }).catch((e: Error) => {
+      if (/startLedger|before the oldest|range/i.test(e.message)) return null; // older than RPC keeps
+      throw e;
+    });
+    if (!res) break;
+    const got = res.events.flatMap((e) => decodeEvent(e.contractId?.toString() ?? "", e.topic, e.value, { ledger: e.ledger, txHash: e.txHash, id: e.id, closedAt: e.ledgerClosedAt }) ?? []);
+    out.push(...got.reverse());
+  }
+  return out;
+}
+
 /** Decode the events of one transaction from its getTransaction result (if RPC still retains it). */
 export async function txEvents(chain: Chain, hash: string): Promise<JariEvent[] | null> {
   const res = await chain.server.getTransaction(hash);

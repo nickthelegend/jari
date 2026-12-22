@@ -4,46 +4,14 @@ import { Link, Navigate, NavLink, useParams } from "react-router";
 import { AnimatePresence, m as motion } from "motion/react";
 import { Chair, Composer, Meter, Pick, Receipt, sitter } from "../ui/Seat";
 import { Edits } from "../ui/Edits";
+import { Past } from "../ui/Past";
+import { Said } from "../ui/Said";
 import { Icon, TxLink } from "../ui/primitives";
 import { usd } from "../data/format";
 import { errText } from "../data/chain";
 import { agentPath, chatPath, findAgent, rowsOf, useNodes, type AgentRow } from "../data/nodes";
 import { LIMITS, askAgent, chatKey, isBusy, left, loadPlans, openLimit, refreshLimits, refreshSubs, seatWith, spent, stopAnswer, takeBack, takeBackAlone, useSeat, type Limit, type Turn } from "../data/seat";
 import { GetModel, LIMIT_PICK, clock, useNow } from "./Agent";
-
-/** `code` (closed or cut off by Stop), **bold** and links; nothing an agent writes is ever treated as HTML. */
-const inline = (s: string) =>
-  s.split(/(`[^`\n]+(?:`|$)|\*\*[^*\n]+\*\*|https?:\/\/[^\s)<>"'`]+)/).map((x, i) =>
-    i % 2 === 0 ? (
-      x
-    ) : x[0] === "`" ? (
-      <code key={i}>{x.replace(/^`|`$/g, "")}</code>
-    ) : x[0] === "*" ? (
-      <strong key={i}>{inline(x.slice(2, -2))}</strong>
-    ) : (
-      <a key={i} href={x.replace(/[.,;:]$/, "")} target="_blank" rel="noreferrer noopener">
-        {x}
-      </a>
-    ),
-  );
-export function Said({ text }: { text: string }) {
-  return (
-    <div className="j-said">
-      {text.split(/(```[\s\S]*?(?:```|$))/).map((block, i) =>
-        i % 2 ? (
-          <pre key={i} tabIndex={0}>
-            {block.replace(/^```\w*\n?|\n?```$/g, "")}
-          </pre>
-        ) : (
-          block
-            .split(/\n{2,}|\n(?=\s*[-*] )/)
-            .filter((p) => p.trim())
-            .map((p, j) => (/^\s*[-*] /.test(p) ? <p key={`${i}:${j}`} className="is-item">{inline(p.replace(/^\s*[-*] /, ""))}</p> : <p key={`${i}:${j}`}>{inline(p.trim().replace(/^#+ /, ""))}</p>))
-        ),
-      )}
-    </div>
-  );
-}
 
 function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
   const writing = t.state === "writing" || t.state === "stopping";
@@ -69,6 +37,7 @@ function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
           {t.error.message}
         </p>
       ) : null}
+      {t.error?.code === "dear" ? <Past agent={r.card.id} /> : null}
       {t.receipt && !t.receipt.words ? <p className="j-fine">Stopped before the first word. Nothing to pay.</p> : null}
       {t.receipt && t.receipt.words ? <Receipt turn={t} limit={limit} model={r.card.model.name} /> : null}
     </li>
@@ -82,6 +51,7 @@ function Money({ r }: { r: AgentRow }) {
   const [error, setError] = useState<string | null>(null);
   const mine = seatWith(seat, r, now);
   const open = openLimit(seat, r);
+  const alone = seat.limits.find((l) => l.owner === r.owner.address && l.closingAt && !l.closed);
   const last = seat.limits.find((l) => l.owner === r.owner.address && l.closed);
   const talking = isBusy(seat.chats[chatKey(r)]);
   const ids = r.card.plans.map((p) => p.id).join();
@@ -125,6 +95,26 @@ function Money({ r }: { r: AgentRow }) {
         ) : null}
       </div>
     );
+  if (alone) {
+    const wait = alone.closingAt! + 5 - now;
+    return (
+      <div className="j-money">
+        <span className="j-fine">{wait > 0 ? "Yours again in" : "The hour is over"}</span>
+        <b className="j-num">{wait > 0 ? clock(wait) : usd(alone.deposit, 2)}</b>
+        <span className="j-fine">{wait > 0 ? `${usd(alone.deposit, 2)} USDC, less what its owner can prove` : "USDC"}</span>
+        {wait > 0 ? null : (
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => takeBackAlone(alone.channel))}>
+            {busy ? "Taking it back" : "Take it back"}
+          </button>
+        )}
+        {error ? (
+          <p className="j-warn" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
   if (last?.closed)
     return (
       <motion.div className="j-money" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
@@ -236,7 +226,7 @@ export function Chat() {
               <GetModel r={r} />
             )
           ) : r ? (
-            <Composer value={text} onChange={setText} onSend={send} onStop={last?.state === "preparing" ? undefined : () => stopAnswer(key)} busy={busy} stopping={last?.state === "stopping"} placeholder={r.card.placeholder} sample={turns.length ? undefined : r.card.sample} max={24000} autoFocus>
+            <Composer value={text} onChange={setText} onSend={send} onStop={last?.state === "preparing" ? undefined : () => stopAnswer(key)} busy={busy} stopping={last?.state === "stopping"} placeholder={r.card.placeholder} sample={turns.length ? undefined : r.card.sample} max={r.card.maxChars ?? 24000} autoFocus>
               {mine || open || busy ? null : <Pick label="Limit, USDC" value={limit} onChange={setLimit} options={LIMIT_PICK} />}
             </Composer>
           ) : (

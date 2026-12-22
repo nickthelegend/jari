@@ -46,3 +46,9 @@ export function usd(v: bigint | string | number, dp = 4): string {
   const [whole, part = ""] = units(v as bigint, dp).split(".");
   return `${whole}.${part.padEnd(2, "0")}`;
 }
+
+/** "now", "12 min ago", "3 h ago", "5 d ago". `at` is in seconds. */
+export function ago(at: number, now = Date.now() / 1000): string {
+  const s = Math.max(0, now - at);
+  return s < 60 ? "now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86_400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86_400)} d ago`;
+}

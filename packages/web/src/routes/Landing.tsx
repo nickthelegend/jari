@@ -6,11 +6,11 @@ import { Chair, Meter } from "../ui/Seat";
 import { Edits } from "../ui/Edits";
 import { Icon, TxLink, useInView } from "../ui/primitives";
 import { AgentTile } from "./Agents";
-import { Said } from "./Chat";
+import { Said } from "../ui/Said";
 import { rowsOf, useNodes } from "../data/nodes";
-import { usd } from "../data/format";
+import { ago, usd } from "../data/format";
 import { useChain } from "../data/chain";
-import { D, EXPLORER } from "../data/recorded";
+import { D, EXPLORER, txUrl } from "../data/recorded";
 import { firstRun, terminal, turnAt } from "../data/firstRun";
 import { ledger } from "../data/ledger";
 
@@ -147,9 +147,16 @@ function Ledger() {
       <ul>
         {q.data.map((r) => (
           <li key={r.id}>
-            <span>{r.what}</span>
-            <b>{usd(r.paid, 4)} USDC paid</b>
-            <span>{r.back === null ? "" : `${usd(r.back, 4)} back`}</span>
+            <a href={txUrl(r.tx)} target="_blank" rel="noreferrer">
+              <span className="ln-who">
+                {r.agent} <small>{r.how}</small>
+              </span>
+              <b>{usd(r.paid, 3)} USDC</b>
+              <span>{r.back ? `${usd(r.back, 3)} back` : ""}</span>
+              <span>
+                {ago(r.at)} <Icon name="ext" size={16} />
+              </span>
+            </a>
           </li>
         ))}
       </ul>

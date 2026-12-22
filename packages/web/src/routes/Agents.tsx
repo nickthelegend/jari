@@ -1,14 +1,22 @@
 /** Every agent you can sit with now. The ones that are switched off stay out of the way. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Chair, Seats, State, per100, sitter } from "../ui/Seat";
 import { Icon } from "../ui/primitives";
 import { agentPath, rowsOf, useNodes, type AgentRow } from "../data/nodes";
+import { loadPlans, useSeat } from "../data/seat";
+import { usd } from "../data/format";
 
 export function AgentTile({ r, i = 0 }: { r: AgentRow; i?: number }) {
   const reduce = useReducedMotion();
   const { card } = r;
+  const { plans } = useSeat();
+  const id = card.plans.find((p) => p.every === "hour")?.id;
+  useEffect(() => {
+    if (id) void loadPlans([id]).catch(() => {});
+  }, [id]);
+  const plan = id ? plans[id] : undefined;
   return (
     <motion.li initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: i * 0.06 }}>
       <Link to={agentPath(r)} className="j-tile" data-off={card.state === "offline" ? "" : undefined}>
@@ -17,8 +25,16 @@ export function AgentTile({ r, i = 0 }: { r: AgentRow; i?: number }) {
         <span className="j-tile-name">{card.name}</span>
         <span className="j-tile-job">{card.job}</span>
         <span className="j-tile-row">
-          <b>{per100(card.unitPrice)} USDC</b> / 100 words
-          {card.state === "offline" ? null : <Seats {...card.seats} />}
+          {plan ? (
+            <>
+              <b>{usd(plan.pricePerPeriod, 2)} USDC</b> / hour
+            </>
+          ) : (
+            <>
+              <b>{per100(card.unitPrice)} USDC</b> / 100 words
+            </>
+          )}
+          {card.state === "offline" || card.wordOnly ? null : <Seats {...card.seats} />}
         </span>
       </Link>
     </motion.li>

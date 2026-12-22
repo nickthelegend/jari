@@ -5,11 +5,12 @@
 import { useSyncExternalStore } from "react";
 import { Buffer } from "buffer";
 import {
-  AskError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, periodAt, endOf, tokenBalance, toUnits,
+  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, periodAt, endOf, nodeInfo, tokenBalance, toUnits,
   type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Sub,
 } from "@jari/sdk";
 import { P, errText } from "./chain";
 import { localKey, store } from "./local";
+import { D } from "./recorded";
 import { refreshNodes, type AgentRow } from "./nodes";
 
 const USDC = TESTNET.usdc.sac;
@@ -125,10 +126,32 @@ export async function readyWallet(need: bigint, step: (s: Step) => void) {
   await ensureFunded(P.chain, me.publicKey());
   step({ id: "wallet", note: "Your testnet wallet", ok: true });
   step({ id: "usdc", note: "Getting test USDC" });
-  const tx = await buyUsdc(P.chain, me, toUnits(20));
+  const tx = await paying(step, () => buyUsdc(P.chain, me, toUnits(20)));
   step({ id: "usdc", note: "Test USDC", ok: true, hash: tx.hash });
   await refreshWallet();
 }
+
+/** A step that Stellar charges for. If the wallet can't pay for it, it gets more test XLM first, and the list of steps says so. */
+async function paying<T>(step: (s: Step) => void, job: () => Promise<T>): Promise<T> {
+  let more = false;
+  P.chain.onTopUp = () => {
+    more = true;
+    step({ id: "xlm", note: "Getting more test XLM" });
+  };
+  try {
+    const got = await job();
+    if (more) step({ id: "xlm", note: "More test XLM", ok: true });
+    return got;
+  } finally {
+    P.chain.onTopUp = undefined;
+  }
+}
+/** Storing it costs more than testnet's faucet gives anyone. Nothing was sent, and trying again won't help for now. */
+export const tooDear = (e: unknown) => e instanceof JariError && e.detail.stage === "fee";
+/** Someone with USDC, for asking the network what a step costs before the person has a wallet. Nothing is signed or sent. */
+const ASKING = D.accounts.owner as string;
+export const seatOp = (plan: bigint, periods: number) => P.market.op("subscribe", P.market.subscribeArgs(ASKING, plan, periods));
+export const limitOp = (r: AgentRow, usdc: string) => P.market.op("open_channel", P.market.openChannelArgs({ payer: ASKING, ...limitTerms(r, toUnits(usdc), "11".repeat(32)) }));
 
 // ---------------------------------------------------------------- limits (pay as you go)
 export const openLimit = (s: Seat, r: AgentRow) => s.limits.find((l) => l.owner === r.owner.address && l.unitPrice === r.card.unitPrice && !l.closed && !l.closingAt);
@@ -136,20 +159,35 @@ export const spent = (l: Limit) => BigInt(l.calls) * BigInt(l.unitPrice);
 export const left = (l: Limit) => BigInt(l.deposit) - spent(l);
 const patchLimit = (channel: string, p: Partial<Limit>) => set({ limits: state.limits.map((l) => (l.channel === channel ? { ...l, ...p } : l)) });
 
+/** The last look before money moves: an agent that has gone away, or used up its owner's limit for the day, isn't paid. */
+async function stillOnline(r: AgentRow) {
+  const now = await nodeInfo(r.owner.url, 8000).catch(() => null);
+  const card = now?.owner === r.owner.address ? now.agents.find((a) => a.id === r.card.id) : undefined;
+  if (card?.state === "online") return card;
+  void refreshNodes();
+  throw new Error(`${card?.reason ?? "Its computer is off"}. Nothing was paid.`);
+}
+const hourOf = (r: AgentRow) => {
+  const id = r.card.plans.find((p) => p.every === "hour")?.id;
+  return id === undefined ? null : BigInt(id);
+};
+const limitTerms = (r: AgentRow, deposit: bigint, commitKey: string) => ({
+  payee: r.owner.address,
+  token: USDC,
+  deposit,
+  commitKey,
+  // the agent's hourly plan: it says on chain which agent this limit is for
+  plan: hourOf(r),
+  pricePerCall: BigInt(r.card.unitPrice),
+  refundWait: REFUND_WAIT,
+});
 export async function setLimit(r: AgentRow, usdc: string, step: (s: Step) => void): Promise<Limit> {
   const deposit = toUnits(usdc);
   await readyWallet(deposit, step);
+  await stillOnline(r);
   step({ id: "limit", note: `Setting your ${usdc} USDC limit` });
   const seed = crypto.getRandomValues(new Uint8Array(32));
-  const tx = await P.market.openChannel(wallet(), {
-    payee: r.owner.address,
-    token: USDC,
-    deposit,
-    commitKey: commitPublicKeyHex(commitKeyFromSeed(seed)),
-    plan: null,
-    pricePerCall: BigInt(r.card.unitPrice),
-    refundWait: REFUND_WAIT,
-  });
+  const tx = await paying(step, () => P.market.openChannel(wallet(), limitTerms(r, deposit, commitPublicKeyHex(commitKeyFromSeed(seed)))));
   const l: Limit = { owner: r.owner.address, url: r.owner.url, channel: String(tx.returnValue), seed: Buffer.from(seed).toString("hex"), unitPrice: r.card.unitPrice, deposit: String(deposit), calls: 0, openTx: tx.hash };
   set({ limits: [l, ...state.limits] });
   save();
@@ -222,8 +260,10 @@ export const seatEnds = endOf;
 export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: (s: Step) => void): Promise<string> {
   const total = plan.pricePerPeriod * BigInt(periods);
   await readyWallet(total, step);
+  const { seats } = await stillOnline(r);
+  if (seats.taken >= seats.total) throw new Error("Someone just took the last seat. Nothing was paid.");
   step({ id: "seat", note: "Taking your seat" });
-  const tx = await P.market.subscribe(wallet(), plan.id, periods);
+  const tx = await paying(step, () => P.market.subscribe(wallet(), plan.id, periods));
   step({ id: "seat", note: "Your seat", ok: true, hash: tx.hash });
   await refreshSubs();
   void refreshWallet();
@@ -276,7 +316,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
       },
       onEvent: (e) => {
         if (e.type === "start") patchTurn(key, id, { ahead: e.ahead });
-        if (e.type === "tool") step({ id: e.id, note: e.note, ok: e.ok, ms: e.ms });
+        if (e.type === "tool") step({ id: e.id, note: e.denied ? `${e.note}: ${e.denied.replace(/^.*?: (?=[A-Z][^:]*$)/, "")}` : e.note, ok: e.ok, ms: e.ms });
         if (e.type === "part") patchTurn(key, id, (t) => ({ state: "writing", total: e.total, parts: [...(t.parts ?? []), { source: e.source, sep: e.sep, fixed: "" }] }));
         if (e.type === "text")
           patchTurn(key, id, (t) => ({
@@ -290,7 +330,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
     const { receipt } = await asking.done;
     patchTurn(key, id, { state: "done", receipt, cost: receipt.cost });
   } catch (e) {
-    const code = e instanceof AskError ? e.code : "failed";
+    const code = e instanceof AskError ? e.code : tooDear(e) ? "dear" : "failed";
     // a limit the owner's side has closed is no use any more: say so, and read the chain
     if (code === "channel_not_open" || code === "channel_closed") await refreshLimits().catch(() => {});
     patchTurn(key, id, (t) => ({ state: "failed", error: { code, message: errText(e) }, steps: t.steps.map((s) => (s.ok === undefined ? { ...s, ok: false } : s)) }));
