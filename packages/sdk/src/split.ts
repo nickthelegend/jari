@@ -3,8 +3,9 @@
  * their own access; nobody shares a password. The split contract is the market's subscriber, so the subscription itself
  * is read, claimed and cancelled as any other.
  */
-import { Address, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { xdr, type Keypair } from "@stellar/stellar-sdk";
 import { BaseClient, none } from "./contracts/base.js";
+import { entryKey } from "./keep.js";
 import { big, native, num, opt, sv } from "./scval.js";
 import { JariError } from "./errors.js";
 import { patient, type Chain, type SubmitOptions, type Submitted } from "./tx.js";
@@ -99,8 +100,7 @@ export class SplitClient extends BaseClient {
   }
 
   private async stored(name: string): Promise<unknown> {
-    const key = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(this.id).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent }));
-    const [e] = (await patient(() => this.chain.server.getLedgerEntries(key))).entries;
+    const [e] = (await patient(() => this.chain.server.getLedgerEntries(entryKey(this.id, xdr.ScVal.scvLedgerKeyContractInstance())))).entries;
     if (e?.val.type !== "contractData" || e.val.contractData.val.type !== "scvContractInstance") throw new Error("the split contract isn't on the ledger");
     const got = e.val.contractData.val.instance.storage?.find((x: xdr.ScMapEntry) => native(x.key) === name);
     return got ? native(got.val) : undefined;

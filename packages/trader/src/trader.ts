@@ -6,7 +6,7 @@
 import { randomBytes } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  JariError, RECORD, agentsOf, ensureFunded, foldEvents, readAgent, readCalls, sealOf, startOf,
+  JariError, RECORD, agentsOf, ensureFunded, foldEvents, keep, keptUntil, readAgent, readCalls, sealOf, startOf,
   type AgentRecord, type AgentRef, type Call, type CallMessage, type Hex, type RecordClient,
 } from "@jari/sdk";
 import type { Prices } from "./prices.js";
@@ -173,8 +173,8 @@ export class Trader {
     if (this.now() - this.keptAt < 6 * 3600) return;
     const { record, say } = this.p;
     const keys = [record.agentKey(ref.owner, ref.n)];
-    const [{ at }] = await record.keptUntil(keys);
-    if (at.getTime() / 1000 - this.now() < (KEEP_DAYS / 2) * 86_400) say(`paid for ${KEEP_DAYS} more days of storage`, (await record.keep(this.key, keys, KEEP_DAYS)).hash);
+    const [{ at }] = await keptUntil(record.chain, keys);
+    if (at.getTime() / 1000 - this.now() < (KEEP_DAYS / 2) * 86_400) say(`paid for ${KEEP_DAYS} more days of storage`, (await keep(record.chain, this.key, keys, KEEP_DAYS)).hash);
     this.keptAt = this.now();
   }
 }
