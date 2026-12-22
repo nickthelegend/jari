@@ -27,6 +27,7 @@
     "solver:try": "pnpm --filter @pumasi/sdk run build >/dev/null && tsx scripts/solver-try.ts",
     "refund:expired": "tsx scripts/refund-expired.ts",
     "budget:new": "tsx scripts/new-budget.ts",
+    "extend:storage": "pnpm --filter @pumasi/sdk run build >/dev/null && tsx scripts/extend-storage.ts",
     "agents:setup": "tsx scripts/agents-setup.ts",
     "e2e": "pnpm run build:node >/dev/null && tsx scripts/e2e.ts",
     "verify:job": "pnpm run build:node >/dev/null && tsx scripts/verify-job.ts",
