@@ -19,9 +19,9 @@ refuses)
 serves)
   $C up -d
   # Traefik as Coolify runs it, with its own certificate because this isn't the real address
-  docker run -d --name proxy --network coolify -p 443:443 -v /var/run/docker.sock:/var/run/docker.sock:ro traefik:v3.6 \
+  docker run -d --name proxy --network coolify -p 8443:443 -v /var/run/docker.sock:/var/run/docker.sock:ro traefik:v3.6 \
     --providers.docker=true --providers.docker.exposedbydefault=false --entrypoints.https.address=:443 >/dev/null
-  ask() { curl -sk --max-time 20 --resolve "$HOST:443:127.0.0.1" "https://$HOST$1" "${@:2}"; }
+  ask() { curl -sk --max-time 20 --resolve "$HOST:8443:127.0.0.1" "https://$HOST:8443$1" "${@:2}"; }
   for _ in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' jari-agents-1)" = healthy ] && ask /health | grep -q '"ok":true' && break; sleep 2; done
   ask /health; echo
   $C logs --no-color | grep -q "Online at https://$HOST" || fail "it isn't online"

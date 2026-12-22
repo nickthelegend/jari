@@ -31,7 +31,7 @@ describe("asking an agent", () => {
 
   beforeAll(async () => {
     const { start } = await import("../../src/start.js");
-    node = await start({ port: 0, name: "Test owner", listed: false, log: (s) => (log.push(s), console.log("   ", s)) });
+    node = await start({ port: 0, name: "Test owner", listed: false, say: (h) => (log.push(h.text), console.log("   ", h.text, h.tx ?? "")) });
     await node.weights.settled();
     if (node.weights.state !== "ready") throw new Error("This test needs the Proofreader's model. Run: pnpm model");
     url = `http://127.0.0.1:${node.port}`;
