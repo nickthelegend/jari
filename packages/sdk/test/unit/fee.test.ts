@@ -37,6 +37,8 @@ describe("the fee a call offers", () => {
     expect(feeFor(50_000n).resource).toBeGreaterThan(350_000n);
     expect(feeFor(2n * XLM).resource).toBe(2n * XLM + FEE_FLOOR);
     expect(feeFor(3n * XLM).resource).toBe(3n * XLM + (3n * XLM * FEE_MARGIN) / 100n);
+    expect(feeFor(50_000n, 3n * FEE_MARGIN).resource).toBe(50_000n + 3n * FEE_FLOOR); // the second try
+    expect(feeFor(50_000n, -20n).resource).toBeLessThan(50_000n); // and a test that underbids on purpose really does
   });
   it("just under 429.5 XLM: a normal transaction, offering all one can carry", () => {
     for (const asked of [427n * XLM, FEE_LIMIT - 100n]) {
