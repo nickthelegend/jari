@@ -311,6 +311,8 @@ export function SplitPage() {
   const { id = "" } = useParams();
   const { data, error, again } = useSplit(id);
   const [took, setTook] = useState<(Took & { id: string }) | null>(null);
+  // this page is shorter than the one it follows
+  useEffect(() => void (took && window.scrollTo(0, 0)), [took]);
   if (took?.id === id)
     return (
       <div className="j-page wrap">
