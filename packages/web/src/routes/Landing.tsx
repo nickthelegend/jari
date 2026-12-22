@@ -10,11 +10,12 @@ import { Icon, TxLink, useInView } from "../ui/primitives";
 import { TraderTile } from "./Traders";
 import { FRIENDS } from "./Split";
 import { clock, useNow } from "./Agent";
-import { ago, usd, when } from "../data/format";
+import { ago, day, usd, when } from "../data/format";
 import { useChain } from "../data/chain";
 import { D, EXPLORER, txUrl } from "../data/recorded";
 import { terminal } from "../data/firstRun";
 import { ledger } from "../data/ledger";
+import { cameBack, sold } from "../data/splitRun";
 import { loadPlans, useSeat } from "../data/seat";
 import { SEATS } from "../data/splits";
 import { traderPath, useCalls, useTraders, type Trader } from "../data/traders";
@@ -178,6 +179,39 @@ function Friends() {
     </section>
   );
 }
+/** What happens when it doesn't go to plan, each with the transaction where it did. */
+function Way({ title, chairs, tx, what }: { title: string; chairs: [who: string, lit: boolean][]; tx: { hash: string; at: number; usdc: bigint }; what: string }) {
+  return (
+    <li className="t-tile ln-way">
+      <h3>{title}</h3>
+      <div aria-hidden>
+        {chairs.map(([who, lit]) => (
+          <span key={who} data-in={lit ? "" : undefined}>
+            <Chair who={who} />
+          </span>
+        ))}
+      </div>
+      <p className="t-tile-row">
+        <span>
+          <b>{usd(tx.usdc, 2)} USDC</b>
+          {what}, {day(tx.at)}
+        </span>
+        <TxLink hash={tx.hash} label="Stellar" />
+      </p>
+    </li>
+  );
+}
+function Ways() {
+  if (!cameBack || !sold) return null;
+  return (
+    <section className="ln-ways wrap">
+      <ul className="t-tiles">
+        <Way title="Not full? It all comes back." chairs={[["friend-1", true], ["friend-3", false], ["friend-2", false]]} tx={cameBack} what="came back" />
+        <Way title="Want out? Sell your place." chairs={[["friend-3", false], ["friend-4", true]]} tx={sold} what="for a place" />
+      </ul>
+    </section>
+  );
+}
 
 function Yours() {
   return (
@@ -270,6 +304,7 @@ export function Landing() {
       <Hero />
       <Records />
       <Friends />
+      <Ways />
       <Yours />
       <Ledger />
       <Asked />

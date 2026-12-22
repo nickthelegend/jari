@@ -150,7 +150,8 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-now[data-mine] > div { display: contents; }
   .t-now[data-mine] h3 { grid-row: 1; grid-column: 2; }
   .t-now[data-mine] .t-until { grid-row: 1; grid-column: 3; }
-  .t-now[data-mine] > div p { grid-column: 1 / -1; margin-top: 4px; padding: 0 4px; font-size: 16px; }
+  .t-now[data-mine] > div p { grid-column: 1 / -1; margin-top: 4px; font-size: 16px; }
+  .t-now[data-mine] .t-yours { font-size: 15px; letter-spacing: -0.01em; text-wrap: nowrap; }
   .t-now svg { flex: none; }
   .t-until { align-self: center; }
   .t-until .j-num { font-size: 26px; }

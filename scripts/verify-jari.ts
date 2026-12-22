@@ -5,11 +5,13 @@
  * person's last signature is valid for the channel's key and for exactly that amount, and the contract paid out that
  * much and returned the rest. Seats: the contract has the subscription, what came back and what was claimed. Taken back
  * alone: the contract paid only after the full wait. /jari: the payer is a budget contract, and it can only open limits.
+ * A split: every USDC that moved, the place that changed hands, and what the contract says came back.
  * A trading agent rented: what the renter saw gives the hash that was sealed before, and the order of times is right.
  */
 import { pathToFileURL } from "node:url";
 import { BudgetClient, Meter, countWords, fromUnits, horizonTx, sealOf, sha256Hex, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
 import { ROOT, jari, readJson } from "./lib.ts";
+import { movedIn } from "./record-split.ts";
 import { runFiles, type RecordedTx } from "./runs.ts";
 
 const runs = () => runFiles().map((f) => ({ file: f.slice(ROOT.length), d: readJson(f) })).filter(({ d }) => typeof d.kind === "string" && d.kind.startsWith("jari-"));
@@ -18,6 +20,7 @@ export function jariTxs(): RecordedTx[] {
   const out: RecordedTx[] = [];
   for (const { file, d } of runs()) {
     const add = (label: string, hash?: string) => hash && out.push({ file, label, hash, ledger: 0, expect: "success" });
+    for (const [name, t] of Object.entries<any>(d.kind === "jari-split" ? d.txs : {})) add(`split ${d.split.id}, ${name}`, t.hash);
     const m = d.metered;
     add("a new wallet buys test USDC", m?.usdcTx);
     add("a new wallet buys test USDC", d.kind === "jari-rent" ? d.seat.usdcTx : undefined);
@@ -79,6 +82,14 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
       check(sealOf({ ...record, index: m.index, coin: m.coin, up: m.up, salt: m.salt }) === m.seal, `${file} call ${m.index}: ${m.coin} ${m.up ? "up" : "down"} and its salt give the hash that was sealed`);
       check(when(sealed) < Date.parse(m.seenAt) && Date.parse(m.seenAt) < Date.parse(m.endsAt) && Date.parse(m.endsAt) <= when(opened), `${file} call ${m.index}: sealed, then seen by the renter, then over, then opened`);
       check(!!s.claimed[0], `${file} subscription ${s.id}: the owner was paid for the hour`);
+    }
+    if (d.kind === "jari-split") {
+      const { txs, split: was } = d;
+      for (const [name, t] of Object.entries<any>(txs)) check(JSON.stringify(await movedIn(t.hash)) === JSON.stringify(t.moved), `${file} ${name}: ${t.moved.map((m: any) => `${m.usdc} USDC`).join(", ") || "no USDC moved"}`);
+      const [now, late] = await Promise.all([p.split!.split(BigInt(was.id)), p.split!.split(BigInt(d.lateId))]);
+      check(now?.state === "cancelled" && now.members.length === now.seats && now.members.every((m) => m.paidBack), `${file} split ${was.id}: full, cancelled by its members, and each of the ${now?.seats} took a share back`);
+      check(now?.members.some((m) => m.address === txs.bought.from) === true && !now?.members.some((m) => m.address === txs["for sale"].from), `${file} split ${was.id}: the one who bought the place has it, the one who sold it doesn't`);
+      check(late === null && txs["late, start"].moved[0].usdc === `-${txs["late, back"].moved[0].usdc}`, `${file} split ${d.lateId}: it didn't fill, all of it went back, and the contract holds nothing of it`);
     }
     if (d.kind === "jari-alone") {
       const ch = await p.market.channel(BigInt(d.channel));
