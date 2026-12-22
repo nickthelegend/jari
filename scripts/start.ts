@@ -94,8 +94,9 @@ const webUrl = `http://localhost:${web}`;
 console.log("Starting your agents and the web app…\n");
 run(AGENTS, ["--env-file-if-exists=.env", "packages/cli/dist/main.js", "start"], ROOT, { JARI_NODE_PORT: String(node) }, () => true, () => console.error("The page still opens, but no agent on this computer answers."));
 run("The earlier work's server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, (l) => /error|cannot|failed/i.test(l), () => {});
-run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_JARI_API: apiUrl, VITE_JARI_NODE: nodeUrl }, (l) => /error/i.test(l));
-if (!(await waitFor(webUrl, 60))) {
+// one address, not a name: "localhost" is 127.0.0.1 to one program and ::1 to another on some machines
+run("The web app", ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_JARI_API: apiUrl, VITE_JARI_NODE: nodeUrl }, (l) => /error/i.test(l));
+if (!(await waitFor(`http://127.0.0.1:${web}`, 60))) {
   if (!stopping) console.error(`\nThe web app did not answer on ${webUrl} in 60 s. It said:\n${said.get("The web app") ?? "nothing"}`);
   await stop(1);
 }
