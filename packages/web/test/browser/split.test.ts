@@ -1,0 +1,138 @@
+/**
+ * Three people in three browsers split a trading agent, through the page, on Stellar testnet: one starts, one joins, one
+ * buys the first one's place. Every page a member opens on the way has to work. Nothing is mocked: the test puts a new
+ * owner online with the real `jari` command and the real trading agent, and the wallets are the ones the page makes.
+ * Needs Chrome. About three minutes.
+ */
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+const [NODE, WEB] = [8796, 5196];
+const base = resolve(ROOT, ".jari/tests");
+mkdirSync(base, { recursive: true });
+const dir = mkdtempSync(join(base, "browser-")); // stays: it holds a throwaway owner's key
+
+const running: ChildProcess[] = [];
+let log = "";
+function run(args: string[], env: Record<string, string> = {}, cwd = ROOT) {
+  const p = spawn(process.execPath, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  for (const s of [p.stdout, p.stderr]) s.on("data", (x) => (log += x));
+  running.push(p);
+  return p;
+}
+async function until<T>(what: string, look: () => Promise<T | null | undefined | false>, secs: number): Promise<T> {
+  for (const end = Date.now() + secs * 1000; Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) {
+    const x = await look().catch(() => null);
+    if (x) return x;
+  }
+  throw new Error(`${what}: not after ${secs} s\n${log.slice(-3000)}`);
+}
+
+let browser: Browser;
+let agent: string;
+const broken: string[] = [];
+async function person(name: string, width = 1280, height = 800): Promise<Page> {
+  const p = await (await browser.newContext({ viewport: { width, height } })).newPage();
+  p.on("pageerror", (e) => broken.push(`${name}: ${e.message}`));
+  return p;
+}
+const press = (p: Page, name: RegExp | string) => p.getByRole("button", { name }).first().click();
+const says = (p: Page, text: string, secs = 90) => p.getByText(text).first().waitFor({ timeout: secs * 1000 });
+
+beforeAll(async () => {
+  const env = { JARI_LOCAL_DIR: dir, JARI_LISTED: "off", JARI_WALLET: "new", JARI_NODE_URL: "", JARI_NODE_PORT: String(NODE), ANTHROPIC_API_KEY: "", ANTHROPIC_ENV_FILE: "" };
+  const vite = resolve(ROOT, "packages/web/node_modules/vite/bin/vite.js");
+  const web = resolve(ROOT, "packages/web");
+  const built = run([vite, "build", "--outDir", join(dir, "web"), "--emptyOutDir", "--logLevel", "error"], { VITE_JARI_NODE: `http://localhost:${NODE}` }, web);
+  await new Promise<void>((ok, no) => built.once("exit", (c) => (c === 0 ? ok() : no(new Error(log)))));
+  run([vite, "preview", "--outDir", join(dir, "web"), "--port", String(WEB), "--strictPort"], {}, web);
+  run([resolve(ROOT, "packages/cli/dist/main.js"), "start", resolve(ROOT, "agents/snapback"), "--port", String(NODE)], env);
+  const info = () => fetch(`http://localhost:${NODE}/agents`).then((r) => r.json() as Promise<{ owner: string; setup?: string; agents: { id: string; state: string; plans: unknown[] }[] }>);
+  await until("the owner's wallet is open", async () => !(await info()).setup, 180);
+  run([resolve(ROOT, "packages/trader/dist/main.js"), "snapback"], env);
+  const on = await until("the trading agent is online with its plans", async () => {
+    const i = await info();
+    return i.agents.some((a) => a.id === "snapback" && a.state === "online" && a.plans.length === 2) && i;
+  }, 240);
+  agent = `http://localhost:${WEB}/traders/${on.owner}/snapback`;
+  browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
+}, 600_000);
+
+afterAll(async () => {
+  await browser?.close();
+  // the server pays everyone out before it goes
+  await Promise.all(running.filter((p) => p.exitCode === null).map((p) => new Promise((r) => (p.once("exit", r), p.kill("SIGINT")))));
+}, 120_000);
+
+describe("splitting a trading agent", () => {
+  let link: string;
+  let ana: Page, ben: Page, cy: Page;
+
+  /** What a member does after paying: opens the agent, sees that it is theirs, and comes back. */
+  async function opens(p: Page) {
+    await p.goto(link);
+    await says(p, "Everyone's in.");
+    await p.getByRole("link", { name: "Open", exact: true }).click();
+    await p.waitForURL(agent);
+    await p.getByRole("heading", { name: "Snapback", level: 1 }).waitFor();
+    await until("the page knows that this visitor has a seat", async () => (await p.locator("#split").count()) === 0 && (await p.getByRole("button", { name: /^Rent,/ }).count()) === 0, 60);
+    await p.goBack();
+    await says(p, "Everyone's in.");
+    expect(await p.getByText("This page broke").count()).toBe(0);
+  }
+
+  it("one starts it, from the agent's page", async () => {
+    ana = await person("ana");
+    await ana.goto(agent);
+    await ana.locator("#split .btn").waitFor({ timeout: 120_000 });
+    await ana.locator(".j-when label", { hasText: "Hour" }).click();
+    await ana.locator("#split label").first().click();
+    await press(ana, /^Start a split/);
+    await ana.waitForURL(/\/split\/\d+$/, { timeout: 180_000 });
+    link = ana.url();
+    await says(ana, "You're in. 1 of 2.");
+  }, 360_000);
+
+  it("a friend joins on a phone, and it is full for both", async () => {
+    ben = await person("ben", 390, 844);
+    await ben.goto(link);
+    await press(ben, /^I'm in/);
+    await says(ben, "Everyone's in.", 180);
+    await says(ana, "Everyone's in.");
+  }, 300_000);
+
+  it("the agent's page opens for each of them", async () => {
+    for (const p of [ana, ben]) await opens(p);
+  }, 300_000);
+
+  it("somebody else finds it full, and buys a place that is for sale", async () => {
+    cy = await person("cy");
+    await cy.goto(link);
+    await says(cy, "It's full.");
+    await ana.getByPlaceholder("Price, USDC").fill("0.05");
+    await press(ana, "Sell my place");
+    await says(cy, "A place is for sale.");
+    await press(cy, /^Buy it/);
+    await says(cy, "Everyone's in.", 180);
+    await says(ana, "Sold, 0.05 USDC.");
+    await opens(cy);
+  }, 480_000);
+
+  it("both cancel, and each takes a share", async () => {
+    await press(cy, "Cancel");
+    await says(ben, "1 of 2 want to cancel");
+    await press(ben, "Cancel");
+    for (const p of [ben, cy]) {
+      await says(p, "It was cancelled.");
+      await press(p, /^Take your share/);
+      await says(p, "USDC is back.");
+    }
+  }, 480_000);
+
+  it("no page threw an error", () => expect(broken).toEqual([]));
+});
