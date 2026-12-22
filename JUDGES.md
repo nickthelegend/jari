@@ -53,7 +53,7 @@ pnpm verify:job 30 12 17     # any job by number: 30 the referee, 12 a code job,
 | One owner revoke: 2.05 USDC back, the channel starts closing | [`ea4ec534…`](https://stellar.expert/explorer/testnet/tx/ea4ec534104dc0411521fe7814fae26527237cbdaa9f47933a79f4934914d410) |
 | The agent's next spend after revoke (**refusal**, `budget.Revoked`) | [`db4f223b…`](https://stellar.expert/explorer/testnet/tx/db4f223bda801c24f1676f34bcb74195fa80db55c4196368d5d7f88604477110) |
 
-Every other beat, with links, is in the README's [proof table](README.md#proof-one-row-per-demo-beat).
+Every other beat, with links, is in the README's [proof table](docs/EARLIER.md#proof-one-row-per-demo-beat).
 
 ## 4. Look around (1 minute)
 
