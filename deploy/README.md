@@ -10,6 +10,12 @@ It refuses to start until a wallet has been moved in (see below), so it can neve
 
 A start puts the owner in the public registry with its plans and fetches the open model (1.28 GB) if it isn't there. `docker compose … logs -f` shows what `jari start` shows.
 
+## The page
+
+It is static: `pnpm --filter @jari/web build`, then serve `packages/web/dist`. Two variables are read while it builds: `VITE_JARI_NODE`, the address of
+these agents, and `SITE_URL`, the page's own `https://` address. Without the second one the share card has no full address and most link previews show
+no picture. Vercel gives its own address, so there it can be left out.
+
 ## Bring a wallet that already has a record
 
 Stop everything on the old computer: first whatever starts the trading agents again by itself, then `pnpm traders`, then `jari start`. Then, before the first `up` on the server:

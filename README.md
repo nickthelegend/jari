@@ -37,7 +37,7 @@ Reflector for the prices, adds up every result, and compares all of it with the 
 
 | Snapback's record, with its losses | A split that waits for a friend |
 |---|---|
-| ![Snapback's page: minus 0.021 percent after 3 calls, too early to tell, and the price of a seat](docs/shots/jari-record.jpg) | ![Two figures, one still dark: "You're in. 1 of 2. Send them the link"](docs/shots/jari-split.jpg) |
+| ![Snapback's page: minus 0.57 percent after 5 calls, 1 won, 4 lost, 1 open, too early to tell, and the price of a seat](docs/shots/jari-record.jpg) | ![A chair cut in two, one half still dark: "You're in. 1 of 2. Send them the link"](docs/shots/jari-split.jpg) |
 
 ![The front page, Snapback's record and a friend's invitation on a phone](docs/shots/jari-phone.jpg)
 
