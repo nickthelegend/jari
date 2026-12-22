@@ -2,10 +2,12 @@
 import type { ReactNode } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Link, useParams } from "react-router";
+import { StrKey } from "@stellar/stellar-sdk";
 import { agentAnyRole, plans, useChain } from "../data/chain";
 import { wall, type Sheet } from "../data/wall";
 import { providerView } from "../data/derive";
 import { STRANGER, bustOf } from "../ui/art";
+import { Standing } from "../ui/Standing";
 import { Broken } from "../ui/Broken";
 import { Drawer, Facts } from "../ui/Drawer";
 import { Tally } from "../ui/Tally";
@@ -18,7 +20,7 @@ const NO_SHEETS: Sheet[] = [];
 export function Worker() {
   const { address = "" } = useParams();
   const reduce = useReducedMotion();
-  const real = /^G[A-Z2-7]{55}$/.test(address);
+  const real = StrKey.isValidEd25519PublicKey(address);
   const q = useChain(real ? `agent:${address}` : null, () => agentAnyRole(address));
   const pl = useChain("plans", plans);
   const w = useChain("wall", wall);
@@ -31,7 +33,7 @@ export function Worker() {
         </Link>
       </Broken>
     );
-  if (!q.data) return <div className="wk" aria-busy="true"><img className="wk-bust wk-wait" src={STRANGER.src} alt="" width={424} height={662} /><p className="sr-only" role="status">Reading the registry</p></div>;
+  if (!q.data) return <div className="wk" aria-busy="true"><div className="wk-bust wk-wait"><Standing bust={STRANGER} /></div><p className="sr-only" role="status">Reading the registry</p></div>;
   const p = providerView(q.data);
   const sheets = (w.data ?? NO_SHEETS).filter((s) => s.job.provider === address || s.job.milestones.some((m) => m.verifiers.includes(address)));
   const mine = (pl.data ?? []).filter((x) => x.provider === address);
@@ -59,7 +61,11 @@ export function Worker() {
             <p className="wk-score">No marks yet</p>
           )}
         </div>
-        <motion.img layoutId={reduce ? undefined : `bust-${address}`} className="wk-bust" src={bust.src} alt="" width={bust.w} height={bust.h} transition={{ type: "spring", stiffness: 200, damping: 28 }} />
+        <div className="wk-bust">
+          <Standing bust={bust}>
+            <motion.img layoutId={reduce ? undefined : `bust-${address}`} src={bust.src} alt="" width={bust.w} height={bust.h} transition={{ type: "spring", stiffness: 200, damping: 28 }} />
+          </Standing>
+        </div>
         <motion.div className="wk-tag" initial={reduce ? false : { rotate: -22, opacity: 0 }} animate={{ rotate: 5, opacity: 1 }} transition={{ type: "spring", stiffness: 110, damping: 7, delay: 0.35, opacity: { duration: 0.1, delay: 0.35 } }}>
           <b>{units(p.price, 4)}</b>
           <span>USDC a {p.priceWhat}</span>
@@ -67,7 +73,7 @@ export function Worker() {
         <div className="wk-who">
           <h1 data-long={p.name.length > 7 ? "" : undefined}>{p.name}</h1>
           <p>
-            {p.role === "Verifier" ? "Checker" : p.role} {p.runByTeam ? <TeamRun /> : <span className="chip chip-solid">Outside</span>}
+            {p.role === "Verifier" ? "Checker" : p.role === "Provider" ? "Worker" : p.role} {p.runByTeam ? <TeamRun /> : <span className="chip chip-solid">Outside</span>}
           </p>
           <div className="wk-act">
             {p.role === "Provider" ? (

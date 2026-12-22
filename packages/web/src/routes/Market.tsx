@@ -74,7 +74,7 @@ function Agent({ p, i }: { p: ProviderView; i: number }) {
             {p.runByTeam ? <TeamRun /> : <span className="chip chip-solid">Outside</span>}
             {n ? (
               <b>
-                {p.passed}/{n}
+                <Icon name="check" size={18} weight="bold" /> {p.passed}/{n}
               </b>
             ) : null}
           </span>
