@@ -44,7 +44,7 @@ function Hero() {
           </Link>
         </p>
       </div>
-      <small>Stellar testnet. Test money.</small>
+      <small className="wrap">Stellar testnet. Test money.</small>
     </section>
   );
 }

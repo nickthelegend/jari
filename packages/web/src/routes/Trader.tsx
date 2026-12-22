@@ -28,19 +28,8 @@ function Record({ t, list }: { t: Trader; list: List | null }) {
   return (
     <section className="t-stage" aria-label="Its record">
       <div className="t-lead">
-        {r.tooEarly ? (
-          <>
-            <h2>Too early to tell</h2>
-            <p>
-              <b>{signed(r.resultPct)}</b> after {r.finished === 1 ? "one call" : `${r.finished} calls`}
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="t-big">{signed(r.resultPct)}</h2>
-            <p>every call, after costs</p>
-          </>
-        )}
+        <h2 className="t-big">{signed(r.resultPct)}</h2>
+        <p>{r.tooEarly ? `after ${r.finished === 1 ? "one call" : `${r.finished} calls`}. Too early to tell.` : "every call, after costs"}</p>
       </div>
       <Curve calls={done} />
     </section>
@@ -95,6 +84,7 @@ function Figures({ t }: { t: Trader }) {
     // nothing is won or lost while every call is still sealed
     ["Calls", r.finished || !r.open.length ? String(r.made) : `${r.open.length} sealed`],
     ["Won", r.finished ? String(r.won) : "–"],
+    ["Lost", r.finished ? String(r.lost) : "–"],
     ["Missed", String(r.missed)],
     ["Worst fall", r.finished ? `${r.worstFallPct.toFixed(2)}%` : "–"],
     ...(r.noPrice ? [["No price", String(r.noPrice)] as [string, string]] : []),
@@ -161,7 +151,14 @@ const Done = ({ c, why }: { c: Call; why?: string }) => (
         {when(c.startsAt)} to {when(c.endsAt).replace(/^.*, /, "")}
       </span>
     </p>
-    <b className="t-result">{c.state === "no price" ? "No price" : signed(c.resultPct ?? -100)}</b>
+    <b className="t-result">
+      {c.state === "no price" ? "No price" : (c.resultPct ?? -100) > 0 ? "Won" : "Lost"}
+      {c.state === "no price" ? null : (
+        <span>
+          {signed(c.resultPct ?? -100)} on {Math.round(c.sizePct)}%
+        </span>
+      )}
+    </b>
     {c.closeTx ? <TxLink hash={c.closeTx} label="Stellar" /> : <span className="t-later">Not posted</span>}
   </li>
 );
