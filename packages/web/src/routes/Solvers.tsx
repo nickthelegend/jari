@@ -218,7 +218,7 @@ export function Solvers() {
                         <span>
                           <strong>{r.info.name}</strong> {r.info.runByTeam ? <TeamRun /> : <span className="chip chip-team">outside</span>}
                           <br />
-                          <Addr a={r.info.who} plain copy /> since {unixDate(r.info.registeredAt).slice(0, 10)}
+                          <Addr a={r.info.who} plain copy /> <span className="nowrap">since {unixDate(r.info.registeredAt).slice(0, 10)}</span>
                         </span>
                       </span>
                     </td>

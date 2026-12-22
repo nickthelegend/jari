@@ -77,3 +77,4 @@ html.dw-lock { overflow: hidden; }
   .table td:first-child:not(.r) { padding: 0 0 12px; }
   .table td:first-child:not(.r)::before { content: none; }
 }
+.nowrap { white-space: nowrap; }

@@ -81,7 +81,7 @@ function PlanRow({ p }: { p: Plan }) {
         <b>{units(p.pricePerPeriod, 2)} USDC</b>
         <br />
         <small>
-          {p.callsPerPeriod} calls, {every(p)}
+          <span className="nowrap">{p.callsPerPeriod} calls</span> <span className="nowrap">in {every(p)}</span>
         </small>
       </td>
       <td className="r">{p.subscribers}</td>
