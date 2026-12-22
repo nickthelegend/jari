@@ -75,7 +75,7 @@
    {
     "id": "snapback",
     "name": "Snapback",
-    "job": "Bets on a move back",
+    "job": "Bets that a big move reverses",
     "model": {
      "id": "own",
      "name": "Its own rule",
@@ -114,7 +114,7 @@
    {
     "id": "trend",
     "name": "Trend",
-    "job": "Follows the largest move",
+    "job": "Follows the biggest move",
     "model": {
      "id": "own",
      "name": "Its own rule",
@@ -134,7 +134,7 @@
     ],
     "seats": {
      "total": 10,
-     "taken": 0
+     "taken": 1
     },
     "edits": false,
     "maxChars": 0,
@@ -196,9 +196,17 @@
     "data": "AAAAEAAAAAEAAAAGAAAAAwAAAAEAAAANAAAAIEs9j4OTwsV+BeUP3j/C8oy6TrG50JpePl99aCQDVmJzAAAABQAAAAJUC+QAAAAABQAAAABrKrPlAAAABQAAAABrKrXwAAAABQAAAABrKsQA",
     "tx": "c4f0c51be9db03e7d4e344770b174a718754a28da1a8899b43f03638d44831fa",
     "ledger": 6387404
+   },
+   {
+    "kind": "reveal",
+    "data": "AAAAEAAAAAEAAAAIAAAAAwAAAAAAAAAPAAAAA1hMTQAAAAAAAAAAAQAAAA0AAAAgIHP+8mx8VpmUzPTw5Q6ILEJiQWedNYwwAClfNgiF5S4AAAAKAAAAAAAAAAAAAAoO6Ri8iAAAAAoAAAAAAAAAAAAACgf9662/AAAACv////////////////3NaoIAAAAFAAAAF0ZEUoI=",
+    "tx": "d4dedb32ba45ce5b7847b3f50faac5860079206cc3fcd73a86c8b9a1f70e5eb2",
+    "ledger": 6387578
    }
   ],
-  "why": {}
+  "why": {
+   "0": "XLM fell 0.69% in half an hour, the largest move of the four for its size. I expect part of it back."
+  }
  },
  "/record/trend": {
   "events": [],

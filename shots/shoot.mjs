@@ -22,6 +22,13 @@ for (const s of list) {
     for (const x of s.click ?? []) await p.getByText(x).first().click();
     await p.evaluate(() => Promise.all([...document.images].map((i) => { i.loading = "eager"; return i.decode().catch(() => {}); })));
     await p.waitForTimeout(s.rest ?? 6000);
+    if (s.full) {
+      // what only loads once it is near the screen; and the film grain, which is fixed to the screen, over the whole page
+      await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); });
+      await p.addStyleTag({ content: "body{position:relative}body::after{position:absolute!important}" });
+    }
+    await p.waitForTimeout(s.full ? 3500 : 0);
+    if (s.y) { await p.evaluate((y) => scrollTo(0, y), s.y); await p.waitForTimeout(1500); }
     if (s.focus) await p.locator(s.focus).focus().then(() => p.keyboard.press("ArrowLeft"));
   } catch (e) {
     bad.push(e.message.split("\n")[0]);
