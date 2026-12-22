@@ -114,8 +114,7 @@ impl W {
             xdr::ScVal::Bool(c.up),
             v(c.salt.to_val()),
         ];
-        use xdr::WriteXdr;
-        let raw = xdr::ScVal::Vec(Some(xdr::ScVec(items.try_into().unwrap()))).to_xdr(xdr::Limits::none()).unwrap();
+        let raw = xdr::WriteXdr::to_xdr(&xdr::ScVal::Vec(Some(xdr::ScVec(items.try_into().unwrap()))), xdr::Limits::none()).unwrap();
         self.env.crypto().sha256(&Bytes::from_slice(&self.env, &raw)).into()
     }
     /// Keep the event data of the last invocation.
