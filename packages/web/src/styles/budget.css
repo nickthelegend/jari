@@ -3,7 +3,8 @@
 .bd-stage { position: relative; isolation: isolate; display: grid; grid-template-columns: var(--d) minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); align-items: start; width: min(1340px, 100% - 2 * var(--margin)); min-height: calc(var(--d) * 1.16 + 40px); margin: 0 auto; padding-top: 20px; }
 .dial { position: relative; width: var(--d); height: var(--d); }
 .dial img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-.dial .dial-floor { top: 100%; bottom: auto; height: auto; aspect-ratio: 1500 / 280; }
+/* the dial's edge is at 93.86% of its picture, so its reflection starts there */
+.dial .dial-floor { top: 93.86%; bottom: auto; height: auto; aspect-ratio: 1500 / 280; }
 .dial-lit { -webkit-mask: conic-gradient(from 223deg, #000 calc(var(--s) * 270deg + 3deg), transparent 0); mask: conic-gradient(from 223deg, #000 calc(var(--s) * 270deg + 3deg), transparent 0); }
 /* renders are 2.36 units wide; the bead rides at 0.47 of a unit */
 .dial-bead { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * 0.064); aspect-ratio: 1; margin: calc(var(--d) * -0.032) 0 0 calc(var(--d) * -0.032); background: url("/art/dial-bead.webp") center / contain no-repeat; --a: calc(225deg + var(--s) * 270deg); transform: rotate(var(--a)) translateY(calc(var(--d) * -0.199)) rotate(calc(var(--a) * -1)); }
