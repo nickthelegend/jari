@@ -1,0 +1,114 @@
+# What somebody new does: clone Jari from GitHub on a clean machine and follow the README, with nothing cached and nothing
+# preinstalled but what the README asks for. By hand it clones main; a push to a clone/ branch clones that branch.
+# The times are in the run's summary. No key and no secret: everything reads or writes Stellar testnet.
+name: fresh clone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["clone/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-clone-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  BRANCH: ${{ github.event_name == 'push' && github.ref_name || 'main' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  readme:
+    name: Clone, start, verify
+    runs-on: ubuntu-latest
+    # Node 22, git and a C compiler. No pnpm, no Rust, no browser, no sandbox.
+    container: node:22-bookworm
+    timeout-minutes: 60
+    steps:
+      - name: Let git read the repository while it is private
+        run: |
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          cat > /usr/local/bin/timed <<'EOF'
+          #!/bin/bash
+          what="$1"; shift; s=$(date +%s)
+          "$@"; code=$?
+          echo "| $what | $(( $(date +%s) - s )) s | $([ $code = 0 ] && echo ok || echo "failed ($code)") |" >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+          EOF
+          chmod +x /usr/local/bin/timed
+          printf '| Step | Time | |\n|---|---:|---|\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Get pnpm
+        run: timed "npm install -g pnpm@10" npm install -g pnpm@10
+      - name: git clone
+        run: |
+          timed "git clone" git clone -b "$BRANCH" https://github.com/nickthelegend/jari
+          git -C jari log -1 --oneline
+      - name: pnpm start, until it prints the address
+        working-directory: jari
+        run: |
+          pnpm start > ../start.log 2>&1 &
+          up() { for i in $(seq 1 400); do grep -q "Jari is running" ../start.log && return 0; sleep 1; done; return 1; }
+          export -f up
+          timed "pnpm start, the first time" bash -c up; ok=$?
+          cat ../start.log
+          exit $ok
+      - name: The pages open
+        run: |
+          url=$(grep -oE 'http://localhost:[0-9]+' start.log | head -1)
+          for p in / /traders /split /agents /my-agent /docs; do curl -sf "$url$p" | grep -q "<title>Jari" && echo "ok $p" || exit 1; done
+      - name: This computer's own agents, and why some are offline
+        run: |
+          sleep 20
+          curl -sf localhost:8790/agents | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const {agents}=JSON.parse(s);for(const a of agents)console.log(a.id,a.state,a.why??"");if(!agents.length)process.exit(1)})'
+          cat start.log
+      - name: pnpm verify:record
+        working-directory: jari
+        run: timed "pnpm verify:record" pnpm verify:record
+      - name: pnpm verify:jari
+        working-directory: jari
+        run: timed "pnpm verify:jari" pnpm verify:jari
+      - name: pnpm verify
+        working-directory: jari
+        run: timed "pnpm verify" pnpm verify
+      - name: pnpm test
+        working-directory: jari
+        run: timed "pnpm test" pnpm test
+      - name: Get Rust
+        run: |
+          timed "Rust, with rustup" bash -c "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: pnpm test:contracts
+        working-directory: jari
+        run: timed "pnpm test:contracts" pnpm test:contracts
+
+  people:
+    name: Clone, then three people split a trading agent in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Clone and install
+        run: |
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          npm install -g pnpm@10
+          git clone -b "$BRANCH" https://github.com/nickthelegend/jari
+          cd jari && pnpm install --frozen-lockfile
+      - name: Start, join, sell, leave, with new wallets on testnet
+        working-directory: jari
+        run: pnpm test:browser
+      - name: What they saw
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed
+          path: jari/packages/web/test/browser/failed
+          retention-days: 7
+          if-no-files-found: ignore
