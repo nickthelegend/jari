@@ -302,15 +302,15 @@ contracts store an admin but expose no admin-only function.
 
 - **Browser wallets** are testnet keys made by the page and kept in that browser's storage. Anything that can run script on
   the page can read them. They hold Friendbot money and must never hold more.
-- **Identities a server makes for itself** are written to `.pumasi/agents.env` (mode 600, gitignored) before any money is
+- **Identities a server makes for itself** are written to `.jari/agents.env` (mode 600, gitignored) before any money is
   sent to them, so an interrupted start can be resumed. In the container they live in the `/data` volume.
 - Every key lives in the stellar CLI keystore (`pnpm identities` creates `pumasi-*` identities). `pnpm run env`
   writes them into `.env` with mode 600; `.env` and `*.secret` are gitignored and only `.env.example` (empty values)
   is committed. Scripts print public keys and variable names only.
 - The Anthropic key is read from `ANTHROPIC_API_KEY` or a file named by `ANTHROPIC_ENV_FILE`, and is never logged.
-- The MCP server acts with `PUMASI_BUYER_SECRET`, which must be the budget's agent key, never the owner's. The owner
-  tool `revoke_budget` appears only with `PUMASI_MCP_ROLE=owner` and `PUMASI_OWNER_SECRET`.
-- The agent server's owner route (`POST /api/owner/revoke`) needs the `PUMASI_OWNER_TOKEN` or a request from the same
+- The MCP server acts with `JARI_BUYER_SECRET`, which must be the budget's agent key, never the owner's. The owner
+  tool `revoke_budget` appears only with `JARI_MCP_ROLE=owner` and `JARI_OWNER_SECRET`.
+- The agent server's owner route (`POST /api/owner/revoke`) needs the `JARI_OWNER_TOKEN` or a request from the same
   machine, plus a confirmation equal to the budget id.
 
 ## Not audited

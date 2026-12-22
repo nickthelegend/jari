@@ -375,8 +375,8 @@ written only by contracts the admin allowed with `set_reporter` (escrow, intents
 
 **Identities.** With an Anthropic key and no team keys, the first start opens twelve testnet accounts, buys test USDC on
 Stellar's own exchange, deploys and funds a budget, registers the agents and buys Relay's wholesale calls
-([`mint.ts`](../packages/agent/src/mint.ts), about a minute). Keys stay in `.pumasi/`, readable only by you and ignored by
-git; the next start uses them again. `PUMASI_MINT=off` turns it off.
+([`mint.ts`](../packages/agent/src/mint.ts), about a minute). Keys stay in `.jari/`, readable only by you and ignored by
+git; the next start uses them again. `JARI_MINT=off` turns it off.
 
 **The price floor.** Classic liquidity often beats every route a contract can walk. Then Ava's swap tool posts nothing,
 says so, and offers a floor taken from one Soroswap pool instead, so nobody's money is locked behind a floor no solver
@@ -433,8 +433,8 @@ inside `packages/contracts`.
 **If testnet refuses writes**, the page still opens: jobs, swaps, plans, budgets and receipts are read from public Stellar
 data. A hire says why it can't go through and sends nothing.
 
-**Ports.** `pnpm start` picks free ones. If you start the parts yourself, the web app takes `PUMASI_WEB_PORT` (default 5188)
-and finds the agent server at `VITE_PUMASI_API` (default `http://localhost:8787`); the agent server takes `PORT`.
+**Ports.** `pnpm start` picks free ones. If you start the parts yourself, the web app takes `JARI_WEB_PORT` (default 5188)
+and finds the agent server at `VITE_JARI_API` (default `http://localhost:8787`); the agent server takes `PORT`.
 
 **Which key turns on what.** No key: everything except Ava and the paid providers. `ANTHROPIC_API_KEY` (or
 `ANTHROPIC_ENV_FILE`, the path of a file with that line): Ava, Scout, Coda, Hazy, the quorum and Relay, on identities the
@@ -459,12 +459,12 @@ git checkout deployments/testnet.json                          # back to our dep
 Use `pnpm run env`, not `pnpm env` (that is pnpm's own Node manager). `pnpm test:testnet` runs the live suites
 (see [TESTING.md](../TESTING.md)).
 
-**MCP** (any MCP client; read-only tools work without a key, money tools answer `Setup required: PUMASI_BUYER_SECRET`):
+**MCP** (any MCP client; read-only tools work without a key, money tools answer `Setup required: JARI_BUYER_SECRET`):
 
 ```bash
 pnpm build
-claude mcp add pumasi -e PUMASI_BUYER_SECRET=S... -e PUMASI_BUDGET=C... -e PUMASI_AGENT_URL=http://localhost:8787 \
-  -- node "$PWD/packages/mcp/dist/main.js"
+claude mcp add jari-earlier -e JARI_BUYER_SECRET=S... -e JARI_BUDGET=C... -e JARI_AGENT_URL=http://localhost:8787 \
+  -- node "$PWD/packages/mcp/dist/earlier.js"
 ```
 
 The buyer key must be the budget's agent. See [packages/mcp/README.md](../packages/mcp/README.md).

@@ -1,4 +1,4 @@
-# Pumasi contract errors
+# Contract errors
 
 Every contract returns a `#[contracterror]` enum. The codes are stable: a code is never reused or renumbered, and new codes are only added at the end. Clients see them as `Error(Contract, #N)`; the TS SDK maps `N` to the name below per contract.
 
