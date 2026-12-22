@@ -33,7 +33,7 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
           <b>{usd(each!, 2)}</b> USDC each
         </p>
       </div>
-      <Pick label="How many of you" hide big value={String(seats)} onChange={pick} options={SEATS.filter((s) => Number(s) <= most).map((s) => [s, `${s} people`] as const)} />
+      <Pick label="How many of you" hide big value={String(seats)} onChange={pick} options={SEATS.filter((s) => Number(s) <= most).map((s) => [s, Number(s) === seats ? `${s} people` : s] as const)} />
       <p className="j-fine">{r.card.trades ? "Each of you sees every call." : `${answersEach(plan.callsPerPeriod, seats)} answers each, every ${every}.`}</p>
       <button type="button" className="btn btn-outline btn-xl" disabled={doing.busy} onClick={() => void doing.run(async () => go(splitPath(await startSplit(r, plan, n, seats, doing.step))))}>
         {doing.busy ? "Starting" : `Start a split, ${usd(each!, 2)} USDC`}
