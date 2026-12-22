@@ -6,11 +6,9 @@
  */
 import { Account, BASE_FEE, Contract, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { writeFileSync } from "node:fs";
-import { RECORD, TESTNET, sv } from "../packages/sdk/src/index.ts";
+import { RECORD, REFLECTOR_TESTNET as FEED, TESTNET, sv } from "../packages/sdk/src/index.ts";
 import { ROOT, readDeployment } from "./lib.ts";
 
-/** "External CEXs & DEXs, Testnet" on https://developers.stellar.org/docs/data/oracles/oracle-providers */
-export const FEED = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
 const TICKS = 36;
 
 const server = new rpc.Server(TESTNET.rpcUrl);
