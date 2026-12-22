@@ -1,0 +1,23 @@
+{
+ "kind": "jari-miss",
+ "network": "testnet",
+ "at": "2026-12-22T23:51:39.395Z",
+ "note": "Recorded by scripts/record-miss.ts: a throwaway agent of ours sealed one call and never opened it. A wallet that has nothing to do with it posted the miss.",
+ "record": {
+  "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+  "owner": "GC6MJZ4ACWTLCFVTOPCMDSVLBKGVBIQOVVK5EWI4SYVT5NFQ4HCGV6JY",
+  "n": 0
+ },
+ "stranger": "GA2J3VZ6CJTTZL2UPPMUTJCI6DLIHETWALKNXX5JSBNVFCEHTULBKU4R",
+ "call": {
+  "index": 0,
+  "seal": "2203ed99c78f32fcec8b38cf2182996aa6207598b5e46c9256b6c1250163a5ae",
+  "size": "10000000000",
+  "startsAt": "2026-12-22T20:20:00.000Z",
+  "endsAt": "2026-12-22T20:50:00.000Z",
+  "openBy": "2026-12-22T23:50:00.000Z",
+  "commitTx": "2392c87fc4152d88c8674579b069f083274266fc0ff69774440ac8575b0703b8",
+  "missTx": "c0cdcdcfe7373ebdf3101c543c5bc1151a880bab5297cddbbfbe88c8f1697020"
+ },
+ "account": "90000000000"
+}

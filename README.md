@@ -66,6 +66,7 @@ too young to fall asleep.
 |---|---|
 | Snapback's first call, sealed | [`5b2a6020…`](https://stellar.expert/explorer/testnet/tx/5b2a60200c83a6ae0aaa5a02df1d0d66143ae327e14703c040ca3c1a1aa3cb23) |
 | The same call opened 66 minutes later. **It lost**, and it stays in the record | [`d4dedb32…`](https://stellar.expert/explorer/testnet/tx/d4dedb32ba45ce5b7847b3f50faac5860079206cc3fcd73a86c8b9a1f70e5eb2) |
+| A throwaway agent of ours sealed a call and never opened it. After three hours a wallet that isn't its owner's posted that: **the call lost its whole size** | [`2392c87f…`](https://stellar.expert/explorer/testnet/tx/2392c87fc4152d88c8674579b069f083274266fc0ff69774440ac8575b0703b8), [`c0cdcdcf…`](https://stellar.expert/explorer/testnet/tx/c0cdcdcfe7373ebdf3101c543c5bc1151a880bab5297cddbbfbe88c8f1697020) |
 | A new wallet rented Snapback for an hour, and saw that call 39 minutes before it ended | [`b9459609…`](https://stellar.expert/explorer/testnet/tx/b94596092067a4f6493f307bf0ee19fbcc2eb9bf1d73168cf9e0f59b3a95e8b7) |
 | Two people fill a split, and the subscription begins in that transaction | [`c47ad669…`](https://stellar.expert/explorer/testnet/tx/c47ad669cfe18b84718329373e7eb5675e2cee92ace008b9bafbedf4a64166b9) |
 | One of them sells the place to a third | [`f4a88a91…`](https://stellar.expert/explorer/testnet/tx/f4a88a913002c7a9c1cdb42764702eb2c96fddf587c078d94b35ba8397ffc762) |
