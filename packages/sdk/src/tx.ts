@@ -21,12 +21,12 @@ import {
   authorizeEntry,
   rpc,
   xdr,
-  type Transaction,
 } from "@stellar/stellar-sdk";
 import { TESTNET, UNIT, type NetworkConfig } from "./network.js";
 import { ERRORS, PumasiError, type ContractKind } from "./errors.js";
+import { SentError, payWith, sendOnce, spendable, type Payable } from "./fee-bump.js";
 
-/** The most one transaction can offer: its fee is a 32-bit number of stroops, about 429.5 XLM. */
+/** The most a normal transaction can offer: its fee is a 32-bit number of stroops, about 429.5 XLM. A dearer call goes in a fee bump. */
 export const FEE_LIMIT = 4_294_967_295n;
 /**
  * 5 XLM on top of every simulated fee. Storage rent follows the size of the
@@ -35,20 +35,18 @@ export const FEE_LIMIT = 4_294_967_295n;
  */
 export const FEE_MARGIN = 50_000_000n;
 
-/** The fee to offer for a simulated cost, or a readable error when no transaction can carry it. */
-export function feeFor(resourceFee: bigint, label: string, margin = FEE_MARGIN): { resource: bigint; cost: bigint } {
+/** The fee to offer for a simulated cost. The margin never pushes a call that fits a normal transaction out of it. */
+export function feeFor(resourceFee: bigint, margin = FEE_MARGIN): { resource: bigint; cost: bigint } {
   const base = BigInt(BASE_FEE);
   const cost = resourceFee + base;
-  if (cost > FEE_LIMIT) {
-    throw new PumasiError(`${label}: the network asks ${cost / UNIT} XLM to store this right now and a transaction can carry 429 at most. Nothing was sent. Try again later.`, { stage: "fee" });
-  }
   const resource = resourceFee + margin;
-  return { resource: resource + base > FEE_LIMIT ? FEE_LIMIT - base : resource, cost };
+  return { resource: cost <= FEE_LIMIT && resource + base > FEE_LIMIT ? FEE_LIMIT - base : resource, cost };
 }
 
 /** True when the network stopped a tx because the refundable part of its fee ran out. */
 export function isFeeShort(result: xdr.TransactionResult): boolean {
-  const r: any = result.result;
+  const top: any = result.result;
+  const r: any = top?.innerResultPair?.result?.result ?? top; // inside a fee bump
   const ops: any[] = r?.results ?? [];
   return ops.some((o) => o?.tr?.invokeHostFunctionResult?.type === "invokeHostFunctionInsufficientRefundableFee");
 }
@@ -71,8 +69,6 @@ export interface SubmitOptions<T> {
   label?: string;
   /** Ledgers the signed auth entries stay valid (default 100). */
   authLedgers?: number;
-  /** Poll attempts (1 s apart, default 60). */
-  attempts?: number;
   /** Called with the simulated network cost (stroops) before anything is signed. Throw to stop. */
   onCost?: (stroops: bigint) => void | Promise<void>;
   /** Stroops offered on top of the simulated fee (default FEE_MARGIN). */
@@ -207,7 +203,7 @@ export class Chain {
     const sim = await patient(() => this.server.simulateTransaction(tx));
     const label = opOrFn(op);
     if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, opContract(op));
-    return feeFor(BigInt(sim.minResourceFee), label).cost;
+    return feeFor(BigInt(sim.minResourceFee)).cost;
   }
 
   /** Simulate an op as `source` would send it (no signing). */
@@ -276,33 +272,29 @@ export class Chain {
       sim = await this.server.simulateTransaction(tx);
       if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, target);
     }
-    const fee = feeFor(BigInt(sim.minResourceFee), label, margin);
+    const fee = feeFor(BigInt(sim.minResourceFee), margin);
+    if (fee.cost > FEE_LIMIT) {
+      const has = await spendable(this.server, source.publicKey());
+      if (has < fee.resource + 2n * BigInt(BASE_FEE)) {
+        throw new PumasiError(`${label}: the network asks ${fee.cost / UNIT} XLM to store this right now and this wallet has ${has / UNIT}. Nothing was sent.`, { stage: "fee" });
+      }
+    }
     await opts.onCost?.(fee.cost);
-    sim.transactionData.setResourceFee(fee.resource.toString());
-    const ready = rpc.assembleTransaction(tx, sim).build();
-    ready.sign(source);
-    return this.send(ready, label, target, t0, opts);
+    return this.send(payWith(source, tx, sim, Number(fee.resource)), label, target, t0, opts);
   }
 
-  /** Send a fully built, signed tx and poll it. */
-  async send<T>(tx: Transaction, label: string, target: string | undefined, t0: number, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
-    const sent = await this.server.sendTransaction(tx);
-    if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
-      const code = (sent as any).errorResult?.result?.type ?? sent.status;
-      throw new PumasiError(`${label}: send refused (${code})`, { stage: "send", hash: sent.hash });
-    }
-    const res = await this.server.pollTransaction(sent.hash, { attempts: opts.attempts ?? 60, sleepStrategy: () => 1000 });
-    if (res.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
-      throw new PumasiError(`${label}: not found after polling (${sent.hash})`, { stage: "chain", hash: sent.hash });
-    }
-    if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-      const err = this.chainError(res as rpc.Api.GetFailedTransactionResponse, label, target);
-      throw err;
-    }
+  /** Send a fully built, signed tx once and follow it. A lost connection never leads to a second payment. */
+  async send<T>(tx: Payable, label: string, target: string | undefined, t0: number, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
+    let hash = "";
+    const { got: res } = await sendOnce(this.server, tx, (h) => void (hash = h)).catch((e) => {
+      if (e instanceof SentError) throw new PumasiError(`${label}: ${e.message} (${e.hash})`, { stage: "chain", hash: e.hash });
+      throw new PumasiError(`${label}: send refused (${/"(tx_?[a-z_]+)"/i.exec((e as Error).message)?.[1] ?? (e as Error).message})`, { stage: "send" });
+    });
+    if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw this.chainError(res as rpc.Api.GetFailedTransactionResponse, label, target);
     const ok = res as rpc.Api.GetSuccessfulTransactionResponse;
     const rv = ok.returnValue ?? xdr.ScVal.scvVoid();
     return {
-      hash: sent.hash,
+      hash,
       ledger: ok.ledger,
       returnValue: (opts.decode ? opts.decode(rv) : rv) as T,
       latencyMs: Date.now() - t0,

@@ -3,6 +3,7 @@ export * from "./explorer.js";
 export * from "./errors.js";
 export * from "./scval.js";
 export * from "./tx.js";
+export { SentError, hashesOf, payWith, sendOnce, spendable, type Payable } from "./fee-bump.js";
 export * from "./types.js";
 export * from "./horizon.js";
 export * from "./commitment.js";

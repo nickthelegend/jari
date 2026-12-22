@@ -7,10 +7,10 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **83/83**: referee 19, intents 19, escrow 18, market 11, budget 10, registry 6 |
-| `@pumasi/sdk` unit | `pnpm --filter @pumasi/sdk test` | nothing | **57/57** (9 files) |
+| `@pumasi/sdk` unit | `pnpm --filter @pumasi/sdk test` | nothing | **58/58** (9 files) |
 | `@pumasi/solver-sdk` unit | `pnpm --filter @pumasi/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@pumasi/agent` unit | `pnpm --filter @pumasi/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@pumasi/sdk` live | `pnpm --filter @pumasi/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that signs with them | **18/18** |
+| `@pumasi/sdk` live | `pnpm --filter @pumasi/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that signs with them | **21/21** |
 | `@pumasi/solver-sdk` live | `pnpm --filter @pumasi/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@pumasi/agent` live | `pnpm --filter @pumasi/agent test:testnet` | testnet; `PUMASI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **9/9** |
 | `@pumasi/mcp` live | `pnpm --filter @pumasi/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
@@ -23,7 +23,7 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-three unit suites (**141** tests); `pnpm test:testnet` runs the four live suites (**34** tests).
+three unit suites (**142** tests); `pnpm test:testnet` runs the four live suites (**37** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so the live suites run by hand.
@@ -88,8 +88,9 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
 - `events`: the hero settle tx's raw contract events decode to a typed `swap.settled` with every receipt number.
 - `horizon`, `scval`: the stored Horizon quote re-hashes to the on-chain `quote_hash` and its best path is `signed_min`; ScVal encoders (sorted struct keys, i128/u64/u32/Option) and 7-decimal conversions.
 
-- `fee`: the refundable margin is added on top of the simulated cost, never past what one transaction can carry; a cost over
-  that limit is refused in plain words; running out of refundable fee is told apart from every other failure.
+- `fee`: the refundable margin is added on top of the simulated cost and never pushes a call that fits a normal transaction
+  (429.4967295 XLM) out of it; one stroop over, the same call goes inside a fee bump, both signed; running out of refundable
+  fee is told apart from every other failure, inside a fee bump too.
 
 **solver-sdk unit**
 - `math`: 24 `router_get_amounts_out` results simulated on testnet over 1-, 2- and 3-hop paths, reproduced to the stroop from the reserves the router saw; the contract's per-hop formula passes the pair's K check and one more stroop would not.
@@ -107,6 +108,11 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
 
 **live**
 - Many reads in one request agree with single reads; two hires in the same ledger from fresh wallets both go through.
+- `fee-limit`, on Dec 22: just under the limit a normal transaction offers all 429.50 XLM
+  ([`3457ed50…`](https://stellar.expert/explorer/testnet/tx/3457ed509e14b98bacdf8b2bc3078646a07395c86dce5dd366bd53a735a6d994),
+  370.01 charged); past it a fee bump pays 435.00, once, although the reply to the send was thrown away
+  ([`f2426f23…`](https://stellar.expert/explorer/testnet/tx/f2426f23a1e23089c80ef06dac573a6dd31d75297a0598caf087e0dbba8d7fbd));
+  a wallet with 100 XLM is told the price and sends nothing.
 - Deployed contracts return typed records (registry solvers with `run_by_team`, intents wiring to Soroswap and Blend, the settled hero intent, budget caps); the market contract builds the same commitment bytes as the SDK; over-cap spends and bids on a settled intent come back as named errors; `readEvents` decodes the hero's post, two bids and settle; one real tx (`budget.fund` sent by the deployer, signed by the owner only through a V2 auth entry) and its refusal without the owner's signature.
 - The live router equals our math on 1-, 2- and 3-hop paths now; for both recorded settles, the plan the winning solver settled with predicted the on-chain `delivered` exactly.
 - Agent: a real MPP Charge round trip (402, signed USDC SAC transfer from Ava, 200 with a receipt whose tx is `successful` on Horizon); the agent server's read API against the deployed contracts (health, providers with reputation, a job equal to the escrow contract, the proof list); a paid call naming the revoked v1 budget refused before any 402; the 402 for the registered price; work on another provider's job refused after an on-chain check.

@@ -1,37 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { xdr } from "@stellar/stellar-sdk";
-import { FEE_LIMIT, FEE_MARGIN, PumasiError, feeFor, isFeeShort } from "../../src/index.js";
+import { Account, FeeBumpTransaction, Keypair, Operation, SorobanDataBuilder, Transaction, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
+import { FEE_LIMIT, FEE_MARGIN, TESTNET, feeFor, hashesOf, isFeeShort, payWith } from "../../src/index.js";
 
 const XLM = 10_000_000n;
+const ran = (r: xdr.InvokeHostFunctionResult) => [xdr.OperationResult.opInner(xdr.OperationResultTr.invokeHostFunction(r))];
 const result = (r: xdr.InvokeHostFunctionResult) =>
   xdr.TransactionResult.fromXDR(
-    new xdr.TransactionResult({
-      feeCharged: 100n,
-      result: xdr.TransactionResultResult.txFailed([xdr.OperationResult.opInner(xdr.OperationResultTr.invokeHostFunction(r))]),
-      ext: xdr.TransactionResultExt.v0(),
-    }).toXDR("base64"),
+    new xdr.TransactionResult({ feeCharged: 100n, result: xdr.TransactionResultResult.txFailed(ran(r)), ext: xdr.TransactionResultExt.v0() }).toXDR("base64"),
     "base64",
   );
+/** The same failure as the network files it when the call went inside a fee bump. */
+const bumped = (code: number) => {
+  const b = Buffer.alloc(80); // fee, txFeeBumpInnerFailed, inner hash, then the inner result
+  b.writeBigInt64BE(7_000_000_000n, 0);
+  b.writeInt32BE(-13, 8);
+  [-1, 1, 0, 24, code, 0].forEach((n, i) => b.writeInt32BE(n, 52 + 4 * i));
+  return xdr.TransactionResult.fromXDR(b);
+};
+
+const payer = Keypair.random();
+const plain = () =>
+  new TransactionBuilder(new Account(payer.publicKey(), "7"), { fee: "100", networkPassphrase: TESTNET.passphrase })
+    .addOperation(Operation.invokeContractFunction({ contract: TESTNET.xlm, function: "decimals", args: [] }))
+    .setTimeout(120)
+    .build();
+const sim = (stroops: bigint) =>
+  ({ _parsed: true, id: "1", latestLedger: 1, events: [], minResourceFee: String(stroops), transactionData: new SorobanDataBuilder(), result: { auth: [], retval: xdr.ScVal.scvVoid() } }) as unknown as rpc.Api.SimulateTransactionSuccessResponse;
+const offer = (stroops: bigint) => payWith(payer, plain(), sim(stroops), Number(feeFor(stroops).resource));
 
 describe("the fee a call offers", () => {
   it("adds a flat margin to the simulated fee and reports the cost without it", () => {
-    expect(feeFor(13n * XLM, "spend")).toEqual({ resource: 13n * XLM + FEE_MARGIN, cost: 13n * XLM + 100n });
+    expect(feeFor(13n * XLM)).toEqual({ resource: 13n * XLM + FEE_MARGIN, cost: 13n * XLM + 100n });
   });
-  it("never offers more than one transaction can carry", () => {
-    const f = feeFor(427n * XLM, "spend");
-    expect(f.resource + 100n).toBe(FEE_LIMIT);
-    expect(f.cost).toBe(427n * XLM + 100n);
-  });
-  it("refuses in plain words when the cost itself is over the limit", () => {
-    let e: unknown;
-    try {
-      feeFor(431n * XLM, "open_job");
-    } catch (x) {
-      e = x;
+  it("just under 429.5 XLM: a normal transaction, offering all one can carry", () => {
+    for (const asked of [427n * XLM, FEE_LIMIT - 100n]) {
+      expect(feeFor(asked).cost).toBe(asked + 100n);
+      const t = offer(asked);
+      expect(t).toBeInstanceOf(Transaction);
+      expect(BigInt(t.fee)).toBe(FEE_LIMIT);
+      expect(hashesOf(t)).toHaveLength(1);
     }
-    expect(e).toBeInstanceOf(PumasiError);
-    expect((e as PumasiError).detail.stage).toBe("fee");
-    expect((e as PumasiError).message).toBe("open_job: the network asks 431 XLM to store this right now and a transaction can carry 429 at most. Nothing was sent. Try again later.");
+  });
+  it("one stroop over: the same call in a fee bump, both signed, the inner one offering nothing", () => {
+    const asked = FEE_LIMIT - 99n;
+    const t = offer(asked) as FeeBumpTransaction;
+    expect(t).toBeInstanceOf(FeeBumpTransaction);
+    const inner = t.innerTransaction;
+    expect([BigInt(inner.fee), BigInt(t.fee)]).toEqual([0n, asked + FEE_MARGIN + 200n]);
+    for (const x of [t, inner]) expect(payer.verify(x.hash(), x.signatures[0].signature)).toBe(true);
+    expect([inner.sequence, JSON.stringify(inner.operations)]).toEqual([plain().sequence, JSON.stringify(plain().operations)]);
+    expect(new Set(hashesOf(t)).size).toBe(2);
   });
 });
 
@@ -40,5 +58,9 @@ describe("a fee that ran short", () => {
     expect(isFeeShort(result(xdr.InvokeHostFunctionResult.invokeHostFunctionInsufficientRefundableFee()))).toBe(true);
     expect(isFeeShort(result(xdr.InvokeHostFunctionResult.invokeHostFunctionTrapped()))).toBe(false);
     expect(isFeeShort(result(xdr.InvokeHostFunctionResult.invokeHostFunctionResourceLimitExceeded()))).toBe(false);
+  });
+  it("and inside a fee bump too", () => {
+    expect(isFeeShort(bumped(-5))).toBe(true);
+    expect(isFeeShort(bumped(-2))).toBe(false);
   });
 });
