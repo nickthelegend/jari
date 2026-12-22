@@ -21,6 +21,24 @@ export interface ToolCall {
   txs: ToolTx[];
 }
 
+const SAYS: Record<string, string> = {
+  list_providers: "Looked up who is for hire",
+  quote_provider: "Asked for a price",
+  open_job: "Opened a job",
+  deliver_and_verify: "Had the work checked",
+  post_swap_intent: "Posted a swap",
+  settle_status: "Waited for the swap",
+  budget_status: "Read the budget",
+  job_status: "Read the job",
+  list_bids: "Looked at the bids",
+  list_plans: "Looked at the plans",
+  subscribe: "Subscribed to a plan",
+  open_channel: "Opened a payment channel",
+  call_via_channel: "Paid through the channel",
+  call_provider: "Paid for one call",
+  revoke_budget: "Revoked the budget",
+};
+const words = (n: string) => SAYS[n] ?? (n[0].toUpperCase() + n.slice(1)).replace(/_/g, " ");
 const BLOCK = /cap|revoked|budget|server_cap|rate_limited/i;
 
 export function summarize(name: string, r: any): { text: string; chip?: string } {
@@ -65,19 +83,15 @@ export function ToolCallCard({ call }: { call: ToolCall }) {
         <span className="tool-icon" aria-hidden="true">
           <Icon name="tool" size={16} />
         </span>
-        <code className="tool-name">{call.name}</code>
-        <span className={`tool-status ${state}`}>
-          <span className="dot" aria-hidden="true" />
-          {state === "running" ? "running" : state === "ok" ? "ok" : state === "blocked" ? "blocked" : "failed"}
-        </span>
-        <span className="tool-ms mono">{res ? `${res.ms.toLocaleString("en-US")} ms` : ""}</span>
+        <span className="tool-name">{words(call.name)}</span>
+        {state === "ok" ? null : (
+          <span className={`tool-status ${state}`}>
+            <span className="dot" aria-hidden="true" />
+            {state}
+          </span>
+        )}
+        <span className="tool-ms">{res ? `${(res.ms / 1000).toFixed(1)} s` : ""}</span>
       </div>
-      {args !== "{}" ? (
-        <details className="tool-args">
-          <summary>Arguments</summary>
-          <pre className="mono">{args}</pre>
-        </details>
-      ) : null}
       {sum ? (
         <p className="tool-result small">
           {sum.text} {sum.chip ? <span className="chip chip-kaki">{sum.chip}</span> : null}
@@ -100,12 +114,17 @@ export function ToolCallCard({ call }: { call: ToolCall }) {
             <li key={t.hash}>
               <Icon name="chain" size={14} />
               <span className="small">{t.label}</span>
-              <span className="mono muted small">L{t.ledger.toLocaleString("en-US")}{t.latencyMs ? ` · ${(t.latencyMs / 1000).toFixed(1)} s` : ""}</span>
-              <TxLink hash={t.hash} />
+                            <TxLink hash={t.hash} />
             </li>
           ))}
         </ul>
       ) : null}
+      <details className="tool-args">
+        <summary>What she sent</summary>
+        <pre className="mono">
+          {call.name} {args}
+        </pre>
+      </details>
     </div>
   );
 }

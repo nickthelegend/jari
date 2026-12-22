@@ -7,12 +7,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ToolCallCard, type ToolCall } from "../ui/ToolCallCard";
 import { BudgetMeter, RevokeButton } from "../ui/BudgetMeter";
-import { Addr, Avatar, Icon, Status } from "../ui/primitives";
+import { Avatar, BtnIco, Icon } from "../ui/primitives";
 import { ErrorState, LoadingRows, SetupRequired } from "../ui/States";
 import { API, streamChat, useHealth, type ChatEvent } from "../data/api";
-import { AVA_BUDGET, chatRun, nameOf } from "../data/recorded";
+import { AVA_BUDGET, chatRun } from "../data/recorded";
 import { budget, useChain } from "../data/chain";
-import { dayLabel, isoShort } from "../data/format";
+import { dayLabel } from "../data/format";
 
 type Part = { kind: "text"; text: string } | { kind: "call"; call: ToolCall };
 interface Turn {
@@ -25,10 +25,10 @@ interface Turn {
 }
 
 const SUGGEST = [
-  "List the providers and quote the cheapest one for a schema-verified fact job",
-  "Get facts with exact quotes about https://en.wikipedia.org/wiki/Stellar_(payment_network), one milestone of 0.2 USDC",
-  "Swap 0.5 USDC to XLM with a swap intent and wait for it to settle",
-  "Show my budget status",
+  ["Find the cheapest worker", "List the providers and quote the cheapest one for a schema-verified fact job"],
+  ["Get quotes from a web page", "Get facts with exact quotes about https://en.wikipedia.org/wiki/Stellar_(payment_network), one milestone of 0.2 USDC"],
+  ["Swap 0.5 USDC to XLM", "Swap 0.5 USDC to XLM with a swap intent and wait for it to settle"],
+  ["Show what's left to spend", "Show my budget status"],
 ];
 
 /** Fold a stream of chat events into turns (used for live streams and the recording). */
@@ -98,7 +98,7 @@ function Bubble({ turn }: { turn: Turn }) {
       <div className="ava-head">
         <Avatar name="Ava" size={32} />
         <span className="small strong">Ava</span>
-        <span className="chip chip-muted">claude-haiku-5-5</span>
+        <span className="small muted">Claude Haiku 5.5</span>
         {!turn.done && !turn.error ? (
           <span className="tool-status running small">
             <span className="dot" /> working
@@ -120,9 +120,7 @@ function Bubble({ turn }: { turn: Turn }) {
         </p>
       ) : null}
       {turn.done && turn.usage ? (
-        <p className="mono small muted">
-          {turn.usage.inputTokens.toLocaleString("en-US")} in · {turn.usage.outputTokens.toLocaleString("en-US")} out tokens
-        </p>
+        <p className="small muted">{(turn.usage.inputTokens + turn.usage.outputTokens).toLocaleString("en-US")} tokens</p>
       ) : null}
     </div>
   );
@@ -133,9 +131,9 @@ function BudgetRail({ budgetId, health }: { budgetId: string; health: ReturnType
   return (
     <aside className="app-rail" aria-label="Budget">
       <div className="spread">
-        <p className="label">Ava's budget · live</p>
-        <a className="mono small" href={`https://stellar.expert/explorer/testnet/contract/${budgetId}`} target="_blank" rel="noreferrer">
-          {budgetId.slice(0, 8)}…
+        <h2 className="h3">Her budget</h2>
+        <a className="small" href={`https://stellar.expert/explorer/testnet/contract/${budgetId}`} target="_blank" rel="noreferrer">
+          Contract
         </a>
       </div>
       {q.status === "loading" ? <LoadingRows rows={3} height={44} label="Reading the budget contract…" /> : null}
@@ -154,12 +152,9 @@ function BudgetRail({ budgetId, health }: { budgetId: string; health: ReturnType
               ...(["job", "swap", "channel"] as const).map((k) => ({ label: k, spent: q.data.spentOn[k] ?? 0n, cap: q.data.status.caps.perKind[k] ?? 0n })),
             ]}
           />
-          <p className="small muted">
-            Owner <Addr a={q.data.status.owner} plain /> · agent <Addr a={q.data.status.agent} plain />
-          </p>
           <RevokeButton budgetId={budgetId} owner={q.data.status.owner} health={health} disabled={q.data.status.revoked} />
           <Link to="/budget" className="small">
-            Caps per provider and kind, spends and revokes
+            Every cap, spend and revoke
           </Link>
         </>
       ) : null}
@@ -213,54 +208,29 @@ export function AppChat() {
 
   const at = chatRun?.data.startedAt as string;
   return (
-    <div className="app-page">
-      <div className="wrap app-grid">
+    <div className="app-grid">
         <section className="app-main" aria-label="Chat with Ava">
-          <header className="app-head">
-            <div className="row">
-              <Avatar name="Ava" size={56} />
-              <div>
-                <h1 className="h3">Ava, buyer agent</h1>
-                <p className="small muted">Claude Haiku with Pumasi tools. Every money step goes through the owner's budget on testnet.</p>
-              </div>
-            </div>
-            <span className="app-conn">
-              {health.state === "checking" ? (
-                <Status s="Pending">checking server</Status>
-              ) : up ? (
-                <Status s={ready ? "Completed" : "Failed"}>{ready ? "agent server connected" : "server up · no model key"}</Status>
-              ) : (
-                <Status s="Failed">agent server offline</Status>
-              )}
-            </span>
-          </header>
-
-          {health.state === "down" ? (
-            <SetupRequired what="Start the agent server to chat with Ava" command="pnpm agent">
-              <p className="small muted">
-                The app looks for it at <code className="kbd">{API}</code> (<code className="kbd">VITE_PUMASI_API</code>; the server reads <code className="kbd">PORT</code> from <code className="kbd">.env</code>). {health.error}.
-              </p>
-              <button type="button" className="btn btn-outline btn-sm" onClick={health.recheck}>
-                Check again
-              </button>
-            </SetupRequired>
-          ) : null}
-          {up && !ready ? <SetupRequired what="Ava needs a Claude key on the agent server" env="ANTHROPIC_API_KEY" compact /> : null}
-
           <div className="chat-log" aria-live="polite">
-            {ready && turns.length === 0 ? (
-              <div className="chat-ready">
-                <img className="chat-ready-art" src="/art/empty-chat.webp" alt="" width={140} height={140} />
-                <p className="h3 row">
-                  <span className="ready-dot" aria-hidden="true" /> Ava is ready
-                </p>
-                <p className="small muted">Waiting for your instructions. Each money step is a real testnet tx through the budget on the right.</p>
-                <div className="suggest">
-                  {SUGGEST.map((s) => (
-                    <button key={s} type="button" className="suggest-chip" onClick={() => send(s)}>
-                      {s}
-                    </button>
-                  ))}
+            {turns.length === 0 ? (
+              <div className="ava-hello">
+                <img src="/art/av-ava.webp" alt="" width={360} height={360} />
+                <div>
+                  <h2 className="h1">{ready ? "What do you need done?" : "Watch what she did last time"}</h2>
+                  <p>{ready ? "Every money step is a real testnet transaction, paid from the budget beside this." : `Her last real session${at ? `, on ${dayLabel(at)}` : ""}, played back below. Talking to her live needs a Claude key.`}</p>
+                  {ready ? (
+                    <div className="suggest">
+                      {SUGGEST.map(([label, full]) => (
+                        <button key={label} type="button" className="suggest-chip" onClick={() => send(full)}>
+                          {label}
+                          <Icon name="arrow" size={18} />
+                        </button>
+                      ))}
+                    </div>
+                  ) : health.state === "checking" ? null : (
+                    <Link to="/app" className="btn btn-primary">
+                      Hire a worker with no key <BtnIco />
+                    </Link>
+                  )}
                 </div>
               </div>
             ) : null}
@@ -270,12 +240,7 @@ export function AppChat() {
             <div ref={endRef} />
             {!ready && health.state !== "checking" ? (
               <div className="recording">
-                <div className="recording-bar">
-                  <span className="chip chip-kaki">Recording, not live</span>
-                  <span className="small muted">
-                    Ava's last real session, {at ? `${dayLabel(at)} ${isoShort(at).slice(11)}` : ""} · {chatRun?.file} · budget {nameOf(chatRun?.data.budget) ?? chatRun?.data.budget}
-                  </span>
-                </div>
+                <p className="recording-bar">A recording, not live</p>
                 {recording.map((t, i) => (
                   <Bubble key={i} turn={t} />
                 ))}
@@ -283,8 +248,20 @@ export function AppChat() {
             ) : null}
           </div>
 
+          {health.state === "down" ? (
+            <SetupRequired what="Talk to her live" command="pnpm start">
+              <p className="small muted">
+                With <code className="kbd">ANTHROPIC_API_KEY</code> in <code className="kbd">.env</code>. No agent server answered at <code className="kbd">{API}</code>.
+              </p>
+              <button type="button" className="btn btn-outline btn-sm" onClick={health.recheck}>
+                Check again
+              </button>
+            </SetupRequired>
+          ) : null}
+          {up && !ready ? <SetupRequired what="Talk to her live" env="ANTHROPIC_API_KEY" compact /> : null}
+
           <form
-            className={`composer ${ready ? "live" : ""}`}
+            className={`composer ${ready && turns.length ? "live" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
               void send(input);
@@ -298,7 +275,7 @@ export function AppChat() {
               className="composer-input"
               rows={2}
               value={input}
-              placeholder={ready ? "Ask Ava to hire, verify, swap or check the budget…" : "Start the agent server (pnpm agent) to chat"}
+              placeholder={ready ? "Ask Ava to hire, verify, swap or check the budget…" : "Needs a Claude key to chat"}
               disabled={!ready || busy}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -312,10 +289,9 @@ export function AppChat() {
               <Icon name="send" size={20} weight="bold" />
             </button>
           </form>
-          <p className="small muted composer-note">Server-side caps: 3 USDC per job, 3 USDC per swap, 10 USDC a day across all sessions, whatever the model says.</p>
+          <p className="small muted composer-note">She cannot spend more than 3 USDC on a job or a swap, or 10 USDC a day, whatever she decides.</p>
         </section>
         <BudgetRail budgetId={budgetId} health={health} />
       </div>
-    </div>
   );
 }
