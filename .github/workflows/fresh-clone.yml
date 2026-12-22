@@ -53,11 +53,11 @@ jobs:
         working-directory: jari
         run: |
           pnpm start > ../start.log 2>&1 &
-          up() { for i in $(seq 1 400); do grep -q "Jari is running" ../start.log && return 0; sleep 1; done; return 1; }
+          export START=$!
+          up() { while kill -0 $START; do grep -q "Jari is running" ../start.log && return 0; sleep 1; done; return 1; }
           export -f up
           ok=0; timed "pnpm start, the first time" bash -c up || ok=$?
           cat ../start.log
-          [ $ok = 0 ] || { cat /etc/hosts; cd packages/web; (timeout 60 node node_modules/vite/bin/vite.js --port 5299 --strictPort --debug 2>&1 | tail -80) & sleep 30; curl -sv localhost:5299/ 2>&1 | head -40; }
           exit $ok
       - name: The pages open
         run: |
