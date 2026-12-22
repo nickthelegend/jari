@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { RefereeWorker, TESTNET, WORKERS, ensureFunded, readEvents, tokenBalance, type Job, type RefAnswer, type RefTask, type Verdict, type WorkerId } from "@pumasi/sdk";
 import { P, errText, forget } from "./chain";
-import { API } from "./api";
+import { api } from "./api";
 import { localKey } from "./local";
 
 export type HireWorker = WorkerId | "you";
@@ -27,7 +27,7 @@ const pageEvents = new Set<(worker: WorkerId, reason: string) => void>();
 
 async function serverWorkers(): Promise<WorkerRow[] | null> {
   try {
-    const r = await fetch(`${API}/api/workers`, { signal: AbortSignal.timeout(2500) });
+    const r = await api("/api/workers", { signal: AbortSignal.timeout(2500) });
     if (!r.ok) return null;
     const j = (await r.json()) as { referee: string; workers: { id: WorkerId; address: string; state: string }[] };
     const ready = j.workers.filter((w) => w.state === "ready");
@@ -69,7 +69,7 @@ export function workerPool(): Promise<WorkerPool> {
 }
 async function serverUp() {
   try {
-    return (await fetch(`${API}/api/workers`, { signal: AbortSignal.timeout(2500) })).ok;
+    return (await api("/api/workers", { signal: AbortSignal.timeout(2500) })).ok;
   } catch {
     return false;
   }

@@ -1,0 +1,82 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.94.0
+        with:
+          targets: wasm32v1-none
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            packages/contracts/target
+          key: cargo-${{ runner.os }}-1.94.0-${{ hashFiles('packages/contracts/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-1.94.0-
+      - name: Contract tests
+        run: cargo test --release --locked
+        working-directory: packages/contracts
+        env:
+          # same tests and overflow checks as the release profile, without the slow size optimisation
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "256"
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
+      - name: The contracts compile to wasm
+        run: cargo build --release --locked --target wasm32v1-none -p pumasi-registry -p pumasi-escrow -p pumasi-intents -p pumasi-market -p pumasi-budget -p pumasi-referee
+        working-directory: packages/contracts
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.29.2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Unit tests
+        run: pnpm test
+      - name: Typecheck
+        run: pnpm run typecheck
+      - name: Build the web app
+        run: pnpm --filter @pumasi/web run build
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the container
+        run: docker compose build
+      - name: It serves the app and both keyless workers
+        run: |
+          docker compose up -d
+          for i in $(seq 1 45); do curl -fsS localhost:8787/api/workers && break; sleep 2; done
+          curl -fsS localhost:8787/ | grep -q "<title>"
+          curl -fsS localhost:8787/jobs/29 | grep -q "<title>"
+          curl -fsS localhost:8787/api/workers | grep -q quill
+      - name: Logs and a clean stop
+        if: always()
+        run: |
+          docker compose logs --tail 60
+          docker compose down

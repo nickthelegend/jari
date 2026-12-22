@@ -1,12 +1,17 @@
 /**
  * The agent server API (packages/agent): health, Ava's chat over SSE and the owner
- * revoke route. VITE_PUMASI_API, default http://localhost:8787 (the port `pnpm agent` listens on). When it is not
- * reachable the UI shows "Setup required: start the agent server (pnpm agent)".
+ * revoke route. VITE_PUMASI_API says where it is: an address (default http://localhost:8787, the port `pnpm agent`
+ * listens on), "same-origin" when that server also serves this page, or "off" for a static copy with no server.
+ * When it does not answer, everything that needs no key still works and Ava shows "Setup required".
  */
 import { NAMES } from "./recorded";
 import { useCallback, useEffect, useState } from "react";
 
-export const API = ((import.meta.env.VITE_PUMASI_API as string | undefined) ?? "http://localhost:8787").replace(/\/$/, "");
+const AT = (import.meta.env.VITE_PUMASI_API as string | undefined) || "http://localhost:8787";
+/** Base address as shown to people and used for requests. */
+export const API = AT === "same-origin" ? location.origin : AT === "off" ? "" : AT.replace(/\/$/, "");
+/** One request to the agent server. A static copy has none, and says so without a network call. */
+export const api = (path: string, init?: RequestInit) => (AT === "off" ? Promise.reject(new Error("this copy of the site runs without an agent server")) : fetch(`${API}${path}`, init));
 
 export interface Health {
   ok: boolean;
@@ -30,7 +35,7 @@ async function fetchHealth(): Promise<HealthState> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 4000);
   try {
-    const r = await fetch(`${API}/api/health`, { signal: ctl.signal });
+    const r = await api("/api/health", { signal: ctl.signal });
     if (!r.ok) return { state: "down", error: `GET ${API}/api/health answered HTTP ${r.status}` };
     const health = (await r.json()) as Health;
     // a server that made its own identities tells us their names
@@ -40,7 +45,7 @@ async function fetchHealth(): Promise<HealthState> {
     return { state: "up", health };
   } catch (e) {
     const msg = (e as Error).name === "AbortError" ? "no answer within 4 s" : (e as Error).message;
-    return { state: "down", error: `${API} is not reachable (${msg})` };
+    return { state: "down", error: `${API || "the agent server"} is not reachable (${msg})` };
   } finally {
     clearTimeout(t);
   }
@@ -75,7 +80,7 @@ export type ChatEvent =
 
 /** POST /api/chat and parse the SSE stream; resolves when the server ends it. */
 export async function streamChat(message: string, sessionId: string | undefined, on: (e: ChatEvent) => void, signal?: AbortSignal) {
-  const r = await fetch(`${API}/api/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, sessionId }), signal });
+  const r = await api("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, sessionId }), signal });
   if (!r.ok || !r.body) {
     const j: any = await r.json().catch(() => ({}));
     throw new Error(j.error ? `${j.error}${j.code ? ` (${j.code})` : ""}` : `HTTP ${r.status}`);
@@ -109,7 +114,7 @@ export async function streamChat(message: string, sessionId: string | undefined,
 
 /** Owner route: one revoke tx, signed by the server's owner key (this machine or owner token only). */
 export async function ownerRevoke(budgetId: string) {
-  const r = await fetch(`${API}/api/owner/revoke`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: budgetId }) });
+  const r = await api("/api/owner/revoke", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: budgetId }) });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`${j.error ?? `HTTP ${r.status}`}${j.code ? ` (${j.code})` : ""}`);
   return j as { revoked: boolean; returned: string; channelsClosing: string[]; tx: { hash: string; ledger: number; latencyMs: number; explorer: string } };

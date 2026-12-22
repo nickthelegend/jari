@@ -251,7 +251,7 @@ export function AppChat() {
           {health.state === "down" ? (
             <SetupRequired what="Talk to her live" command="pnpm start">
               <p className="small muted">
-                With <code className="kbd">ANTHROPIC_API_KEY</code> in <code className="kbd">.env</code>. No agent server answered at <code className="kbd">{API}</code>.
+                With <code className="kbd">ANTHROPIC_API_KEY</code> in <code className="kbd">.env</code>. {API ? <>No agent server answered at <code className="kbd">{API}</code>.</> : "This copy of the site runs without an agent server."}
               </p>
               <button type="button" className="btn btn-outline btn-sm" onClick={health.recheck}>
                 Check again

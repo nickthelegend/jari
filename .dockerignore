@@ -1,0 +1,13 @@
+.git
+.github
+.env
+.env.*
+.pumasi
+**/node_modules
+**/dist
+**/target
+**/data/
+**/.vite
+packages/contracts
+docs
+*.log

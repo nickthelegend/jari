@@ -1,0 +1,17 @@
+# docker compose up --build, then open http://localhost:8787
+services:
+  pumasi:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      # all optional: without them the hire desk, the solver and every page still work
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # needed to press "Revoke" from outside the container
+      PUMASI_OWNER_TOKEN: ${PUMASI_OWNER_TOKEN:-}
+    volumes:
+      - pumasi:/data
+    init: true
+    stop_grace_period: 5s
+volumes:
+  pumasi:

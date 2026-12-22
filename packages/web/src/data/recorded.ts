@@ -86,7 +86,7 @@ export interface ProofRow {
 function areaOf(label: string): Area {
   const l = label.toLowerCase();
   if (/mpp charge|per call with mpp/.test(l)) return "Paid calls";
-  if (/wasm upload|deploy |trustline|register\(|set_reporter|set_blend|: buy \d/.test(l)) return "Setup";
+  if (/wasm upload|deploy |joins the registry|accounts with usdc|trustline|register\(|set_reporter|set_blend|: buy \d/.test(l)) return "Setup";
   if (/revoke|sweep the revoked|funds the budget|budget\.fund|: fund \(/.test(l)) return "Budget";
   if (/channel|plan #|lists plan|wholesale|subscribes|sub #|cancels sub|royalt/.test(l)) return "Plans";
   if (/job #|milestone|attests|task #|submission|purchase|delivers|arbiter|buyerreview/.test(l)) return "Escrow";
