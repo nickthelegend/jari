@@ -26,6 +26,7 @@
  *    the referee contract, hashed and judged again here, and compared with
  *    the hashes and the money in the escrow; every runs/solver-*.json intent
  *    has its floor record, reference and split worked out again.
+ * 6. Every Jari run: verify-jari.ts.
  *
  * Labelled refusals are checked by their decoded contract error
  * (e.g. "budget.CapPerKind expected") while RPC retains the tx.
@@ -38,6 +39,7 @@ import { TESTNET, horizonTx, moneyChecks, refereeChecks, sha256Hex, verdictText,
 import { ROOT, jari, readJson } from "./lib.ts";
 import { recordedSettles, recordedTxs, runFiles, type RecordedTx } from "./runs.ts";
 import { checkPools } from "./pools-not-ours.ts";
+import { jariTxs, verifyJari } from "./verify-jari.ts";
 
 const p = jari();
 // every budget a recorded run deployed is a Jari budget: name its errors
@@ -54,7 +56,7 @@ const fail = (m: string) => {
 };
 
 // ------------------------------------------------------------------ 1
-console.log("== 1/5 transactions on Horizon testnet");
+console.log("== 1/6 transactions on Horizon testnet");
 const claims: RecordedTx[] = [];
 const seen = new Set<string>();
 const add = (t: RecordedTx) => {
@@ -79,6 +81,7 @@ for (const r of (d as any).retired ?? []) {
 for (const s of d.setup) add({ file: "deployments/testnet.json", label: s.label, hash: s.hash, ledger: s.ledger, expect: "success" });
 for (const a of Object.values<any>((d as any).agents ?? {})) if (a.register) add({ file: "deployments/testnet.json", label: a.register.label, hash: a.register.hash, ledger: a.register.ledger, expect: "success" });
 for (const t of recordedTxs()) add(t);
+for (const t of jariTxs()) add(t);
 
 let okCount = 0;
 for (const c of claims) {
@@ -117,7 +120,7 @@ for (const c of claims) {
 console.log(`${okCount}/${claims.length} transactions match their labels`);
 
 // ------------------------------------------------------------------ 2
-console.log("\n== 2/5 settle receipts");
+console.log("\n== 2/6 settle receipts");
 const settles = recordedSettles();
 for (const s of settles) {
   const tagged = `${s.file} ${s.part} intent #${s.intentId}`;
@@ -185,12 +188,12 @@ for (const s of settles) {
 }
 
 // ------------------------------------------------------------------ 3
-console.log("\n== 3/5 pools are not ours");
+console.log("\n== 3/6 pools are not ours");
 const pools = await checkPools((l) => console.log(l));
 if (!pools.ok) failures += pools.rows.filter((r) => !r.ok).length;
 
 // ------------------------------------------------------------------ 4
-console.log("\n== 4/5 e2e runs: escrow, royalties, refunds, purchases, yield, revoke");
+console.log("\n== 4/6 e2e runs: escrow, royalties, refunds, purchases, yield, revoke");
 let e2eChecks = 0;
 const check = (okv: boolean, what: string) => {
   e2eChecks++;
@@ -298,7 +301,7 @@ for (const f of runFiles().filter((x) => /\/e2e-[^/]+\.json$/.test(x))) {
 console.log(`${e2eChecks} e2e checks`);
 
 // ------------------------------------------------------------------ 5
-console.log("\n== 5/5 keyless runs: every referee job and guest solver intent re-derived from chain");
+console.log("\n== 5/6 keyless runs: every referee job and guest solver intent re-derived from chain");
 let refJobs = 0;
 for (const f of runFiles().filter((x) => /\/hire-[^/]+\.json$/.test(x))) {
   for (const rj of readJson(f).jobs) {
@@ -324,5 +327,13 @@ for (const f of runFiles().filter((x) => /\/solver-[^/]+\.json$/.test(x))) {
   ok ? console.log(`ok    ${what}`) : fail(`${f.slice(ROOT.length)} ${what}`);
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : `\nall checks passed: ${claims.length} transactions, ${settles.length} settles, ${pools.rows.length} pairs, ${refJobs} referee jobs`);
+// ------------------------------------------------------------------ 6
+console.log("\n== 6/6 Jari: answers, signatures, seats and money");
+let jariChecks = 0;
+await verifyJari((ok, what) => {
+  jariChecks++;
+  ok ? console.log(`ok    ${what}`) : fail(what);
+});
+
+console.log(failures ? `\n${failures} check(s) FAILED` : `\nall checks passed: ${claims.length} transactions, ${settles.length} settles, ${pools.rows.length} pairs, ${refJobs} referee jobs, ${jariChecks} checks of Jari's runs`);
 process.exit(failures ? 1 : 0);
