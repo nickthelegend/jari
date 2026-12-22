@@ -18,10 +18,12 @@ export interface GuestState {
   done: Partial<Record<GuestStep, GuestUpdate>>;
   result?: GuestResult;
   error?: string;
+  /** Network cost of every transaction signed so far, simulated just before each (stroops). */
+  cost: bigint;
   /** Seconds since the button was pressed; stops at the settle. */
   secs: number;
 }
-const idle = (): GuestState => ({ phase: "idle", started: new Set(), done: {}, secs: 0 });
+const idle = (): GuestState => ({ phase: "idle", started: new Set(), done: {}, cost: 0n, secs: 0 });
 
 export const guestName = (address: string) => `Guest ${address.slice(-4)}`;
 
@@ -46,6 +48,7 @@ export function useGuestSolver() {
         solver: solver.current,
         name: guestName(solver.current.publicKey()),
         runByTeam: TEAM_RUN,
+        onCost: (_, c) => put((s) => ({ ...s, cost: s.cost + c })),
         onUpdate: (u) => put((s) => (u.state === "start" ? { ...s, started: new Set([...s.started, u.step]) } : { ...s, done: { ...s.done, [u.step]: u } })),
       });
       forget("intents", "agents:1", `intent:${result.intent}`);

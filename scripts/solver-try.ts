@@ -38,6 +38,7 @@ const r = await runGuestSolver({
   name,
   runByTeam: team,
   amountIn,
+  onCost: (step, c) => console.log(`${secs()}  signing ${step}: the network takes about ${fromUnits(c)} XLM`),
   onUpdate: (u) => {
     if (u.state !== "done") return;
     console.log(`${secs()}  ${TEXT[u.step](u)}`);

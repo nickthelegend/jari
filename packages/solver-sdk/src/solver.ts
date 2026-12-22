@@ -103,7 +103,7 @@ export class Solver {
    * reach the reference or beat the current best bid. `force` bids exactly
    * that amount regardless of the plan (used only for labelled refusals).
    */
-  async bid(i: Intent, force?: bigint) {
+  async bid(i: Intent, force?: bigint, onCost?: (stroops: bigint) => void) {
     const q = await this.quote(i);
     this.log("plan", { intent: s(i.id), strategy: this.o.strategy, ...this.planLog(q) });
     const latest = await this.o.chain.server.getLatestLedger();
@@ -124,7 +124,7 @@ export class Solver {
         return null;
       }
     }
-    const r = await this.o.intents.bid(this.o.keypair, i.id, promise, { label: `${this.o.name} bid` });
+    const r = await this.o.intents.bid(this.o.keypair, i.id, promise, { label: `${this.o.name} bid`, onCost });
     this.log("bid", { intent: s(i.id), promisedOut: s(promise), forced: force !== undefined, hash: r.hash, ledger: r.ledger, latencyMs: r.latencyMs });
     return { quote: q, promise, hash: r.hash, ledger: r.ledger };
   }
@@ -138,7 +138,7 @@ export class Solver {
   }
 
   /** Settle as the winner with a plan made on reserves refreshed right now. */
-  async settle(i: Intent, plan?: Plan): Promise<{ receipt: Receipt; hash: string; ledger: number; latencyMs: number; plan: Plan }> {
+  async settle(i: Intent, plan?: Plan, onCost?: (stroops: bigint) => void): Promise<{ receipt: Receipt; hash: string; ledger: number; latencyMs: number; plan: Plan }> {
     let p = plan;
     if (!p) {
       const q = await this.quote(i);
@@ -150,7 +150,7 @@ export class Solver {
       this.o.keypair,
       i.id,
       p.legs.map((l) => ({ amountIn: l.amountIn, pairs: l.pairs })),
-      { label: `${this.o.name} settle` },
+      { label: `${this.o.name} settle`, onCost },
     );
     this.log("settle", {
       intent: s(i.id),
