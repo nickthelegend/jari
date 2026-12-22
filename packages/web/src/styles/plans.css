@@ -9,7 +9,7 @@
 /* the picked ticket stays at the front of the counter, the other steps back */
 .tk:not([data-on], .tk-wait) { scale: 0.9; filter: brightness(0.72); }
 @media (hover: hover) and (pointer: fine) { .tk:not([data-on], .tk-wait):hover { filter: brightness(1); } }
-.tk-bust { position: absolute !important; z-index: 1; left: calc(var(--w) * 0.5); bottom: calc(var(--th) * 0.12); height: calc(var(--th) * 1.58); }
+.tk-bust { position: absolute !important; z-index: 1; left: calc(var(--w) * 0.5); bottom: calc(var(--th) * 0.12); clip-path: inset(-30% -30% 47% -30%); /* only what stands above the ticket: nothing shows through the tear line */ height: calc(var(--th) * 1.58); }
 .tk[data-kind="black"] .tk-bust { left: calc(var(--w) * 0.2); }
 .tk-bust .stand-floor, .tk-bust::before { display: none !important; }
 .tk-slab { position: relative; z-index: 2; display: flex; padding: 0; border: 0; background: none; color: #020202; font-family: var(--font-sans); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
