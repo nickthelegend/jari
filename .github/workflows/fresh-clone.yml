@@ -61,8 +61,8 @@ jobs:
           exit $ok
       - name: The pages open
         run: |
-          url=$(grep -oE 'http://localhost:[0-9]+' start.log | head -1)
-          for p in / /traders /split /agents /my-agent /docs; do curl -sf "$url$p" | grep -q "<title>Jari" && echo "ok $p" || exit 1; done
+          url=$(sed -n 's/.*Jari is running: *//p' start.log)
+          for p in / /traders /split /agents /my-agent /docs; do curl -sf "$url$p" | grep "<title>Jari" > /dev/null && echo "ok $p" || exit 1; done
       - name: This computer's own agents, and why some are offline
         run: |
           sleep 20
