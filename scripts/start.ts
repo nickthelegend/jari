@@ -3,7 +3,9 @@
  *
  * Builds the workspace packages, starts the agent server (with the keyless
  * workers Quill and Smudge) and the web app on free ports, and prints one URL.
- * Ctrl-C stops both.
+ * The page opens as soon as the web app is up: it reads public Stellar data by
+ * itself, so a testnet that refuses writes, or an agent server that cannot
+ * start, never keeps it closed. Ctrl-C stops both.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
@@ -36,7 +38,7 @@ async function stop(code: number) {
 process.on("SIGINT", () => void stop(0));
 process.on("SIGTERM", () => void stop(0));
 
-function run(name: string, args: string[], cwd: string, env: Record<string, string>, show: (line: string) => boolean) {
+function run(name: string, args: string[], cwd: string, env: Record<string, string>, show: (line: string) => boolean, onExit?: () => void) {
   // its own process group, so Ctrl-C reaches this script first and children stop in order
   const proc = spawn(process.execPath, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"], detached: true });
   const print = (b: Buffer) => {
@@ -47,21 +49,22 @@ function run(name: string, args: string[], cwd: string, env: Record<string, stri
   proc.once("exit", (code) => {
     if (stopping) return;
     console.error(`\n${name} stopped by itself (exit ${code}).`);
-    void stop(1);
+    if (onExit) onExit();
+    else void stop(1);
   });
   children.push({ name, proc });
 }
 
-async function waitFor(url: string, what: string, secs = 60) {
-  for (let i = 0; i < secs * 2 && !stopping; i++) {
+async function waitFor(url: string, secs: number, go = () => true): Promise<boolean> {
+  for (let i = 0; i < secs * 2 && !stopping && go(); i++) {
     try {
-      if ((await fetch(url)).ok) return;
+      if ((await fetch(url)).ok) return true;
     } catch {
       /* not up yet */
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  if (!stopping) throw new Error(`${what} did not answer on ${url} in ${secs} s`);
+  return false;
 }
 
 console.log("Building the packages…");
@@ -76,22 +79,24 @@ const api = await freePort(Number(process.env.PORT ?? 8787));
 const web = await freePort(Number(process.env.PUMASI_WEB_PORT ?? 5188));
 const apiUrl = `http://localhost:${api}`;
 const webUrl = `http://localhost:${web}`;
-try {
-  console.log("Starting the agent server and the two keyless workers…");
-  run("The agent server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, () => true);
-  run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_PUMASI_API: apiUrl }, (l) => /error/i.test(l));
-  await Promise.all([waitFor(`${apiUrl}/api/workers`, "the agent server", 300), waitFor(webUrl, "the web app")]);
-  const h: any = await (await fetch(`${apiUrl}/api/health`)).json();
-  console.log(`
+let serverUp = true;
+console.log("Starting the agent server, the two keyless workers and the web app…");
+run("The agent server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, () => true, () => (serverUp = false));
+run("The web app", ["node_modules/vite/bin/vite.js", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_PUMASI_API: apiUrl }, (l) => /error/i.test(l));
+if (!(await waitFor(webUrl, 60))) {
+  if (!stopping) console.error(`\nThe web app did not answer on ${webUrl} in 60 s.`);
+  await stop(1);
+}
+console.log(`
   Pumasi is running:  ${webUrl}
 
   Hire a worker, no key needed:  ${webUrl}/app
   Run a solver, no key needed:   ${webUrl}/solvers
-  Ava, the Claude buyer agent:   ${h.anthropic === "ready" ? "ready" : "Setup required (ANTHROPIC_API_KEY); everything else works without it"}
 
   Ctrl-C stops everything.
 `);
-} catch (e) {
-  if (!stopping) console.error(`\n${(e as Error).message}`);
-  await stop(1);
-}
+if (await waitFor(`${apiUrl}/api/workers`, 300, () => serverUp)) {
+  const h: any = await fetch(`${apiUrl}/api/health`).then((r) => r.json(), () => null);
+  const ava = h?.anthropic !== "ready" ? "Setup required (ANTHROPIC_API_KEY)" : h.owner !== "ready" ? "waiting for testnet to make her accounts; start again to retry" : "ready";
+  console.log(`  Ava, the Claude buyer agent:  ${ava}`);
+} else if (!stopping) console.error("  The agent server is not up. The page still works: it reads the chain and hires by itself. Only Ava needs the server.");
