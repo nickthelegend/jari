@@ -195,11 +195,11 @@ export function toAgentRecord(ref: AgentRef, v: xdr.ScVal, now: number): AgentRe
   };
 }
 
-/** Percent with two decimals, always rounded down: a gain never looks larger than it is, nor a loss smaller. */
+/** Percent with four decimals, always rounded down: a gain never looks larger than it is, nor a loss smaller. */
 function pct(part: bigint, whole: bigint): number {
-  const x = part * 10_000n;
+  const x = part * 1_000_000n;
   const q = x / whole;
-  return Number(x < 0n && x % whole !== 0n ? q - 1n : q) / 100;
+  return Number(x < 0n && x % whole !== 0n ? q - 1n : q) / 10_000;
 }
 
 const nowSecs = () => Math.floor(Date.now() / 1000);

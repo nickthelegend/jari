@@ -4,7 +4,13 @@ import { m as motion, useReducedMotion } from "motion/react";
 import { RECORD, type Call } from "@jari/sdk";
 import { when } from "../data/format";
 
-export const signed = (pct: number) => `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`;
+/** Rounded down, like the contract's own worst fall: a gain never looks larger than it is, nor a loss smaller. */
+const withSign = (pct: number, digits: number) => {
+  const shown = Math.floor(pct * 10 ** digits + 1e-6) / 10 ** digits;
+  return `${shown > 0 ? "+" : shown < 0 ? "−" : ""}${Math.abs(shown).toFixed(digits)}%`;
+};
+/** Two decimals, and a third for what is smaller than 0.1%, where rounding would change the picture. */
+export const signed = (pct: number) => withSign(pct, pct !== 0 && Math.abs(pct) < 0.1 ? 3 : 2);
 const START = Number(RECORD.account);
 const accountPct = (c: Call) => ((Number(c.account) - START) / START) * 100;
 const PAD = { top: 14, right: 12, bottom: 4, left: 0 };
@@ -80,7 +86,7 @@ export function Curve({ calls, small = false }: { calls: Call[]; small?: boolean
           <circle cx={x(at ?? last)} cy={y(pts[at ?? last])} r={small ? 3.5 : 5} className="t-dot" />
         </svg>
       ) : null}
-      {small || !w ? null : ticks.map((t) => <span key={t} className="t-tick" style={{ top: y(t) }}>{Math.abs(t) < 1e-9 ? "0%" : signed(t)}</span>)}
+      {small || !w ? null : ticks.map((t) => <span key={t} className="t-tick" style={{ top: y(t) }}>{Math.abs(t) < 1e-9 ? "0%" : withSign(t, ticks[1] - ticks[0] < 0.0099 ? 3 : 2)}</span>)}
       {shown && at !== null ? (
         <div className="t-tip" style={x(at) > w / 2 ? { right: w - x(at) + 14 } : { left: x(at) + 14 }}>
           <b>{signed(pts[at])}</b>
