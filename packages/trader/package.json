@@ -1,0 +1,29 @@
+{
+  "name": "@jari/trader",
+  "version": "0.1.0",
+  "description": "Jari's own trading agents: they seal a call on Stellar before the outcome is known, open it when it ends, and pass it to their renters.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "bin": { "jari-trader": "./dist/main.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js",
+    "test": "vitest run test/unit",
+    "test:testnet": "vitest run test/testnet --no-file-parallelism"
+  },
+  "dependencies": {
+    "@jari/node": "workspace:*",
+    "@jari/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

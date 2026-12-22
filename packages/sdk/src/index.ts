@@ -29,3 +29,5 @@ export { BudgetClient, capsScVal, demoCaps, deployBudgetContract, type SpendCall
 export * from "./seat.js";
 export * from "./edits.js";
 export * from "./ask.js";
+export * from "./record.js";
+export * from "./split.js";

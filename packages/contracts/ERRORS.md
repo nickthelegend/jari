@@ -166,3 +166,36 @@ These abort the transaction with a host error instead of a contract code. Client
 | 7 | `NotReferee` | attach() on a milestone that does not list this contract as a verifier. |
 
 A failed check is not an error: `check` returns a `Verdict` with a code (0 pass, 1 too few quotes, 2 too short, 3 not in the text, 4 without the word, 5 overlapping, 6 bad invoice line, 7 wrong total) and the escrow refunds the buyer. A second `check` is refused by the escrow (`NotDelivered` or `JobNotOpen`).
+
+## record (`jari-record`)
+
+| Code | Name | Meaning |
+|---:|---|---|
+| 1 | `NotFound` | No agent with this owner and number. |
+| 2 | `BadNumber` | open() with a number that is taken, or that skips one. |
+| 3 | `BadIndex` | commit() with an index that is not the next one. |
+| 4 | `BadSize` | The size is under 1% of the account, or more than the account has free. |
+| 5 | `BadHold` | The hold is not 30 minutes to 12 hours in steps of 5 minutes, or it ends before an open call does. |
+| 6 | `TooManyOpen` | Three calls are open. |
+| 7 | `NoneOpen` | No call is open. |
+| 8 | `NotEnded` | The oldest open call has not ended. |
+| 9 | `TooLate` | The time to open the oldest call is over: it is a miss. |
+| 10 | `BadSeal` | This does not open the oldest call's seal. |
+| 11 | `NoPrice` | Reflector has no price for a tick yet, or its history no longer reaches it. |
+| 12 | `NothingMissed` | miss() while every open call can still be opened. |
+
+## split (`jari-split`)
+
+| Code | Name | Meaning |
+|---:|---|---|
+| 1 | `NotFound` | No split with this number. |
+| 2 | `BadSeats` | The provider allows no split of this plan, or not by this many; a split has 2 to 4 seats. |
+| 3 | `BadTime` | No periods or too many, or a deadline that is not within the next 30 days. |
+| 4 | `Full` | Every seat is taken. |
+| 5 | `TooLate` | The deadline has passed. |
+| 6 | `AlreadyIn` | Already a member. |
+| 7 | `NotIn` | Not a member. |
+| 8 | `Running` | The subscription is running: vote to cancel it, or sell the seat. |
+| 9 | `NotRunning` | The subscription has not started, or was cancelled. |
+| 10 | `AlreadyTaken` | This member already took their share. |
+| 11 | `NotForSale` | This seat is not for sale at this price. |
