@@ -54,6 +54,8 @@ export const TOPIC_FIELDS: Record<string, string[]> = {
   "call.commit": ["owner", "n"],
   "call.reveal": ["owner", "n"],
   "call.miss": ["owner", "n"],
+  // split; the data is [who, amount]
+  "split.change": ["id", "what"],
   // market
   "plan.list": ["id"],
   "sub.start": ["id"],

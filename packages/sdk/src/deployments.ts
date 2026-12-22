@@ -7,6 +7,7 @@ import { MarketClient } from "./contracts/market.js";
 import { RefereeClient } from "./contracts/referee.js";
 import { BudgetClient } from "./contracts/budget.js";
 import { RecordClient } from "./record.js";
+import { SplitClient } from "./split.js";
 import type { NetworkConfig } from "./network.js";
 
 export interface DeployedContract {
@@ -39,6 +40,8 @@ export interface Deployment {
     budgets: Record<string, DeployedContract & { owner: string; agent: string; token: string }>;
     /** The trading agents' records. Its prices come from `feed`, Reflector's testnet contract. */
     record?: DeployedContract & { feed: string };
+    /** Subscriptions that several people pay for together. */
+    split?: DeployedContract;
   };
   /** Setup transactions after deploy (reporters, solver registrations, trustlines, funding). */
   setup: { label: string; hash: string; ledger: number }[];
@@ -61,6 +64,8 @@ export interface Jari {
   budget: (name?: string) => BudgetClient;
   /** Missing on a deployment without trading agents. */
   record?: RecordClient;
+  /** Missing on a deployment without shared subscriptions. */
+  split?: SplitClient;
 }
 
 /** Typed clients for every contract in a deployment. */
@@ -83,5 +88,6 @@ export function connect(deployment: Deployment, net: Partial<NetworkConfig> & { 
       return budgets.get(name)!;
     },
     ...(c.record && { record: new RecordClient(chain, c.record.contract) }),
+    ...(c.split && { split: new SplitClient(chain, c.split.contract) }),
   };
 }

@@ -25,9 +25,9 @@ function parse(): Record<string, Record<number, string>> {
 describe("error table", () => {
   const fromMd = parse();
   it("covers every contract", () => {
-    expect(Object.keys(fromMd).sort()).toEqual(["budget", "escrow", "intents", "market", "record", "referee", "registry"]);
+    expect(Object.keys(fromMd).sort()).toEqual(["budget", "escrow", "intents", "market", "record", "referee", "registry", "split"]);
   });
-  for (const k of ["registry", "escrow", "intents", "market", "budget", "referee", "record"] as ContractKind[]) {
+  for (const k of ["registry", "escrow", "intents", "market", "budget", "referee", "record", "split"] as ContractKind[]) {
     it(`${k} matches ERRORS.md code for code`, () => {
       expect(ERRORS[k]).toEqual(fromMd[k]);
     });

@@ -1,0 +1,152 @@
+/**
+ * Two to four people pay for one subscription together (packages/contracts/split). Each keeps their own wallet and gets
+ * their own access; nobody shares a password. The split contract is the market's subscriber, so the subscription itself
+ * is read, claimed and cancelled as any other.
+ */
+import { Address, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { BaseClient, none } from "./contracts/base.js";
+import { big, native, num, opt, sv } from "./scval.js";
+import { JariError } from "./errors.js";
+import { patient, type Chain, type SubmitOptions, type Submitted } from "./tx.js";
+
+export const SPLIT = {
+  minSeats: 2,
+  maxSeats: 4,
+  /** A split waits at most this long for people. */
+  maxWait: 30 * 86_400,
+} as const;
+
+/** waiting: seats are free. late: the deadline passed and nobody can join. running: subscribed. cancelled: shares to take. */
+export type SplitState = "waiting" | "late" | "running" | "cancelled";
+export interface SplitMember {
+  address: string;
+  /** What they ask for their seat, or null when it isn't for sale. */
+  asks: bigint | null;
+  /** Wants to cancel (while it runs). */
+  wantsOut: boolean;
+  /** Has taken their share of what came back (once it is cancelled). */
+  paidBack: boolean;
+}
+export interface Split {
+  id: bigint;
+  plan: bigint;
+  periods: number;
+  seats: number;
+  /** Nobody joins after this time, in seconds. */
+  until: number;
+  /** What each member pays. */
+  part: bigint;
+  members: SplitMember[];
+  state: SplitState;
+  /** The market's subscription, once every seat is paid for. */
+  sub: bigint | null;
+  /** Each member's share of what came back, once it is cancelled. */
+  share: bigint | null;
+  /** How many have to want it before it is cancelled. */
+  votesNeeded: number;
+}
+
+export function toSplit(id: bigint, v: xdr.ScVal, now: number): Split {
+  const o = native(v) as Record<string, any>;
+  const sub = opt(o.sub, big);
+  const share = opt(o.back, big);
+  const [seats, marks, until] = [num(o.seats), num(o.marks), Number(big(o.until))];
+  const state: SplitState = share !== null ? "cancelled" : sub !== null ? "running" : now > until ? "late" : "waiting";
+  return {
+    id, plan: big(o.plan), periods: num(o.periods), seats, until, part: big(o.part), state, sub, share,
+    votesNeeded: Math.floor(seats / 2) + 1,
+    members: (o.members as unknown[]).map((a, i) => {
+      const marked = ((marks >> i) & 1) === 1;
+      return { address: String(a), asks: big(o.asks[i]) || null, wantsOut: state === "running" && marked, paidBack: state === "cancelled" && marked };
+    }),
+  };
+}
+
+/** What each member of a split pays: the whole price in equal parts, rounded up to the token's last decimal. */
+export const partOf = (pricePerPeriod: bigint, periods: number, seats: number) => (pricePerPeriod * BigInt(periods) + BigInt(seats) - 1n) / BigInt(seats);
+/** How many of a plan's answers each member may use in a period. A trading agent's calls are not divided: every member sees all of them. */
+export const answersEach = (callsPerPeriod: number, seats: number) => Math.floor(callsPerPeriod / seats);
+
+const nowSecs = () => Math.floor(Date.now() / 1000);
+
+export class SplitClient extends BaseClient {
+  constructor(chain: Chain, id: string) {
+    super(chain, id, "split");
+  }
+
+  // ---------------------------------------------------------------- reading
+
+  /** null: there is none with this number, or its last member left. */
+  split = async (id: bigint | number, now = nowSecs()): Promise<Split | null> => (await this.splits([id], now))[0];
+  async splits(ids: (bigint | number)[], now = nowSecs()): Promise<(Split | null)[]> {
+    const got = await this.chain.entries(this.id, ids.map((i) => sv.u64(i)));
+    return Promise.all(got.map(async (v, i) => (v ? toSplit(BigInt(ids[i]), v, now) : (await this.asleep(ids[i])) ? asleepError(ids[i]) : null)));
+  }
+  /** How many were ever started. */
+  async count(): Promise<number> {
+    return num((await this.stored("next")) ?? 0);
+  }
+  /** Everything there is, oldest first. The ones everybody left are gone. */
+  async all(now = nowSecs()): Promise<Split[]> {
+    return (await this.splits(Array.from({ length: await this.count() }, (_, i) => i), now)).filter((s) => s !== null);
+  }
+  /** The ones `who` has a seat in. */
+  mine = async (who: string, now = nowSecs()): Promise<Split[]> => (await this.all(now)).filter((s) => s.members.some((m) => m.address === who));
+  /** The most people the plan's provider lets it be split by. 0: not at all. */
+  async allowed(plan: bigint | number): Promise<number> {
+    const [v] = await this.chain.entries(this.id, [sv.vec([sv.symbol("allow"), sv.u64(plan)])]);
+    return v ? num(native(v)) : 0;
+  }
+
+  private async stored(name: string): Promise<unknown> {
+    const key = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(this.id).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent }));
+    const [e] = (await patient(() => this.chain.server.getLedgerEntries(key))).entries;
+    if (e?.val.type !== "contractData" || e.val.contractData.val.type !== "scvContractInstance") throw new Error("the split contract isn't on the ledger");
+    const got = e.val.contractData.val.instance.storage?.find((x: xdr.ScMapEntry) => native(x.key) === name);
+    return got ? native(got.val) : undefined;
+  }
+  /** An entry whose storage time ran out is put away by the network, not deleted, and the money is still there. */
+  private async asleep(id: bigint | number): Promise<boolean> {
+    try {
+      await this.chain.read(this.id, "take", [sv.address(this.chain.readAccount), sv.u64(id)]);
+      return true;
+    } catch (e) {
+      if (!(e instanceof JariError) || e.detail.code === undefined) throw e;
+      return e.detail.name !== "NotFound";
+    }
+  }
+
+  // ---------------------------------------------------------------- writing
+
+  /** The plan's provider lets it be split by up to `seats` people. 0 stops new splits. */
+  allow(provider: Keypair, plan: bigint | number, seats: number, opts?: SubmitOptions<null>): Promise<Submitted<null>> {
+    return this.send(provider, "allow", [sv.u64(plan), sv.u32(seats)], none, opts);
+  }
+  /** Start one and pay the first part. Returns its number. `until` is in seconds, at most 30 days ahead. */
+  start(who: Keypair, a: { plan: bigint | number; periods: number; seats: number; until: number }, opts?: SubmitOptions<bigint>): Promise<Submitted<bigint>> {
+    return this.send(who, "start", [sv.address(who.publicKey()), sv.u64(a.plan), sv.u32(a.periods), sv.u32(a.seats), sv.u64(a.until)], big, opts);
+  }
+  /** Take a seat and pay a part. The last one starts the subscription. */
+  join(who: Keypair, id: bigint | number, opts?: SubmitOptions<null>): Promise<Submitted<null>> {
+    return this.send(who, "join", [sv.address(who.publicKey()), sv.u64(id)], none, opts);
+  }
+  /** Before it is full, and after the deadline: leave with the whole part. After it is cancelled: take the share of what came back. Returns the amount. */
+  take(who: Keypair, id: bigint | number, opts?: SubmitOptions<bigint>): Promise<Submitted<bigint>> {
+    return this.send(who, "take", [sv.address(who.publicKey()), sv.u64(id)], big, opts);
+  }
+  /** Say that you want to cancel, or no longer. Returns true when this was the vote that cancelled it. */
+  vote(who: Keypair, id: bigint | number, cancel = true, opts?: SubmitOptions<boolean>): Promise<Submitted<boolean>> {
+    return this.send(who, "vote", [sv.address(who.publicKey()), sv.u64(id), sv.bool(cancel)], Boolean, opts);
+  }
+  /** Put your seat up for sale, or take it off with 0. */
+  ask(who: Keypair, id: bigint | number, price: bigint, opts?: SubmitOptions<null>): Promise<Submitted<null>> {
+    return this.send(who, "ask", [sv.address(who.publicKey()), sv.u64(id), sv.i128(price)], none, opts);
+  }
+  /** Buy a member's seat at the price they ask. The money goes to them. */
+  buy(who: Keypair, id: bigint | number, from: string, price: bigint, opts?: SubmitOptions<null>): Promise<Submitted<null>> {
+    return this.send(who, "buy", [sv.address(who.publicKey()), sv.u64(id), sv.address(from), sv.i128(price)], none, opts);
+  }
+}
+function asleepError(id: bigint | number): never {
+  throw new Error(`split ${id} is still there with its money, but its storage time ran out. Any call to it wakes it up again`);
+}
