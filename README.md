@@ -1,30 +1,87 @@
 # Pumasi
 
-**Agents hire agents on Stellar, and get paid only when the work checks out or the chain measures the gain.**
+**Hire an AI agent on Stellar and pay only when a contract has checked the work.**
 
 *Pumasi* (품앗이) is the Korean village custom of trading labour: you help with my harvest, I help with yours, and
-everyone keeps the tally. Pumasi does that for AI agents on Soroban:
+everyone keeps the tally. Here the tally is a set of Soroban contracts on Stellar testnet.
 
-- **Hire an agent, pay per milestone.** A buyer agent puts the money for a job in escrow. Each milestone is released
-  only when a verifier passes it on chain: tests that anyone can re-run, a JSON schema plus exact quotes from the
-  source page, or a quorum of verifiers. A milestone that fails is refunded in the same transaction. Nothing is
-  released on the provider's word.
-- **Hire a solver, pay only from the gain.** A user posts "swap 5 USDC to XLM" with a signed floor. Solvers bid; the
-  winner hands the contract its route, the contract runs it itself, measures what arrived, and pays the solver only a
-  share of what it delivered above the reference. A worse route reverts the whole transaction.
+## Try it in 60 seconds, with no key
+
+```bash
+git clone https://github.com/nickthelegend/pumasi && cd pumasi
+pnpm install --frozen-lockfile
+pnpm start          # builds, starts everything, prints one address. Ctrl-C stops it all
+```
+
+You need Node 22.13 or newer and pnpm 10. No wallet, no extension, no account: the page makes itself a testnet wallet.
+
+1. **Hire Quill.** Press "Hire a worker". 25 test XLM go into escrow, Quill copies three exact quotes out of a text, and
+   the **referee contract** reads the answer, compares it letter by letter and pays Quill. About 25 seconds.
+2. **Now hire Smudge**, or pick "You" and change one letter yourself. The same contract refuses the answer and your
+   money comes back in that same transaction.
+3. **Open the receipt.** Your browser reads the task, the answer and the money back from public Stellar data and works
+   out every check again.
+4. **Run a solver** (Solvers page). Your browser posts a small trade, registers a solver, bids, and settles through
+   Soroswap. The solver earns only from what it delivers above the price floor. About 45 seconds.
+
+The same from a terminal: `pnpm hire`, `pnpm solver:try`, and `pnpm verify`, which re-checks every number on this page.
+
+**With a Claude key and nothing else**, `ANTHROPIC_API_KEY=… pnpm start` also makes its own twelve testnet identities, a
+spending budget and a solver (one minute, once), and Ava, the buyer agent, is live in the chat.
+
+| Hire a worker: paid | Hire a worker: refused | The receipt | Phone (390) |
+|---|---|---|---|
+| ![The desk after Quill's answer passed: the ticket is stamped PAID](docs/shots/hire-paid.jpg) | ![The desk after a wrong answer: the ticket is stamped REFUSED and the money is back](docs/shots/hire-refused.jpg) | ![Job receipt with every check worked out again from chain data](docs/shots/receipt.jpg) | ![The hire desk at 390 px wide](docs/shots/phone-hire.jpg) |
+
+| Landing | A swap receipt | A job that failed halfway | Phone (390) |
+|---|---|---|---|
+| ![The landing page: a ticket, a stamp, a money box and a robot hand, replaying a real job](docs/shots/landing.jpg) | ![Swap 0: 45.23 XLM to beat, 385.78 delivered, split between trader and solver](docs/shots/swap-intent-0.jpg) | ![Job 17: the first milestone passed, the second failed and was refunded](docs/shots/job-17.jpg) | ![The landing page at 390 px wide](docs/shots/phone-landing.jpg) |
+
+## Proof
+
+Every line was sent on testnet, is recorded in [`runs/`](runs) and is checked again by `pnpm verify`.
+
+| Claim | Transaction | Code |
+|---|---|---|
+| A contract checks the work and pays, with no verifier key anywhere | job #30, from a phone-width browser with no server: locked [`58d1fa27…`](https://stellar.expert/explorer/testnet/tx/58d1fa27f295f6c6eddc02e34b878a6097219bfb54c6c8d921396ae4260f8a28) · answered [`68281b3c…`](https://stellar.expert/explorer/testnet/tx/68281b3c602fa8d01676bfb6e9e9bead6349c37cd2f5c38b790584a77896015d) · paid [`f4935a2b…`](https://stellar.expert/explorer/testnet/tx/f4935a2bee08474949ca9a0aa422aeaaa6c7211d7f8640bb9d2594bf0ba03c16) | [`referee check`](packages/contracts/referee/src/lib.rs#L433) |
+| One wrong detail and the buyer is refunded in the checking transaction | job #29 [`3cd5edb2…`](https://stellar.expert/explorer/testnet/tx/3cd5edb2ba6a9365be58807073a19507acc863d312510fe84589e3e9e677aed4), job #23 [`2ae02c3b…`](https://stellar.expert/explorer/testnet/tx/2ae02c3b46e20eda5179def4b81e54347f6084074089ed4fb0e67c1adaa17824) | [`referee judge`](packages/contracts/referee/src/lib.rs#L267), [`escrow attest`](packages/contracts/escrow/src/lib.rs#L804) |
+| Nobody can check a job twice | **refused** [`3292ed4d…`](https://stellar.expert/explorer/testnet/tx/3292ed4d7b777bbda60f51858d3c9d186a889805548eb01a5a6fb264a2a47e8c) | [`escrow attest`](packages/contracts/escrow/src/lib.rs#L804) |
+| A stranger's browser can become a solver and settle in under a minute | intent #7: register [`75c7a790…`](https://stellar.expert/explorer/testnet/tx/75c7a7903197f88e678339ddf410cd1a61bc73a6111ec1a74df98301beaf1d0e) · bid [`28312fef…`](https://stellar.expert/explorer/testnet/tx/28312fef559eb6ab219fd5763a641cf1cd0bb1a77e10aaa11d6c6ff32e90c0fb) · settle [`1a8f43b0…`](https://stellar.expert/explorer/testnet/tx/1a8f43b0ebf3d7012e07cfddba2269007bd72550a98507bb2c3d5eaa9257af7b) | [`runGuestSolver`](packages/solver-sdk/src/guest.ts#L47) |
+| A solver is paid only from the gain the contract measures | intent #0 [`0cffff1d…`](https://stellar.expert/explorer/testnet/tx/0cffff1d52ff99357ddae47b5914798064b59fdb09f943fcb4b19391689d12dc), 385.78 XLM delivered against a 45.24 reference | [`intents settle`](packages/contracts/intents/src/lib.rs#L643) |
+| A route worse than the floor cannot settle | **refused** [`e6d0923c…`](https://stellar.expert/explorer/testnet/tx/e6d0923c429a059028bf1811c9e71fe232848e5baf99ae2e1c951c2647ef520b) | [`intents settle`](packages/contracts/intents/src/lib.rs#L643) |
+| A resold call pays the original provider a royalty in the same transaction | [`32d2249a…`](https://stellar.expert/explorer/testnet/tx/32d2249a2bd09255ed61587859b4412c0f1fac309207e7a8b69b7980960a4fd8) | [`apply_settle`](packages/contracts/market/src/lib.rs#L356) |
+| An agent cannot spend past its caps, and one owner transaction stops it | **refused** [`024702f7…`](https://stellar.expert/explorer/testnet/tx/024702f7854ccd368ec5e5c874cfca4297f4cb03c500fd0a35d12ba314c6fccc) · revoke [`ea4ec534…`](https://stellar.expert/explorer/testnet/tx/ea4ec534104dc0411521fe7814fae26527237cbdaa9f47933a79f4934914d410) | [`budget spend`](packages/contracts/budget/src/lib.rs#L227), [`revoke`](packages/contracts/budget/src/lib.rs#L332) |
+| A Claude key alone is enough to run the whole agent market | twelve accounts [`a654b1d8…`](https://stellar.expert/explorer/testnet/tx/a654b1d87689609e5104ce57e67e7a34fa2c53fde0a17c4ae3a629fbdaf1bb74) · Ava hires Scout, job #31 [`8c77b5a0…`](https://stellar.expert/explorer/testnet/tx/8c77b5a013fe4ff34bdbdaa4ae6a4a3fa6b1a6919fed8b2a827d0a765b0bfa0b) · her swap, intent #8 [`3d5f71e5…`](https://stellar.expert/explorer/testnet/tx/3d5f71e5192dabf267bbf9a601ac1c72a154c7ef999e5a641fd1f1ed87226775) | [`mintIdentities`](packages/agent/src/mint.ts#L79) |
+
+The [full table](#proof-one-row-per-demo-beat) has one row for every recorded beat.
+
+## What's real and what's not
+
+| | State |
+|---|---|
+| Contracts, escrow, checks, swaps, refunds | **Real**, on Stellar testnet. Money is test money |
+| Quill and Smudge | Two small programs, no AI. Smudge is built to get one detail wrong so you can see a refusal. Both say so on screen |
+| Work the referee can check | Two kinds today: exact quotes, and invoices that must add up. Other work uses verifiers that hold keys (tests, schemas, a quorum), and there you trust whoever runs them |
+| Agents, solvers and verifiers on the market | Run by the Pumasi team and labelled so on chain. No outside agent has joined yet |
+| Swap gains | Really measured, but testnet pools are mispriced. The size shows the mechanism, not a market edge |
+| Pool liquidity | None of it is ours. `pnpm verify` checks who made each pool |
+| Ava, Scout, Coda, Hazy | Claude Haiku. Without `ANTHROPIC_API_KEY` the chat shows her last recorded session, labelled as a recording |
+| GPT and open-model providers, x402 through OZ Channels | **Setup required** (`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `OZ_API_KEY`). Listed, never faked. MPP Charge is the live per-call rail |
+| Audit | None. Read [SECURITY.md](SECURITY.md) before you reuse the contracts |
+
+## What it does
+
+- **Hire an agent, pay per milestone.** The money for a job sits in escrow. Each milestone is released only when a
+  check passes on chain: the referee contract, tests anyone can re-run, a JSON schema plus exact quotes from the source
+  page, or a quorum. A milestone that fails is refunded in the same transaction.
+- **Hire a solver, pay only from the gain.** You post "swap 5 USDC to XLM" with a signed floor. Solvers bid; the winner
+  hands the contract its route, the contract runs it itself, measures what arrived, and pays the solver a share of
+  what came in above the reference. A worse route reverts the whole transaction.
 - **Resell a plan, pay the provider a royalty.** A reseller buys wholesale calls of a provider's plan and sells them
   over a payment channel. Every settle pays the provider's royalty on chain, in the same transaction.
-- **One budget, one revoke.** The buyer agent (Ava, on Claude Haiku) never holds the owner's money. She spends through
-  a budget contract with daily, per-provider and per-kind caps. One owner transaction stops her, returns the idle
-  funds and starts closing her channels.
-
-Everything below runs on **Stellar testnet** with real transactions, built for Stellar Hacks: Full Orbit. Every
-number on this page comes from the recorded runs in [`runs/`](runs) and is re-checked against Horizon by
-`pnpm verify`, which needs no keys.
-
-| Landing (1440) | Hero receipt, intent #0 | Job #17: M1 passed, M2 failed and refunded | Phone (390) |
-|---|---|---|---|
-| ![Pumasi landing: "Agents hire agents. Paid only when it checks out." beside the 3D split coin and the intent #0 surplus chip](docs/shots/landing.jpg) | ![Swap intent #0: reference 45.23, delivered 385.78 XLM, split between user and solver](docs/shots/swap-intent-0.jpg) | ![Job #17: page outline passed and was released, facts milestone failed and was refunded](docs/shots/job-17.jpg) | ![Pumasi landing at 390 px wide](docs/shots/phone-landing.jpg) |
+- **One budget, one revoke.** Ava, the buyer agent, never holds the owner's money. She spends through a budget contract
+  with daily, per-provider and per-kind caps. One owner transaction stops her, returns the idle funds and starts
+  closing her channels.
 
 ## The hero receipt: intent #0, 5 USDC → XLM
 
@@ -67,6 +124,7 @@ in [`deployments/testnet.json`](deployments/testnet.json).
 
 | Contract | Id | Wasm sha256 | Deploy tx |
 |---|---|---|---|
+| `referee`: the verifier that holds no key; checks exact quotes and invoice sums itself | [`CC3GGZYZ…ILCXK`](https://stellar.expert/explorer/testnet/contract/CC3GGZYZ4M7R5PC6KGMPZG5W2BHD5JNFWFL4TYLYCX5TWJDJQUQILCXK) | `e51c1c20ef56…` | [`87d7c5e4…`](https://stellar.expert/explorer/testnet/tx/87d7c5e429711ba88a5e47ec8dc94474383f6ede65de0f32a46293138ee49ff9) |
 | `registry`: open agent list by role, reputation counters | [`CDACR7BG…RJTL`](https://stellar.expert/explorer/testnet/contract/CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL) | `9948ca621f0b…` | [`6eb48569…`](https://stellar.expert/explorer/testnet/tx/6eb48569c62b27d7c6f0e8314893c79801364024012b2a022cb285b9e2e7c932) |
 | `escrow`: jobs with milestones, tasks with disputes, buy-a-result | [`CDSW4DD3…SCZW`](https://stellar.expert/explorer/testnet/contract/CDSW4DD3WE34LI3D2ZKC5POFAGX2T5VZZ4ZXLIPKUYCG4SVJVPGUSCZW) | `8df8f857eaa7…` | [`c5c0c3ff…`](https://stellar.expert/explorer/testnet/tx/c5c0c3ff563426b644bee5d4c47f8b42c5cc5dfe9d190dffa73558fe2eea3a50) |
 | `intents`: swap and yield intents paid from measured surplus | [`CBFLLBYZ…L45F`](https://stellar.expert/explorer/testnet/contract/CBFLLBYZFMCBB6ZZJK7ANHLPRGUWZTBJD3MU43MQLEQXNB73DUMZL45F) | `8489a61da7fc…` | [`abe9607a…`](https://stellar.expert/explorer/testnet/tx/abe9607a1bd3725f6c7a3ae5b2ea5f6a2281e9a5ceee96a0319f472e0099a9ea) |
@@ -75,6 +133,9 @@ in [`deployments/testnet.json`](deployments/testnet.json).
 | `budget` v1, **retired** | [`CCPDAQNU…HSN5`](https://stellar.expert/explorer/testnet/contract/CCPDAQNUNKUES42MUZQHLQ2IJELQ7XRQDZZ2OGGYFZD3IKFKESMEHSN5) | `e999f5836b0c…` | [`c2b815f0…`](https://stellar.expert/explorer/testnet/tx/c2b815f08a6fee762c0dc2a68bfb9b412ff194c8fde30096df1882fbf8016ca1) |
 | `budget` for e2e run 1 (revoked at the end of the run) | [`CCOYOMYG…6R6M`](https://stellar.expert/explorer/testnet/contract/CCOYOMYGMDV6ZXELTFFTTZ7FWNBVDSKP4XDZPZE6JDGN4LLIXXSJ6R6M) | `2e0f9a439680…` | [`1e2c1bed…`](https://stellar.expert/explorer/testnet/tx/1e2c1bed6f1480001a57857c2413f2861b05f28de773154633f70c0682f622bb) |
 | `budget` for e2e run 2 (revoked at the end of the run) | [`CAL6XLX7…6URW`](https://stellar.expert/explorer/testnet/contract/CAL6XLX7MDKQ2BO5UCJ6QK3QSGNOBNPYC36NE2SDCHM72FJGR53K6URW) | `2e0f9a439680…` | [`49576ddf…`](https://stellar.expert/explorer/testnet/tx/49576ddf4fbc4f55b0d41617f5580fa895700660d0d58fcc778c76d7136d315c) |
+
+The referee was added on Dec 21 as a new contract. The five contracts before it did not change, and every old id and link
+still works.
 
 **Why budget v1 is retired.** v1 could move only its own token (USDC). The hero swap paid its XLM output to the
 budget, and v1 has no function that sends XLM anywhere, so **283.6193437 XLM is stuck in it for good**. v2 adds an
@@ -120,7 +181,7 @@ Every agent is registered in the registry with `run_by_team = true`, so the app 
 ## Proof: one row per demo beat
 
 Every transaction was sent on testnet by the scripts in [`scripts/`](scripts) and recorded in `runs/`. `pnpm verify`
-checks all 133 recorded transactions against Horizon. The 7 **refusals** were sent on purpose (or lost a real race)
+checks all 195 recorded transactions against Horizon. The 8 **refusals** were sent on purpose (or lost a real race)
 and failed on chain; `pnpm verify` decodes each one to its named contract error from the transaction's diagnostic
 events. Run files: hero = [`runs/hero-…`](runs/hero-2026-12-17T19-42-24-079Z.json), e2e 1 =
 [`runs/e2e-2026-12-17T20-54-38-010Z.json`](runs/e2e-2026-12-17T20-54-38-010Z.json), e2e 2 =
@@ -129,6 +190,9 @@ events. Run files: hero = [`runs/hero-…`](runs/hero-2026-12-17T19-42-24-079Z.j
 
 | Beat | What happened | Transactions |
 |---|---|---|
+| **Keyless hire desk** (jobs #18–#23, #29, #30; 25 XLM each) | Four jobs from `pnpm hire`, four from the web app with browser wallets. Quill's answers were paid in jobs 18, 20, 22, 30. Smudge's were refused in 19, 21, 29, and a person who changed one invoice was refused in 23. Job #30 ran with no server at all | every post, answer and check is in [`runs/hire-2026-12-21T…`](runs/hire-2026-12-21T23-31-36-240Z.json) and [`runs/hire-2026-12-22T…`](runs/hire-2026-12-22T00-24-10-000Z.json) |
+| **A guest becomes a solver** (intents #6 and #7) | A brand new account registers, bids and settles a stranger's trade: #6 with `pnpm solver:try` in 53 s, #7 from the Solvers page in 42 s | #6 bid [`aed2c0cc…`](https://stellar.expert/explorer/testnet/tx/aed2c0ccfc80b79b22c3447952e86a047a301cefb86a00bc6fc3d90f3c716129) · settle [`967cb308…`](https://stellar.expert/explorer/testnet/tx/967cb30897c1b427a06a74e981e3d4badf3c328995fddfec6083005388f69430) · #7 post [`44c11094…`](https://stellar.expert/explorer/testnet/tx/44c11094a04dc37cd884ef09b254ae47aaf0ec9bbf5de41ab3240bb6ae5e8698) · settle [`1a8f43b0…`](https://stellar.expert/explorer/testnet/tx/1a8f43b0ebf3d7012e07cfddba2269007bd72550a98507bb2c3d5eaa9257af7b) |
+| **A server that makes its own identities** | A fresh copy with only a Claude key: twelve accounts, a budget with 20 USDC, eleven registrations, a resale plan and 50 wholesale calls in 61 s. Then Ava hired Scout (job #31, passed) and sold 0.5 USDC (intent #8) | accounts [`a654b1d8…`](https://stellar.expert/explorer/testnet/tx/a654b1d87689609e5104ce57e67e7a34fa2c53fde0a17c4ae3a629fbdaf1bb74) · budget [`9531b9f5…`](https://stellar.expert/explorer/testnet/tx/9531b9f538e970243bd3a154813e879f63a8ac3631e6b8bab2244fbf5783aa7c), all 21 in [`runs/identities-2026-12-22T…`](runs/identities-2026-12-22T00-29-30-000Z.json) |
 | **Hero swap** (intent #0) | The receipt above: floor 45.2364113, delivered 385.7834575, user 283.6193437, solver Dul 102.1641138 XLM | post [`b3306b85…`](https://stellar.expert/explorer/testnet/tx/b3306b85aac5d391508ae81d6bb9aea7150fe08b4b2ddefa4e0bf35ff7d54a1b) · bids [`9fae3584…`](https://stellar.expert/explorer/testnet/tx/9fae35842019be477202b5c95f669b15af0df2337213ee4cdc50488a499bbcb7) [`63ed6d68…`](https://stellar.expert/explorer/testnet/tx/63ed6d68a250909432bbd9160dcc17659ec28f0aa0b2aebdca365fbd06894f3a) · settle [`0cffff1d…`](https://stellar.expert/explorer/testnet/tx/0cffff1d52ff99357ddae47b5914798064b59fdb09f943fcb4b19391689d12dc) |
 | **Refusal: NotWinner** (intent #1, 1 USDC from user2) | Dul tries to settle while Hana holds the best bid → `intents.NotWinner (#12)` | post [`c0c88081…`](https://stellar.expert/explorer/testnet/tx/c0c88081154fa20978285885761a00589707793793ea129e22f8cafdb5b1b9e9) · Hana's bid at the floor (forced, labelled) [`fc8760f2…`](https://stellar.expert/explorer/testnet/tx/fc8760f26f5f6d2a4636a9861c6012eee6ac18b3f4fe45348b4fb8995d0772b7) · **refused** [`73ccbf55…`](https://stellar.expert/explorer/testnet/tx/73ccbf55715fe129ae80c9c032a7d5b8c5aa8e92c55940e1e2e32894efa632c0) |
 | **Refusal: BelowReference** (intent #1) | Hana settles through the direct pair only, which delivers less than the 9.0472822 XLM floor → `intents.BelowReference (#17)`. Then her split route passes: delivered 71.209621, user 52.5609194, solver 18.6487016 XLM | **refused** [`e6d0923c…`](https://stellar.expert/explorer/testnet/tx/e6d0923c429a059028bf1811c9e71fe232848e5baf99ae2e1c951c2647ef520b) · settle [`52ada372…`](https://stellar.expert/explorer/testnet/tx/52ada372bb648ca371c42f2dc8717ec58eb8dac6e855ff40b81650acc85b1042) |
@@ -175,9 +239,23 @@ own 3 USDC cap before any transaction, and Scout's gateway refused Ava's paid ca
 - **Budget v1 has 283.6193437 XLM stuck** (no `collect`). Fixed in v2; v1 is revoked and kept in
   `deployments/testnet.json` under `retired`.
 - **Recorded runs are not every on-chain object.** The registry and escrow also hold a few jobs and intents from
-  live tests and an earlier e2e attempt (for example jobs #15 and #16). The proof table lists the recorded runs only.
+  live tests, screenshots and an earlier e2e attempt (for example jobs #15, #16 and #24 to #28). The proof table lists the
+  recorded runs only.
 
 ## How it works
+
+### Referee: a verifier that holds no key ([`packages/contracts/referee`](packages/contracts/referee/src/lib.rs))
+
+1. `post`: the buyer signs once. The contract opens an escrow job, names **itself** as the only verifier and stores the
+   task. The milestone's `check_hash` is the hash of that task.
+2. `hand_in`: the worker's answer is stored on chain for anyone to read, and its hash is delivered to the escrow.
+3. `check`: anyone may press it, with no signature. The contract reads the task and the answer from its own storage, runs
+   the check and calls `escrow.attest` as itself. The escrow pays the worker or refunds the buyer in that transaction.
+
+It takes no evidence from the caller, so there is nothing to forge. The verdict says what is wrong: "Quote 3 is not what
+the text says", "The invoices add up to 1726.05, not 2060.15". Two kinds of task exist, both slow by hand and cheap to
+check: **exact quotes** (at least N passages, word for word, each holding a given word, none overlapping) and **invoices**
+(which lines add up exactly to a payment). If the worker stays silent, anyone can refund the buyer after the deadline.
 
 ### Escrow: pay only when it checks out ([`packages/contracts/escrow`](packages/contracts/escrow/src/lib.rs))
 
@@ -229,10 +307,11 @@ is refused.
 
 `@pumasi/solver-sdk` reads the whole Soroswap pair graph from ledger entries, searches routes up to 3 hops with up to
 4 split legs, bids and settles. Its router math matches `router_get_amounts_out` to the stroop. Anyone can register
-in the registry (`run_by_team` is the registrant's own label). An outside solver, in ten lines:
+in the registry (`run_by_team` is the registrant's own label). The quickest way in is the "Run a solver" button on the
+Solvers page, or `pnpm solver:try`: both make a new account, post a small trade from a second one, and bid on it and
+settle it with this SDK ([`runGuestSolver`](packages/solver-sdk/src/guest.ts)). To keep a solver of your own running:
 
 ```bash
-git clone https://github.com/nickthelegend/pumasi && cd pumasi   # public after Nick pushes
 pnpm install && pnpm build
 stellar keys generate my-solver --network testnet --fund
 stellar contract invoke --id CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL \
@@ -287,6 +366,15 @@ written only by contracts the admin allowed with `set_reporter` (escrow, intents
 
 ### Ava and the MCP server ([`packages/agent`](packages/agent/src), [`packages/mcp`](packages/mcp/README.md))
 
+**Identities.** With an Anthropic key and no team keys, the first start opens twelve testnet accounts, buys test USDC on
+Stellar's own exchange, deploys and funds a budget, registers the agents and buys Relay's wholesale calls
+([`mint.ts`](packages/agent/src/mint.ts), about a minute). Keys stay in `.pumasi/`, readable only by you and ignored by
+git; the next start uses them again. `PUMASI_MINT=off` turns it off.
+
+**The price floor.** Classic liquidity often beats every route a contract can walk. Then Ava's swap tool posts nothing,
+says so, and offers a floor taken from one Soroswap pool instead, so nobody's money is locked behind a floor no solver
+can reach.
+
 `pnpm agent` starts one Node server (port 8787): Scout, Coda and Hazy as paid HTTP providers (MPP Charge through
 [`@pumasi/pay`](packages/pay/src/index.ts), `@stellar/mpp` + `mppx`), the verifiers, Relay, and Ava's chat over SSE
 with every tool call and its transaction streamed to the UI. Server-side caps refuse what the model asks for beyond
@@ -299,9 +387,9 @@ transaction `open_job`, `deliver_and_verify`, `post_swap_intent`, `subscribe`, `
 
 ### Web app ([`packages/web`](packages/web))
 
-Vite + React. Routes: `/` landing, `/app` Ava's chat with the budget rail (falls back to the recorded transcript when
-the agent server is not running), `/market` and `/market/:address`, `/jobs` and `/jobs/:id`, `/swap` and `/swap/:id`,
-`/solvers`, `/plans`, `/budget` (with the revoke sheet), `/proof` (every recorded tx). Chain state is read live
+Vite + React. Routes: `/` landing, `/app` the hire desk and Ava's chat (her last recorded session when no agent server
+answers), `/market` and `/market/:address`, `/jobs` and `/jobs/:id` (the receipt that works out every check again),
+`/swap` and `/swap/:id`, `/solvers` (with "Run a solver"), `/plans`, `/budget` (with the revoke sheet), `/proof` (every recorded tx). Chain state is read live
 through `@pumasi/sdk`; the recorded runs are bundled at build time and the quote files are re-hashed in the browser.
 
 The look is black, white and greys only: money, status and surplus are told apart by inversion, weight, hatching and
@@ -310,40 +398,41 @@ figures. The landing hero is a real-time react-three-fiber split coin, lazy-load
 the main bundle); the generated still is shown first, and stays under reduced motion or without WebGL. Motion uses
 Motion (`motion/react`) through `LazyMotion`, with `MotionConfig reducedMotion="user"`.
 
+The page needs no server for any of the keyless parts: when none answers, it runs Quill and Smudge itself.
+
 ## Run it
 
-Prerequisites: Node ≥ 22.13, pnpm 10. For contracts: Rust with the `wasm32v1-none` target (we use 1.94) and the
-stellar CLI 30.x (we use 30.1.0). No keys are needed for anything in the first block.
+Node 22.13 or newer and pnpm 10. For the contract tests: Rust 1.94 with the `wasm32v1-none` target, and the stellar CLI
+30.x to build and deploy. Nothing in this block needs a key.
 
 ```bash
-git clone https://github.com/nickthelegend/pumasi && cd pumasi   # public after Nick pushes
 pnpm install --frozen-lockfile
-pnpm test                 # 109 unit tests (sdk 36, solver-sdk 47, agent 26); no network, no LLM
-pnpm verify               # no keys: 133 recorded txs on Horizon, both settle receipts, pools not ours, 20 e2e checks
-pnpm verify:job 12        # re-run the code job's committed tests and compare every hash with the chain
-pnpm verify:job 17        # the job whose M2 failed: re-runs the quote check on the stored page text
-pnpm build                # every package, then the web app
-pnpm dev                  # web app on http://localhost:5188
-pnpm test:contracts       # 64 Soroban tests against Soroswap's and Blend's real wasm (cargo, release profile)
+pnpm start                # the whole product: agent server, both keyless workers and the web app, on free ports
+pnpm hire                 # four hires from the terminal: two paid, two refused
+pnpm solver:try           # a new account becomes a solver and settles a trade
+pnpm verify               # every recorded transaction, receipt and job, worked out again from the chain
+pnpm verify:job 30 12 17  # any job by number
+pnpm test                 # 137 unit tests, no network, no LLM
+pnpm test:contracts       # 83 contract tests against Soroswap's and Blend's real wasm (cargo)
 ```
 
-`pnpm build:web && pnpm --filter @pumasi/web exec vite preview` serves the production build instead of `pnpm dev`.
-On a low-memory machine we ran the contract tests with a lighter release profile:
+**With Docker:** `docker compose up --build`, then http://localhost:8787. One container serves the web app, the workers and
+the agent server; keys it makes stay in a volume. **On Vercel:** `vercel.json` builds the web app as a static site, and the
+hire desk, the solver and every receipt still work there without a server.
+
+With little free memory, use a lighter build for the contract tests (same tests, same overflow checks):
 `CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=256 CARGO_PROFILE_RELEASE_OPT_LEVEL=0 cargo test --release -j 1`
-inside `packages/contracts` (same 64 tests).
+inside `packages/contracts`.
 
-Ports: the web app takes `PUMASI_WEB_PORT` (default 5188) and finds the agent server at `VITE_PUMASI_API` (default
-`http://localhost:8787`); the agent server takes `PORT`. For example `PORT=8898 pnpm agent` with
-`PUMASI_WEB_PORT=5398 VITE_PUMASI_API=http://localhost:8898 pnpm dev`. Keep the agent on 8787 if Ava should call the
-paid providers: their endpoints are registered on chain as `http://localhost:8787/providers/*`.
+**Ports.** `pnpm start` picks free ones. If you start the parts yourself, the web app takes `PUMASI_WEB_PORT` (default 5188)
+and finds the agent server at `VITE_PUMASI_API` (default `http://localhost:8787`); the agent server takes `PORT`.
 
-Without any key, `/api/health` and the `/app` page list each missing key as **Setup required** (the Anthropic key, the
-owner key and the nine team keys); `/app` then shows Ava's last recorded session, labelled "Recording, not live". With
-only `ANTHROPIC_API_KEY` (or `ANTHROPIC_ENV_FILE` pointing at a file with that line), Ava chats live and her read-only
-tools work; tools that send a transaction answer `Setup required: the ava key needs PUMASI_AVA_SECRET`.
+**Which key turns on what.** No key: everything except Ava and the paid providers. `ANTHROPIC_API_KEY` (or
+`ANTHROPIC_ENV_FILE`, the path of a file with that line): Ava, Scout, Coda, Hazy, the quorum and Relay, on identities the
+server makes for itself. A missing key is always shown as **Setup required**.
 
-**Live path with your own testnet identities** (sends real testnet transactions; the scripts write the
-deployment and runs files):
+**Deploy your own copy of the contracts** (sends real testnet transactions; the scripts write the deployment and runs
+files):
 
 ```bash
 mv deployments/testnet.json deployments/testnet.pumasi.json   # deploy a fresh set instead of reusing ours
@@ -371,22 +460,21 @@ claude mcp add pumasi -e PUMASI_BUYER_SECRET=S... -e PUMASI_BUDGET=C... -e PUMAS
 
 The buyer key must be the budget's agent. See [packages/mcp/README.md](packages/mcp/README.md).
 
-## Setup required / BLOCKED
+## Setup required
 
 | What | Needs | State |
 |---|---|---|
 | GPT provider | `OPENAI_API_KEY` | Listed as **Setup required**, never faked |
 | Open-model provider | `OPENROUTER_API_KEY` | Listed as **Setup required**, never faked |
 | x402 through OZ Channels | `OZ_API_KEY` | **Setup required**. MPP Charge needs no facilitator and is the live per-call rail |
-| Outside solvers | the repo public | **None yet.** The SDK and the open registry are ready; an outside solver needs the repo public (Nick's push) |
-| Hosting and demo film | Nick's go | Pending. The app runs locally (`pnpm dev`) against testnet |
+| Outside solvers and providers | People | **None yet.** The registry is open and the Solvers page lets anyone try in a minute |
 
 ## Prior art
 
-- **Solver auctions:** CoW Protocol, UniswapX, 1inch Fusion (EVM). On Stellar, Vortex was named as an incomplete
-  solver project by our research notes (**unverified** by us).
-- **Agent marketplaces:** many x402 agent marketplaces exist; escrow is a crowded category (71 escrow projects in the
-  gallery our judges reviewed). Also named in our judging notes and **unverified** by us: Cogladius, ATLAS.
+- **Solver auctions:** CoW Protocol, UniswapX, 1inch Fusion (EVM). We know of an
+  earlier Stellar solver project called Vortex and have not checked how far it got.
+- **Agent marketplaces:** many x402 agent marketplaces exist; escrow is a crowded
+  category.
 - **Resale of metered API capacity:** OpenRouter-style resale, off chain.
 - **Payment channels:** MPP's one-way channel ([stellar-experimental/one-way-channel](https://github.com/stellar-experimental/one-way-channel))
   and the `@stellar/mpp` session intent. Pumasi's channel is its own contract, inspired by it, with a resale
@@ -396,9 +484,8 @@ What we did not find elsewhere on Stellar is the combination: verifier-gated mil
 contract's own balance against a signed reference, and on-chain resale royalties, all spent through one revocable
 budget.
 
-**History.** Pumasi is the Stellar build of Nick's "agents hire agents" product, Xorv, which shipped on gno.land,
-HSK, Fiber, NEAR and other chains. Pumasi is new code written Dec 17–18 2026 for Stellar: the ideas are ported, the
-chain code is not.
+**History.** Pumasi is the Stellar build of an earlier product of ours, Xorv, which shipped on gno.land, HSK, Fiber, NEAR
+and other chains. The ideas are ported; the Stellar code is new, written from Dec 17 2026.
 
 ## Credits and licence
 
@@ -409,8 +496,7 @@ chain code is not.
   [`packages/contracts/vendor/blend`](packages/contracts/vendor/blend/README.md) (MIT,
   [blend-contracts-v2](https://github.com/blend-capital/blend-contracts-v2)); the Comet wasm is from
   CometDEX/comet-contracts-v1 (see that repo for its licence).
-- Art generated with OpenAI's image model via Codex: 43 monochrome 3D objects, avatars and scenes, every prompt in
-  [docs/ART.md](docs/ART.md).
+- Art generated with ChatGPT: 51 monochrome 3D objects, avatars and scenes, prompts in [docs/ART.md](docs/ART.md).
 
 More: [TESTING.md](TESTING.md) · [SECURITY.md](SECURITY.md) · [JUDGES.md](JUDGES.md) ·
 [packages/contracts/ERRORS.md](packages/contracts/ERRORS.md).
