@@ -107,6 +107,15 @@
       "deployLedger": 6386762,
       "deployedAt": "2026-12-22T16:37:48.738Z",
       "feed": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63"
+    },
+    "split": {
+      "contract": "CBPGLETOC74IEPUN3G4ZEXUV5D7ZIGETMP7QEDKMMMYPTS6ZFI73KUR6",
+      "wasmHash": "f2feb3e445375de2ee0f5e6698378c30ccbaf141b1f2509e36ce0958b3b0c9e0",
+      "uploadTx": "7fd5e0695ea39c069904053e0dce8e56645222843af23ddbc1cd60c474ab98cd",
+      "uploadLedger": 6386839,
+      "deployTx": "380d82fdc28ccec301f738ed5ba99db5a48741d4a11261c0153def10bcb28abc",
+      "deployLedger": 6386840,
+      "deployedAt": "2026-12-22T16:44:18.386Z"
     }
   },
   "setup": [
@@ -329,6 +338,26 @@
       "label": "record: open snapback's record",
       "hash": "4041e328becc4110043f0818114e4353815c4f57179b2d89e79a5cc741e207c6",
       "ledger": 6386767
+    },
+    {
+      "label": "split: upload wasm",
+      "hash": "7fd5e0695ea39c069904053e0dce8e56645222843af23ddbc1cd60c474ab98cd",
+      "ledger": 6386839
+    },
+    {
+      "label": "split: deploy",
+      "hash": "380d82fdc28ccec301f738ed5ba99db5a48741d4a11261c0153def10bcb28abc",
+      "ledger": 6386840
+    },
+    {
+      "label": "split: keep the contract to 2027-01-31",
+      "hash": "ce52ae7b2d2475333a0b5443df3d6fce48dbf6e861bd20d30027dd98d4a4cae7",
+      "ledger": 6386841
+    },
+    {
+      "label": "split: keep its code to 2027-01-31",
+      "hash": "879f1416dc6bb47caa6869b8d73c064cafba2119ed046b8dae94762b6d452df6",
+      "ledger": 6386846
     }
   ],
   "retired": [

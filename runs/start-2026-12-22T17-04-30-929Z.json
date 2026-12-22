@@ -1,0 +1,277 @@
+{
+ "kind": "jari-start",
+ "network": "testnet",
+ "at": "2026-12-22T17:04:30.929Z",
+ "note": "Recorded by scripts/record-start.ts: jari start ran as its own process, a new wallet paid it, and it claimed the finished hour by itself.",
+ "market": "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5",
+ "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+ "payer": "GBIMFQHVUWLIFDAT753Z2NWY7TSQ2POD6YHHNVHNXRVUZEVAVE4ZK227",
+ "agent": {
+  "id": "reviewer",
+  "name": "Code reviewer",
+  "model": {
+   "id": "claude-haiku-5-5",
+   "name": "Claude Haiku 5.5",
+   "runs": "api"
+  },
+  "unitPrice": "10000"
+ },
+ "metered": {
+  "limit": "1000000",
+  "channel": "33",
+  "commitKey": "1ba57bc107ec35341ff7a01184e0da4c7e3390504e1bd9d290130ae70b43e743",
+  "usdcTx": "345522578dee39f414e844a75575742fbf2d054d661bb3d160d88aa1f9f174ac",
+  "openTx": "7c306c02fe66ad4a9e67fefb7f41fb42ac45a42acb107633a6d19dc9d90bbe15",
+  "asked": "function average(list) {\n  let sum = 0;\n  for (let i = 0; i <= list.length; i++) sum += list[i];\n  return sum / list.length;\n}",
+  "answer": "The loop condition on the pasted function is off by one. Line 3, `for (let i = 0; i <= list.length; i++) sum += list[i];`, runs one step past the last index. On the final pass, `list[list.length]` is `undefined`, and adding it to `sum` turns the total into `NaN`.\n\nI ran it. `average([1, 2, 3])` printed `NaN` when it should be 2. `average([])` also printed `NaN`, which is the expected result for an empty list only by accident, since the loop still runs once and reads `list[0]`.\n\nThe fix is to change `<=` to `<` so the loop stops at `list.length - 1`.",
+  "tools": [
+   {
+    "type": "tool",
+    "id": "toolu_01Cg4Ru51EmonRJ73gFzsoQ7",
+    "name": "run",
+    "note": "Running cat > avg.js <<'EOF' function average(list) { let sum = 0; for …"
+   },
+   {
+    "type": "tool",
+    "id": "toolu_01Cg4Ru51EmonRJ73gFzsoQ7",
+    "name": "run",
+    "note": "Running cat > avg.js <<'EOF' function average(list) { let sum = 0; for …",
+    "ok": true,
+    "ms": 77
+   }
+  ],
+  "receipt": {
+   "job": "1e830225f41937c11f20d60405d3a33b",
+   "agent": "reviewer",
+   "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+   "model": "claude-haiku-5-5",
+   "pay": {
+    "channel": "33"
+   },
+   "words": 103,
+   "units": 11,
+   "cost": "110000",
+   "total": "110000",
+   "ending": "finished",
+   "secs": 1.002,
+   "questionHash": "6a0ce3b44a7c801357dd40ea9b3d295b278538b514efe967ac8a0791af1bc9bd",
+   "answerHash": "67328c1dccf88267434de2c969570fb65257769938eeb888d43086785f3b982f",
+   "at": "2026-12-22T16:03:44.611Z"
+  },
+  "signed": {
+   "channel": "33",
+   "calls": 11,
+   "cumulative": "110000",
+   "sig": "cebc3cc7b016b6230012da970135e255d660b528617c2b2ded9afd72caacc342e56b1a742f2cbc638ca3e2f09ebe9fd7f93c00fe3711e7bcd73d11ae45e0920f"
+  },
+  "closed": {
+   "hash": "c4b60363f5d123cb221311099db14dcacbc0fc7e65ede7e9bcea778eeee70dd2",
+   "paid": "110000",
+   "back": "890000",
+   "at": "2026-12-22T16:03:49.808Z"
+  }
+ },
+ "seat": {
+  "plan": "17",
+  "sub": "12",
+  "pricePerPeriod": "1000000",
+  "subscribeTx": "21ef1c8801012f20570469bc47462fef570224ff2e8b57595d967a98680f79c4",
+  "ends": "2026-12-22T17:03:52.000Z",
+  "asked": "Run this shell script and quote exactly what it prints. Is the number right when ls fails?\n\nn=$(ls /Users | wc -l)\necho \"$n people have a folder here\"",
+  "answer": "The script printed this, exactly:\n\nls: /Users: Operation not permitted\n       0 people have a folder here\n\nThe \"ls:\" line is stderr. The second line is the echo, with the leading spaces that wc -l adds.\n\nNo, the number is not right when ls fails. ls writes nothing to stdout, so wc -l counts zero lines and the script reports \"0 people\". The script still exits with status 0, so nothing downstream can tell that the count is really unknown. Here /Users is blocked by permissions in this sandbox. On a normal Mac, the same failure would make the script claim nobody has a folder.\n\nThe fix is to check ls's exit status before counting, for example: if ! entries=$(ls /Users 2>/dev/null); then echo \"could not read /Users\" >&2; exit 1; fi; n=$(printf '%s\\n' \"$entries\" | wc -l | tr -d ' ').",
+  "tools": [
+   {
+    "type": "tool",
+    "id": "toolu_01Ui3SLnZHuwcBHSi7bqnp7U",
+    "name": "run",
+    "note": "Running cat question.txt; echo ---; n=$(ls /Users | wc -l) echo \"$n peo…"
+   },
+   {
+    "type": "tool",
+    "id": "toolu_01Ui3SLnZHuwcBHSi7bqnp7U",
+    "name": "run",
+    "note": "Running cat question.txt; echo ---; n=$(ls /Users | wc -l) echo \"$n peo…",
+    "ok": false,
+    "ms": 33,
+    "denied": "ls: /Users: Operation not permitted"
+   }
+  ],
+  "receipt": {
+   "job": "85986d625643cf6568e305c42e663d42",
+   "agent": "reviewer",
+   "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+   "model": "claude-haiku-5-5",
+   "pay": {
+    "sub": "12"
+   },
+   "words": 142,
+   "units": 0,
+   "cost": "0",
+   "total": "0",
+   "ending": "finished",
+   "secs": 1.263,
+   "questionHash": "d3df6e1174b3bd2bd8d4738b3dde7ca8fc77375d36e3db5e512ae87d43bed8d8",
+   "answerHash": "24a0fa63d213ec8bd910287aea390a3998daa2539838ef326ef36ea0f4d52607",
+   "at": "2026-12-22T16:03:59.045Z"
+  },
+  "signed": null,
+  "claimTx": "febe096a6e9730a683625faed8fd83bb850cdd72ab553d8942c734b479c6e910",
+  "claimed": "1000000"
+ },
+ "lines": [
+  {
+   "at": "2026-12-22T16:03:21.012Z",
+   "kind": "online",
+   "line": "online at http://localhost:8798",
+   "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+   "agents": [
+    "Proofreader",
+    "Code reviewer",
+    "Page watcher"
+   ]
+  },
+  {
+   "at": "2026-12-22T16:03:40.243Z",
+   "kind": "asked",
+   "line": "21:33  ● Code reviewer  GBIM…K227, by the word"
+  },
+  {
+   "at": "2026-12-22T16:03:42.832Z",
+   "kind": "tool",
+   "line": "21:33    ▸ Running cat > avg.js <<'EOF' function average(list) { let sum = 0; for …  0.1 s"
+  },
+  {
+   "at": "2026-12-22T16:03:44.612Z",
+   "kind": "answered",
+   "line": "21:33    ✓ finished  103 words, 0.011 USDC signed"
+  },
+  {
+   "at": "2026-12-22T16:03:49.809Z",
+   "kind": "paid",
+   "line": "21:33  + 0.011 USDC by the word, 0.089 back to GBIM…K227. 0.011 since you started  c4b6…0dd2",
+   "tx": "c4b60363f5d123cb221311099db14dcacbc0fc7e65ede7e9bcea778eeee70dd2"
+  },
+  {
+   "at": "2026-12-22T16:03:54.213Z",
+   "kind": "asked",
+   "line": "21:33  ● Code reviewer  GBIM…K227, from a seat"
+  },
+  {
+   "at": "2026-12-22T16:03:56.323Z",
+   "kind": "tool",
+   "line": "21:33    ✗ Running cat question.txt; echo ---; n=$(ls /Users | wc -l) echo \"$n peo…  ls: /Users: Operation not permitted"
+  },
+  {
+   "at": "2026-12-22T16:03:59.046Z",
+   "kind": "answered",
+   "line": "21:33    ✓ finished  142 words"
+  },
+  {
+   "at": "2026-12-22T16:23:24.899Z",
+   "kind": "asked",
+   "line": "21:53  ● Code reviewer  CAPL…XP4U, by the word"
+  },
+  {
+   "at": "2026-12-22T16:23:27.382Z",
+   "kind": "tool",
+   "line": "21:53    ▸ Running node -e 'function last(a) { return a[a.length]; } console.log(l…  0.5 s"
+  },
+  {
+   "at": "2026-12-22T16:23:28.517Z",
+   "kind": "answered",
+   "line": "21:53    ✓ stopped by the person  32 words, 0.003 USDC signed"
+  },
+  {
+   "at": "2026-12-22T16:23:33.348Z",
+   "kind": "paid",
+   "line": "21:53  + 0.003 USDC by the word, 0.097 back to CAPL…XP4U. 0.014 since you started  9b72…980b",
+   "tx": "9b72cf5d22594cc41edaa1c3d15e7249ba249a7d391b017cb5750d3bf520980b"
+  },
+  {
+   "at": "2026-12-22T16:24:10.806Z",
+   "kind": "asked",
+   "line": "21:54  ● Code reviewer  CAPL…XP4U, by the word"
+  },
+  {
+   "at": "2026-12-22T16:24:14.060Z",
+   "kind": "tool",
+   "line": "21:54    ▸ Running cat > t.js <<'EOF' function days(a, b) { return Math.round((new…  0.2 s"
+  },
+  {
+   "at": "2026-12-22T16:24:21.634Z",
+   "kind": "tool",
+   "line": "21:54    ▸ Running cat > u.js <<'EOF' function days(a, b) { return Math.round((new…  0.1 s"
+  },
+  {
+   "at": "2026-12-22T16:24:29.243Z",
+   "kind": "answered",
+   "line": "21:54    ✓ finished  325 words, 0.033 USDC signed"
+  },
+  {
+   "at": "2026-12-22T16:24:39.282Z",
+   "kind": "paid",
+   "line": "21:54  + 0.033 USDC by the word, 0.067 back to CAPL…XP4U. 0.047 since you started  1745…23c5",
+   "tx": "1745f9c8b6051812fac850b3452f1dd1a564e3403e03e0670bc6bfd6b54723c5"
+  },
+  {
+   "at": "2026-12-22T16:26:15.677Z",
+   "kind": "asked",
+   "line": "21:56  ● Code reviewer  CAPL…XP4U, by the word"
+  },
+  {
+   "at": "2026-12-22T16:26:24.013Z",
+   "kind": "tool",
+   "line": "21:56    ▸ Running cat > t.js <<'EOF' function days(a, b) { return Math.round((new…  0.2 s"
+  },
+  {
+   "at": "2026-12-22T16:26:27.891Z",
+   "kind": "answered",
+   "line": "21:56    ✓ finished  208 words, 0.021 USDC signed"
+  },
+  {
+   "at": "2026-12-22T16:26:38.931Z",
+   "kind": "paid",
+   "line": "21:56  + 0.021 USDC by the word, 0.079 back to CAPL…XP4U. 0.068 since you started  af3a…c4e0",
+   "tx": "af3a8194864c02fd1f46af95690db17806d4aa0c39674eee6acae3489115c4e0"
+  },
+  {
+   "at": "2026-12-22T16:37:54.972Z",
+   "kind": "asked",
+   "line": "22:07  ● Code reviewer  CAPL…XP4U, by the word"
+  },
+  {
+   "at": "2026-12-22T16:37:57.181Z",
+   "kind": "tool",
+   "line": "22:07    ▸ Running cat question.txt; echo; echo '---'; node -e \"let x = 1; if (x =…  0.1 s"
+  },
+  {
+   "at": "2026-12-22T16:37:58.470Z",
+   "kind": "answered",
+   "line": "22:07    ✓ stopped by the person  20 words, 0.001 USDC signed"
+  },
+  {
+   "at": "2026-12-22T16:38:03.279Z",
+   "kind": "paid",
+   "line": "22:08  + 0.001 USDC by the word, 0.099 back to CAPL…XP4U. 0.069 since you started  866a…889c",
+   "tx": "866a81f88a7b9c7d3a99f5511ca2983cae00397976bc65b7886ff61be959889c"
+  },
+  {
+   "at": "2026-12-22T16:59:59.342Z",
+   "kind": "paid",
+   "line": "22:29  + 0.1 USDC for a seat, GD3U…7TPQ. 0.169 since you started  d50c…fced",
+   "tx": "d50c4168665cec7162d7ef05aabd22e85d570359c23e1f7176f23b152316fced"
+  },
+  {
+   "at": "2026-12-22T17:00:59.387Z",
+   "kind": "paid",
+   "line": "22:30  + 0.1 USDC for a seat, GDN5…LE4L. 0.269 since you started  3e99…4fbf",
+   "tx": "3e99eaa7e1d5e6f4b99cfe6bde6eb44834626e9cdb22bf9309d1021763034fbf"
+  },
+  {
+   "at": "2026-12-22T17:04:29.523Z",
+   "kind": "paid",
+   "line": "22:34  + 0.1 USDC for a seat, GBIM…K227. 0.369 since you started  febe…e910",
+   "tx": "febe096a6e9730a683625faed8fd83bb850cdd72ab553d8942c734b479c6e910"
+  }
+ ]
+}

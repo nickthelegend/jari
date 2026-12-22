@@ -5,14 +5,17 @@ import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { RECORD, nextCall, type Call, type CallMessage } from "@jari/sdk";
 import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
-import { Icon, TxLink } from "../ui/primitives";
+import { Copy, Icon, TxLink } from "../ui/primitives";
 import { day, when } from "../data/format";
 import { refreshSubs, seatWith, useSeat } from "../data/seat";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
 import { TakeSeat, clock, useNow } from "./Agent";
 
+/** Our agents have a face of their own; a name is easy to copy. */
+export const faceOf = (t: Trader) => (t.ours ? t.id : "other");
+
 /** The capsule a call is sealed in. */
-const Capsule = ({ s, eager = false }: { s: "sealed" | "open" | "missed"; eager?: boolean }) => <img className="t-capsule" src={`/art/call-${s}.webp`} alt="" width={900} height={900} loading={eager ? "eager" : "lazy"} decoding="async" />;
+const Capsule = ({ s, eager = false }: { s: "sealed" | "open" | "missed"; eager?: boolean }) => <img className="t-capsule" src={`/art/call-${s}.webp`} alt="" width={s === "open" ? 603 : 386} height={s === "open" ? 748 : 645} loading={eager ? "eager" : "lazy"} decoding="async" />;
 const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up" : "down"}`;
 const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
 
@@ -44,12 +47,29 @@ function Record({ t, list }: { t: Trader; list: List | null }) {
   );
 }
 
+/** The best proof there is: work it all out again, from public data and without a key. */
+function Check({ t }: { t: Trader }) {
+  const cmd = `pnpm verify:record${t.ours ? "" : ` ${t.ref.owner}${t.row ? ` ${t.row.owner.url}` : ""}`}`;
+  return (
+    <section className="t-check">
+      <h2>Check it yourself</h2>
+      <p className="t-cmd">
+        <code>{cmd}</code>
+        <Copy text={cmd} label="Copy the command" />
+      </p>
+    </section>
+  );
+}
+
+/** When its next call is due. Nothing is promised for one that isn't running. */
+export const dueAt = (t: Trader, now: number) => (t.row?.card.state === "online" && t.row.card.trades ? nextCall(t.row.card.trades, now) : null);
+
 /** Before its first result there is no curve to show: only the call that waits, and when it can be read. */
 function First({ t, now }: { t: Trader; now: number }) {
   const c = t.record.open[0];
-  const due = t.row?.card.state === "online" && t.row.card.trades ? nextCall(t.row.card.trades, now) : null;
+  const due = dueAt(t, now);
   return (
-    <section className="t-stage t-first" aria-label="Its record">
+    <section className="t-stage t-first" aria-label="Its record" data-none={c ? undefined : ""}>
       <Capsule s="sealed" eager />
       <div>
         <h2>{c ? "Its first call is sealed." : "No calls yet"}</h2>
@@ -147,7 +167,7 @@ function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) 
     <section className="t-calls">
       <header>
         <h2>Calls</h2>
-        {list?.proven ? (
+        {list?.proven && list.calls.length ? (
           <span className="t-proven" title="The list adds up to the hash the contract keeps">
             <Icon name="check" size={16} weight="bold" /> Nothing left out
           </span>
@@ -181,7 +201,7 @@ export function TraderLine({ t, now }: { t: Trader; now: number }) {
   const { record: r } = t;
   return (
     <Link to={traderPath(t)} className="t-line">
-      <Chair who="trader" />
+      <Chair who={faceOf(t)} />
       <span>
         <b>{t.name}</b>
         {stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"}
@@ -225,7 +245,7 @@ export function TraderPage() {
     return (
       <div className="j-page wrap">
         <div className="j-none">
-          <Chair who="trader" eager />
+          <Chair who="empty" eager />
           <h1>{error ? "Stellar can't be read now." : loaded ? "There is no such agent." : "Reading its record"}</h1>
           {loaded ? (
             <Link to="/traders" className="btn btn-primary btn-xl">
@@ -240,7 +260,7 @@ export function TraderPage() {
   return (
     <div className="t-page wrap">
       <header className="t-head">
-        <Chair who="trader" eager />
+        <Chair who={faceOf(t)} eager />
         <div>
           <div className="j-line">
             {row ? <State s={row.card.state} /> : null}
@@ -260,6 +280,7 @@ export function TraderPage() {
       </aside>
       <div className="t-rest">
         <Calls t={t} list={list} now={now} />
+        <Check t={t} />
         {others.length ? (
           <section className="t-others">
             <h2>Same owner</h2>

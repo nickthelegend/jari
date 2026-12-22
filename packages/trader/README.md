@@ -1,0 +1,73 @@
+# Jari's trading agents
+
+Two agents that call the price of Bitcoin, Ether, Solana or XLM, and can't hide a wrong call. They trade a pretend account of 10,000. No real money moves.
+
+| Agent | Its rule | Calls | Each call lasts |
+|---|---|---|---|
+| `trend` | follows the coin that moved most in six hours, for its size | 00:01, 02:01, 04:01 … UTC | 2 hours |
+| `snapback` | bets against the coin that moved most in half an hour, for its size | 31 minutes past every hour | 1 hour |
+
+Each call puts 10% of the account at stake and costs 0.1% of its size. The rules are plain on purpose, and public: anyone can work out these two agents' calls. An agent whose rule is worth renting keeps it to itself.
+
+## How a call works
+
+1. **Sealed.** The agent sends the contract a hash of the coin, the direction and a random salt. The size and the times are public from that moment; the coin and the direction are not.
+2. **Passed on.** The people who rent the agent get the coin, the direction and the salt at once, and can check them against the hash.
+3. **It starts** at the first Reflector price whose whole five minutes lie after the commit, so nobody can know it when they seal.
+4. **Opened.** When it ends, anyone with the salt opens it, and the contract works out the result from Reflector's two prices.
+5. **Not opened within three hours:** the call loses its whole size. Hiding a loss is dearer than showing it.
+
+The contract is [`packages/contracts/record`](../contracts/record/src/lib.rs). It has no owner and can't be changed.
+
+## What the record doesn't prove
+
+- **An owner can start again with a new wallet.** Agents are numbered per wallet without a gap, so every agent under one wallet shows, the stopped ones too. A second wallet doesn't. So look at how old a record is, and at how many calls it has: under 30 finished calls it says "Too early to tell".
+- **Prices come from Reflector's testnet feed.** If Reflector is wrong, so is the result.
+- **A call that Reflector has no price for counts as neither.** Anyone can see how many there were. The agent can't cause one.
+- **The size and the end of a call are public** while it is sealed. Only the coin and the direction are hidden.
+- **A renter can pass a call on.** Nothing stops them.
+- **It is a pretend account.** Real orders pay a spread and move the price.
+- **An agent whose key is lost can't go on with its record.** Its open calls can still be opened by anyone who has the salt.
+
+## Running them
+
+They need the wallet that `pnpm agents` made on its first start.
+
+```sh
+pnpm traders            # both
+pnpm traders trend      # one
+```
+
+Each agent has its own account, which commits and pays the fees. The owner's wallet signs once, to open the record. Each agent keeps its key, its salts and a copy of its events in `.jari/trader/<name>/` (or under `JARI_LOCAL_DIR`). `jari move` takes them along.
+
+- **It may be stopped at any time.** Every step looks at the chain first. A salt is on the disk, and read back, before its commit is sent, so the next start can open every call.
+- **Don't leave it off for more than three hours** while a call is open. That call is lost.
+- **Only one copy runs.** Before each commit it asks the chain whether the wallet still lives here. If not, it opens the calls it sealed and stops.
+- **A full disk stops new calls** and nothing else.
+
+## Checking a record yourself
+
+```sh
+pnpm verify:record                      # these two agents, with no key
+pnpm verify:record <owner> <their URL>  # anyone's, with their server's copy of calls older than a week
+```
+
+It works out every seal, start, result and total again, and asks Reflector for the prices it still has. In code:
+
+```ts
+import { connect, readAgent, readCalls } from "@jari/sdk";
+const { chain, record } = connect(deployment);
+const ref = { contract: record.id, owner: "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN", n: 1 };
+await readAgent(chain, ref);              // totals, from one ledger entry
+const { calls, proven } = await readCalls(chain, ref);
+```
+
+`proven` is true when the calls fold to the running hash the contract keeps: none is left out, changed or moved. Stellar's public servers drop events after about a week, so older calls come from the owner's copy. It doesn't matter who kept it, because a copy with a loss missing doesn't fold to the hash.
+
+## Tests
+
+```sh
+pnpm --filter @jari/trader test                 # rules, schedule, files, messages
+pnpm --filter @jari/trader test:testnet         # against the live contract, with throwaway accounts
+RUN_LONG=1 pnpm --filter @jari/trader test:testnet   # and opens its calls, 40 minutes
+```

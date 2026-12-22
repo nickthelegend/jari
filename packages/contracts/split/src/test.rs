@@ -244,6 +244,25 @@ fn two_splits_never_touch_each_others_money() {
 }
 
 #[test]
+fn a_split_that_fell_asleep_still_pays_back() {
+    use soroban_sdk::testutils::storage::Persistent as _;
+    let w = w();
+    let (waiting, cancelled) = (w.start(3, 2), w.full(2, 5));
+    w.c.vote(&w.p[0], &cancelled, &true);
+    w.c.vote(&w.p[1], &cancelled, &true);
+    let ttl = |id: u64| w.env.as_contract(&w.c.address, || w.env.storage().persistent().get_ttl(&id));
+    let sleep = ttl(waiting).max(ttl(cancelled)) + 1;
+    // the storage time of both runs out, and the network puts them away
+    w.env.ledger().with_mut(|l| {
+        l.sequence_number += sleep;
+        l.timestamp += 5 * sleep as u64;
+    });
+    assert_eq!(w.c.take(&w.p[0], &waiting), 13_333_334); // a third of two weeks, rounded up
+    assert_eq!(w.c.take(&w.p[0], &cancelled), 4 * PRICE / 2);
+    assert_eq!(w.c.take(&w.p[1], &cancelled), 4 * PRICE / 2);
+}
+
+#[test]
 fn a_seat_is_sold_at_its_price_and_the_money_goes_to_the_seller() {
     let w = w();
     let id = w.full(3, 5);

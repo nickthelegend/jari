@@ -6,13 +6,12 @@
  * it doesn't matter who saved it: the contract keeps a running hash of every event, and a copy that leaves out a loss,
  * changes one or swaps two doesn't fold to it.
  */
-import { Account, Address, BASE_FEE, Operation, SorobanDataBuilder, StrKey, TransactionBuilder, rpc, scValToNative, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { StrKey, scValToNative, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { BaseClient } from "./contracts/base.js";
-import { payWith, spendable } from "./fee-bump.js";
 import { sha256Hex } from "./horizon.js";
-import { big, hex, native, num, sv, type Hex } from "./scval.js";
-import { topUp } from "./top-up.js";
-import { feeFor, patient, type Chain, type Submitted } from "./tx.js";
+import { entryKey } from "./keep.js";
+import { big, hex, num, sv, type Hex } from "./scval.js";
+import { patient, type Chain, type Submitted } from "./tx.js";
 
 /** The contract's rules, the same numbers as in its code. Times are seconds, amounts have 7 decimals. */
 export const RECORD = {
@@ -208,36 +207,22 @@ const nowSecs = () => Math.floor(Date.now() / 1000);
 /** One agent's totals, or null when there is no such agent. */
 export async function readAgent(chain: Chain, ref: AgentRef, now = nowSecs()): Promise<AgentRecord | null> {
   const [v] = await chain.entries(ref.contract, [agentKey(ref.owner, ref.n)]);
-  if (v) return toAgentRecord(ref, v, now);
-  return (await asleep(chain, ref)) ? asleepError(ref) : null;
+  return v ? toAgentRecord(ref, v, now) : null;
 }
 
 /**
  * Every agent an owner ever started, the stopped ones too. The contract numbers them 0, 1, 2... and leaves no gap, so
- * the list ends at the first number that was never used.
+ * the list ends at the first number that was never used. The ledger also gives the ones whose storage time ran out.
  */
 export async function agentsOf(chain: Chain, contract: string, owner: string, now = nowSecs()): Promise<AgentRecord[]> {
   const out: AgentRecord[] = [];
   for (let from = 0; ; from += 20) {
     const got = await chain.entries(contract, Array.from({ length: 20 }, (_, i) => agentKey(owner, from + i)));
     for (const [i, v] of got.entries()) {
-      const ref = { contract, owner, n: from + i };
-      if (v) out.push(toAgentRecord(ref, v, now));
-      else if (got.slice(i).some(Boolean) || (await asleep(chain, ref))) asleepError(ref);
-      else return out;
+      if (!v) return out;
+      out.push(toAgentRecord({ contract, owner, n: from + i }, v, now));
     }
   }
-}
-
-/** An entry whose storage time ran out is put away by the network, not deleted. Saying "no such agent" would hide it. */
-async function asleep(chain: Chain, ref: AgentRef): Promise<boolean> {
-  const op = chain.call(ref.contract, "miss", [sv.address(ref.owner), sv.u32(ref.n)]);
-  const tx = new TransactionBuilder(new Account(chain.readAccount, "0"), { fee: BASE_FEE, networkPassphrase: chain.net.passphrase }).addOperation(op).setTimeout(30).build();
-  const sim = await patient(() => chain.server.simulateTransaction(tx));
-  return !("error" in sim && /Error\(Contract, #1\)/.test(sim.error));
-}
-function asleepError(ref: AgentRef): never {
-  throw new Error(`agent ${ref.n} of ${ref.owner} has a record, but its storage time ran out. Any call to it wakes it up again`);
 }
 
 // ------------------------------------------------------------------ the calls
@@ -359,9 +344,6 @@ export async function checkCall(chain: Chain, m: CallMessage): Promise<string | 
 
 // ------------------------------------------------------------------ writing
 
-/** Ledgers close about every five seconds. */
-const DAY = 17_280;
-
 export class RecordClient extends BaseClient {
   constructor(chain: Chain, id: string) {
     super(chain, id, "record");
@@ -382,41 +364,6 @@ export class RecordClient extends BaseClient {
     return this.send(payer, "miss", [sv.address(a.owner), sv.u32(a.n)], (v) => v);
   }
 
-  /** The ledger entries of the contract itself, its instance and its code. */
-  contractKeys = (wasmHash: Hex): xdr.LedgerKey[] => [
-    this.entryKey(xdr.ScVal.scvLedgerKeyContractInstance()),
-    xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(wasmHash, "hex") })),
-  ];
-  agentKey = (owner: string, n: number): xdr.LedgerKey => this.entryKey(agentKey(owner, n));
-  private entryKey(key: xdr.ScVal): xdr.LedgerKey {
-    return xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(this.id).toScAddress(), key, durability: xdr.ContractDataDurability.persistent }));
-  }
-  /** How long the network keeps each entry, as its last ledger and roughly when that is. */
-  async keptUntil(keys: xdr.LedgerKey[]): Promise<{ ledger: number; at: Date }[]> {
-    const got = await patient(() => this.chain.server.getLedgerEntries(...keys));
-    return keys.map((k) => {
-      const e = got.entries.find((x) => x.key.toXDR("base64") === k.toXDR("base64"));
-      if (!e?.liveUntilLedgerSeq) throw new Error("the ledger has no live entry under this key");
-      return { ledger: e.liveUntilLedgerSeq, at: new Date(Date.now() + (e.liveUntilLedgerSeq - got.latestLedger) * (86_400_000 / DAY)) };
-    });
-  }
-  /** Pay for storage so that every one of `keys` is kept for `days` from now. Nothing in them changes, and anyone may. */
-  async keep(payer: Keypair, keys: xdr.LedgerKey[], days: number, onCost?: (stroops: bigint) => void): Promise<Submitted> {
-    const { chain } = this;
-    for (let tries = 0; ; tries++) {
-      const tx = new TransactionBuilder(await chain.server.getAccount(payer.publicKey()), { fee: BASE_FEE, networkPassphrase: chain.net.passphrase })
-        .addOperation(Operation.extendFootprintTtl({ extendTo: Math.ceil(days * DAY) }))
-        .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
-        .setTimeout(120)
-        .build();
-      const sim = await patient(() => chain.server.simulateTransaction(tx));
-      if (rpc.Api.isSimulationError(sim)) throw chain.simError(sim, "keep");
-      const fee = feeFor(BigInt(sim.minResourceFee));
-      onCost?.(fee.cost);
-      const short = fee.resource + 2n * BigInt(BASE_FEE) - (await spendable(chain.server, payer.publicKey()));
-      if (short <= 0n) return chain.send(payWith(payer, tx, sim, Number(fee.resource)), "keep", undefined, Date.now());
-      if (tries) throw new Error("this wallet can't pay for the storage");
-      await topUp(chain.server, payer.publicKey(), short, { onEach: chain.onTopUp, horizon: chain.net.horizonUrl });
-    }
-  }
+  /** Where the ledger holds one agent's record. */
+  agentKey = (owner: string, n: number): xdr.LedgerKey => entryKey(this.id, agentKey(owner, n));
 }

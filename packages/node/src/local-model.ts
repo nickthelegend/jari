@@ -1,6 +1,7 @@
 /** The open model on the owner's computer. It starts with the first question and is let go after five quiet minutes. */
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { REPO, localDir } from "./files.js";
@@ -8,6 +9,24 @@ import { Pipe } from "./pipe.js";
 import type { FromChild, ToChild } from "./model-child.js";
 import { boxEnv, boxed, sandbox } from "./sandbox.js";
 import type { Weights } from "./weights.js";
+
+/**
+ * How many threads the model may use, or 0 to let its library choose. The library never picks fewer than four, and four
+ * that wait for each other on two processors take minutes for one paragraph.
+ */
+export function threads(cpus = availableParallelism(), limit = cpuLimit()): number {
+  const may = Math.max(1, Math.floor(Math.min(cpus, limit)));
+  return may < 4 ? may : 0;
+}
+/** What a container is held to, which its count of processors doesn't show. */
+function cpuLimit(): number {
+  try {
+    const [most, per] = readFileSync("/sys/fs/cgroup/cpu.max", "utf8").trim().split(" ").map(Number);
+    return most / per || Infinity; // "max 100000": no limit
+  } catch {
+    return Infinity;
+  }
+}
 
 /** The model holds about 1.8 GB of memory. */
 const REST_MS = 5 * 60_000;
@@ -39,7 +58,7 @@ export class LocalModel {
     const dir = resolve(localDir(), "node/model");
     mkdirSync(dir, { recursive: true });
     const entry = resolve(REPO, "packages/node/dist/model-child.js");
-    const args = [entry, this.weights.file, String(this.contextSize)];
+    const args = [entry, this.weights.file, String(this.contextSize), String(threads())];
     const box = { dir, gpu: true, read: [this.weights.file, resolve(REPO, "node_modules"), resolve(REPO, "packages/node/node_modules"), resolve(REPO, "packages/node/dist"), resolve(REPO, "packages/node/package.json")] };
     const w = this.open ? { cmd: process.execPath, args } : boxed(process.execPath, args, box);
     const p = spawn(w.cmd, w.args, { cwd: dir, env: boxEnv(dir), stdio: ["pipe", "pipe", "pipe"] });

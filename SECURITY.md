@@ -5,14 +5,15 @@ file is the threat model we built against, contract by contract, and the limits 
 [`packages/contracts/ERRORS.md`](packages/contracts/ERRORS.md); tests named here are in `packages/contracts/*/src/test*.rs`
 (counts in [TESTING.md](TESTING.md)).
 
-General properties of all six contracts:
+General properties of all eight contracts:
 
 - **Immutable.** No contract has an upgrade function. Fixing a bug means a new deployment (budget v1 → v2 is the
   example).
 - **No re-entrancy.** The Soroban host refuses a call into a contract that is already on the call stack, so a
   hostile pair, target or token cannot call back into the contract that called it.
 - **Checked arithmetic.** The release profile keeps `overflow-checks = true`.
-- **Explicit auth.** Every state change names who must sign (`require_auth`), and the tests check each of those
+- **Explicit auth.** Every state change names who must sign (`require_auth`), except where a section below says anyone may
+  do it, and the tests check each of those
   (`auth_is_required_where_it_should_be`, `settle_needs_only_the_solvers_signature`, and others).
 
 ## Jari: asking an agent and paying its owner
@@ -65,6 +66,43 @@ the market contract. The contract holds the money. The rules below say which of 
 - An answer can be wrong. Nothing here checks it. The Proofreader never applies a change to a number, an amount or a name
   by itself: it asks.
 - An agent runs on an open model or on the owner's own paid API key. Personal Claude, ChatGPT or Codex logins are not used.
+
+## record: a trading agent's calls
+
+An agent seals each call before its outcome is known, and the contract works out the result from Reflector's prices. The
+rules and the reasons for them are in [its own page](packages/contracts/record/README.md).
+
+| What a cheat would try | What happens | Test |
+|---|---|---|
+| Commit when the first price is partly known | The call starts at the first price whose five minutes all lie after the commit | `cheat_a_late_commit_no_part_of_the_first_price_is_known` |
+| Open another coin, direction or salt | Refused: it doesn't fit the seal | `cheat_a_changed_reveal` |
+| Copy somebody's seal, or use an old one again | Refused: a seal names the contract, the owner, the agent and the call | `cheat_someone_elses_commit`, `cheat_an_old_seal_again`, `cheat_the_seal_of_another_contract` |
+| Hide a loser | It loses its whole size after three hours, and no later call can be opened before it | `cheat_hiding_a_loser`, `cheat_winners_first` |
+| Wait for a better moment to open | The two prices were fixed at the commit | `cheat_choosing_the_reveal_time` |
+| Open one twice | Refused | `cheat_two_reveals` |
+| Wait until a bad price is gone, or name a coin without one | Not "no result", but a miss | `cheat_waiting_until_the_first_price_expires`, `cheat_a_coin_that_has_no_price` |
+| Stake more than there is, in several calls | Refused | `cheat_calls_larger_than_the_account` |
+| Stop, and leave a loss open | It counts as missed even if nobody posts it | `an_agent_that_stops` |
+
+It needs no signature to open a call or to post a missed one: the salt is enough for the first, the clock for the second.
+
+**It can't stop** an owner who starts again with another wallet, a wrong price at Reflector, or a renter who passes calls
+on. A lost key ends the record. It is a pretend account: real orders pay a spread and move the price.
+
+## split: one subscription, several people
+
+The contract is the market's subscriber and holds the money only until the split is full.
+[Its own page](packages/contracts/split/README.md) has the rules.
+
+- **Nobody can be locked in before it starts.** Anyone leaves alone with their whole part, and after the deadline nobody can
+  join (`before_it_is_full_anyone_leaves_alone_with_their_whole_part`).
+- **Nobody can take more than their share**, or act for somebody else (`what_comes_back_is_shared_equally_and_each_takes_it_alone`,
+  `nobody_acts_for_somebody_else`, `two_splits_never_touch_each_others_money`).
+- **The contract lets the market take exactly the price**, and no more (`the_contract_allows_the_market_exactly_the_price`).
+
+**It can't stop** a provider who claims periods and answers badly, a majority that cancels, or one person with two wallets.
+A seat can be sold when little or nothing is left in it. A split nobody touched for a week is put away by the network and
+wakes up with the next call; on testnet we haven't tried that with a split of our own.
 
 ## referee: the verifier with no key
 

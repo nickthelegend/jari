@@ -45,7 +45,9 @@ export function feeFor(resourceFee: bigint, margin = FEE_MARGIN): { resource: bi
   const base = BigInt(BASE_FEE);
   const cost = resourceFee + base;
   const part = (resourceFee * margin + 99n) / 100n;
-  const resource = resourceFee + (part > FEE_FLOOR ? part : FEE_FLOOR);
+  // a second try asks for more percent, and gets as much more floor; a test that underbids on purpose gets none
+  const floor = margin > 0n ? (FEE_FLOOR * margin) / FEE_MARGIN : part;
+  const resource = resourceFee + (part > floor ? part : floor);
   return { resource: cost <= FEE_LIMIT && resource + base > FEE_LIMIT ? FEE_LIMIT - base : resource, cost };
 }
 

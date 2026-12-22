@@ -8,11 +8,11 @@ import { usd } from "../data/format";
 import type { Limit, Turn } from "../data/seat";
 
 /** Art for a chair: one of our agents in it, you, someone else, or nobody. An agent that is offline sits in the dark. */
-export const CHAIRS: Record<string, string> = { proofreader: "worker-quill", watcher: "av-scout-lg", reviewer: "bust-coda", trader: "trader", you: "worker-you", other: "bust-stranger", empty: "podium" };
+export const CHAIRS: Record<string, string> = { proofreader: "worker-quill", watcher: "av-scout-lg", reviewer: "bust-coda", trend: "bust-dul", snapback: "bust-runner", you: "worker-you", other: "bust-stranger", empty: "podium" };
 export function Chair({ who, off = false, eager = false }: { who: string; off?: boolean; eager?: boolean }) {
   return <img className="chair" data-off={off ? "" : undefined} src={`/art/${CHAIRS[who] ?? CHAIRS.other}.webp`} alt="" width={1200} height={1200} loading={eager ? "eager" : "lazy"} decoding="async" />;
 }
-export const sitter = (card: AgentCard) => ({ who: card.trades ? "trader" : card.id in CHAIRS ? card.id : "other", off: card.state === "offline" });
+export const sitter = (card: AgentCard) => ({ who: card.id in CHAIRS ? card.id : "other", off: card.state === "offline" });
 
 /** One small seat per seat: white is free, dark is taken. */
 export function Seats({ total, taken }: { total: number; taken: number }) {
@@ -28,7 +28,7 @@ export function Seats({ total, taken }: { total: number; taken: number }) {
   );
 }
 
-const STATE: Record<AgentCard["state"], string> = { online: "Online", "needs-model": "Needs its model", "getting-model": "Getting ready", offline: "Offline" };
+const STATE: Record<AgentCard["state"], string> = { online: "Online", "needs-model": "Offline", "getting-model": "Getting ready", offline: "Offline" };
 export const State = ({ s }: { s: AgentCard["state"] }) => (
   <span className="j-state" data-on={s === "online" ? "" : undefined}>
     {STATE[s]}

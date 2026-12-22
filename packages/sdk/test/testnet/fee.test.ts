@@ -22,7 +22,7 @@ it("sends once more when the network says the refundable fee ran out", async () 
   });
   const quoted = await p.chain.cost(op, kp.publicKey());
   const costs: bigint[] = [];
-  const r = await p.chain.submit(kp, op, { label: "budget: deploy", feeMargin: -quoted / 5n, onCost: (c) => void costs.push(c) });
+  const r = await p.chain.submit(kp, op, { label: "budget: deploy", feeMargin: -20n, onCost: (c) => void costs.push(c) });
   const txs = await fetch(`${p.chain.net.horizonUrl}/accounts/${kp.publicKey()}/transactions?include_failed=true&order=desc&limit=10`).then((x) => x.json() as Promise<any>);
   const sent = txs._embedded.records.map((t: any) => ({ hash: t.hash, ok: t.successful, fee: Number(t.fee_charged) / 1e7 }));
   console.log({ quoted: Number(quoted) / 1e7, paid: Number(r.feeCharged) / 1e7, sent });

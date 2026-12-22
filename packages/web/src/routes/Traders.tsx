@@ -4,32 +4,33 @@ import { m as motion, useReducedMotion } from "motion/react";
 import { RECORD } from "@jari/sdk";
 import { Curve, signed } from "../ui/Curve";
 import { Chair } from "../ui/Seat";
-import { day } from "../data/format";
+import { day, when } from "../data/format";
 import { traderPath, useCalls, useTraders, type Trader } from "../data/traders";
-import { stopped } from "./Trader";
+import { dueAt, faceOf, stopped } from "./Trader";
 import { useNow } from "./Agent";
 
 export function TraderTile({ t, now, i = 0 }: { t: Trader; now: number; i?: number }) {
   const reduce = useReducedMotion();
   const list = useCalls(t);
   const { record: r } = t;
+  const due = dueAt(t, now);
   const done = (list?.calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
   return (
     <motion.li initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: i * 0.06 }}>
       <Link to={traderPath(t)} className="t-tile" data-off={stopped(t, now) ? "" : undefined}>
         <span className="t-tile-top">
-          <Chair who="trader" eager={i < 3} />
+          <Chair who={faceOf(t)} eager={i < 3} />
           <span>
             <span className="j-tile-name">{t.name}</span>
             <span className="j-tile-job">{stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : (t.row?.card.job ?? (r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"))}</span>
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}
         </span>
-        {r.finished ? <Curve calls={done} small /> : <img className="t-capsule" src="/art/call-sealed.webp" alt="" width={900} height={900} />}
+        {r.finished ? <Curve calls={done} small /> : <img className="t-capsule" data-none={r.open.length ? undefined : ""} src="/art/call-sealed.webp" alt="" width={386} height={645} />}
         <span className="t-tile-row">
           <span>
-            <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : "New"}</b>
-            {r.tooEarly ? `${r.finished} of ${RECORD.enough} calls` : `${r.finished} calls`}
+            <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : due ? when(due) : "New"}</b>
+            {!r.made ? (due ? "first call" : "no calls yet") : r.tooEarly ? `${r.finished} of ${RECORD.enough} calls` : `${r.finished} calls`}
           </span>
           <span>
             <b>{r.missed}</b> missed
