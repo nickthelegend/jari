@@ -10,7 +10,7 @@ file says how and at which ledger).
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **71/71** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **20/20** |
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
-| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **18/18** |
+| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **21/21** |
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **5/5**; a sixth opens its calls and takes 40 minutes (`RUN_LONG=1`) |
 | Both trading agents' records, worked out again | `pnpm verify:record` | nothing (no keys) | every seal, start, result and total agrees with the chain, and the prices with Reflector |
 | Proofreader accuracy | `pnpm proof` | the same model | **28/30** mistakes fixed, **9/10** correct sentences left alone (below) |
