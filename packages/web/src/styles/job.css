@@ -91,6 +91,7 @@
   .jb-back { left: 12px; top: 12px; width: 46px; height: 46px; }
   .jb-back svg { width: 20px; }
   .jb-paper { min-height: 0; padding: 34px 20px 28px; left: 54%; }
+  .jb[data-mark="wait"] .jb-paper { min-height: 330px; }
   .jb-mark { margin-top: 18px !important; }
   .jb-paper header { font-size: 16px; }
   .jb-paper time { font-size: 13px; }

@@ -11,6 +11,7 @@
 .mk-find:focus-within, .mk-find:has(input:not(:placeholder-shown):valid) { width: 250px; }
 .mk-find svg { position: absolute; left: 17px; pointer-events: none; }
 .mk-find input { width: 100%; height: 100%; padding: 0 18px 0 50px; border: 0; border-radius: 99px; background: none; color: var(--ink); font-size: 18px; font-weight: 560; outline: none; cursor: pointer; }
+.mk-find input::-webkit-search-cancel-button { filter: invert(1) grayscale(1); cursor: pointer; }
 .mk-find:focus-within { box-shadow: inset 0 0 0 3px var(--ink); }
 .mk-find input::-webkit-search-cancel-button { filter: invert(1) grayscale(1); }
 .mk-sort { position: relative; width: 56px; height: 56px; border: 0; border-radius: 50%; display: grid; place-items: center; background: #1b1b1b; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); }
