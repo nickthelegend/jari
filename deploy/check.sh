@@ -93,7 +93,7 @@ sealed)
   echo "--- a call is sealed at the first place"
   quick here_jari-data seal
   echo "--- the wallet moves"
-  $here run --rm -T --no-deps agents move 2>/tmp/move.txt | $there run --rm -T --no-deps agents take
+  $here run --rm -T --no-deps agents move 2>/tmp/move.txt | $there run --rm -T --no-deps agents take || fail "the move: $(cat /tmp/move.txt)"
   cat /tmp/move.txt
   grep -q "1 trading call is sealed. The first, quick 0, has to be opened by" /tmp/move.txt || fail "it didn't say that a call is sealed"
   $there up -d agents traders
