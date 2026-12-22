@@ -7,7 +7,7 @@ import { P, job, jobs, purchases, refereeTasks, tasks, useChain, type Job } from
 import { jobTitle, kindName, railFrom } from "../data/derive";
 import { MilestoneRail } from "../ui/MilestoneRail";
 import { Addr, Avatar, BtnIco, Copy, Icon, Status, TeamRun, TxLink } from "../ui/primitives";
-import { Impression, taskTitle } from "../ui/Desk";
+import { Impression, taskTitle } from "../ui/Paper";
 import { SceneHead } from "../ui/SceneHead";
 import { ReceiptPage } from "./Receipt";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";

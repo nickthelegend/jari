@@ -7,7 +7,7 @@ import { jobReceipt, type JobReceipt, type TxStep } from "../data/receipt";
 import { jobTitle, kindName } from "../data/derive";
 import { nameOf } from "../data/recorded";
 import { isoShort, short, units, unixDate } from "../data/format";
-import { AnswerView, Impression, taskTitle } from "../ui/Desk";
+import { AnswerView, Impression, taskTitle } from "../ui/Paper";
 import { BtnIco, Copy, Icon, TxLink } from "../ui/primitives";
 import { ErrorState, LoadingRows } from "../ui/States";
 

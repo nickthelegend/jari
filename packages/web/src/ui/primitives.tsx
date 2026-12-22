@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
 import {
-  ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus, Pause, Play,
+  ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus, Pause, Play, CaretDown,
   type Icon as PhIcon,
 } from "@phosphor-icons/react";
 import { addrUrl, isTeam, nameOf, txUrl } from "../data/recorded";
@@ -29,6 +29,7 @@ const ICONS: Record<string, PhIcon> = {
   plus: Plus,
   pause: Pause,
   play: Play,
+  chevron: CaretDown,
 };
 export function Icon({ name, size = 18, className, weight = "regular" }: { name: string; size?: number; className?: string; weight?: "light" | "regular" | "bold" }) {
   const C = ICONS[name] ?? Info;
