@@ -31,4 +31,4 @@ From that moment the old folder refuses to start. The wallet's own Stellar accou
 | Jobs | each runs in bubblewrap: no network, no files but its own |
 | Links | public addresses only, checked again at every redirect |
 
-Docker's own settings block bubblewrap, so `compose.yaml` replaces them with `seccomp.json`. Without that the server says so and stops. `.github/workflows/agents.yml` builds the image and checks all of this at every push.
+Docker's own settings block bubblewrap, so `compose.yaml` replaces them with `seccomp.json`. Without that the server says so and stops. `.github/workflows/agents.yml` builds the image and checks all of this when the agents change on `main`. Run by hand, it also moves a wallet between two installs while a trading call is sealed, and waits until the second one has opened it.
