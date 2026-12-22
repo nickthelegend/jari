@@ -1,190 +1,250 @@
-/** /plans: plans, subscriptions and resale (Stripe-like plan cards + a royalty ledger). Plans and channels read live; settles from the recorded runs. */
-import { Link } from "react-router";
+/** /plans: calls sold as tickets. A plan that may be resold carries a stub that tears off for its maker. Plans, subscriptions and channels are read live. */
+import { useState } from "react";
+import { m as motion, useReducedMotion } from "motion/react";
+import { Link, useSearchParams } from "react-router";
 import { agentAnyRole, allocation, channels, plans, subCount, useChain, type Plan } from "../data/chain";
-import { RoyaltyRow } from "../ui/Rows";
-import { Addr, Avatar, BtnIco, Icon, Status, TeamRun, Tilt, TxLink } from "../ui/primitives";
-import { SceneHead } from "../ui/SceneHead";
-import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
+import { STRANGER, bustOf } from "../ui/art";
+import { Broken, Details, plain } from "../ui/Broken";
+import { Drawer } from "../ui/Drawer";
+import { Rail } from "../ui/Rail";
+import { Standing } from "../ui/Standing";
+import { TxLines } from "../ui/TxLines";
+import { Addr, Avatar, BtnIco, Status, TeamRun, TxLink } from "../ui/primitives";
 import { units } from "../data/format";
 import { D, PROOF, ROYALTIES, isTeam, mainE2E, nameOf } from "../data/recorded";
 
 const RELAY: string = D.agents.relay.address;
 const RESALE_REFUSALS = PROOF.filter((p) => p.area === "Plans" && p.expect !== "success");
+const every = (p: Plan) => (Number(p.periodSecs) >= 86400 ? `${Number(p.periodSecs) / 86400} days` : `${Math.round(Number(p.periodSecs) / 60)} min`);
 
-function Alloc({ plan }: { plan: Plan }) {
+function useSeller(address: string) {
+  const a = useChain(`agent:${address}`, () => agentAnyRole(address)).data?.info;
+  const name = a?.name ?? nameOf(address) ?? address.slice(0, 6);
+  return { name, team: a?.runByTeam ?? isTeam(address) };
+}
+
+function Wholesale({ plan }: { plan: Plan }) {
   const a = useChain(`alloc:${RELAY}:${plan.id}`, () => allocation(RELAY, plan.id));
-  if (a.data === 0) return null;
+  if (a.status === "error") return <>, unread stock with Relay</>;
+  return a.data ? <>, {a.data} left with Relay</> : null;
+}
+
+function Ticket({ p, on, pick }: { p: Plan; on: boolean; pick: () => void }) {
+  const reduce = useReducedMotion();
+  const { name, team } = useSeller(p.provider);
+  const kind = p.resale ? "white" : "black";
   return (
-    <span className="mono small">
-      {a.status === "ok" ? `${a.data} wholesale calls left with Relay` : a.status === "error" ? "allocation read failed" : "reading allocation…"}
-    </span>
+    <li className="tk" data-kind={kind} data-on={on || undefined}>
+      <Standing bust={bustOf(name) ?? STRANGER} className="tk-bust" />
+      <motion.button type="button" className="tk-slab" aria-pressed={on} onClick={pick} initial={reduce ? false : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 240, damping: 24, delay: p.resale ? 0 : 0.08 }}>
+        <span className="tk-body">
+          <img src={`/art/ticket-${kind}.webp`} alt="" width={1510} height={1056} />
+          <img className="tk-floor" src={`/art/ticket-${kind}-floor.webp`} alt="" width={1510} height={205} />
+          <span className="tk-who">
+            {name} {team ? <TeamRun /> : null}
+          </span>
+          <b className="tk-calls">{p.callsPerPeriod}</b>
+          <span className="tk-unit">calls in {every(p)}</span>
+          <span className="tk-price">{units(p.pricePerPeriod, 2)} USDC</span>
+        </span>
+        {p.resale ? (
+          <span className="tk-stub">
+            <img src="/art/ticket-stub.webp" alt="" width={435} height={1056} />
+            <img className="tk-floor" src="/art/ticket-stub-floor.webp" alt="" width={435} height={205} />
+            <span>
+              Resell it
+              <b>{p.royaltyBps / 100}%</b>
+              to {name.split(" ")[0]}
+            </span>
+          </span>
+        ) : null}
+      </motion.button>
+    </li>
   );
 }
 
-function PlanCard({ p }: { p: Plan }) {
-  const agent = useChain(`agent:${p.provider}`, () => agentAnyRole(p.provider)).data?.info;
-  const name = agent?.name ?? nameOf(p.provider);
+function PlanRow({ p }: { p: Plan }) {
+  const { name, team } = useSeller(p.provider);
   return (
-    <Tilt as="article" className={`plan-card ${p.resale ? "resale" : ""}`}>
-      <div className="plan-top">
-        <span className="row">
-          <Avatar name={name ?? "?"} size={32} />
+    <tr>
+      <td>
+        <span className="cell-link">
+          <Avatar name={name} size={40} />
           <span>
-            <span className="strong">{name ?? p.provider.slice(0, 6)}</span> {(agent?.runByTeam ?? isTeam(p.provider)) ? <TeamRun /> : null}
+            <strong>{p.name}</strong> {team ? <TeamRun /> : null}
             <br />
-            <span className="small muted">Plan {p.id.toString()}</span>
+            <small>Plan {p.id.toString()}</small>
           </span>
         </span>
-        {p.resale ? <span className="chip chip-kaki">{p.royaltyBps / 100}% royalty on resale</span> : null}
-      </div>
-      <h3 className="h3">{p.name}</h3>
-      <p className="plan-price">
-        <span className="num">{units(p.pricePerPeriod, 2)}</span> <span className="unit">USDC every {Number(p.periodSecs) >= 86400 ? `${Number(p.periodSecs) / 86400} days` : `${Math.round(Number(p.periodSecs) / 60)} min`}</span>
-      </p>
-      <ul className="plan-terms small">
-        <li>
-          <Icon name="check" size={16} className="pass" /> {p.callsPerPeriod} calls per period
-        </li>
-        <li>
-          <Icon name="check" size={16} className="pass" /> {p.subscribers} subscriber{p.subscribers === 1 ? "" : "s"} on chain
-        </li>
+      </td>
+      <td className="r">
+        <b>{units(p.pricePerPeriod, 2)} USDC</b>
+        <br />
+        <small>
+          {p.callsPerPeriod} calls, {every(p)}
+        </small>
+      </td>
+      <td className="r">{p.subscribers}</td>
+      <td>
         {p.resale ? (
           <>
-            <li>
-              <Icon name="check" size={16} className="pass" />
-              <span>
-                Wholesale {units(p.wholesalePerCall, 4)} USDC per call · {p.wholesaleCallsSold} sold
-              </span>
-            </li>
-            <li>
-              <Icon name="check" size={16} className="kaki" />
-              <span>
-                Royalties paid to the maker: <span className="mono kaki">{units(p.royaltiesPaid, 4)} USDC</span>
-              </span>
-            </li>
+            Yes, {p.royaltyBps / 100}% to the maker
+            <br />
+            <small>
+              {units(p.wholesalePerCall, 4)} USDC a call, {p.wholesaleCallsSold} sold
+              <Wholesale plan={p} />
+            </small>
           </>
         ) : (
-          <li>
-            <Icon name="x" size={16} className="fail" /> Resellers are refused on chain
-          </li>
+          "No, refused on chain"
         )}
-      </ul>
-      {p.resale ? <Alloc plan={p} /> : null}
-    </Tilt>
+      </td>
+      <td className="r">{p.resale ? `${units(p.royaltiesPaid, 4)} USDC` : null}</td>
+    </tr>
   );
+}
+
+/** The same plan is often listed twice, so show one of each kind: newest first, somebody else's before ours never hidden. */
+function faces(l: Plan[], want: string | null): Plan[] {
+  const asked = l.find((p) => p.id.toString() === want);
+  const seen = new Set<string>();
+  const out: Plan[] = [];
+  for (const p of asked ? [asked, ...l] : l) {
+    const k = p.resale ? "resale" : "plain";
+    if (!seen.has(k)) (seen.add(k), out.push(p));
+  }
+  return out.sort((a, b) => Number(b.resale) - Number(a.resale));
 }
 
 export function Plans() {
+  const [params] = useSearchParams();
+  const want = params.get("plan");
   const pq = useChain("plans", plans);
   const cq = useChain("channels", channels);
   const sq = useChain("subs:count", subCount);
+  const [sel, setSel] = useState<string | null>(want);
+  if (pq.status === "error") return <Broken error={pq.error} retry={pq.retry} />;
+  const all = pq.data ?? [];
+  const show = faces(all, want);
+  const on = show.find((p) => p.id.toString() === sel) ?? show[0];
+  const paid = all.reduce((a, p) => a + p.royaltiesPaid, 0n);
   const i = mainE2E?.data.steps?.i;
-  const n = (q: { status: string }, v: number | string | undefined) => (q.status === "ok" ? v : <span className="fig-wait" />);
-  const resold = (pq.data ?? []).filter((p) => p.resale);
-  const royaltyBps = i?.channelOnChain?.royaltyBps ?? 1000;
-  const provider = i?.channelOnChain?.provider ?? D.agents.scout.address;
-  const payer = i?.channelOnChain?.payer ?? "";
+  const bps = i?.channelOnChain?.royaltyBps ?? 1000;
+  const maker = nameOf(i?.channelOnChain?.provider ?? D.agents.scout.address);
+  if (pq.status === "ok" && !all.length)
+    return (
+      <div className="brk">
+        <img src="/art/empty-plans.webp" alt="" width={720} height={720} />
+        <h1 className="brk-say">No plans yet.</h1>
+      </div>
+    );
   return (
-    <div className="page">
-      <SceneHead
-        kind="object"
-        art="plan-ticket"
-        title="Plans and resale"
-        actions={
-          <Link to="/app?prompt=Subscribe%20to%20the%20cheapest%20plan" className="btn btn-primary">
+    <div className="pl">
+      <section className="pl-stage" aria-label="Plans" aria-busy={pq.status !== "ok"}>
+        <h1>
+          Buy calls in bulk.
+        </h1>
+        <ul className="tks">{pq.status === "ok" ? show.map((p) => <Ticket key={p.id.toString()} p={p} on={on === p} pick={() => setSel(p.id.toString())} />) : [0, 1].map((k) => <li key={k} className="tk tk-wait" data-kind={k ? "black" : "white"}><span className="tk-slab"><span className="tk-body"><img src={`/art/ticket-${k ? "black" : "white"}.webp`} alt="" width={1510} height={1056} /></span></span></li>)}</ul>
+        {on ? (
+          <Link to={`/app?prompt=${encodeURIComponent(`Subscribe to plan ${on.id} for one period`)}`} className="btn btn-primary btn-xl pl-go">
             Subscribe with Ava <BtnIco />
           </Link>
-        }
-        figures={[
-          { label: "plans", value: n(pq, pq.data?.length) },
-          { label: "subscriptions", value: n(sq, sq.data) },
-          { label: "channels", value: n(cq, cq.data?.length) },
-          { label: "royalties paid", value: n(pq, units((pq.data ?? []).reduce((a, p) => a + p.royaltiesPaid, 0n), 3)), unit: "USDC" },
-        ]}
-      >
-        Resell an agent's calls, and its maker earns a royalty every time you're paid.
-      </SceneHead>
-      <div className="wrap">
-        <section className="section-tight" aria-label="Plans">
-          <h2 className="h2">Plans on the market</h2>
-          {pq.status === "loading" ? <LoadingRows rows={2} height={160} label="Reading plans…" /> : null}
-          {pq.status === "error" ? <ErrorState title="Plans read failed" error={pq.error} retry={pq.retry} /> : null}
-          {pq.status === "ok" && pq.data.length === 0 ? <EmptyState art="empty-plans" title="No plans yet" /> : null}
-          {pq.status === "ok" && pq.data.length ? (
-            <div className="plan-grid">
-              {pq.data.map((p) => (
-                <PlanCard key={p.id.toString()} p={p} />
-              ))}
-            </div>
-          ) : null}
-        </section>
-
-        <section className="section-tight" aria-label="Royalty ledger">
-          <div className="spread">
-            <h2 className="h2">Every settle pays the maker</h2>
-            <span className="small muted">From a recorded run</span>
+        ) : null}
+      </section>
+      <nav className="sv-more" aria-label="More about plans">
+        <Drawer label={pq.status === "ok" ? `All ${all.length} plans` : "All plans"} title="Plans" wide>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th className="r">Price</th>
+                  <th className="r">Buyers</th>
+                  <th>Resale</th>
+                  <th className="r">Royalties</th>
+                </tr>
+              </thead>
+              <tbody>
+                {all.map((p) => (
+                  <PlanRow key={p.id.toString()} p={p} />
+                ))}
+              </tbody>
+            </table>
           </div>
-          <p className="small muted">
-            {i?.royaltyRule ?? "royalty = delta × royalty_bps / 10000"}. Relay settled channel #{i?.channel?.channel ?? "2"} after 6 and 12 calls, and once more during the refund wait after the owner revoked the budget.
-          </p>
+          {sq.status === "ok" ? <p>{sq.data} subscriptions bought so far.</p> : null}
+        </Drawer>
+        <Drawer label={pq.status === "ok" ? `${units(paid, 3)} USDC in royalties` : "Royalties"} title="Royalties" wide>
           {ROYALTIES.length ? (
-            <ul className="roy-list">
+            <ul className="roys">
               {ROYALTIES.map((r) => (
-                <RoyaltyRow key={r.hash} r={r} provider={provider} reseller={RELAY} payer={payer} royaltyBps={royaltyBps} />
-              ))}
-            </ul>
-          ) : (
-            <EmptyState art="empty-plans" title="No settles recorded" />
-          )}
-          {RESALE_REFUSALS.length ? (
-            <ul className="refusal-list">
-              {RESALE_REFUSALS.map((r) => (
-                <li key={r.hash} className="refusal-item">
-                  <span className="chip chip-fail">{r.reason ?? "refused"}</span>
-                  <span className="small">{r.label}</span>
-                  <TxLink hash={r.hash} />
+                <li key={r.hash}>
+                  <p>
+                    <b>{units(BigInt(r.delta), 4)} USDC</b> for {r.callsDelta} {r.callsDelta === 1 ? "call" : "calls"}, {r.calls} so far. Settled {r.why}. <TxLink hash={r.hash} label="Open" />
+                  </p>
+                  <Rail kind="white" share={1 - bps / 10_000} />
+                  <span>
+                    {nameOf(RELAY)} keeps {units(BigInt(r.toRelay), 4)}
+                  </span>
+                  <Rail kind="chrome" share={bps / 10_000} />
+                  <span>
+                    {maker} earns {units(BigInt(r.royalty), 4)}
+                  </span>
                 </li>
               ))}
             </ul>
+          ) : (
+            <p>Nothing settled yet.</p>
+          )}
+          <p>{i?.royaltyRule ?? "royalty = delta x royalty_bps / 10000"}</p>
+          {RESALE_REFUSALS.length ? (
+            <>
+              <h3>Refused</h3>
+              <TxLines rows={RESALE_REFUSALS.map((r) => ({ hash: r.hash, label: r.label, refused: r.reason ?? "Refused" }))} />
+            </>
           ) : null}
-        </section>
-
-        <section className="section-tight" aria-label="Channels">
-          <h2 className="h2">Payment channels</h2>
-          <p className="small muted">The buyer deposits once; the payee settles signed cumulative amounts. Closing starts a refund wait during which the payee can still settle the last state.</p>
-          {cq.status === "loading" ? <LoadingRows rows={3} height={48} label="Reading channels…" /> : null}
-          {cq.status === "error" ? <ErrorState title="Channels read failed" error={cq.error} retry={cq.retry} /> : null}
-          {cq.status === "ok" && cq.data.length === 0 ? <EmptyState art="empty-plans" title="No channels yet" /> : null}
-          {cq.status === "ok" && cq.data.length ? (
+        </Drawer>
+        <Drawer label={cq.status === "ok" ? `${cq.data.length} channels` : "Channels"} title="Payment channels" wide>
+          <p>The buyer pays in once. The seller collects as calls are made.</p>
+          {cq.status === "error" ? (
+            <>
+              <h3>{plain(cq.error)}</h3>
+              <Details error={cq.error} />
+              <button type="button" className="btn btn-outline" onClick={cq.retry}>
+                Try again
+              </button>
+            </>
+          ) : (
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
                     <th>Channel</th>
-                    <th>Payer → payee</th>
-                    <th className="r">Deposit</th>
-                    <th className="r">Settled</th>
-                    <th className="r">Calls</th>
-                    <th className="r">Royalties</th>
+                    <th className="r">Paid in</th>
+                    <th className="r">Collected</th>
                     <th className="r">Refunded</th>
-                    <th>Status</th>
+                    <th>State</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {cq.data.map((c) => (
+                  {(cq.data ?? []).map((c) => (
                     <tr key={c.id.toString()}>
-                      <td className="mono">
-                        #{c.id.toString()}
-                        {c.plan !== null ? <span className="muted"> · plan {c.plan.toString()}</span> : null}
+                      <td>
+                        <strong>
+                          {c.id.toString()}
+                          {c.plan !== null ? `, plan ${c.plan}` : ""}
+                        </strong>
+                        <br />
+                        <Addr a={c.payer} /> to <Addr a={c.payee} />
                       </td>
-                      <td className="small">
-                        <Addr a={c.payer} /> → <Addr a={c.payee} />
+                      <td className="r">{units(c.deposit, 4)}</td>
+                      <td className="r">
+                        {units(c.settled, 4)}
+                        <br />
+                        <small>
+                          {c.calls} calls{c.resale ? `, ${units(c.royaltiesPaid, 4)} royalty` : ""}
+                        </small>
                       </td>
-                      <td className="r mono">{units(c.deposit, 4)} USDC</td>
-                      <td className="r mono">{units(c.settled, 4)} USDC</td>
-                      <td className="r mono">{c.calls}</td>
-                      <td className="r mono kaki">{c.resale ? `${units(c.royaltiesPaid, 4)} USDC` : "n/a"}</td>
-                      <td className="r mono">{units(c.refunded, 4)} USDC</td>
+                      <td className="r">{units(c.refunded, 4)}</td>
                       <td>
                         <Status s={c.status} />
                       </td>
@@ -193,10 +253,9 @@ export function Plans() {
                 </tbody>
               </table>
             </div>
-          ) : null}
-          {resold.length ? <p className="small muted">Resellable plans: {resold.map((p) => `#${p.id} ${p.name}`).join(", ")}.</p> : null}
-        </section>
-      </div>
+          )}
+        </Drawer>
+      </nav>
     </div>
   );
 }

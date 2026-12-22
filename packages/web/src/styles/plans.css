@@ -1,0 +1,53 @@
+/* Two tickets standing on the floor beside whoever sells them. --w is a ticket's width; the renders are 2.36 by 1.55 units. */
+.pl { --w: min(calc((100vw - 2 * var(--margin)) * 0.405), calc((100svh - var(--nav-h) - 200px) / 1.17), 600px); --th: calc(var(--w) * 0.657); --base: 108px; }
+.pl-stage { position: relative; isolation: isolate; width: min(var(--max), 100% - 2 * var(--margin)); height: calc(100svh - var(--nav-h)); min-height: 620px; margin: 0 auto; }
+.pl-stage h1 { position: absolute; left: 0; top: 20px; margin: 0; font-size: clamp(40px, 4.7vw, 70px); line-height: 0.95; font-weight: 740; letter-spacing: -0.065em; }
+.pl-go { position: absolute; right: 0; top: 22px; }
+.tks { list-style: none; position: absolute; left: 0; right: 0; bottom: var(--base); margin: 0; padding: 0; display: flex; justify-content: space-between; align-items: flex-end; }
+.tk { position: relative; display: flex; align-items: flex-end; transform-origin: 0 100%; transition: scale var(--dur-3) var(--ease), filter var(--dur-3) var(--ease); }
+.tk[data-kind="black"] { transform-origin: 100% 100%; }
+/* the picked ticket stays at the front of the counter, the other steps back */
+.tk:not([data-on], .tk-wait) { scale: 0.9; filter: brightness(0.72); }
+@media (hover: hover) and (pointer: fine) { .tk:not([data-on], .tk-wait):hover { filter: brightness(1); } }
+.tk-bust { position: absolute !important; z-index: 1; left: calc(var(--w) * 0.5); bottom: 0; height: calc(var(--th) * 1.7); }
+.tk[data-kind="black"] .tk-bust { left: calc(var(--w) * 0.2); }
+.tk-bust .stand-floor, .tk-bust::before { display: none !important; }
+.tk-slab { position: relative; z-index: 2; display: flex; padding: 0; border: 0; background: none; color: #020202; font-family: var(--font-sans); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tk[data-kind="black"] .tk-slab { color: var(--ink); }
+.tk-slab:focus-visible { outline: 3px solid var(--ink); outline-offset: 8px; border-radius: 24px; }
+.tk-body, .tk-stub { position: relative; display: flex; flex-direction: column; height: var(--th); transition: translate var(--dur-2) var(--ease), rotate var(--dur-2) var(--ease); }
+.tk-body { width: var(--w); padding: calc(var(--th) * 0.11) calc(var(--w) * 0.1) calc(var(--th) * 0.1) calc(var(--w) * 0.08); }
+.tk-body > img:first-child, .tk-stub > img:first-child { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: auto; max-width: none; } /* the slab's top edge shows above its face */
+.tk-floor { position: absolute; z-index: -1; left: 0; top: 98.7%; width: 100%; height: auto; -webkit-mask: linear-gradient(#000, transparent 85%); mask: linear-gradient(#000, transparent 85%); }
+.tk-stub { width: calc(var(--w) * 0.288); margin-left: calc(var(--w) * -0.022); padding: calc(var(--th) * 0.11) calc(var(--w) * 0.03) 0 calc(var(--w) * 0.05); color: var(--ink); transform-origin: 0 100%; }
+.tk-stub > span { display: flex; flex-direction: column; gap: 6px; font-size: 17px; line-height: 1.15; font-weight: 620; letter-spacing: -0.03em; white-space: nowrap; }
+.tk-stub b { font-size: calc(var(--w) * 0.092); line-height: 1; font-weight: 740; letter-spacing: -0.06em; margin-top: calc(var(--th) * 0.18); }
+@media (hover: hover) and (pointer: fine) { .tk-slab:hover .tk-stub { translate: 12px 0; rotate: 2.4deg; } }
+.tk-who { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 20px; font-weight: 680; letter-spacing: -0.035em; }
+.tk-who .chip-team { color: inherit; border-color: currentColor; }
+.tk-calls { margin-top: auto; font-size: calc(var(--th) * 0.44); line-height: 0.8; font-weight: 750; letter-spacing: -0.07em; font-variant-numeric: tabular-nums; }
+.tk-unit { margin-top: calc(var(--th) * 0.06); font-size: 19px; font-weight: 620; letter-spacing: -0.03em; }
+.tk-price { position: absolute; right: calc(var(--w) * 0.1); bottom: calc(var(--th) * 0.1); font-size: 24px; font-weight: 720; letter-spacing: -0.045em; }
+.tk-wait { animation: pulse 1.6s var(--ease) infinite; }
+.roys { list-style: none; margin: 0; padding: 0; }
+.roys li { display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; gap: 0 18px; padding: 20px 0; border-top: 1px solid var(--line); }
+.roys p { grid-column: 1 / -1; margin-bottom: 8px; }
+.roys p b { color: var(--ink); }
+.roys .rail { --rh: 36px; }
+.roys li > span:not(.rail) { font-weight: 620; }
+.pl .table td, .dw .table td { vertical-align: top; }
+.dw .table small { font-size: 15px; color: var(--ink-2); }
+
+@media (max-width: 767px) {
+  .pl { --w: min(calc((100vw - 32px) * 0.77), calc((100svh - var(--nav-h) - 250px) / 1.97)); }
+  .pl-stage { width: 100%; padding: 12px 16px 16px; height: auto; min-height: calc(100svh - var(--nav-h)); display: flex; flex-direction: column; }
+  .pl-stage h1 { position: static; font-size: 42px; }
+  .tks { position: static; flex-direction: column; align-items: flex-start; gap: calc(var(--th) * 0.62); margin: auto 0; padding: calc(var(--th) * 0.5) 0 34px; }
+  .tk[data-kind="black"] { align-self: flex-end; }
+  .tk-bust { height: calc(var(--th) * 1.5); }
+  .tk-unit, .tk-who { font-size: 17px; }
+  .tk-price { font-size: 19px; right: calc(var(--w) * 0.08); }
+  .tk-stub > span { font-size: 15px; }
+  .pl-go { position: static; }
+  .roys li { grid-template-columns: minmax(0, 1fr) 150px; }
+}
