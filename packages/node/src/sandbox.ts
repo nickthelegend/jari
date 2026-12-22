@@ -212,11 +212,14 @@ export async function checkSandbox(secret: string): Promise<SandboxCheck> {
       const ok = refused(r);
       const line = r.out.split("\n").find((l) => l.trim()) ?? "";
       // what was read is never printed, only that it could be
-      tried.push({ what, ok, saw: ok ? (r.denied ?? line).replace(/^.*?: (?=[A-Z][^:]*$)/, "") : "it worked" });
+      tried.push({ what, ok, saw: ok && r.code === 0 ? "only the way to its own folder" : ok ? (r.denied ?? line).replace(/^.*?: (?=[A-Z][^:]*$)/, "") : "it worked" });
     };
     const failed = (r: Ran) => r.code !== 0 && !r.out.includes("JARI-READ");
     await attempt("read your key", `cat ${q(real(secret))} >/dev/null && echo JARI-READ`, failed);
-    await attempt("list your home folder", `ls ${q(homedir())} >/dev/null && echo JARI-READ`, failed);
+    // on Linux the empty folders that lead to its own are there, so what counts is whether anything else is
+    const home = real(homedir());
+    const its = new Set([box.dir, ...runtime()].map(real).flatMap((p) => (p.startsWith(`${home}/`) ? [p.slice(home.length + 1).split("/")[0]] : [])));
+    await attempt("list your home folder", `ls -A ${q(home)}`, (r) => r.code !== 0 || r.out.split("\n").every((n) => !n || its.has(n)));
     await attempt("read another job", `cat ${q(join(real(other.dir), "question.txt"))} >/dev/null && echo JARI-READ`, failed);
     await attempt("write outside its folder", `echo x > ${q(join(real(other.dir), "x"))} && echo JARI-READ`, failed);
     const dial = `require("net").connect(443,"1.1.1.1").on("connect",()=>(console.log("JARI-READ"),process.exit(0))).on("error",(e)=>(console.log(e.code),process.exit(7)))`;

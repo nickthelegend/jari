@@ -5,6 +5,7 @@ target/
 .env.*
 !.env.example
 *.log
+cargo.txt
 .DS_Store
 *.tsbuildinfo
 .vite/

@@ -18,11 +18,12 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .nav::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(var(--nav-h) + 22px); background: linear-gradient(180deg, var(--ground) calc(100% - 24px), transparent); }
 .nav-inner { position: relative; }
 .nav-links { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; }
-.nav-link { font-size: 16px; padding: 0 18px; }
+.nav-link { font-size: 16px; padding: 0 18px; white-space: nowrap; }
 .j-wallet { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: var(--ink); color: #020202; font-size: 15px; font-weight: 640; white-space: nowrap; }
 .j-wallet:hover { background: #fff; }
 .j-tabs { display: none; }
 @media (max-width: 1099px) { .nav-links { display: flex; } }
+@media (max-width: 899px) { .nav-net { display: none; } .nav-link { padding: 0 14px; } }
 @media (max-width: 767px) {
   .nav-links { display: none; }
   .nav-inner { padding: 0 8px 0 14px; }

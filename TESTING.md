@@ -7,11 +7,16 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, referee 19, intents 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **71/71** |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **20/20** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **111/111** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **85/85** |
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
+| `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **8/8** |
+| `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
 | `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **21/21** |
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **5/5**; a sixth opens its calls and takes 40 minutes (`RUN_LONG=1`) |
+| A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
+| Three browsers split a trading agent: start, join, open, sell, buy, cancel, share | `pnpm test:browser` | testnet, Chrome | on every push: [`browser.yml`](.github/workflows/browser.yml) |
+| A stranger rents a trading agent and sees a call before its outcome | `pnpm record:rent` | testnet, both programs running, an hour | [`runs/rent-2026-12-22T18-06-22-570Z.json`](runs/rent-2026-12-22T18-06-22-570Z.json) |
 | Both trading agents' records, worked out again | `pnpm verify:record` | nothing (no keys) | every seal, start, result and total agrees with the chain, and the prices with Reflector |
 | Proofreader accuracy | `pnpm proof` | the same model | **28/30** mistakes fixed, **9/10** correct sentences left alone (below) |
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
@@ -30,7 +35,7 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-four unit suites (**175** tests); `pnpm test:testnet` runs the five live suites (**43** tests).
+six unit suites (**309** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so the live suites run by hand.
