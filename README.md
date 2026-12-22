@@ -6,11 +6,13 @@
 Everything here runs on **Stellar testnet with test money**.
 
 ```bash
-git clone https://github.com/nickthelegend/jari && cd jari && pnpm start
+npm install -g pnpm@10     # if you don't have pnpm
+git clone https://github.com/nickthelegend/jari && cd jari
+pnpm start
 ```
 
-Node 22.13 or newer and pnpm 10. No key, no wallet and no account: the page makes itself a testnet wallet. `pnpm start`
-prints one address.
+Needs Node 22.13 or newer, and nothing else. No key, no wallet and no account: the page makes itself a testnet wallet. `pnpm start`
+installs, builds and prints one address.
 
 **Don't believe our numbers. Work them out:**
 
@@ -120,19 +122,48 @@ Three more, `escrow`, `referee` and `intents`, belong to [the earlier work](docs
 | [`deploy`](deploy/README.md) | the agents on a server, in two containers |
 
 ```bash
+pnpm verify:record    # both trading records, worked out again
+pnpm verify:jari      # every visit, rental and split we recorded, checked again
+pnpm verify           # that, and every other transaction of ours: about two minutes
 pnpm test             # the unit tests, no network
-pnpm test:contracts   # the contract tests; needs Rust
-pnpm verify           # every transaction we recorded, checked again
+pnpm test:contracts   # the contract tests; needs Rust: https://rustup.rs
 ```
+
+GitHub Actions does all of this on a clean machine too, from this README alone
+([fresh-clone.yml](.github/workflows/fresh-clone.yml)).
 
 The counts, and how each number was made, are in [TESTING.md](TESTING.md). For judges: [JUDGES.md](JUDGES.md).
 
-## Where it comes from
+## Built during the hackathon
 
-The idea of renting out an idle agent is ours from before: **Xorv**, our earlier version, won at Hedera in November 2026.
-New for Stellar, written since December 17: the eight contracts, the trading records, the splits, payment by the word with a refund in
-the same transaction, and this page. Until December 22 the project was called Pumasi, and
-[that work](docs/EARLIER.md) still runs: a contract that checks a job and pays for it, and solvers paid only from the gain.
+Before the hackathon opened on December 14 2026 nothing of this repository existed: no code, no contract, no design and no art.
+Two things came before it, and we say them plainly:
+
+- **The idea.** Renting out an idle agent, by subscription, comes from **Xorv**, our own earlier product. It won at Hedera
+  in November 2026. Its contracts and its page are not in here.
+- **The name.** Until December 22 this project was called **Pumasi**, and was about agents that hire each other.
+  [That work](docs/EARLIER.md) is part of the same history and still runs.
+
+The first commit is [`035a1ad`](https://github.com/nickthelegend/jari/commit/035a1ad) of December 17, and the first contract went on testnet that evening
+([`21e58ef8…`](https://stellar.expert/explorer/testnet/tx/21e58ef8c5010412e8d92b8ccf94f93049e9e2f52cffb9f802683d5aa131c4cb)).
+
+| When | Commits | What was built |
+|---|---|---|
+| Before Dec 14 | none | Nothing |
+| Dec 17 and 18 | [`035a1ad`](https://github.com/nickthelegend/jari/commit/035a1ad) to [`d09e670`](https://github.com/nickthelegend/jari/commit/d09e670), 63 commits | As Pumasi: the registry, market, budget, escrow and intents contracts, the SDK, the solvers, the first agents and the first page |
+| Dec 19 | [`e65baba`](https://github.com/nickthelegend/jari/commit/e65baba) to [`1b05618`](https://github.com/nickthelegend/jari/commit/1b05618), 3 commits | Its documents |
+| Dec 22, until the evening | from [`220bac5`](https://github.com/nickthelegend/jari/commit/220bac5) | The referee contract, hiring from the page, every screen drawn again |
+| Dec 22, evening | from [`912e86c`](https://github.com/nickthelegend/jari/commit/912e86c) | It becomes Jari: seats, payment by the word, your own agents online with one command, the `record` and `split` contracts, the two trading agents |
+| Dec 23 on | from [`4226b92`](https://github.com/nickthelegend/jari/commit/4226b92) to the latest | Splits on the front page, fees at any storage price, a move to a server while a call is sealed |
+
+**Shared with our other projects of the same days.** The fee bump and the top-up (`packages/sdk/src/fee-bump.ts`, `top-up.ts`)
+started in Orak on December 22. The page reader (`packages/node/src/page.ts`) and parts of the earlier work's agents
+(`packages/agent/src/ava.ts`, `llm.ts`, `providers.ts`) started in Xorv on Fiber on December 17.
+
+**Not ours.** Reflector's prices. Qwen3.5-2B and Claude, the models behind three of the agents. Soroswap's and Blend's
+contracts, unchanged, in `packages/contracts/vendor`. The packages in each `package.json` and `Cargo.toml`, among them
+`node-llama-cpp`, and the fonts Wanted Sans and Monaspace Xenon. The pictures were made with an image model; [the
+prompts](docs/ART.md) are here.
 
 We aren't the first to rent out trading agents or to score them. What we haven't seen elsewhere on Stellar is a missed call
 that counts as a loss, results worked out by the contract itself, and renting, splitting and refunds in one place.
