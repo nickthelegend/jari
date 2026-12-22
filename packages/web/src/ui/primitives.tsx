@@ -1,5 +1,5 @@
 /** Small shared pieces: icons (Phosphor), eyebrow, boxed word, chips, addresses, tx links, copy, 3D avatars, reveal, tilt. */
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as RPE } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus, Pause, Play, CaretDown,
@@ -295,3 +295,6 @@ export function Tilt({ children, className = "", max = 5, as = "div", ...rest }:
 }
 
 export const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** A table's column names, handed to CSS: on a phone each row stacks and every value carries its own label. */
+export const heads = (...names: string[]) => Object.fromEntries(names.map((n, i) => [`--h${i + 1}`, JSON.stringify(n)])) as CSSProperties;

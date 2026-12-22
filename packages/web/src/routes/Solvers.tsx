@@ -10,7 +10,7 @@ import { Broken, Details, plain } from "../ui/Broken";
 import { Drawer, Facts } from "../ui/Drawer";
 import { Rail } from "../ui/Rail";
 import { Standing } from "../ui/Standing";
-import { Addr, Avatar, BtnIco, Copy, Icon, TeamRun, TxLink } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, Copy, heads, Icon, TeamRun, TxLink } from "../ui/primitives";
 import { units, unixDate } from "../data/format";
 import { D, REC_INTENTS, tokenName } from "../data/recorded";
 
@@ -199,7 +199,7 @@ export function Solvers() {
       <nav className="sv-more" aria-label="More about solvers">
         <Drawer label={q.status === "ok" ? `All ${rows.length}` : "All"} title="Solvers" wide>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table" style={heads("Solver", "Searches", "Wins", "Missed", "Won for traders")}>
               <thead>
                 <tr>
                   <th>Solver</th>

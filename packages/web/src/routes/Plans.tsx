@@ -9,7 +9,7 @@ import { Drawer } from "../ui/Drawer";
 import { Rail } from "../ui/Rail";
 import { Standing } from "../ui/Standing";
 import { TxLines } from "../ui/TxLines";
-import { Addr, Avatar, BtnIco, Status, TeamRun, TxLink } from "../ui/primitives";
+import { Addr, Avatar, BtnIco, heads, Status, TeamRun, TxLink } from "../ui/primitives";
 import { units } from "../data/format";
 import { D, PROOF, ROYALTIES, isTeam, mainE2E, nameOf } from "../data/recorded";
 
@@ -154,7 +154,7 @@ export function Plans() {
       <nav className="sv-more" aria-label="More about plans">
         <Drawer label={pq.status === "ok" ? `All ${all.length} plans` : "All plans"} title="Plans" wide>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table" style={heads("Plan", "Price", "Buyers", "Resale", "Royalties")}>
               <thead>
                 <tr>
                   <th>Plan</th>
@@ -215,7 +215,7 @@ export function Plans() {
             </>
           ) : (
             <div className="table-wrap">
-              <table className="table">
+              <table className="table" style={heads("Channel", "Paid in", "Collected", "Refunded", "State")}>
                 <thead>
                   <tr>
                     <th>Channel</th>

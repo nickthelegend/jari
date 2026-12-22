@@ -61,3 +61,19 @@ html.dw-lock { overflow: hidden; }
 @media (max-width: 767px) {
   .stop-big { font-size: 58px; }
 }
+
+/* on a phone a table row becomes a card: the first cell is its title, every other value sits beside its own label */
+@media (max-width: 767px) {
+  .table-wrap:has(> .table) { overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+  .table, .table tbody, .table tr, .table td { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table { font-size: 16px; }
+  .table tr { padding: 20px 0; border-top: 1px solid var(--line); }
+  .table tr:last-child td { border-bottom: 0; }
+  .table td, .table td.r, .yld .table td { position: relative; padding: 5px 0 5px 132px; border: 0; text-align: left; min-height: 32px; }
+  .table td::before { position: absolute; left: 0; width: 124px; color: var(--muted); font: 500 15px/1.4 var(--font-sans); }
+  .table td:nth-child(1)::before { content: var(--h1); } .table td:nth-child(2)::before { content: var(--h2); } .table td:nth-child(3)::before { content: var(--h3); }
+  .table td:nth-child(4)::before { content: var(--h4); } .table td:nth-child(5)::before { content: var(--h5); }
+  .table td:first-child:not(.r) { padding: 0 0 12px; }
+  .table td:first-child:not(.r)::before { content: none; }
+}

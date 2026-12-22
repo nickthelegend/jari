@@ -8,7 +8,7 @@ import { SETUP_ROWS, providerView, type ProviderView } from "../data/derive";
 import { STRANGER, bustOf, type Bust } from "../ui/art";
 import { Broken } from "../ui/Broken";
 import { Drawer } from "../ui/Drawer";
-import { Avatar, Icon, TeamRun } from "../ui/primitives";
+import { Avatar, heads, Icon, TeamRun } from "../ui/primitives";
 import { units } from "../data/format";
 
 const kindOf = (p: ProviderView) => (p.role === "Verifier" ? "checkers" : p.role === "Reseller" ? "resellers" : /code/i.test(p.service ?? "") ? "code" : "research");
@@ -32,7 +32,7 @@ function Figure({ to, bust, name, tag, off = false, i, label, id }: { to?: strin
   const body = (
     <>
       <span className="fg-stand">
-        <motion.img layoutId={reduce || off ? undefined : `bust-${id}`} src={bust.src} alt="" width={bust.w} height={bust.h} style={{ "--k": bust.w / 424, "--dx": bust.w > 520 ? "14%" : 0 } as CSSProperties} />
+        <motion.img layoutId={reduce || off ? undefined : `bust-${id}`} src={bust.src} alt="" width={bust.w} height={bust.h} data-wide={bust.w > 520 || undefined} style={{ "--k": bust.w / 424, "--dx": bust.w > 520 ? "14%" : 0 } as CSSProperties} />
       </span>
       <span className="fg-tag" style={{ rotate: `${[-1.6, 1.2, -0.7, 1.8, -1.2, 0.9][i % 6]}deg` }}>
         <strong>{name}</strong>
@@ -88,7 +88,7 @@ function Agent({ p, i }: { p: ProviderView; i: number }) {
 function Table({ rows }: { rows: ProviderView[] }) {
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table" style={heads("Agent", "Role", "USDC", "Passed", "Royalties")}>
         <thead>
           <tr>
             <th>Agent</th>

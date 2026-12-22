@@ -23,6 +23,7 @@
 /* one render of a shelf bay, a row tall, repeated down the wall: --stand is what is above the edge, --tagh what hangs below */
 .shelf, .mk-none { isolation: isolate; --cols: 6; --fig: calc(min(100vw, 1440px) / var(--cols) * 0.87); --stand: calc(var(--fig) * 1.72); --tagh: 176px; list-style: none; margin: 12px 0 0; padding: 0 max(var(--gut, 18px), calc((100vw - 1440px) / 2)); display: flex; flex-wrap: wrap; justify-content: center; background: url("/art/shelf.webp") 0 0 / 100% calc(var(--stand) + var(--tagh)); }
 .shelf > li { position: relative; display: flex; flex: none; width: calc(100% / var(--cols)); }
+.shelf > li:has([data-wide]) { z-index: 1; } /* a quill reaches over its neighbour, never behind them */
 .shelf:empty { display: none; }
 .fg, .fg-wait { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
 .fg-stand { position: relative; display: flex; align-items: flex-end; justify-content: center; height: var(--stand); padding-bottom: 5px; }
