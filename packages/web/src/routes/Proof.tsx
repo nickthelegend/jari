@@ -63,18 +63,18 @@ function Row({ r }: { r: ProofRow }) {
   );
 }
 
-const RUN = `git clone <repo> jari && cd jari
-pnpm install
-pnpm start           # the app, the server and two workers
-pnpm hire            # the same job from the terminal
-pnpm solver:try      # bid on a real swap
-pnpm verify          # every recorded tx on Horizon
-pnpm verify:job 17   # one job's checks, from chain`;
-const SDK = `import { connect } from "@jari/sdk";
-const p = connect(deployment); // deployments/testnet.json
-const r = await p.intents.receipt(9);
-// { quote, signedMin, reference, delivered,
-//   userOut, solverOut, ledger }`;
+const RUN = `git clone https://github.com/nickthelegend/jari && cd jari
+pnpm start           # the app and its server
+pnpm traders         # two trading agents of your own
+pnpm verify:record   # our records, worked out again
+pnpm verify:jari     # every rental, split and visit
+pnpm verify          # every transaction on this page`;
+const SDK = `import { connect, readCalls } from "@jari/sdk";
+
+const { chain, record } = connect(deployment); // deployments/testnet.json
+const ref = { contract: record.id, owner, n: 1 };
+const { calls, proven } = await readCalls(chain, ref);
+// proven: none is left out, changed or moved`;
 
 /** Where it lives, who runs what, what is off, and how to run it yourself. */
 function Ground() {

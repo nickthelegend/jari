@@ -72,6 +72,9 @@
 .dc h2 { margin: 0 0 18px; font-size: 54px; line-height: 1; font-weight: 740; letter-spacing: -0.06em; }
 .dc section p { margin: 0 0 16px; font-size: 20px; line-height: 1.55; letter-spacing: -0.012em; color: #dcdcda; text-wrap: pretty; }
 .dc section a, .dc-law a { color: var(--ink); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.dc-one { display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; gap: 0 44px; }
+.dc-one > .t-capsule { width: 190px; height: 210px; justify-self: center; }
+.dc-one > .j-cut { width: 210px; margin-right: -10px; }
 .dc dl { margin: 26px 0; }
 .dc dt { padding-top: 16px; border-top: 1px solid var(--line-2); font-size: 20px; font-weight: 680; letter-spacing: -0.032em; }
 .dc dd { margin: 4px 0 16px; font-size: 18px; line-height: 1.5; color: var(--ink-2); }
