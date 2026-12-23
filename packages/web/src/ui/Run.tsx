@@ -1,5 +1,5 @@
 /** One press that takes a few transactions: what it is doing, what went wrong, and that it can't be pressed twice. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { errText } from "../data/chain";
 import { tooDear, type Step } from "../data/seat";
 import { TxLink } from "./primitives";
@@ -37,24 +37,43 @@ export function useRun(): Running {
   return { steps, step, busy, error, dear, setError, run };
 }
 
-export const Steps = ({ steps }: { steps: Step[] }) => (
-  <ul className="j-steps" aria-live="polite">
-    {steps.map((s) => (
-      <li key={s.id} data-state={s.ok === undefined ? "on" : s.ok ? "ok" : "no"}>
-        {s.note}
-        {s.hash ? <TxLink hash={s.hash} label="Stellar" /> : null}
-      </li>
-    ))}
-  </ul>
-);
-/** Under a button: its steps, and what went wrong. */
+/** On the button itself while it works: the step it is at. That is in view wherever the button was pressed. */
+export function Doing({ r, or }: { r: Running; or: string }) {
+  const last = useRef(or);
+  const on = [...r.steps].reverse().find((s) => s.ok === undefined);
+  if (on) last.current = on.note;
+  return (
+    <>
+      <i className="btn-spin" aria-hidden="true" />
+      {last.current}
+    </>
+  );
+}
+/** Brings something into view, once it is there. It glides, or jumps for people who asked for less motion. */
+export const show = (at: Element | null, block: "nearest" | "center") => at?.scrollIntoView({ block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+/** What went wrong. On a phone its place can be below the edge or behind the tabs, so the page goes there. */
+export function Wrong({ text }: { text: string | null }) {
+  const at = useRef<HTMLParagraphElement>(null);
+  useEffect(() => (text ? show(at.current, "nearest") : undefined), [text]);
+  return text ? (
+    <p ref={at} className="j-warn" role="alert">
+      {text}
+    </p>
+  ) : null;
+}
+/** Under a button: its steps with their transactions, and what went wrong. */
 export const Progress = ({ r }: { r: Running }) => (
   <>
-    {r.steps.length ? <Steps steps={r.steps} /> : null}
-    {r.error ? (
-      <p className="j-warn" role="alert">
-        {r.error}
-      </p>
+    {r.steps.length ? (
+      <ul className="j-steps" aria-live="polite">
+        {r.steps.map((s) => (
+          <li key={s.id} data-state={s.ok === undefined ? "on" : s.ok ? "ok" : "no"}>
+            {s.note}
+            {s.hash ? <TxLink hash={s.hash} label="Stellar" /> : null}
+          </li>
+        ))}
+      </ul>
     ) : null}
+    <Wrong text={r.error} />
   </>
 );

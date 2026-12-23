@@ -12,7 +12,7 @@ import { chatPath, findAgent, useNodes, type AgentRow } from "../data/nodes";
 import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
 import { PART, splitPath } from "../data/splits";
 import { outOfReach, useReach } from "../data/reach";
-import { Progress, useRun } from "../ui/Run";
+import { Doing, Progress, Wrong, useRun } from "../ui/Run";
 import { SplitCard } from "../ui/SplitCard";
 
 export const LIMIT_PICK = LIMITS.map((l) => [l, l] as const);
@@ -107,8 +107,8 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             See who's in
           </Link>
         ) : mine.status === "Active" && rest > 0n ? (
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void run(async () => setBack(await cancelSeat(mine.id)))}>
-            {busy ? "Cancelling" : `Cancel, ${usd(rest, 2)} USDC back`}
+          <button type="button" className="btn btn-ghost" aria-busy={busy} disabled={busy} onClick={() => void run(async () => setBack(await cancelSeat(mine.id)))}>
+            {busy ? <Doing r={doing} or="Cancelling" /> : `Cancel, ${usd(rest, 2)} USDC back`}
           </button>
         ) : null}
         {back ? (
@@ -116,11 +116,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             {usd(back.back, 2)} USDC is back. <TxLink hash={back.hash} label="Stellar" />
           </p>
         ) : null}
-        {error ? (
-          <p className="j-warn" role="alert">
-            {error}
-          </p>
-        ) : null}
+        <Wrong text={error} />
       </section>
     );
   }
@@ -152,8 +148,8 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
           </div>
           <p className="j-fine">{good ? `${rent ? "You see each call the moment it is sealed." : `${plan.callsPerPeriod} answers each ${every}.`}${rent && n < 2 ? "" : ` Cancel returns the ${every}s that haven't begun.`}` : offered ? "Reading the price" : "Its plans are being listed"}</p>
           <Short reach={busy ? null : reach} trades={rent} />
-          <button type="button" className="btn btn-primary btn-xl" disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
-            {away && !busy ? "Offline now" : busy ? (rent ? "Renting" : "Subscribing") : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
+          <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
+            {away && !busy ? "Offline now" : busy ? <Doing r={doing} or={rent ? "Renting" : "Subscribing"} /> : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
           </button>
           <Most usdc={rent ? undefined : total === null ? "…" : usd(total, 2)} fee={fee} />
         </>

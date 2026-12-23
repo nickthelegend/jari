@@ -1,5 +1,5 @@
 /** One trading agent: its record first, then what it costs to see the calls, then every call it ever made. */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { RECORD, nextCall, skippedCall, wholeFrom, type Call, type CallMessage } from "@jari/sdk";
@@ -8,7 +8,8 @@ import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
 import { day, when } from "../data/format";
-import { refreshSubs, seatWith, useSeat } from "../data/seat";
+import { paidAt, refreshSubs, seatWith, useSeat } from "../data/seat";
+import { show } from "../ui/Run";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
 import { SplitCard } from "../ui/SplitCard";
 import { TakeSeat, clock, useNow, useTerms } from "./Agent";
@@ -177,9 +178,16 @@ function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) 
   const { open } = t.record;
   const byIndex = new Map((list?.calls ?? []).map((c) => [c.index, c]));
   const gone = (list?.calls ?? []).filter((c) => c.state !== "sealed" && !open.some((o) => o.index === c.index));
+  // whoever has just paid to see the calls is taken to them, if they are below the edge
+  const at = useRef<HTMLElement>(null);
+  const sees = mine.size > 0;
+  useEffect(() => {
+    const call = sees && Date.now() - paidAt < 60_000 ? at.current?.querySelector(".t-now[data-mine]") : null;
+    if (call && call.getBoundingClientRect().bottom > innerHeight - 90) show(call, "center");
+  }, [sees]);
   const skipped = dueAt(t, now) && t.row!.card.trades ? skippedCall(t.row!.card.trades, t.record.lastAt, now) : null;
   return (
-    <section className="t-calls">
+    <section ref={at} className="t-calls">
       <header>
         <h2>Calls</h2>
         {list?.proven && list.calls.length ? (

@@ -128,7 +128,7 @@ export async function readyWallet(need: bigint, step: (s: Step) => void) {
   const me = wallet();
   const balance = () => tokenBalance(P.chain, USDC, me.publicKey()).catch(() => 0n);
   if ((await balance()) >= need) return;
-  step({ id: "wallet", note: "Making your testnet wallet" });
+  step({ id: "wallet", note: "Making your wallet" });
   await ensureFunded(P.chain, me.publicKey());
   step({ id: "wallet", note: "Your testnet wallet", ok: true });
   step({ id: "usdc", note: "Getting test USDC" });
@@ -269,6 +269,8 @@ export const seatWith = (s: Seat, r: AgentRow, now = nowSecs()): Sub | null =>
   [...(s.subs ?? [])].reverse().find((x) => x.provider === r.owner.address && r.card.plans.some((p) => p.id === String(x.plan)) && periodAt(x, now) !== null) ?? null;
 export const seatEnds = endOf;
 
+/** When this visitor last paid for a seat, so that what they paid for can be shown to them. */
+export let paidAt = 0;
 export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: (s: Step) => void): Promise<string> {
   const total = plan.pricePerPeriod * BigInt(periods);
   await readyWallet(total, step);
@@ -277,6 +279,7 @@ export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: 
   step({ id: "seat", note: r.card.trades ? "Renting it" : "Taking your seat" });
   const tx = await paying(step, () => P.market.subscribe(wallet(), plan.id, periods));
   step({ id: "seat", note: r.card.trades ? "You rent it" : "Your seat", ok: true, hash: tx.hash });
+  paidAt = Date.now();
   await refreshSubs();
   void refreshWallet();
   void refreshNodes();

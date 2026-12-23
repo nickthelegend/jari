@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { answersEach, partOf } from "@jari/sdk";
 import { Pick } from "./Seat";
-import { Progress, useRun } from "./Run";
+import { Doing, Progress, useRun } from "./Run";
 import { usd } from "../data/format";
 import { useCost } from "../data/chain";
 import type { AgentRow } from "../data/nodes";
@@ -41,8 +41,8 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
       <Pick label="How many of you" hide big value={String(seats)} onChange={pick} options={SEATS.filter((s) => Number(s) <= most).map((s) => [s, Number(s) === seats ? `${s} people` : s] as const)} />
       <p className="j-fine">{r.card.trades ? "Each of you sees every call." : `${answersEach(plan.callsPerPeriod, seats)} answers each, every ${every}.`}</p>
       <Short reach={doing.busy ? null : reach} trades={Boolean(r.card.trades)} />
-      <button type="button" className="btn btn-outline btn-xl" disabled={doing.busy || away || outOfReach(reach)} onClick={() => void doing.run(async () => go(splitPath(await startSplit(r, plan, n, seats, doing.step))))}>
-        {doing.busy ? "Starting" : away ? "Offline now" : `Start a split, ${usd(each!, 2)} USDC`}
+      <button type="button" className="btn btn-outline btn-xl" aria-busy={doing.busy} disabled={doing.busy || away || outOfReach(reach)} onClick={() => void doing.run(async () => go(splitPath(await startSplit(r, plan, n, seats, doing.step))))}>
+        {doing.busy ? <Doing r={doing} or="Starting" /> : away ? "Offline now" : `Start a split, ${usd(each!, 2)} USDC`}
       </button>
       <Most fee={fee} />
       <Progress r={doing} />

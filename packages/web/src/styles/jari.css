@@ -4,6 +4,10 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-h1 { font-size: clamp(44px, 6.6vw, 96px); font-weight: 640; letter-spacing: -0.05em; line-height: 0.96; }
 .j-fine { font-size: 15px; line-height: 1.45; color: #a8a8a8; }
 .j-num { font-size: 44px; font-weight: 640; letter-spacing: -0.045em; line-height: 1; }
+.btn[aria-busy="true"] { opacity: 1; cursor: progress; }
+.btn-spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; animation: j-spin 0.8s linear infinite; }
+/* clear of the bar above, and of the tabs below on a phone, when the page goes there */
+.j-warn { scroll-margin-block: 96px calc(100px + env(safe-area-inset-bottom)); }
 .j-warn { font-size: 16px; line-height: 1.45; padding: 12px 16px; border-radius: 14px; background: #232323; overflow-wrap: anywhere; }
 .j-ok { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
 .j-quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 16px; font-weight: 560; text-decoration: none; }
@@ -363,7 +367,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-purse-l { list-style: none; margin: 8px 0 0; padding: 0; }
 .j-purse-l li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 60px; border-top: 1px solid var(--line-2); font-size: 16px; }
 .dw-body h3 { margin-top: 24px; font-size: 18px; font-weight: 640; }
-@media (prefers-reduced-motion: reduce) { .j-wait, .j-steps li::before, .j-tile.is-loading .chair { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .j-wait, .btn-spin, .j-steps li::before, .j-tile.is-loading .chair { animation: none !important; } }
 .j-said code { font-size: 0.86em; padding: 2px 6px; border-radius: 6px; background: #242424; }
 .j-said pre { padding: 16px 18px; border-radius: 16px; background: #171717; font: 420 15px/1.55 var(--font-mono); overflow-x: auto; }
 .j-said .is-item { position: relative; padding-left: 22px; }

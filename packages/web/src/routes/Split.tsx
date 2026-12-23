@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router";
 import { answersEach, partOf, type Split as SplitT } from "@jari/sdk";
 import { Chair, CutSeat, Pick, State, sitter, type Place } from "../ui/Seat";
 import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
-import { Progress, useRun } from "../ui/Run";
+import { Doing, Progress, useRun } from "../ui/Run";
 import { faceOf } from "./Trader";
 import { Most, Short, clock, useNow } from "./Agent";
 import { useCost } from "../data/chain";
@@ -141,8 +141,8 @@ function Shares({ s }: { s: SplitT }) {
     </div>
   );
 }
-const Big = ({ children, disabled, onClick, plain = false }: { children: ReactNode; disabled?: boolean; onClick: () => void; plain?: boolean }) => (
-  <button type="button" className={`btn btn-xl ${plain ? "btn-outline" : "btn-primary"}`} disabled={disabled} onClick={onClick}>
+const Big = ({ children, busy, disabled, onClick, plain = false }: { children: ReactNode; busy: boolean; disabled?: boolean; onClick: () => void; plain?: boolean }) => (
+  <button type="button" className={`btn btn-xl ${plain ? "btn-outline" : "btn-primary"}`} aria-busy={busy} disabled={busy || disabled} onClick={onClick}>
     {children}
   </button>
 );
@@ -189,6 +189,9 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   /** Money that comes back: leaving, a split that didn't fill, or a share after a cancel. */
   const take = (usdc: bigint, note: string, did: string) => void doing.run(async () => onTook({ usdc, hash: await onSplit(note, did, step, (c) => c.take(wallet(), s.id)) }));
   const act = (job: () => Promise<unknown>) => void doing.run(async () => (await job(), again()));
+  // two buttons stand here at once, and only the pressed one says what it does
+  const [pressed, press] = useState("");
+  const small = (id: string, job: () => Promise<unknown>) => (press(id), act(job));
   const { busy, step } = doing;
   const fee = useCost(s.state === "waiting" && !me && !busy && on ? `join:${s.id}:${s.members.length}` : null, () => joinOp(s.id));
   const reach = useReach(fee, s.part);
@@ -243,8 +246,8 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               {r?.card.trades ? "You see every call." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
             </p>
             <Short reach={busy ? null : reach} trades={Boolean(r?.card.trades)} />
-            <Big disabled={busy || !on || outOfReach(reach)} onClick={() => act(() => joinSplit(s, r, step))}>
-              {busy ? "Paying" : away ? "Offline now" : `I'm in, ${usd(s.part, 2)} USDC`}
+            <Big busy={busy} disabled={!on || outOfReach(reach)} onClick={() => act(() => joinSplit(s, r, step))}>
+              {busy ? <Doing r={doing} or="Paying" /> : away ? "Offline now" : `I'm in, ${usd(s.part, 2)} USDC`}
             </Big>
             <Most fee={fee} />
             <p className="j-fine">Not full by {when(s.until)}? You take it all back.</p>
@@ -259,20 +262,20 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
                 <Copy text={link} label="Copy the link" />
               </p>
             </div>
-            <Big plain disabled={busy} onClick={() => take(s.part, "Leaving", "You left")}>
-              {busy ? "Leaving" : `Leave, ${usd(s.part, 2)} USDC back`}
+            <Big plain busy={busy} onClick={() => take(s.part, "Leaving", "You left")}>
+              {busy ? <Doing r={doing} or="Leaving" /> : `Leave, ${usd(s.part, 2)} USDC back`}
             </Big>
             <p className="j-fine">Not full by {when(s.until)}? You take it all back.</p>
           </>
         ) : null}
         {s.state === "late" && me ? (
-          <Big disabled={busy} onClick={() => take(s.part, "Taking it back", "It's back")}>
-            {busy ? "Taking it back" : `Take back ${usd(s.part, 2)} USDC`}
+          <Big busy={busy} onClick={() => take(s.part, "Taking it back", "It's back")}>
+            {busy ? <Doing r={doing} or="Taking it back" /> : `Take back ${usd(s.part, 2)} USDC`}
           </Big>
         ) : null}
         {s.state === "cancelled" && me && !me.paidBack ? (
-          <Big disabled={busy} onClick={() => take(back, "Taking your share", "Your share is back")}>
-            {busy ? "Taking it" : `Take your share, ${usd(back, 2)} USDC`}
+          <Big busy={busy} onClick={() => take(back, "Taking your share", "Your share is back")}>
+            {busy ? <Doing r={doing} or="Taking your share" /> : `Take your share, ${usd(back, 2)} USDC`}
           </Big>
         ) : null}
         {s.state === "running" && !over && me && r ? (
@@ -290,8 +293,8 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
           ? forSale.map((m) => (
               <div key={m.address} className="s-buy">
                 <Holds d={d} now={now} />
-                <Big disabled={busy || !on} onClick={() => act(() => buyPlace(s, m.address, m.asks!, r, step))}>
-                  {busy ? "Buying" : away ? "Offline now" : `Buy it, ${usd(m.asks!, 2)} USDC`}
+                <Big busy={busy} disabled={!on} onClick={() => act(() => buyPlace(s, m.address, m.asks!, r, step))}>
+                  {busy ? <Doing r={doing} or="Buying" /> : away ? "Offline now" : `Buy it, ${usd(m.asks!, 2)} USDC`}
                 </Big>
               </div>
             ))
@@ -310,22 +313,22 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
                 className="s-sell"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (buying) act(() => onSplit("Putting it up for sale", "It's for sale", step, (c) => c.ask(wallet(), s.id, buying)));
+                  if (buying) small("place", () => onSplit("Listing it", "It's for sale", step, (c) => c.ask(wallet(), s.id, buying)));
                 }}
               >
                 <label>
                   <span className="sr-only">Your price in USDC</span>
                   <input inputMode="decimal" placeholder="Price, USDC" value={ask} onChange={(e) => setAsk(e.target.value)} />
                 </label>
-                <button type="submit" className="btn btn-outline" disabled={busy || !buying}>
-                  Sell my place
+                <button type="submit" className="btn btn-outline" aria-busy={busy && pressed === "place"} disabled={busy || !buying}>
+                  {busy && pressed === "place" ? <Doing r={doing} or="Listing it" /> : "Sell my place"}
                 </button>
               </form>
             ) : (
               <div className="s-sell">
                 <b>For sale, {usd(me.asks, 2)} USDC</b>
-                <button type="button" className="btn btn-outline" disabled={busy} onClick={() => act(() => onSplit("Taking it off", "Not for sale", step, (c) => c.ask(wallet(), s.id, 0n)))}>
-                  Keep it
+                <button type="button" className="btn btn-outline" aria-busy={busy && pressed === "place"} disabled={busy} onClick={() => small("place", () => onSplit("Taking it off", "Not for sale", step, (c) => c.ask(wallet(), s.id, 0n)))}>
+                  {busy && pressed === "place" ? <Doing r={doing} or="Taking it off" /> : "Keep it"}
                 </button>
               </div>
             )}
@@ -333,8 +336,8 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               <b>
                 {wants} of {s.votesNeeded} want to cancel
               </b>
-              <button type="button" className="btn btn-outline" disabled={busy} onClick={() => act(() => onSplit(me.wantsOut ? "Staying" : "Asking to cancel", me.wantsOut ? "You stay" : "You want to cancel", step, (c) => c.vote(wallet(), s.id, !me.wantsOut)))}>
-                {me.wantsOut ? "Don't cancel" : "Cancel"}
+              <button type="button" className="btn btn-outline" aria-busy={busy && pressed === "vote"} disabled={busy} onClick={() => small("vote", () => onSplit(me.wantsOut ? "Staying" : "Asking to cancel", me.wantsOut ? "You stay" : "You want to cancel", step, (c) => c.vote(wallet(), s.id, !me.wantsOut)))}>
+                {busy && pressed === "vote" ? <Doing r={doing} or={me.wantsOut ? "Staying" : "Asking to cancel"} /> : me.wantsOut ? "Don't cancel" : "Cancel"}
               </button>
             </div>
           </section>
