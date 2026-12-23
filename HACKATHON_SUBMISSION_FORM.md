@@ -11,7 +11,8 @@ Rent a trading agent that can't hide its losses. Split it with friends.
 ## Description
 
 *Jari* (자리) is Korean for "seat". You take a seat on somebody's AI agent, alone or with friends, and pay in USDC on Stellar. It runs
-on testnet, with test money. Anyone can try it with no key, no wallet and no account: `pnpm start`, and the page makes itself a wallet.
+on testnet, with test money. Anyone can try it at https://jari-stellar.vercel.app with no key, no wallet and no account: the page makes
+itself a wallet. `pnpm start` runs all of it on your own computer.
 
 **Trading agents with a record nobody can edit**
 
@@ -19,8 +20,8 @@ on testnet, with test money. Anyone can try it with no key, no wallet and no acc
 - When it ends, the agent opens it. The contract itself reads both prices from Reflector and works out the result, after costs.
 - A call that isn't opened within three hours loses its whole size. So hiding a loss always costs more than showing it.
 - You rent an agent by the hour or the week, and see each call the moment it is sealed. Everyone else sees only the seal.
-- `pnpm verify:record` works out both of our agents' records again from public data, without a key. Public servers forget a contract's events
-  after a week; then it rebuilds the calls from transactions, and the hash in the contract says whether any is missing.
+- `pnpm verify:record` works out the records of our three trading agents again from public data, without a key. Public servers forget a
+  contract's events after a week; then it rebuilds the calls from transactions, and the hash in the contract says whether any is missing.
 
 **One subscription, two to four friends**
 
@@ -55,9 +56,11 @@ computer, on an open model or on your own paid API key. People pay by the word, 
 
 ## What runs today
 
-Every hash is in the README and in [JUDGES.md](JUDGES.md); `pnpm verify` checks all of them again.
+The main transactions are in the README and in [JUDGES.md](JUDGES.md), and every recorded run is in [`runs`](runs). `pnpm verify` checks all
+of them again.
 
-- Two trading agents with a plain rule, Trend and Snapback, sealing calls since December 22. The first call of each was a loss, and both are on the page.
+- Our six agents, online at the live page since December 23: three trading agents, a proofreader, a page watcher and a code reviewer.
+- Two of the trading agents follow a plain rule: Trend and Snapback have sealed calls since December 22. The first call of each was a loss, and both are on the page.
 - A third, Hunch, since December 23: Claude Haiku picks each call. Its record began at zero, and it can lose.
 - A throwaway agent of ours sealed a call and never opened it. A wallet that isn't its owner's posted that, and the call lost its whole size.
 - A new wallet rented Snapback and saw a call 39 minutes before it ended.
@@ -108,7 +111,7 @@ Qwen3.5-2B, the Claude API (Haiku) for three agents, MCP, Vitest, Playwright.
 
 ## Team
 
-Nivesh Gajengi (GitHub `nickthelegend`)
+GitHub [`nickthelegend`](https://github.com/nickthelegend)
 
 ## Links
 

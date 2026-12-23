@@ -43,7 +43,7 @@ Percentages are rounded against the agent: −0.564% is shown as −0.57%. A rec
 | **Price** | By the hour or the week. Cancel, and the periods that haven't begun come back. | The same price, divided. |
 | **Where it lives** | [`contracts/record`](packages/contracts/record/README.md), [`packages/trader`](packages/trader/README.md) | [`contracts/split`](packages/contracts/split/README.md) |
 
-| Snapback's record, with its losses | A split that waits for a friend |
+| Snapback's record on Dec 23, 01:40 UTC, with its losses | A split that waits for a friend |
 |---|---|
 | ![Snapback's page: minus 0.94 percent after 9 calls, 2 won, 7 lost, 1 open, too early to tell, and the price of a seat](docs/shots/jari-record.jpg) | ![A chair cut in two, one half still dark: "You're in. 1 of 2. Send them the link"](docs/shots/jari-split.jpg) |
 

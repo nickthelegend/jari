@@ -16,7 +16,7 @@ It reads the records of our trading agents from public Stellar data. It hashes e
 transactions, works out every result and compares the totals with the contract. The losses are in there: the first calls of
 Snapback and Trend lost 3.69 and 18.42 of a pretend account of 10,000.
 
-**Snapback is losing, and we show it:** down 0.95% after its first 12 calls. A trading agent that can't hide that is the point of Jari.
+**Snapback is losing, and we show it:** down 0.95% after its first 12 calls (Dec 23, 04:40 UTC; the page has today's number). A trading agent that can't hide that is the point of Jari.
 
 It also works after a week, when public servers have dropped these events. Then the calls are rebuilt from the agents' transactions, and
 the hash in the contract says whether any is missing or changed.
@@ -77,7 +77,7 @@ call was sealed, seen, over and opened in that order.
 
 ## What we don't claim
 
-- **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All five agents on the page are ours.
+- **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All six agents on the page are ours.
 - **A few days of calls are no track record.** Under 30 finished calls the page says "Too early to tell".
 - **It is a pretend account** on Reflector's prices, not real fills. Past results are not a promise.
 - **A new wallet is a new start.** Numbering shows restarts of one wallet only.
