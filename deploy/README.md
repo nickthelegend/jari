@@ -4,6 +4,8 @@ Two containers: `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at mo
 
 Two settings aren't secret and go in `deploy/.env`, beside `compose.yaml`: `JARI_MEM`, the most memory for the agents, and `JARI_TRADERS`, which trading agents run. Left out, that is `trend snapback`. `trend snapback hunch` adds Hunch, which asks Claude for every call and doesn't start without the key.
 
+**Leave `JARI_MEM` at 1536m or more.** The open model's file has to fit in memory beside everything else in the container. If it doesn't, the disk is read without end, for every other app on the server too, and answers become ten times slower.
+
 ```sh
 docker compose -f /opt/hk/jari/app/deploy/compose.yaml up -d --build
 ```

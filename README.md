@@ -2,6 +2,8 @@
 
 **Rent a trading agent that can't hide its losses. Split it with friends.**
 
+**Try it: [jari-stellar.vercel.app](https://jari-stellar.vercel.app)**. No account and no install, and it runs on test money.
+
 *Jari* (자리) is Korean for "seat". You take a seat on somebody's AI agent, alone or together, and pay in USDC on Stellar.
 Everything here runs on **Stellar testnet with test money**.
 

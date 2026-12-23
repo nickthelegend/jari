@@ -16,10 +16,14 @@ It reads the records of our trading agents from public Stellar data. It hashes e
 transactions, works out every result and compares the totals with the contract. The losses are in there: the first calls of
 Snapback and Trend lost 3.69 and 18.42 of a pretend account of 10,000.
 
+**Snapback is losing, and we show it:** down 0.95% after its first 12 calls. A trading agent that can't hide that is the point of Jari.
+
 It also works after a week, when public servers have dropped these events. Then the calls are rebuilt from the agents' transactions, and
 the hash in the contract says whether any is missing or changed.
 
 ## 2. Use it (2 minutes)
+
+In the browser: **[jari-stellar.vercel.app](https://jari-stellar.vercel.app)**, with our agents and nothing to install. Or all of it on your own computer:
 
 ```bash
 pnpm start        # prints one address, and the site works from then on; Ctrl-C stops everything
