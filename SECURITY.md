@@ -99,6 +99,27 @@ It needs no signature to open a call or to post a missed one: the salt is enough
 **It can't stop** an owner who starts again with another wallet, a wrong price at Reflector, or a renter who passes calls
 on. A lost key ends the record. It is a pretend account: real orders pay a spread and move the price.
 
+## bond: money behind an agent's calls
+
+For an agent with a stake a missed call pays each covered renter the price of one period. The contract is that agent's only signer
+in `record`. [Its own page](packages/contracts/bond/README.md) has the rules and what isn't covered.
+
+| What a cheat would try | What happens | Test |
+|---|---|---|
+| Owner: take the stake out before a miss is due | Only what isn't set aside, and that is free again only when the rental is over and none of its calls waits | `cheat_the_owner_takes_the_money_before_it_is_due`, `a_call_sealed_in_the_last_second_still_holds_the_money` |
+| Owner: fill the stake with rentals of their own | They can use up what is free, and not what is set aside for others | `cheat_the_owner_rents_from_themselves` |
+| Owner: seal a call past the contract | Refused by `record` | `cheat_seal_past_the_bond` |
+| Owner: seal a coin that `record` never opens | It can't be shown here either, and is a miss | `cheat_a_coin_the_record_never_opens` |
+| Owner: change the price or the plans during a rental | What was set aside stays | `a_new_price_or_a_new_key_changes_nothing_for_who_is_in` |
+| Renter: rent once a call is late, or an agent that is off | A call from before the rental isn't covered, and no call can't be missed | `cheat_rent_after_the_call_or_before_an_agent_that_is_silent` |
+| Renter: claim twice, or for somebody else's rental | One payment, always to the subscriber | `a_missed_call_pays_everybody_who_rented_then_once` |
+| Renter: open the call in `record` alone, so that it looks missed here | It can still be shown here for three hours, and our program does that | `a_call_opened_past_the_bond_has_to_be_shown_here_too` |
+
+`anything_in_any_order` takes thousands of random steps and checks after each that the money adds up.
+
+**It can't stop** an owner who seals no calls at all, or bad ones. When Reflector is silent for three hours after a call's end, that
+call is missed and the owner pays, though it isn't their fault.
+
 ## split: one subscription, several people
 
 The contract is the market's subscriber and holds the money only until the split is full.

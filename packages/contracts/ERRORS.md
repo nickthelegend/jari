@@ -199,3 +199,21 @@ A failed check is not an error: `check` returns a `Verdict` with a code (0 pass,
 | 9 | `NotRunning` | The subscription has not started, or was cancelled. |
 | 10 | `AlreadyTaken` | This member already took their share. |
 | 11 | `NotForSale` | This seat is not for sale at this price. |
+
+## bond (`jari-bond`)
+
+| Code | Name | When |
+|---|---|---|
+| 1 | `NotFound` | No bonded agent with this owner and number, or no rental of one with this number. |
+| 2 | `BadAmount` | Not above zero. |
+| 3 | `NotFree` | More than the owner has here that isn't set aside. |
+| 4 | `BadPlan` | Not one of this agent's plans, not this owner's, in another token, or its period is too long. |
+| 5 | `NoCover` | Too little is free to cover this rental. Nothing was paid. |
+| 6 | `TooManyOpen` | Three calls wait to be shown here. |
+| 7 | `WornOut` | It missed too many calls to seal another one. |
+| 8 | `NoneOpen` | No call waits. |
+| 9 | `NotEnded` | The oldest call hasn't ended. |
+| 10 | `BadSeal` | This isn't what the oldest call was sealed with. |
+| 11 | `NotOpened` | `record` can't open this call now: Reflector has no price for it yet. |
+| 12 | `NothingMissed` | No call's time is over. |
+| 13 | `Running` | The rental still runs, or a call from it still waits, and none was missed. |
