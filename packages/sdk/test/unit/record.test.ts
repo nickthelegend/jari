@@ -1,8 +1,8 @@
 /** On one agent's real record, copied from testnet: test/fixtures/record.json says how. */
-import { xdr } from "@stellar/stellar-sdk";
+import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { RECORD, foldEvents, sealOf, startOf, toAgentRecord, toCalls, type AgentRef, type SavedEvent } from "../../src/index.js";
+import { RECORD, foldEvents, outcome, sealOf, startOf, toAgentRecord, toCalls, type AgentRef, type SavedEvent } from "../../src/index.js";
 
 const f = JSON.parse(readFileSync(new URL("../fixtures/record.json", import.meta.url), "utf8")) as { readAt: number; ref: AgentRef; entry: string; events: SavedEvent[] };
 const agent = (now = f.readAt) => toAgentRecord(f.ref, xdr.ScVal.fromXDR(f.entry, "base64"), now);
@@ -35,6 +35,14 @@ describe("a real record", () => {
       expect(Number(c.result)).toBeLessThanOrEqual(exact + 1); // the two prices are doubles here
       expect(Number(c.result)).toBeGreaterThan(exact - 3);
     }
+  });
+  it("our own arithmetic gives the contract's result to the last digit", () => {
+    const revealed = f.events.filter((e) => e.kind === "reveal").map((e) => scValToNative(xdr.ScVal.fromXDR(e.data, "base64")) as [number, string, boolean, Uint8Array, bigint, bigint, bigint, bigint]);
+    expect(revealed.length).toBe(opened.length);
+    for (const [index, , up, , from, to, result] of revealed) expect(outcome(calls[index].size, up, from, to)).toBe(result);
+    // a call can't lose more than its size, however far the price goes
+    expect(outcome(1_000n, true, 100n, 1n)).toBe(-991n);
+    expect(outcome(1_000n, false, 100n, 900n)).toBe(-1_000n);
   });
   it("the totals are the calls added up", () => {
     const a = agent();

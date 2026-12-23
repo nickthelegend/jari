@@ -2,9 +2,9 @@
  * A trading agent's record: its totals, its calls, and the checks that make it worth reading.
  *
  * Everything comes from the `record` contract (packages/contracts/record). The totals are one ledger entry; the calls are
- * the contract's events. Stellar's public servers keep events for about a week, so older ones come from a saved copy, and
- * it doesn't matter who saved it: the contract keeps a running hash of every event, and a copy that leaves out a loss,
- * changes one or swaps two doesn't fold to it.
+ * the contract's events. Stellar's public servers keep events for about a week, so older ones come from a saved copy or from
+ * transactions (recall.ts). It doesn't matter which: the contract keeps a running hash of every event, and a list that leaves
+ * out a loss, changes one or swaps two doesn't fold to it.
  */
 import { StrKey, scValToNative, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { BaseClient } from "./contracts/base.js";
@@ -228,7 +228,7 @@ export async function agentsOf(chain: Chain, contract: string, owner: string, no
 // ------------------------------------------------------------------ the calls
 
 const KINDS = new Set(["commit", "reveal", "miss"]);
-const eventKey = (e: SavedEvent) => `${e.kind} ${(scValToNative(xdr.ScVal.fromXDR(e.data, "base64")) as unknown[])[0]}`;
+export const eventKey = (e: SavedEvent) => `${e.kind} ${(scValToNative(xdr.ScVal.fromXDR(e.data, "base64")) as unknown[])[0]}`;
 
 /** The events of one agent that the public server still has, oldest first. `since` skips the ledgers before it. */
 export async function recordEvents(chain: Chain, ref: AgentRef, since = 0): Promise<SavedEvent[]> {
@@ -273,7 +273,7 @@ export function toCalls(events: SavedEvent[], now: number): Call[] {
     const loss = e.kind === "miss" ? -big(d[1]) : big(d[6]);
     account = big(d[e.kind === "miss" ? 2 : 7]);
     if (!c) continue; // its commit is older than the events we have
-    Object.assign(c, { result: loss, resultPct: pct(loss, c.size), account, closeTx: e.tx, state: "missed" });
+    Object.assign(c, { result: loss, resultPct: pct(loss, c.size), account, closeTx: e.tx || undefined, state: "missed" });
     if (e.kind === "reveal") {
       const [, coin, up, salt, a, b] = d;
       const void_ = big(a) === 0n;
@@ -282,6 +282,16 @@ export function toCalls(events: SavedEvent[], now: number): Call[] {
   }
   for (const c of calls.values()) if (c.state === "sealed" && now > c.openBy) Object.assign(c, { state: "missed", result: -c.size, resultPct: -100 });
   return [...calls.values()];
+}
+
+/** Are these an agent's calls from its very first one on, with none missing between? Newest first, as readCalls gives them. */
+export const wholeFrom = (calls: Call[]) => calls[0]?.index === calls.length - 1;
+
+/** The list that some events give. A call whose time is over isn't "missed" when only its end is missing here. */
+export function listOf(events: SavedEvent[], record: AgentRecord, now = nowSecs()): CallList {
+  const proven = foldEvents(events) === record.chain;
+  const calls = toCalls(events, now).reverse();
+  return { calls: proven ? calls : calls.filter((c) => c.state !== "missed" || c.closeTx || record.open.some((o) => o.index === c.index)), proven, events };
 }
 
 /**
@@ -294,7 +304,7 @@ export async function readCalls(chain: Chain, ref: AgentRef, saved: SavedEvent[]
   const seen = await recordEvents(chain, ref, saved.at(-1)?.ledger);
   const have = new Set(saved.map(eventKey));
   const events = [...saved, ...seen.filter((e) => !have.has(eventKey(e)))];
-  return { calls: toCalls(events, now).reverse(), proven: foldEvents(events) === record.chain, events };
+  return listOf(events, record, now);
 }
 
 // ------------------------------------------------------------------ a call as a renter gets it

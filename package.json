@@ -36,6 +36,7 @@
     "e2e": "pnpm run build:node >/dev/null && tsx scripts/e2e.ts",
     "verify:job": "pnpm run build:node >/dev/null && tsx scripts/verify-job.ts",
     "costs": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/step-costs.ts",
+    "record:save": "tsx scripts/record-save.ts",
     "record:start": "tsx scripts/record-start.ts",
     "record:rent": "tsx scripts/record-rent.ts",
     "record:miss": "tsx scripts/record-miss.ts",

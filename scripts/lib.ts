@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Asset, BASE_FEE, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { FEE_LIMIT, TESTNET, connect, type Deployment } from "../packages/sdk/src/index.ts";
+import { FEE_LIMIT, TESTNET, connect, type Deployment, type SavedEvent } from "../packages/sdk/src/index.ts";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const DEPLOYMENTS = `${ROOT}deployments/testnet.json`;
@@ -76,6 +76,9 @@ export function readDeployment(): Deployment {
 
 /** Our own agents' owner: the wallet of `jari start`. (`accounts.owner` in the deployment is the one of the earlier work's demo.) */
 export const OWNER = "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN";
+/** Our records' events, kept in the repository because public servers drop them after a week (`pnpm record:save`). */
+export const copyFile = (agent: string) => `${ROOT}packages/web/public/records/${agent}.json`;
+export const copyOf = (owner: string, agent: string): SavedEvent[] => (owner === OWNER && existsSync(copyFile(agent)) ? (readJson(copyFile(agent)) as { events: SavedEvent[] }).events : []);
 
 export function jari() {
   return connect(readDeployment());
