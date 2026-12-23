@@ -116,6 +116,15 @@
       "deployTx": "380d82fdc28ccec301f738ed5ba99db5a48741d4a11261c0153def10bcb28abc",
       "deployLedger": 6386840,
       "deployedAt": "2026-12-22T16:44:18.386Z"
+    },
+    "bond": {
+      "contract": "CDSEBXRJX7PTIDWWDVBBIE4OPPSGE4I2OUORCUG52RXIRT6U6SP55UOF",
+      "wasmHash": "191c2775f7bfb2261cae55f66f76cb64abed8b63f32769ee03d5ff2a87656c90",
+      "uploadTx": "8f738d08c34a6e2bb656bcd91e2f6a85702433af73c5f2036fb3a4d8c0c5986a",
+      "uploadLedger": 6405756,
+      "deployTx": "64e01a3da50d686b41ec6ec3aa9f5389d4030f72cc91dcbe1612c5bc0fd3bed0",
+      "deployLedger": 6405757,
+      "deployedAt": "2026-12-23T19:00:45.231Z"
     }
   },
   "setup": [
@@ -358,6 +367,26 @@
       "label": "split: keep its code to 2027-01-31",
       "hash": "879f1416dc6bb47caa6869b8d73c064cafba2119ed046b8dae94762b6d452df6",
       "ledger": 6386846
+    },
+    {
+      "label": "bond: upload wasm",
+      "hash": "8f738d08c34a6e2bb656bcd91e2f6a85702433af73c5f2036fb3a4d8c0c5986a",
+      "ledger": 6405756
+    },
+    {
+      "label": "bond: deploy",
+      "hash": "64e01a3da50d686b41ec6ec3aa9f5389d4030f72cc91dcbe1612c5bc0fd3bed0",
+      "ledger": 6405757
+    },
+    {
+      "label": "bond: keep the contract to 2027-01-31",
+      "hash": "aa3c18d9c0c77760733f915251c2f52a29025e283054fd9fa507907adebbb6e5",
+      "ledger": 6405758
+    },
+    {
+      "label": "bond: keep its code to 2027-01-31",
+      "hash": "2ccd048f36db5c2843f111f28725abc3e83dfc8e0a2abaebd3b941cda1b66300",
+      "ledger": 6405759
     }
   ],
   "retired": [
