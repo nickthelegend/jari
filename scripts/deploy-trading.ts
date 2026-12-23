@@ -1,10 +1,10 @@
 /**
- * Puts the record contract (with the trading agents' records) or the split contract on testnet, and pays for all of its
- * storage to a date. A throwaway account made here pays; Friendbot funds it. Neither contract has an owner, so that
+ * Puts the record contract (with the trading agents' records), the split contract or the bond contract on testnet, and pays for
+ * all of its storage to a date. A throwaway account made here pays; Friendbot funds it. No contract of them has an owner, so that
  * account can do nothing with them later. Run it again after a failure: it goes on where it stopped.
  *
  *   npx tsx scripts/deploy-trading.ts record --wasm <file> --sha256 <its hash> --data <the owner's data folder> --owner <its address>
- *   npx tsx scripts/deploy-trading.ts split --wasm <file> --sha256 <its hash>
+ *   npx tsx scripts/deploy-trading.ts split|bond --wasm <file> --sha256 <its hash>
  *       [--until 2027-01-31T23:59Z] [--most 25000] [--send]
  *
  * Without --send it only says what it would cost.
@@ -27,7 +27,7 @@ const fail = (why: string): never => {
 const send = process.argv.includes("--send");
 const most = Number(arg("--most") ?? 25_000);
 const until = new Date(arg("--until") ?? "2027-01-31T23:59:00Z");
-const name = process.argv[2] === "record" || process.argv[2] === "split" ? process.argv[2] : fail("say which: record or split");
+const name = (["record", "split", "bond"] as const).find((x) => x === process.argv[2]) ?? fail("say which: record, split or bond");
 const wasm = readFileSync(need("--wasm"));
 const wasmHash = createHash("sha256").update(wasm).digest("hex");
 if (wasmHash !== need("--sha256")) fail(`the file's sha256 is ${wasmHash}`);
@@ -42,7 +42,7 @@ const days = () => (until.getTime() - Date.now()) / 86_400_000 + 0.5;
 const upload = Operation.uploadContractWasm({ wasm });
 const live = d.contracts[name]?.wasmHash === wasmHash;
 /** What each contract is told once, when it is made. */
-const uses = name === "record" ? REFLECTOR_TESTNET : d.contracts.market.contract;
+const uses = name === "record" ? [REFLECTOR_TESTNET] : name === "split" ? [d.contracts.market.contract] : [d.contracts.record!.contract, d.contracts.market.contract];
 if (!live) {
   const now = xlm(await chain.cost(upload));
   const total = (now / 7) * days(); // the first seven days are in the price of the upload
@@ -72,18 +72,18 @@ const did = (label: string, r: { hash: string; ledger: number; feeCharged?: stri
 if (!live) {
   const up = await chain.submit(payer, upload, { label: `${name}: upload`, onCost });
   did(`${name}: upload wasm`, up);
-  const create = Operation.createCustomContract({ address: new Address(payer.publicKey()), wasmHash: Buffer.from(wasmHash, "hex"), salt: randomBytes(32), constructorArgs: [sv.address(uses)] });
+  const create = Operation.createCustomContract({ address: new Address(payer.publicKey()), wasmHash: Buffer.from(wasmHash, "hex"), salt: randomBytes(32), constructorArgs: uses.map((u) => sv.address(u)) });
   const dep = await chain.submit(payer, create, { label: `${name}: deploy`, onCost });
   const made: DeployedContract = {
     contract: Address.fromScVal(dep.returnValue).toString(), wasmHash, uploadTx: up.hash, uploadLedger: up.ledger, deployTx: dep.hash, deployLedger: dep.ledger,
     deployedAt: new Date().toISOString(),
   };
-  if (name === "record") d.contracts.record = { ...made, feed: uses };
-  else d.contracts.split = made;
+  if (name === "record") d.contracts.record = { ...made, feed: uses[0] };
+  else d.contracts[name] = made;
   did(`${name}: deploy`, dep);
 }
 const contract = d.contracts[name]!.contract;
-console.log(`${name} contract ${contract}, using ${uses}`);
+console.log(`${name} contract ${contract}, using ${uses.join(" and ")}`);
 
 const keys = contractKeys(contract, wasmHash);
 const names = ["the contract", "its code"];
@@ -93,7 +93,7 @@ if (name === "record") {
   if (owner.publicKey() !== need("--owner")) fail(`the wallet in ${data} is ${owner.publicKey()}`);
   const record = new RecordClient(chain, contract);
   const home = () => isHome(chain, owner.publicKey(), data);
-  for (const agent of AGENTS) {
+  for (const agent of AGENTS.filter((a) => !a.stake)) {
     const t = new Trader(agent, { record, prices: new Prices(chain, REFLECTOR_TESTNET), store: new Store(resolve(data, "trader", agent.name)), owner: owner.publicKey(), isHome: home, say: (text, tx) => console.log(`${agent.name}: ${text}${tx ? `  tx ${tx}` : ""}`) });
     if (!(await home())) fail("the owner's wallet runs somewhere else now");
     const ref = await t.open(owner);

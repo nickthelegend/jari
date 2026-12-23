@@ -8,9 +8,10 @@
  * A split: every USDC that moved, the place that changed hands, and what the contract says came back.
  * A trading agent rented: what the renter saw gives the hash that was sealed before, and the order of times is right.
  * A call nobody opened: a stranger posted it once the time was over, and the contract took its whole size.
+ * A stake: the same, and each renter got the hour back out of the owner's money.
  */
 import { pathToFileURL } from "node:url";
-import { BudgetClient, Meter, countWords, fromUnits, horizonTx, readAgent, sealOf, sha256Hex, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
+import { BudgetClient, Meter, countWords, fromUnits, horizonTx, readAgent, sealOf, sha256Hex, toUnits, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
 import { jariRunTxs } from "./jari-txs.ts";
 import { ROOT, jari, readJson } from "./lib.ts";
 import { movedIn } from "./record-split.ts";
@@ -75,6 +76,19 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
       check(when(sealed) < Date.parse(m.startsAt) && when(posted) > Date.parse(m.openBy) && Date.parse(m.openBy) - Date.parse(m.endsAt) === 3 * 3600_000, `${file} call ${m.index}: sealed before it started, and posted after the three hours to open it`);
       check((posted as any)?.source_account === d.stranger && d.stranger !== record.owner, `${file} call ${m.index}: a wallet that isn't the owner's posted it`);
       check(now?.missed === 1 && now.account === BigInt(d.account) && 100_000_000_000n - now.account === BigInt(m.size), `${file} call ${m.index}: it lost its whole size, ${usd(m.size)} of 10,000`);
+    }
+    if (d.kind === "jari-stake") {
+      const { call: m, record } = d;
+      const [sealed, posted, now] = await Promise.all([horizonTx(m.commitTx), horizonTx(m.missTx), p.bond!.agent(record)]);
+      const when = (tx: any) => (tx ? Date.parse(tx.created_at) : Number.NaN);
+      check(when(sealed) < Date.parse(m.startsAt) && when(posted) > Date.parse(m.openBy) && Date.parse(m.openBy) - Date.parse(m.endsAt) === 3 * 3600_000, `${file} call ${m.index}: sealed before it started, and posted after the three hours to open it`);
+      for (const x of d.paid) {
+        const [tx, moved, s, still] = await Promise.all([horizonTx(x.tx), movedIn(x.tx), p.market.sub(BigInt(x.rental)), p.bond!.rentals([BigInt(x.rental)])]);
+        const mine = moved.find((t) => t.who === x.renter);
+        check(BigInt(x.usdc) === s.pricePerPeriod && s.subscriber === x.renter && !!mine && toUnits(mine.usdc) === s.pricePerPeriod, `${file} rental ${x.rental}: its renter got the price of one hour, ${usd(x.usdc)} USDC`);
+        check((tx as any)?.source_account === d.stranger && d.stranger !== record.owner && still[0] === null, `${file} rental ${x.rental}: a wallet that isn't the owner's asked for it, and it can't be asked for again`);
+      }
+      check(now?.missed.length === 1 && now.held === 0n && String(now.stake) === d.stake.after && BigInt(d.stake.before) - BigInt(d.stake.after) === d.paid.reduce((n: bigint, x: any) => n + BigInt(x.usdc), 0n), `${file}: that money came out of the owner's stake`);
     }
     if (d.kind === "jari-split") {
       const { split: was } = d;

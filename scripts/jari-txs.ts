@@ -41,6 +41,7 @@ export function jariRunTxs(file: string, d: any): JariTx[] {
   add("Calls", `${call}: sealed before it starts`, d.call?.commitTx);
   add("Calls", `${call}: opened after it ends`, d.call?.openTx);
   add("Calls", `${call}: never opened, and a stranger posts the miss`, d.call?.missTx);
+  for (const x of d.kind === "jari-stake" ? d.paid : []) add("Rentals", `Rental ${x.rental}: a call was missed, and the stake pays the hour back`, x.tx);
   add("Visits", `Visit ${channel}: a limit is set`, m?.openTx ?? d.openTx);
   add("Visits", `Visit ${channel}: closed, the unused rest goes back`, m?.closed?.hash ?? d.closeTx);
   add("Rentals", `${seat}: paid`, d.seat?.subscribeTx);

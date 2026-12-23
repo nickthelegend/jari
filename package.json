@@ -40,6 +40,7 @@
     "record:start": "tsx scripts/record-start.ts",
     "record:rent": "tsx scripts/record-rent.ts",
     "record:miss": "tsx scripts/record-miss.ts",
+    "record:stake": "tsx scripts/record-stake.ts",
     "record:split": "tsx scripts/record-split.ts",
     "record:visit": "tsx scripts/record-visit.ts",
     "record:command": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-command.ts",

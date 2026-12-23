@@ -16,8 +16,8 @@ export interface Kept {
   early: number;
 }
 /** What Jari runs on. The other three belong to the earlier work. */
-export const kept = (deployment: any, names = ["market", "registry", "budget", "record", "split"]): Kept[] =>
-  names.map((name) => {
+export const kept = (deployment: any, names = ["market", "registry", "budget", "record", "split", "bond"]): Kept[] =>
+  names.filter((n) => n !== "bond" || deployment.contracts.bond).map((name) => {
     const c = name === "budget" ? deployment.contracts.budgets.ava : deployment.contracts[name];
     return { name, keys: contractKeys(c.contract, c.wasmHash), early: RENEW.includes(name) ? RENEWS_AT : 0 };
   });
@@ -69,13 +69,13 @@ export async function everything(p: ReturnType<typeof connect>): Promise<{ group
   };
   const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
   const k = (id: string, name: string, ...args: xdr.ScVal[]) => entryKey(id, sv.vec([sv.symbol(name), ...args]));
-  const ours = [c.market, c.registry, c.budgets.ava, c.record, c.split, c.escrow, c.referee, c.intents].map((x) => x.contract as string);
+  const ours = [c.market, c.registry, c.budgets.ava, c.record, c.split, c.bond, c.escrow, c.referee, c.intents].filter(Boolean).map((x) => x.contract as string);
   const people = [...new Set([OWNER, ...(Object.values(d.accounts) as string[])])];
 
   const [market, split, escrow, intents] = await Promise.all([c.market, c.split, c.escrow, c.intents].map((x) => inside(x.contract)));
   const plans = upTo(market.count("NextPlan"));
   const all = new Map<string, xdr.LedgerKey[]>();
-  all.set("the eight contracts", ["market", "registry", "budget", "record", "split", "escrow", "referee", "intents"].flatMap((n) => kept(d, [n])[0].keys));
+  all.set("the contracts", kept(d, ["market", "registry", "budget", "record", "split", "bond", "escrow", "referee", "intents"]).flatMap((x) => x.keys));
   all.set("plans, subscriptions and limits", [
     ...plans.map((i) => k(c.market.contract, "Plan", sv.u64(i))),
     ...upTo(market.count("NextSub")).map((i) => k(c.market.contract, "Sub", sv.u64(i))),
@@ -83,6 +83,7 @@ export async function everything(p: ReturnType<typeof connect>): Promise<{ group
     ...people.flatMap((a) => plans.map((i) => k(c.market.contract, "Alloc", sv.address(a), sv.u64(i)))),
   ]);
   all.set("trading records", upTo(20).map((n) => p.record!.agentKey(OWNER, n)));
+  if (p.bond) all.set("stakes, and what is set aside for a rental", [...upTo(20).map((n) => p.bond!.agentKey(OWNER, n)), ...upTo(market.count("NextSub")).map((i) => entryKey(p.bond!.id, sv.u64(i)))]);
   all.set("splits, and who allows them", [...upTo(split.count("next")).map((i) => entryKey(c.split.contract, sv.u64(i))), ...plans.map((i) => k(c.split.contract, "allow", sv.u64(i)))]);
   const roles = upTo(8);
   const lists = await ask(roles.map((r) => k(c.registry.contract, "List", sv.u32(r))));
