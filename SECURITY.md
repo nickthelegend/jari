@@ -5,7 +5,7 @@ file is the threat model we built against, contract by contract, and the limits 
 [`packages/contracts/ERRORS.md`](packages/contracts/ERRORS.md); tests named here are in `packages/contracts/*/src/test*.rs`
 (counts in [TESTING.md](TESTING.md)).
 
-General properties of all eight contracts:
+General properties of all nine contracts:
 
 - **Immutable.** No contract has an upgrade function. Fixing a bug means a new deployment (budget v1 → v2 is the
   example).
@@ -116,6 +116,18 @@ in `record`. [Its own page](packages/contracts/bond/README.md) has the rules and
 | Renter: open the call in `record` alone, so that it looks missed here | It can still be shown here for three hours, and our program does that | `a_call_opened_past_the_bond_has_to_be_shown_here_too` |
 
 `anything_in_any_order` takes thousands of random steps and checks after each that the money adds up.
+
+**Reviewed before use.** Before it went on testnet a second AI agent of ours, which hadn't written it, read the contract and attacked it.
+That is no audit. In the first version it found:
+
+- **A hidden miss.** A coin's name in a longer form, which `record` doesn't know, made the bond count a call as shown that was still
+  open there. Its owner could keep the renters' money that way, and a stranger could spoil an honest reveal. Now `record` gets the
+  name in its own form.
+- **A miss only one contract knew.** The bond ignored it when `record` refused to write a miss down. Now it is both or neither.
+- **An agent that can never seal again was still for rent.** Now it isn't.
+
+Its tests, and the small attacking contract, are in [`review.rs`](packages/contracts/bond/src/review.rs) and
+[`testdata`](packages/contracts/bond/testdata). They run with ours. Three more are about limits that remain; the contract's page lists them.
 
 **It can't stop** an owner who seals no calls at all, or bad ones. When Reflector is silent for three hours after a call's end, that
 call is missed and the owner pays, though it isn't their fault.

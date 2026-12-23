@@ -782,3 +782,6 @@ fn anything_in_any_order() {
     // the dice did reach each of these
     assert!(paid_out > 20 && freed > 20 && opened > 100 && past > 20, "{paid_out} paid, {freed} freed, {opened} opened here, {past} past it");
 }
+
+#[path = "review.rs"]
+mod review;

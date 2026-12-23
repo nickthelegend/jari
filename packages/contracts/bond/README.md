@@ -14,7 +14,8 @@ The owner can't free money that a renter may still get, so no renter has to hurr
 
 - **No call at all.** Only a sealed call can be missed. An agent that is off seals none, and that costs its owner nothing here.
 - **A bad call.** It counts in the record, like every other.
-- **A call from before the rental.** Otherwise somebody could rent an agent that is late already, and be paid for it.
+- **A call you never got to see.** One that was sealed and opened in time counts as shown, whether or not the owner's server passed it on to you.
+- **A call from before the rental.** Otherwise somebody could rent an agent that is late already, and be paid for it. One sealed in the same second as the rental counts as after it.
 - **Other ways to rent.** A subscription made on the market directly, and one shared through `split`, have no money set aside.
 - **More than one period.** Two missed calls in a rental of twelve hours pay back one hour.
 
@@ -22,6 +23,7 @@ The owner can't free money that a renter may still get, so no renter has to hurr
 
 - **A call that somebody else opens in `record`** still has to be shown here, with the salt that is public by then. A program that looks only at `record` would lose the stake. Ours looks here.
 - **Reflector silent for three hours** after a call's end makes it a miss, in `record` and here.
+- **Calls are shown oldest first.** If the salt of one is lost, the ones after it wait until its three hours are over. A later call that ends at the same time is then missed as well. With an hour between two ends there is an hour left to show the next one.
 - **Fifty misses** and it can't seal or be rented any more: its entry stays small enough to pay out in one step.
 - **A new price is a new plan.** The owner names it with `change`. Rentals that run keep what was set aside for them.
 
