@@ -42,6 +42,8 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-tiles { list-style: none; margin: clamp(24px, 3.4vw, 44px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .j-tile { position: relative; display: grid; grid-template-rows: 1fr auto auto auto; min-height: clamp(420px, calc(100svh - 300px), 660px); padding: 28px; border-radius: 32px; overflow: hidden; background: linear-gradient(180deg, #1d1d1d, #131313 62%, #101010); color: var(--ink); text-decoration: none; transition: background 240ms var(--ease); }
 .j-tile .chair { position: absolute; inset: 7% 6% 31%; width: 88%; height: 62%; transition: transform 520ms var(--ease); }
+/* one line more under the name: the chair ends above it, whatever the height of the window */
+.j-tile:has(.whose) .chair { top: 5%; height: calc(95% - 188px); }
 .j-tile:hover .chair { transform: translateY(-6px) scale(1.02); }
 .j-tile-name { grid-row: 2; font-size: clamp(27px, 2.5vw, 36px); font-weight: 640; letter-spacing: -0.04em; line-height: 1.05; }
 .j-tile-name + .whose { grid-row: 3; margin-top: 8px; }
@@ -67,6 +69,8 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
   .j-tiles { grid-template-columns: 1fr; gap: 12px; }
   .j-tile { min-height: 0; aspect-ratio: 1 / 0.92; padding: 20px; border-radius: 28px; }
   .j-tile .chair { inset: 14px 4% auto; width: 92%; height: calc(100% - 156px); }
+  .j-tile:has(.whose) { aspect-ratio: 1 / 1.02; }
+  .j-tile:has(.whose) .chair { top: 14px; height: calc(100% - 196px); }
 }
 
 /* one agent */
