@@ -50,11 +50,16 @@ export function Doing({ r, or }: { r: Running; or: string }) {
   );
 }
 /** Brings something into view, once it is there. It glides, or jumps for people who asked for less motion. */
-export const show = (at: Element | null, block: "nearest" | "center") => at?.scrollIntoView({ block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+export function show(at: Element | null, block: "nearest" | "center"): void {
+  // in new browsers scrollIntoView returns a promise, and an effect must not hand that on
+  void at?.scrollIntoView({ block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 /** What went wrong. On a phone its place can be below the edge or behind the tabs, so the page goes there. */
 export function Wrong({ text }: { text: string | null }) {
   const at = useRef<HTMLParagraphElement>(null);
-  useEffect(() => (text ? show(at.current, "nearest") : undefined), [text]);
+  useEffect(() => {
+    if (text) show(at.current, "nearest");
+  }, [text]);
   return text ? (
     <p ref={at} className="j-warn" role="alert">
       {text}
