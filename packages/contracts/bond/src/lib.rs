@@ -309,12 +309,14 @@ impl Bond {
         if now(&env) < c.end {
             return Err(Error::NotEnded);
         }
+        // a call on any other coin can never be opened in `record`, so showing it here would hide a miss. And `record` compares a
+        // symbol's raw value, while a caller can send the same name in a longer form that it doesn't know: so it gets ours
+        let coins = [symbol_short!("BTC"), symbol_short!("ETH"), symbol_short!("SOL"), symbol_short!("XLM")];
+        let coin = coins.into_iter().find(|x| *x == coin).ok_or(Error::BadSeal)?;
         let record = at(&env, &RECORD);
         let index = a.made - a.waiting.len();
         let sealed: Vec<Val> = (&record, &k.0, n, index, &coin, up, &salt).into_val(&env);
-        // a call on any other coin can never be opened in `record`, so showing it here would hide a miss
-        let known = [symbol_short!("BTC"), symbol_short!("ETH"), symbol_short!("SOL"), symbol_short!("XLM")].contains(&coin);
-        if !known || env.crypto().sha256(&sealed.to_xdr(&env)).to_bytes() != c.seal {
+        if env.crypto().sha256(&sealed.to_xdr(&env)).to_bytes() != c.seal {
             return Err(Error::BadSeal);
         }
         match RecordClient::new(&env, &record).try_reveal(&k.0, &n, &coin, &up, &salt) {

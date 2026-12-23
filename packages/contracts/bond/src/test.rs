@@ -8,7 +8,7 @@ use pumasi_registry::{Registry, RegistryClient};
 use soroban_sdk::{
     testutils::{storage::Persistent as _, Address as _, Ledger, MockAuth, MockAuthInvoke},
     token::StellarAssetClient,
-    vec, String,
+    vec, EnvBase, String, TryFromVal,
 };
 use std::vec::Vec as StdVec;
 
@@ -376,6 +376,25 @@ fn cheat_a_coin_the_record_never_opens() {
     w.at(end + OPEN_FOR + 1);
     assert_eq!(w.b.settle(&a), BY_HOUR);
     assert_eq!(w.public(), (1, 1, 0));
+}
+
+#[test]
+fn cheat_the_same_coin_in_a_form_the_record_doesnt_know() {
+    let w = world();
+    let a = w.rent(0, w.hour, 1);
+    let (c, end) = w.call();
+    w.at(end);
+    // another contract can hand over "SOL" as an object. It is equal, and gives the same seal, but its raw value differs
+    let long = Symbol::try_from_val(&w.env, &w.env.host().symbol_new_from_slice(b"SOL").unwrap().to_val()).unwrap();
+    assert_eq!(long, c.coin);
+    assert_ne!(long.to_val().get_payload(), c.coin.to_val().get_payload());
+    // alone, `record` refuses it, as a coin it doesn't know
+    assert!(w.record.try_reveal(&w.owner, &0, &long, &c.up, &c.salt).is_err());
+    w.reveal(&Call { coin: long, ..c });
+    // it counts here, so it has to count there
+    assert_eq!((w.agent().waiting.len(), w.public()), (0, (1, 0, 0)));
+    w.at(w.now() + HOUR);
+    assert_eq!(w.b.settle(&a), 0);
 }
 
 #[test]
