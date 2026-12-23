@@ -34,4 +34,5 @@ export * from "./record.js";
 export * from "./recall.js";
 export * from "./feed.js";
 export * from "./split.js";
+export * from "./bond.js";
 export * from "./see-calls.js";

@@ -6,6 +6,7 @@ import { IntentsClient } from "./contracts/intents.js";
 import { MarketClient } from "./contracts/market.js";
 import { RefereeClient } from "./contracts/referee.js";
 import { BudgetClient } from "./contracts/budget.js";
+import { BondClient } from "./bond.js";
 import { RecordClient } from "./record.js";
 import { SplitClient } from "./split.js";
 import type { NetworkConfig } from "./network.js";
@@ -42,6 +43,8 @@ export interface Deployment {
     record?: DeployedContract & { feed: string };
     /** Subscriptions that several people pay for together. */
     split?: DeployedContract;
+    /** The money behind a trading agent that misses a call. */
+    bond?: DeployedContract;
   };
   /** Setup transactions after deploy (reporters, solver registrations, trustlines, funding). */
   setup: { label: string; hash: string; ledger: number }[];
@@ -66,6 +69,8 @@ export interface Jari {
   record?: RecordClient;
   /** Missing on a deployment without shared subscriptions. */
   split?: SplitClient;
+  /** Missing on a deployment without bonded agents. */
+  bond?: BondClient;
 }
 
 /** Typed clients for every contract in a deployment. */
@@ -89,5 +94,6 @@ export function connect(deployment: Deployment, net: Partial<NetworkConfig> & { 
     },
     ...(c.record && { record: new RecordClient(chain, c.record.contract) }),
     ...(c.split && { split: new SplitClient(chain, c.split.contract) }),
+    ...(c.bond && { bond: new BondClient(chain, c.bond.contract) }),
   };
 }

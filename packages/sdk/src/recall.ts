@@ -9,6 +9,7 @@
  * Nothing in here has to be believed. The ledger keeps, for each transaction, a hash over what the contract returned and
  * published; every rebuilt event is checked against that, and the whole list folds to the contract's running hash.
  */
+import { BondClient } from "./bond.js";
 import { StrKey, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { sha256Hex } from "./horizon.js";
 import { RECORD, REFLECTOR_TESTNET, eventKey, foldEvents, listOf, readAgent, readCalls, startOf, toCalls, wholeFrom, type AgentRecord, type AgentRef, type CallList, type SavedEvent } from "./record.js";
@@ -105,6 +106,13 @@ const wouldSay = (a: AgentRecord, returned: xdr.ScVal, events: Rebuilt[]) =>
     }).toXDR(),
   );
 
+/** Whose transactions hold its calls, and the contract they are sent to. An agent with a stake seals through its bond, with the same arguments. */
+async function senderOf(chain: Chain, a: AgentRecord): Promise<{ account: string; contract: string } | null> {
+  if (!StrKey.isValidContract(a.signer)) return { account: a.signer, contract: a.contract };
+  const b = await new BondClient(chain, a.signer).agent(a).catch(() => null);
+  return b && { account: b.operator, contract: a.signer };
+}
+
 /**
  * The events of an agent that come after `have`, from Horizon alone. It stops at the first one that isn't in the agent's own
  * transactions: anybody who has a call's salt may open it. A miss that somebody else posted needs no transaction; it has "" for one.
@@ -130,7 +138,10 @@ export async function rebuildEvents(chain: Chain, a: AgentRecord, have: SavedEve
   let feed: FeedHistory | undefined;
   const from = have.find((e) => e.kind === "commit" && Number((scValToNative(xdr.ScVal.fromXDR(e.data, "base64")) as unknown[])[0]) === open[0]?.index)?.ledger;
 
-  for await (const page of pages<Tx>(chain, `/accounts/${a.signer}/transactions`, have.at(-1)?.ledger ?? 0)) {
+  const by = await senderOf(chain, a);
+  if (!by) return out;
+
+  for await (const page of pages<Tx>(chain, `/accounts/${by.account}/transactions`, have.at(-1)?.ledger ?? 0)) {
     for (const t of page) {
       if (!t.successful || known.has(t.hash)) continue;
       const read = TransactionBuilder.fromXDR(t.envelope_xdr, chain.net.passphrase);
@@ -138,7 +149,7 @@ export async function rebuildEvents(chain: Chain, a: AgentRecord, have: SavedEve
       if (op.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") continue;
       const call = op.func.invokeContract;
       const [owner, n, ...rest] = call.args.map((v) => scValToNative(v));
-      if (StrKey.encodeContract(call.contractAddress.toXDR().subarray(-32)) !== a.contract || owner !== a.owner || n !== a.n) continue;
+      if (StrKey.encodeContract(call.contractAddress.toXDR().subarray(-32)) !== by.contract || owner !== a.owner || n !== a.n) continue;
       const [fn, at] = [String(call.functionName), secs(t.created_at)];
       feed ??= new FeedHistory(chain, from ?? t.ledger);
       if (fn === "commit" || fn === "miss") {
@@ -166,8 +177,9 @@ export async function rebuildEvents(chain: Chain, a: AgentRecord, have: SavedEve
         const result = p ? outcome(c.size, up, p, q) : 0n;
         account += result;
         const events: Rebuilt[] = [{ kind: "reveal", data: sv.vec([sv.u32(c.index), sv.symbol(coin), sv.bool(up), sv.bytes32(salt), sv.i128(p), sv.i128(q), sv.i128(result), sv.u64(account)]) }];
-        if (wouldSay(a, sv.i128(result), events) !== said(t)) return out;
-        add(events, t.hash, t.ledger);
+        if (wouldSay(a, by.contract === a.contract ? sv.i128(result) : sv.void(), events) === said(t)) add(events, t.hash, t.ledger);
+        else if (by.contract !== a.contract && wouldSay(a, sv.void(), []) === said(t)) add(events, "", t.ledger); // somebody had opened it in the record before
+        else return out;
       }
     }
   }
