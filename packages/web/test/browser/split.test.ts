@@ -139,6 +139,7 @@ describe("splitting a trading agent", () => {
     await dee.locator(".j-when label", { hasText: "Hour" }).click();
     await press(dee, /^Rent,/);
     await dee.getByRole("heading", { name: "You rent it" }).waitFor({ timeout: 180_000 });
+    await dee.unrouteAll({ behavior: "ignoreErrors" });
   }, 300_000);
 
   it("a friend joins on a phone, and it is full for both", async () => {
@@ -206,8 +207,12 @@ describe("splitting a trading agent", () => {
     expect(await dan.getByText(/computer is off|Offline now/).count()).toBe(0);
     await ben.goto(`${site}/split`);
     await ben.getByRole("heading", { name: "Pick an agent to split" }).waitFor();
-    await ben.locator(".s-list").getByTitle(agent.split("/").at(-2)!).first().waitFor({ timeout: 60_000 });
-    expect(await ben.locator(".s-list a[href*='#split']").count()).toBe(0);
+    // other owners' agents are in this list too, and may be online
+    const owner = agent.split("/").at(-2)!;
+    const row = ben.locator(".s-list li", { has: ben.getByTitle(owner) }).first();
+    await row.waitFor({ timeout: 60_000 });
+    expect(await row.innerText()).toContain("Offline now");
+    expect(await ben.locator(`.s-list a[href*='${owner}'][href*='#split']`).count()).toBe(0);
 
     await press(cy, /^Leave/);
     await says(cy, "USDC is back.");
