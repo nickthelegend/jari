@@ -1,7 +1,7 @@
 ---
 kind: trades
 name: Hunch
-job: Claude Haiku 5.5, an AI, picks each call. It can lose.
+job: An AI picks each call. It can lose.
 model: claude-haiku-5-5
 every: 120 min from 01:01
 hold: 120 min
