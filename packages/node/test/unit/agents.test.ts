@@ -79,6 +79,38 @@ describe("AGENT.md", () => {
     expect(text).toMatch(/^job: .*Claude Haiku 5\.5, an AI, picks each call.*can lose\.$/m);
     expect(() => parseAgent(text.replace("claude-haiku-5-5", "a-better-one"), join(dir, "hunch"), "AGENT.md")).toThrow("line 5: for a trading agent, model is one of claude-haiku-5-5");
   });
+  it("the open model sleeps between questions: whoever wakes it reads that, and a stop doesn't wait for it", async () => {
+    // everything here is ours but the model itself, which is 1.28 GB: test/testnet/desk.test.ts asks the real one
+    class Sleeper extends LocalModel {
+      up = false;
+      override get awake() {
+        return this.up;
+      }
+      override async wake() {
+        await new Promise((r) => setTimeout(r, 40));
+        this.up = true;
+        this.wokeMs = 6200;
+      }
+      override async say(q: Parameters<LocalModel["say"]>[0]) {
+        q.onText?.("Fine.");
+        return "Fine.";
+      }
+    }
+    const local = new Sleeper(new Weights());
+    const agent = makeAgent(findAgents([join(REPO, "agents/proofreader")])[0], { ...engines(), local, proof: new Proofreader(local) });
+    const read = async (signal = new AbortController().signal) => {
+      const notes: string[] = [];
+      for await (const e of agent.run("its fine", signal, [])) notes.push(e.type === "tool" ? `${e.ok ? "done" : "now"}: ${e.note}` : e.type);
+      return notes;
+    };
+    expect(await read()).toEqual(["now: Waking up", "done: Woke up in 1 s", "part", "text"]);
+    expect(await read()).toEqual(["part", "text"]);
+    local.up = false; // five quiet minutes later
+    const stop = new AbortController();
+    const at = read(stop.signal);
+    stop.abort();
+    expect(await at).toEqual(["now: Waking up, 6 s last time"]);
+  });
   it("a trading agent is on sale only where its trading program has run, and online while it runs", () => {
     const a = makeAgent(findAgents([join(REPO, "agents/trend")])[0], engines());
     const at = join(dir, "local/trader/trend");

@@ -28,7 +28,7 @@ function cpuLimit(): number {
   }
 }
 
-/** The model holds about 1.8 GB of memory. */
+/** The model holds about 1 GB of memory, and 1.8 on a Mac. Nobody else on the computer gets that back while it waits. */
 const REST_MS = 5 * 60_000;
 export interface Said {
   from: "person" | "agent";
@@ -47,6 +47,12 @@ export class LocalModel {
   private next = 1;
   /** Agents that talk need more room than one that corrects a paragraph at a time. */
   contextSize = 2048;
+  /** Is it in memory, or on its way there? */
+  get awake() {
+    return this.child !== null;
+  }
+  /** How long it took to get there the last time. */
+  wokeMs: number | null = null;
   constructor(readonly weights: Weights) {}
 
   /** Set when this computer has no sandbox: the model still runs apart, without the owner's environment, but not walled in. */
@@ -95,6 +101,19 @@ export class LocalModel {
     return child;
   }
 
+  /** Into memory before the question is put to it, so the person can be told what they wait for. */
+  async wake() {
+    const t0 = Date.now();
+    await this.start().ready;
+    this.wokeMs = Date.now() - t0;
+    this.restLater();
+  }
+  private restLater() {
+    if (this.rest) clearTimeout(this.rest);
+    this.rest = setTimeout(() => (this.child?.waiting.size ? this.restLater() : void this.unload()), REST_MS);
+    this.rest.unref();
+  }
+
   async say(q: { system: string; before?: Said[]; text: string; maxTokens: number; onText?: (t: string) => void; signal?: AbortSignal }): Promise<string> {
     if (this.rest) clearTimeout(this.rest);
     const c = this.start();
@@ -112,10 +131,7 @@ export class LocalModel {
       });
     } finally {
       q.signal?.removeEventListener("abort", quit);
-      if (!c.waiting.size) {
-        this.rest = setTimeout(() => void this.unload(), REST_MS);
-        this.rest.unref();
-      }
+      if (!c.waiting.size) this.restLater();
     }
   }
   /** A talk with an agent that runs on this model. Old turns are let go when they no longer fit. */

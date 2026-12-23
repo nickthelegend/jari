@@ -223,6 +223,21 @@ function trading(f: AgentFile, trades: Omit<Trades, "record">): Agent {
   };
 }
 
+/** The open model sleeps when nobody asks. The first question wakes it, and whoever asked reads that, with the time it took the last time. */
+async function* waking(local: Pick<LocalModel, "awake" | "wake" | "wokeMs">, signal: AbortSignal, work: () => AsyncGenerator<RunEvent>): AsyncGenerator<RunEvent> {
+  if (!local.awake) {
+    const step = { type: "tool", id: "wake", name: "model" } as const;
+    const t0 = Date.now();
+    const secs = (ms: number) => `${Math.max(1, Math.round(ms / 1000))} s`;
+    yield { ...step, note: local.wokeMs === null ? "Waking up" : `Waking up, ${secs(local.wokeMs)} last time` };
+    // a stop doesn't wait for it; the model goes on waking, for the next one
+    await Promise.race([local.wake(), new Promise<void>((r) => (signal.aborted ? r() : signal.addEventListener("abort", () => r(), { once: true })))]);
+    if (signal.aborted) return;
+    yield { ...step, note: `Woke up in ${secs(Date.now() - t0)}`, ok: true, ms: Date.now() - t0 };
+  }
+  yield* work();
+}
+
 export function makeAgent(f: AgentFile, on: Engines): Agent {
   if (f.trades) return trading(f, f.trades);
   const knows = knowledge(f.dir);
@@ -262,7 +277,7 @@ export function makeAgent(f: AgentFile, on: Engines): Agent {
           : w.state === "missing"
             ? { state: "needs-model", reason: `Needs its model: ${SIZE_LINE}`, download: { bytes: w.source.bytes, got: w.got, ...(w.error ? { error: w.error } : {}) } }
             : { state: "getting-model", reason: w.state === "checking" ? "Checking the model file" : "Getting its model", download: { bytes: w.source.bytes, got: w.got } },
-      run: (text, signal, history) => (f.edits ? on.proof.run(text, signal) : on.local.talk(system, history as Said[], text, signal)),
+      run: (text, signal, history) => waking(on.local, signal, () => (f.edits ? on.proof.run(text, signal) : on.local.talk(system, history as Said[], text, signal))),
     };
   }
   if (f.address) {
