@@ -26,7 +26,7 @@ file says how and at which ledger).
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
 | `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that signs with them | **21/21** |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
-| `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet; `JARI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **9/9** |
+| `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet; `JARI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **8/8** |
 | `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
 | Proof check | `pnpm verify` | nothing (no keys) | **243/243** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 41 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
@@ -37,7 +37,7 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-six unit suites (**329** tests); `pnpm test:testnet` runs the six live suites (**46** tests).
+six unit suites (**329** tests); `pnpm test:testnet` runs the seven live suites (**50** tests).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so most live suites run by hand. Without a key it
@@ -60,6 +60,15 @@ container (Debian 12, Node 22, no pnpm, no Rust, no browser) and followed the RE
 A second machine cloned it too, and three people split a trading agent there in Chrome. The first tries found four things, all
 fixed: `pnpm start` gave up on a page that was running, where `localhost` is an IPv6 address; needless pnpm warnings; `pnpm
 verify` said nothing while it built; and a test that failed for the root user.
+
+**The start is quicker now.** Since December 23 `pnpm start` prints its address as soon as the site works, and gets the agents ready
+behind it. Measured from a new clone on a Mac:
+
+| From `pnpm start` until | Empty package store, Node 22 | Everything downloaded before, Node 26 |
+|---|---:|---:|
+| it prints the address, and the pages open | 21 s | 12 s |
+| your agents' server answers | 33 s | 18 s |
+| their account and plans are on testnet | 58 s | 41 s |
 
 GitHub's free minutes for this month ran out on Dec 22. So commit
 [`fa7bcc8`](https://github.com/nickthelegend/jari/commit/fa7bcc8) ran the same commands on a Mac (macOS, Node 22, a new clone with an
@@ -238,7 +247,7 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
   a wallet with 100 XLM is told the price and sends nothing.
 - Deployed contracts return typed records (registry solvers with `run_by_team`, intents wiring to Soroswap and Blend, the settled hero intent, budget caps); the market contract builds the same commitment bytes as the SDK; over-cap spends and bids on a settled intent come back as named errors; `readEvents` decodes the hero's post, two bids and settle; one real tx (`budget.fund` sent by the deployer, signed by the owner only through a V2 auth entry) and its refusal without the owner's signature.
 - The live router equals our math on 1-, 2- and 3-hop paths now; for both recorded settles, the plan the winning solver settled with predicted the on-chain `delivered` exactly.
-- Agent: a real MPP Charge round trip (402, signed USDC SAC transfer from Ava, 200 with a receipt whose tx is `successful` on Horizon); the agent server's read API against the deployed contracts (health, providers with reputation, a job equal to the escrow contract, the proof list); a paid call naming the revoked v1 budget refused before any 402; the 402 for the registered price; work on another provider's job refused after an on-chain check.
+- Agent: a real MPP Charge round trip (402, signed USDC SAC transfer from Ava, 200 with a receipt whose tx is `successful` on Horizon); the agent server's health against the deployed contracts; what Ava is told about providers and about a job, equal to the registry and the escrow contract; a paid call naming the revoked v1 budget refused before any 402; the 402 for the registered price; work on another provider's job refused after an on-chain check.
 - MCP: the built stdio server lists 14 tools (no `revoke_budget` without the owner role), `list_providers` and `list_plans` read testnet, and a money tool without a key answers `Setup required: JARI_BUYER_SECRET`.
 
 **pnpm verify** also covers every `runs/e2e-*.json`: each escrow job's released / refunded / fee amounts against its milestones (and that they sum to the total), every Relay settle's royalty = delta x bps / 10000 against the settle's Horizon transfers, the channel's settled total and refund, the subscription refund, the purchase key against `key_hash` and the ciphertext against `ct_hash`, the yield split, the revoked budget at zero, and `verify:job` re-running every recorded verifier check from `runs/content`.

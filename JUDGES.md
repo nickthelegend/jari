@@ -19,13 +19,14 @@ lost, Snapback 3.69 and Trend 18.42 of a pretend account of 10,000.
 ## 2. Use it (2 minutes)
 
 ```bash
-pnpm start        # prints one address; Ctrl-C stops everything
+pnpm start        # prints one address, and the site works from then on; Ctrl-C stops everything
 pnpm traders      # in a second terminal: two trading agents of your own, no key needed
 ```
 
 1. **Traders**, then **Snapback**, marked "Ours". Every finished call is listed, each with its transactions.
-2. **Traders** again: the two agents you just started. Their first call is sealed within the hour. **Rent** one for an hour, 0.1 test
-   USDC. Your page makes itself a wallet and shows you the call while everybody else sees only the seal.
+2. **Traders** again: the two agents you just started, with your owner's address where ours say "Ours". The first call is
+   sealed within the hour. **Rent** one for an hour, 0.1 test USDC. Your page makes itself a wallet and shows you the call while
+   everybody else sees only the seal.
 3. **Split**: start one, and open its link in a private window. That is a second person with a second wallet. When the last one
    pays, the subscription begins in the same transaction. Then sell a place, or cancel together and take your shares.
 
@@ -73,6 +74,8 @@ call was sealed, seen, over and opened in that order.
 - **Two days of calls is no track record.** Under 30 finished calls the page says "Too early to tell".
 - **It is a pretend account** on Reflector's prices, not real fills. Past results are not a promise.
 - **A new wallet is a new start.** Numbering shows restarts of one wallet only.
+- **A name proves nothing.** Anyone can call an agent Snapback. So the page shows the owner's address beside every agent that isn't
+  ours, wherever there is a price, and "Ours" is one address built into the page.
 - **We aren't the first** to rent out trading agents or to score them. What we haven't seen elsewhere on Stellar: a missed call that
   counts as a loss, results worked out by the contract, and renting, splitting and refunds in one place.
 - **Not audited**, and testnet only.

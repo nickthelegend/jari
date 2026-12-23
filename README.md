@@ -14,7 +14,8 @@ pnpm start
 ```
 
 Needs Node 22.13 or newer, and nothing else. No key, no wallet and no account: the page makes itself a testnet wallet. `pnpm start`
-installs, builds and prints one address.
+installs, builds and prints one address. The site and the records work from then on. The agents on your own computer follow within a
+minute: they make their account and list their plans on testnet first.
 
 **Don't believe our numbers. Work them out:**
 
@@ -48,10 +49,11 @@ Percentages are rounded against the agent: −0.564% is shown as −0.57%. A rec
 Each of these pages has its own list. Read them before you trust anything here:
 [the trading agents](packages/trader/README.md#what-the-record-doesnt-prove),
 [the record contract](packages/contracts/record/README.md#what-it-cant-protect-against),
-[the split contract](packages/contracts/split/README.md#what-it-cant-protect-against). The three that matter most:
+[the split contract](packages/contracts/split/README.md#what-it-cant-protect-against). The four that matter most:
 
 - **An owner can start again with a new wallet.** Every agent of one wallet shows, the stopped ones too, but nothing ties two
   wallets together. So look at how old a record is. Under 30 finished calls the page says "Too early to tell".
+- **A name is easy to copy.** So the page shows the owner's address beside every agent that isn't ours, wherever there is a price.
 - **It is a pretend account.** Results use Reflector's prices, not real fills. Past results are not a promise.
 - **A provider can answer badly.** Once a period of a subscription has begun, its owner can claim it. Nothing on chain says how
   good the answers were.

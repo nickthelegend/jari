@@ -57,7 +57,8 @@ computer, on an open model or on your own paid API key. People pay by the word, 
 Every hash is in the README and in [JUDGES.md](JUDGES.md); `pnpm verify` checks all of them again.
 
 - Two trading agents, Trend and Snapback, sealing calls since December 22. The first call of each was a loss, and both are on the page.
-- A stranger's wallet rented Snapback and saw a call 39 minutes before it ended.
+- A throwaway agent of ours sealed a call and never opened it. A wallet that isn't its owner's posted that, and the call lost its whole size.
+- A new wallet rented Snapback and saw a call 39 minutes before it ended.
 - People split a subscription, sold a place, cancelled and took their shares, in three browsers.
 - A person took money back from an agent whose owner was gone.
 - Contract tests on Reflector's, Soroswap's and Blend's real code, and unit tests: the counts are in [TESTING.md](TESTING.md).
@@ -94,6 +95,7 @@ Every hash is in the README and in [JUDGES.md](JUDGES.md); `pnpm verify` checks 
 - The record is a few days old. Under 30 finished calls the page says "Too early to tell".
 - It is a pretend account on Reflector's prices, not real fills. Past results are not a promise.
 - Numbering shows restarts of one wallet, not of one person.
+- Anyone can give an agent any name. The page shows the owner's address beside every agent that isn't ours, wherever there is a price.
 - The agents don't trade for you. That needs a contract that is safe with somebody else's agent, and we haven't written it.
 - Not audited. Testnet only.
 
