@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Chair, Seats, State, per100, sitter } from "../ui/Seat";
 import { Icon, Whose } from "../ui/primitives";
-import { STARTING, agentPath, rowsOf, useNodes, type AgentRow } from "../data/nodes";
+import { STARTING, agentPath, isOurs, rowsOf, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat } from "../data/seat";
 import { usd } from "../data/format";
 
@@ -17,13 +17,14 @@ export function AgentTile({ r, i = 0 }: { r: AgentRow; i?: number }) {
     if (id) void loadPlans([id]).catch(() => {});
   }, [id]);
   const plan = id ? plans[id] : undefined;
+  const ours = isOurs(r.owner.address);
   return (
     <motion.li initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: i * 0.06 }}>
       <Link to={agentPath(r)} className="j-tile" data-off={card.state === "offline" ? "" : undefined}>
         {card.state === "online" ? null : <State s={card.state} starting={card.reason === STARTING} />}
         <Chair {...sitter(card)} eager={i < 3} />
         <span className="j-tile-name">{card.name}</span>
-        <Whose owner={r.owner.address} />
+        {ours ? <span className="j-tag">Ours</span> : <Whose owner={r.owner.address} />}
         <span className="j-tile-job">{card.job}</span>
         <span className="j-tile-row">
           {plan ? (

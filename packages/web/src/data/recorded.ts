@@ -4,6 +4,8 @@
  * source for live state (data/chain.ts), these files are the receipts and labels.
  */
 import { runs, quotes, content, deployment, type RunFile } from "virtual:jari-runs";
+import { jariRunTxs } from "../../../../scripts/jari-txs";
+import ledgers from "../../../../runs/ledgers/jari.json";
 import { parseAmount } from "./format";
 
 export { runs, quotes, content, deployment };
@@ -46,7 +48,8 @@ for (const [k, a] of Object.entries<string>(D.accounts)) {
   NAMES[a] = ACCOUNT_NAMES[k] ?? k;
   TEAM.add(a);
 }
-for (const k of ["registry", "escrow", "referee", "intents", "market"]) NAMES[D.contracts[k].contract] = `${k} contract`;
+export const CONTRACT_KEYS = ["record", "split", "market", "registry", "escrow", "intents", "referee"];
+for (const k of CONTRACT_KEYS) NAMES[D.contracts[k].contract] = `${k} contract`;
 export const AVA_BUDGET: string = D.contracts.budgets.ava.contract;
 NAMES[AVA_BUDGET] = "Ava's budget";
 for (const r of D.retired ?? []) NAMES[r.contract] = "Ava's budget v1 (retired)";
@@ -68,7 +71,7 @@ export const isTeam = (a: string) => TEAM.has(a);
 export const AGENT_BY_ADDRESS: Record<string, any> = Object.fromEntries(Object.entries<any>(D.agents ?? {}).map(([id, a]) => [a.address, { id, ...a }]));
 
 // ------------------------------------------------------------------ proof rows
-export type Area = "Escrow" | "Swap" | "Plans" | "Budget" | "Paid calls" | "Setup";
+export type Area = "Calls" | "Rentals" | "Splits" | "Visits" | "Escrow" | "Swap" | "Plans" | "Budget" | "Paid calls" | "Setup";
 export interface ProofRow {
   source: string;
   label: string;
@@ -85,6 +88,7 @@ export interface ProofRow {
 
 function areaOf(label: string): Area {
   const l = label.toLowerCase();
+  if (/^(record|split): /.test(l)) return "Setup";
   if (/mpp charge|per call with mpp/.test(l)) return "Paid calls";
   if (/wasm upload|deploy |joins the registry|accounts with usdc|trustline|register\(|set_reporter|set_blend|: buy \d/.test(l)) return "Setup";
   if (/revoke|sweep the revoked|funds the budget|budget\.fund|: fund \(/.test(l)) return "Budget";
@@ -96,6 +100,13 @@ function areaOf(label: string): Area {
 
 function contractFor(area: Area, label: string, runBudget?: string): string | undefined {
   switch (area) {
+    case "Calls":
+      return D.contracts.record.contract;
+    case "Splits":
+      return D.contracts.split.contract;
+    case "Rentals":
+    case "Visits":
+      return D.contracts.market.contract;
     case "Escrow":
       return D.contracts.escrow.contract;
     case "Swap":
@@ -113,6 +124,8 @@ function contractFor(area: Area, label: string, runBudget?: string): string | un
     case "Setup": {
       const m = /\b(C[A-Z0-9]{55})\b/.exec(label);
       if (m) return m[1];
+      const own = CONTRACT_KEYS.find((k) => label.startsWith(`${k}: `));
+      if (own) return D.contracts[own].contract;
       if (/register|reporter/.test(label)) return D.contracts.registry.contract;
       if (/blend/i.test(label)) return D.contracts.intents.contract;
       return undefined;
@@ -145,10 +158,10 @@ function buildProof(): ProofRow[] {
   const rows: ProofRow[] = [];
   const add = (source: string, label: string, hash: string | undefined, ledger: number | undefined, extra: Partial<ProofRow> = {}, runBudget?: string) => {
     if (!hash) return;
-    const area = areaOf(label);
+    const area = extra.area ?? areaOf(label);
     rows.push({ source, label: unitText(label), hash, ledger: ledger ?? 0, expect: extra.expect ?? "success", ...extra, area, contract: contractFor(area, label, runBudget), amount: amountOf(label) });
   };
-  for (const k of ["registry", "escrow", "intents", "market", "referee"]) {
+  for (const k of CONTRACT_KEYS) {
     const x = D.contracts[k];
     add("deployments", `${k}: wasm upload`, x.uploadTx, x.uploadLedger);
     add("deployments", `${k}: deploy ${x.contract}`, x.deployTx, x.deployLedger);
@@ -166,6 +179,9 @@ function buildProof(): ProofRow[] {
   for (const s of D.setup ?? []) add("deployments", s.label, s.hash, s.ledger);
   for (const a of Object.values<any>(D.agents ?? {})) if (a.register) add("deployments", a.register.label, a.register.hash, a.register.ledger);
   for (const r of runs) {
+    const jari = jariRunTxs(r.file, r.data);
+    for (const t of jari) add(t.file, t.label, t.hash, (ledgers as Record<string, number>)[t.hash], { area: t.part });
+    if (jari.length) continue;
     const runBudget = r.data.steps?.a?.budget?.contract ?? r.data.contracts?.budget;
     for (const t of r.data.txs ?? []) add(r.file, t.label, t.hash, t.ledger, { expect: t.expect ?? "success", reason: t.reason, by: t.by, at: t.at }, runBudget);
   }

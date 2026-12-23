@@ -23,7 +23,7 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
           <Chair who={faceOf(t)} small eager={eager} />
           <span>
             <span className="j-tile-name">{t.name}</span>
-            <Whose owner={t.ref.owner} />
+            {t.ours ? null : <Whose owner={t.ref.owner} />}
             <span className="j-tile-job">{stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : (t.row?.card.job ?? (r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"))}</span>
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}

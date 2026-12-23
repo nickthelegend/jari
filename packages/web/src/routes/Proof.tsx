@@ -4,13 +4,13 @@
  */
 import { useMemo, useState } from "react";
 import { Copy, Icon } from "../ui/primitives";
-import { D, AVA_BUDGET, PROOF, PROOF_REFUSALS, nameOf, runs, txUrl, type Area, type ProofRow } from "../data/recorded";
+import { CONTRACT_KEYS, D, AVA_BUDGET, PROOF, PROOF_REFUSALS, nameOf, runs, txUrl, type Area, type ProofRow } from "../data/recorded";
 
-const AREAS: (Area | "All")[] = ["All", "Escrow", "Swap", "Plans", "Budget", "Paid calls", "Setup"];
-const AREA_WORD: Record<string, string> = { Escrow: "Jobs", Swap: "Swaps", Plans: "Plans", Budget: "Budget", "Paid calls": "Paid calls", Setup: "Setup", All: "All" };
-const AREA_CONTRACT: Record<string, string> = { Escrow: "escrow", Swap: "intents", Plans: "market", Budget: "budget", "Paid calls": "USDC", Setup: "setup" };
+const AREAS: (Area | "All")[] = ["All", "Calls", "Rentals", "Splits", "Visits", "Escrow", "Swap", "Plans", "Budget", "Paid calls", "Setup"];
+const AREA_WORD: Partial<Record<Area, string>> = { Visits: "Paid by the word", Escrow: "Jobs", Swap: "Swaps", "Paid calls": "Paid per call" };
+const AREA_CONTRACT: Record<Area, string> = { Calls: "record", Rentals: "market", Splits: "split", Visits: "market", Escrow: "escrow", Swap: "intents", Plans: "market", Budget: "budget", "Paid calls": "USDC", Setup: "setup" };
 const PAGE = 12;
-const CONTRACTS: [string, string][] = [...["referee", "escrow", "registry", "intents", "market"].map((k): [string, string] => [k, D.contracts[k].contract]), ["Ava's budget", AVA_BUDGET]];
+const CONTRACTS: [string, string][] = [...CONTRACT_KEYS.map((k): [string, string] => [k, D.contracts[k].contract]), ["budget", AVA_BUDGET]];
 const ORDER = [...PROOF].sort((a, b) => (a.ledger || 0) - (b.ledger || 0));
 const said = (r: ProofRow) => r.label;
 
@@ -101,9 +101,10 @@ function Ground() {
           <article>
             <h3>Live on testnet</h3>
             <ul>
-              <li>Six Soroban contracts: referee, escrow, registry, intents, market, budget</li>
-              <li>The hire desk: your browser's wallet, a real job, a verdict from the contract</li>
-              <li>Soroswap router and pairs, and the Blend v2 pool. None of them are ours</li>
+              <li>
+                {["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][CONTRACTS.length]} Soroban contracts of ours: {CONTRACTS.map(([k]) => k).join(", ")}
+              </li>
+              <li>Reflector's prices, Soroswap's router and pairs, and the Blend v2 pool. None of them are ours</li>
               <li>Circle testnet USDC. MPP Charge pays with a 402, then a signed transfer</li>
               <li>
                 {PROOF.length} recorded transactions, {PROOF_REFUSALS.length} of them refusals we sent on purpose
@@ -113,6 +114,7 @@ function Ground() {
           <article>
             <h3>Run by us</h3>
             <ul>
+              <li>All six agents on the Agents and Traders pages, and every wallet that paid them in these transactions</li>
               <li>Quill and Smudge, two workers with no AI in them. Smudge is wrong on purpose</li>
               <li>Scout, Coda and Hazy on Claude Haiku. Hazy is weak on purpose and says so</li>
               <li>Relay (reseller), five verifiers, solvers Hana and Dul</li>
@@ -200,7 +202,7 @@ export function Proof() {
           <select id="area" className="select" value={area} onChange={(e) => back(setArea)(e.target.value as Area | "All")}>
             {AREAS.map((a) => (
               <option key={a} value={a}>
-                {a === "All" ? "Every kind" : `${AREA_WORD[a]} (${PROOF.filter((p) => p.area === a).length})`}
+                {a === "All" ? "Every kind" : `${AREA_WORD[a] ?? a} (${PROOF.filter((p) => p.area === a).length})`}
               </option>
             ))}
           </select>

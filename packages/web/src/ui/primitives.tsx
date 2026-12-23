@@ -115,10 +115,16 @@ export function TxLink({ hash, full = false, label }: { hash: string; full?: boo
   );
 }
 
-/** Whose agent this is, wherever its name stands beside a price: a name is easy to copy, an address isn't. Jari's own need none. */
+/** Whose agent this is, wherever its name stands beside a price: a name is easy to copy, an address isn't. Jari's own say so. */
 export function Whose({ owner, link = false }: { owner: string; link?: boolean }) {
   const listed = useListed(owner);
-  if (!owner || isOurs(owner)) return null;
+  if (!owner) return null;
+  if (isOurs(owner))
+    return (
+      <span className="whose">
+        <span className="j-tag">Ours</span>
+      </span>
+    );
   return (
     <span className="whose">
       <Addr a={owner} plain link={link} />

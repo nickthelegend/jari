@@ -9,6 +9,8 @@ import { runs } from "./recorded";
 /** The first payment channel made by Jari; the ones before belong to the earlier work. */
 const FIRST = 3n;
 const SHOWN = 5;
+/** Until then nobody but us had paid here. Afterwards anyone may have: the page can't know who a wallet belongs to. */
+export const ONLY_US = Date.UTC(2026, 11, 23, 18) / 1000;
 export interface Paid {
   id: string;
   agent: string;

@@ -1,0 +1,52 @@
+/**
+ * Every transaction of Jari's recorded runs (runs/*.json), with its name and the part of Jari it shows. `pnpm verify` looks each of
+ * them up, and the page at /proof lists them: one list for both. No imports, so that a browser can use it too.
+ */
+export type JariPart = "Calls" | "Rentals" | "Splits" | "Visits" | "Setup";
+export interface JariTx {
+  file: string;
+  label: string;
+  hash: string;
+  part: JariPart;
+}
+
+const SPLIT: Record<string, string> = {
+  start: "opened",
+  fills: "is full, and the agent is rented",
+  "for sale": "a place is for sale",
+  bought: "the place is bought",
+  "first vote": "one of two wants to cancel",
+  "second vote": "both do, so it is cancelled",
+  "one share": "one takes their share back",
+  "other share": "the other takes theirs",
+  "late, start": "opened, and nobody joins",
+  "late, back": "it didn't fill, so all of it goes back",
+};
+
+export function jariRunTxs(file: string, d: any): JariTx[] {
+  if (typeof d.kind !== "string" || !d.kind.startsWith("jari-")) return [];
+  const out: JariTx[] = [];
+  const add = (part: JariPart, label: string, hash?: string) => hash && out.push({ file, label, hash, part });
+  if (d.kind === "jari-split")
+    for (const t of d.txs) {
+      const [, id, step] = /^split (\d+), (.+)$/.exec(t.label)!;
+      add("Splits", `Split ${id}: ${SPLIT[step] ?? step}`, t.hash);
+    }
+  const m = d.metered;
+  const channel = m?.channel ?? d.channel;
+  // the page counts calls from one
+  const call = d.call && `${d.agent?.name ?? "A test agent of ours"}, call ${d.call.index + 1}`;
+  const seat = d.seat && `Rental ${d.seat.sub}${d.agent ? `, ${d.agent.name}` : ""}`;
+  add("Setup", "A new wallet buys test USDC", m?.usdcTx ?? (d.kind === "jari-rent" ? d.seat.usdcTx : undefined));
+  add("Calls", `${call}: sealed before it starts`, d.call?.commitTx);
+  add("Calls", `${call}: opened after it ends`, d.call?.openTx);
+  add("Calls", `${call}: never opened, and a stranger posts the miss`, d.call?.missTx);
+  add("Visits", `Visit ${channel}: a limit is set`, m?.openTx ?? d.openTx);
+  add("Visits", `Visit ${channel}: closed, the unused rest goes back`, m?.closed?.hash ?? d.closeTx);
+  add("Rentals", `${seat}: paid`, d.seat?.subscribeTx);
+  add("Rentals", `${seat}: cancelled, the rest goes back`, d.seat?.cancelTx);
+  add("Rentals", `${seat}: the owner collects the first period`, d.seat?.claimTx);
+  add("Visits", `Visit ${channel}: the owner is gone, and the wait begins`, d.closeStartTx);
+  add("Visits", `Visit ${channel}: taken back alone`, d.finalizeTx);
+  return out;
+}

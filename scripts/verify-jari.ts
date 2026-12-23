@@ -11,33 +11,16 @@
  */
 import { pathToFileURL } from "node:url";
 import { BudgetClient, Meter, countWords, fromUnits, horizonTx, readAgent, sealOf, sha256Hex, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
+import { jariRunTxs } from "./jari-txs.ts";
 import { ROOT, jari, readJson } from "./lib.ts";
 import { movedIn } from "./record-split.ts";
 import { runFiles, type RecordedTx } from "./runs.ts";
 
 const runs = () => runFiles().map((f) => ({ file: f.slice(ROOT.length), d: readJson(f) })).filter(({ d }) => typeof d.kind === "string" && d.kind.startsWith("jari-"));
 
-export function jariTxs(): RecordedTx[] {
-  const out: RecordedTx[] = [];
-  for (const { file, d } of runs()) {
-    const add = (label: string, hash?: string) => hash && out.push({ file, label, hash, ledger: 0, expect: "success" });
-    if (d.kind === "jari-split") for (const t of d.txs) add(t.label, t.hash);
-    const m = d.metered;
-    add("a new wallet buys test USDC", m?.usdcTx);
-    add("a new wallet buys test USDC", d.kind === "jari-rent" ? d.seat.usdcTx : undefined);
-    add(`call ${d.call?.index} sealed`, d.call?.commitTx);
-    add(`call ${d.call?.index} opened`, d.call?.openTx);
-    add(`call ${d.call?.index} posted as missed, by a stranger`, d.call?.missTx);
-    add(`limit set, channel ${m?.channel ?? d.channel}`, m?.openTx ?? d.openTx);
-    add(`limit closed, channel ${m?.channel ?? d.channel}`, m?.closed?.hash ?? d.closeTx);
-    add(`subscription ${d.seat?.sub} bought`, d.seat?.subscribeTx);
-    add(`subscription ${d.seat?.sub} cancelled`, d.seat?.cancelTx);
-    add(`subscription ${d.seat?.sub} claimed by the owner`, d.seat?.claimTx);
-    add(`channel ${d.channel}: the wait begins`, d.closeStartTx);
-    add(`channel ${d.channel}: taken back alone`, d.finalizeTx);
-  }
-  return out;
-}
+/** In which ledger each of them is: the runs themselves don't say. `pnpm verify` compares it with Horizon. */
+const LEDGERS: Record<string, number> = readJson(`${ROOT}runs/ledgers/jari.json`);
+export const jariTxs = (): RecordedTx[] => runs().flatMap(({ file, d }) => jariRunTxs(file, d)).map(({ file, label, hash }) => ({ file, label, hash, ledger: LEDGERS[hash] ?? 0, expect: "success" }));
 
 /** The answer put together again from the events that carried it, the way the page and the server both count it. */
 function said(a: any): string {

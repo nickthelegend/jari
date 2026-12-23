@@ -44,11 +44,12 @@ html:has(.s-page) { --ground: #0d0d0d; }
   .s-side:has(.btn-xl[aria-busy="true"]) { position: relative; }
   .s-side:has(.btn-xl[aria-busy="true"]) > .j-steps { position: absolute; top: calc(100% + 20px); inset-inline: 0; }
 }
+/* the name, and whose it is beside it */
+.s-list .s-name, .s-what .s-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
 .s-what { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 14px; color: var(--ink-2); text-decoration: none; font-size: 16px; }
 .s-what .chair { width: 76px; height: 76px; }
 .s-what b { display: block; font-size: 21px; font-weight: 620; letter-spacing: -0.03em; color: var(--ink); }
 .s-what .j-state { align-self: center; }
-.s-what .whose { margin-right: 12px; }
 .s-facts { display: grid; gap: 6px; font-size: 18px; color: var(--ink-2); }
 .s-facts b { font-size: 30px; font-weight: 640; letter-spacing: -0.04em; line-height: 1.05; color: var(--ink); }
 .s-facts .j-num { font-size: 52px; }

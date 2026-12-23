@@ -45,9 +45,11 @@ in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**
 suites one after the other, goes on when one fails, and says at the end which did. Of its **83** tests, 10 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes for each (2).
 
-**On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
-builds the container, starts it and asks it for the app and its workers. CI has no keys, so most live suites run by hand. Without a key it
-can do these: [three people split a trading agent in Chrome](.github/workflows/browser.yml), [the agents in their two
+**GitHub Actions doesn't run while this repository is private.** CI was last green on Dec 22, at
+[`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf); what is newer was run on our Mac. When it runs,
+[CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build on every push, and
+builds the container, starts it and asks it for the app and its workers. It has no keys, so most live suites run by hand. Without a
+key it can do these: [three people split a trading agent in Chrome](.github/workflows/browser.yml), [the agents in their two
 containers](.github/workflows/agents.yml), and [a clean machine that has only this repository's README](.github/workflows/fresh-clone.yml).
 
 **On a clean machine.** GitHub cloned commit [`a0baa10`](https://github.com/nickthelegend/jari/commit/a0baa10) into an empty Linux

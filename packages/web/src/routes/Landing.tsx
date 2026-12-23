@@ -13,7 +13,7 @@ import { ago, day, usd, when } from "../data/format";
 import { useChain } from "../data/chain";
 import { D, EXPLORER, txUrl } from "../data/recorded";
 import { terminal } from "../data/firstRun";
-import { ledger } from "../data/ledger";
+import { ONLY_US, ledger } from "../data/ledger";
 import { cameBack, sold } from "../data/splitRun";
 import { loadPlans, useSeat } from "../data/seat";
 import { SEATS } from "../data/splits";
@@ -83,9 +83,14 @@ function Before({ t, c }: { t: Trader; c: Call }) {
             </li>
           ))}
         </ol>
-        <motion.p className="ln-result" initial={false} animate={{ opacity: at < 2 ? 0 : 1, y: at < 2 && !reduce ? 14 : 0 }} transition={{ duration: 0.4, delay: at < 2 ? 0 : 0.2 }}>
-          {line(c)}
-          <b>{signed(c.resultPct ?? -100)}</b>
+        <motion.p className="ln-result ln-both" initial={false} animate={{ opacity: at < 2 ? 0 : 1, y: at < 2 && !reduce ? 14 : 0 }} transition={{ duration: 0.4, delay: at < 2 ? 0 : 0.2 }}>
+          <span>{line(c)}</span>
+          <span>
+            <b>{signed(c.resultPct ?? -100)}</b> on {Math.round(c.sizePct)}% of its account
+          </span>
+          <span>
+            <b>{signed(t.record.resultPct)}</b> {t.name} in all, {t.record.finished} calls
+          </span>
         </motion.p>
         <p className="j-fine">
           <span>
@@ -249,7 +254,7 @@ function Ledger() {
         ))}
       </ul>
       <p className="j-fine">
-        Test money. The first ones are our own tests.{" "}
+        Test money. {q.data.every((r) => r.at < ONLY_US) ? "All of these are our own tests." : `Everything before ${when(ONLY_US)} is our own tests.`}{" "}
         <a className="tx-link mono" href={`${EXPLORER}/contract/${D.contracts.market.contract}`} target="_blank" rel="noreferrer">
           The contract
           <Icon name="ext" size={14} />

@@ -41,8 +41,10 @@ function Choice({ r, of, onLook }: { r: AgentRow; of: number; onLook: () => void
       <Line to={on ? `${pathOf(r)}#split` : (undefined as never)} {...(on ? { state: { of: n } } : {})} className="t-line" data-off={on ? undefined : ""}>
         <Chair {...faceOfRow(r)} small />
         <span>
-          <b>{r.card.name}</b>
-          <Whose owner={r.owner.address} />
+          <span className="s-name">
+            <b>{r.card.name}</b>
+            <Whose owner={r.owner.address} />
+          </span>
           {on ? r.card.job : "Offline now"}
         </span>
         <span>
@@ -106,8 +108,10 @@ export function SplitHome() {
                     <Link to={splitPath(s.id)} className="t-line">
                       <Chair {...faceOfRow(r)} small />
                       <span>
-                        <b>{r?.card.name ?? plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}</b>
-                        <Whose owner={plans[String(s.plan)]?.provider ?? ""} />
+                        <span className="s-name">
+                          <b>{r?.card.name ?? plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}</b>
+                          <Whose owner={plans[String(s.plan)]?.provider ?? ""} />
+                        </span>
                         {SAID[s.state](s)}
                       </span>
                       <span>
@@ -230,8 +234,10 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
         <Link to={r ? pathOf(r) : "/split"} className="s-what">
           <Chair {...faceOfRow(r)} small />
           <span>
-            <b>{name}</b>
-            <Whose owner={plan?.provider ?? ""} />
+            <span className="s-name">
+              <b>{name}</b>
+              <Whose owner={plan?.provider ?? ""} />
+            </span>
             {plan ? span(s.periods, plan.periodSecs) : ""}
           </span>
           {r ? <State s={r.card.state} /> : null}

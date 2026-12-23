@@ -106,6 +106,7 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .whose, .t-line .whose, .t-line .whose span { display: inline-flex; align-items: center; justify-self: start; text-align: left; }
 .whose, .t-line .whose { gap: 8px; }
 .whose .addr-short { font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+.j-tile > .j-tag { position: absolute; z-index: 1; top: 28px; right: 28px; }
 .whose .j-tag { padding: 3px 10px; font-size: 13px; white-space: nowrap; }
 .j-who .whose { margin-left: 10px; }
 .j-side .whose .j-tag { padding-block: 6px; }
@@ -402,7 +403,11 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .ln-steps li[data-on] .tx-link { opacity: 1; }
 .ln-steps li b { font-size: 20px; font-weight: 640; white-space: nowrap; }
 .ln-result { font-size: 20px; color: var(--ink-2); }
-.ln-result b { display: block; margin-top: 4px; font-size: clamp(56px, 7vw, 108px); font-weight: 640; letter-spacing: -0.055em; line-height: 0.95; color: var(--ink); }
+.ln-result b { display: block; margin-block: 14px 6px; font-size: clamp(56px, 7vw, 108px); font-weight: 640; letter-spacing: -0.055em; line-height: 0.95; color: var(--ink); }
+/* one call and the whole record stand side by side, equally large: neither is read without the other */
+.ln-both { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; font-size: 17px; }
+.ln-both > :first-child { grid-column: 1 / -1; font-size: 20px; }
+.ln-both b { font-size: clamp(38px, 3.6vw, 54px); }
 .ln-steps .j-fine { display: flex; align-items: center; gap: 8px; }
 .ln-steps .j-fine a { color: var(--ink); }
 .ln-steps .j-fine .j-quiet { margin-left: auto; }

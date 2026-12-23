@@ -68,7 +68,7 @@ const add = (t: RecordedTx) => {
   claims.push(t);
 };
 const contracts: [string, any][] = [
-  ...(["registry", "escrow", "intents", "market", "referee"] as const).map((k) => [k, (d.contracts as any)[k]] as [string, any]),
+  ...(["record", "split", "registry", "escrow", "intents", "market", "referee"] as const).map((k) => [k, (d.contracts as any)[k]] as [string, any]),
   ...Object.entries(d.contracts.budgets).map(([n, b]) => [`budget:${n}`, b] as [string, any]),
 ];
 for (const [name, c] of contracts) {
@@ -83,8 +83,8 @@ for (const r of (d as any).retired ?? []) {
 }
 for (const s of d.setup) add({ file: "deployments/testnet.json", label: s.label, hash: s.hash, ledger: s.ledger, expect: "success" });
 for (const a of Object.values<any>((d as any).agents ?? {})) if (a.register) add({ file: "deployments/testnet.json", label: a.register.label, hash: a.register.hash, ledger: a.register.ledger, expect: "success" });
-for (const t of recordedTxs()) add(t);
 for (const t of jariTxs()) add(t);
+for (const t of recordedTxs()) add(t);
 
 let okCount = 0;
 for (const c of claims) {
