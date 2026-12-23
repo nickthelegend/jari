@@ -33,8 +33,11 @@ export const forget = (...keys: string[]) => keys.forEach((k) => cache.delete(k)
 
 export type Q<T> = { status: "loading"; data?: undefined; error?: undefined; retry: () => void } | { status: "ok"; data: T; error?: undefined; retry: () => void } | { status: "error"; data?: undefined; error: string; retry: () => void };
 
+/** What Chrome, Safari, Firefox and axios say when a request got no answer. A payment that was already sent has words of its own. */
+const CUT = /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|Network Error)$/i;
 export const errText = (e: unknown) => {
   const m = (e as Error)?.message ?? String(e);
+  if (CUT.test(m)) return "The connection dropped. Check your internet, then try again.";
   return m.length > 400 ? m.slice(0, 400) + "…" : m;
 };
 

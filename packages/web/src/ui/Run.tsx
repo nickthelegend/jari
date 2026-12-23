@@ -45,7 +45,7 @@ export function Doing({ r, or }: { r: Running; or: string }) {
   return (
     <>
       <i className="btn-spin" aria-hidden="true" />
-      {last.current}
+      <span aria-live="polite">{last.current}</span>
     </>
   );
 }
@@ -66,19 +66,22 @@ export function Wrong({ text }: { text: string | null }) {
     </p>
   ) : null;
 }
-/** Under a button: its steps with their transactions, and what went wrong. */
-export const Progress = ({ r }: { r: Running }) => (
-  <>
-    {r.steps.length ? (
-      <ul className="j-steps" aria-live="polite">
-        {r.steps.map((s) => (
-          <li key={s.id} data-state={s.ok === undefined ? "on" : s.ok ? "ok" : "no"}>
-            {s.note}
-            {s.hash ? <TxLink hash={s.hash} label="Stellar" /> : null}
-          </li>
-        ))}
-      </ul>
-    ) : null}
-    <Wrong text={r.error} />
-  </>
-);
+/** Under a button: the steps behind it with their transactions, and what went wrong. The running one is on the button. */
+export function Progress({ r }: { r: Running }) {
+  const past = r.steps.filter((s) => s.ok !== undefined);
+  return (
+    <>
+      {past.length ? (
+        <ul className="j-steps">
+          {past.map((s) => (
+            <li key={s.id} data-state={s.ok ? "ok" : "no"}>
+              {s.note}
+              {s.hash ? <TxLink hash={s.hash} label="Stellar" /> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Wrong text={r.error} />
+    </>
+  );
+}

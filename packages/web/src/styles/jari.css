@@ -5,6 +5,8 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-fine { font-size: 15px; line-height: 1.45; color: #a8a8a8; }
 .j-num { font-size: 44px; font-weight: 640; letter-spacing: -0.045em; line-height: 1; }
 .btn[aria-busy="true"] { opacity: 1; cursor: progress; }
+/* the list under it grows: without this a browser holds what is below in place, and the button moves away */
+main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .btn-spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; animation: j-spin 0.8s linear infinite; }
 /* clear of the bar above, and of the tabs below on a phone, when the page goes there */
 .j-warn { scroll-margin-block: 96px calc(100px + env(safe-area-inset-bottom)); }
