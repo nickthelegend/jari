@@ -216,7 +216,7 @@ export function Receipt({ turn, limit, model }: { turn: Turn; limit?: Limit; mod
                   : ([
                       ["Price", `${usd(BigInt(limit?.unitPrice ?? 0) * 10n, 4)} USDC per 100 words`],
                       ["You signed", `${usd(r.total, 4)} USDC so far`],
-                      ...(limit ? [["Limit set", <TxLink key="o" hash={limit.openTx} />]] : []),
+                      ...(limit?.openTx ? [["Limit set", <TxLink key="o" hash={limit.openTx} />]] : []),
                       ...(limit?.closed
                         ? [
                             ["Paid", `${usd(limit.closed.paid, 4)} USDC`],

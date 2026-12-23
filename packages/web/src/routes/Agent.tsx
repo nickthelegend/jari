@@ -103,7 +103,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             See who's in
           </Link>
         ) : mine.status === "Active" && rest > 0n ? (
-          <button type="button" className="btn btn-ghost" aria-busy={busy} disabled={busy} onClick={() => void run(async () => setBack(await cancelSeat(mine.id)))}>
+          <button type="button" className="btn btn-ghost" aria-busy={busy} disabled={busy} onClick={() => void run(async (step) => setBack(await cancelSeat(mine.id, step)))}>
             {busy ? <Doing r={doing} or="Cancelling" /> : `Cancel, ${usd(rest, 2)} USDC back`}
           </button>
         ) : null}

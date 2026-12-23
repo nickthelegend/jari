@@ -295,7 +295,8 @@ export class Chain {
   }
 
   /**
-   * Build, simulate, sign auth, send and poll one contract call. The same call from the same wallet is one payment, see `once`.
+   * Build, simulate, sign auth, send and poll one contract call.
+   * The same call from the same wallet at the same time is one payment, and both callers get the same result (see `once`).
    *
    * New jobs and intents take the next number, so two callers in the same
    * ledger simulate the same number and the later one touches an entry it never

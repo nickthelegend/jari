@@ -9,6 +9,7 @@ import {
   type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Split, type Sub,
 } from "@jari/sdk";
 import { P, errText } from "./chain";
+import { buy } from "./purchase";
 import { localKey, store } from "./local";
 import { D } from "./recorded";
 import { refreshNodes, type AgentRow } from "./nodes";
@@ -64,8 +65,11 @@ export interface Turn {
   error?: { code: string; message: string };
   limit?: string;
 }
+/** A limit that was sent to be set, and whose number this page doesn't know yet. */
+type Opening = Pick<Limit, "owner" | "url" | "seed" | "unitPrice" | "deposit"> & { at: number };
 interface Saved {
   limits: Limit[];
+  opening: Opening[];
   chats: Record<string, Turn[]>;
 }
 export interface Seat extends Saved {
@@ -87,12 +91,12 @@ function read(): Saved {
     if (s && Array.isArray(s.limits)) {
       // a page closed in the middle of an answer: what had arrived is what there is
       for (const t of Object.values(s.chats).flat()) if (t.state !== "done" && t.state !== "failed") Object.assign(t, { state: "failed", error: { code: "closed", message: "This page was closed while it was writing." } });
-      return s;
+      return { ...s, opening: s.opening ?? [] };
     }
   } catch {
     /* damaged: start again; the wallet has its own entry */
   }
-  return { limits: [], chats: {} };
+  return { limits: [], opening: [], chats: {} };
 }
 let state: Seat = { ...read(), usdc: null, xlm: null, subs: null, all: null, splits: [], plans: {} };
 const watchers = new Set<() => void>();
@@ -105,7 +109,7 @@ function set(p: Partial<Seat>) {
 function save() {
   if (saving) clearTimeout(saving);
   saving = null;
-  store.set(KEY, JSON.stringify({ limits: state.limits, chats: Object.fromEntries(Object.entries(state.chats).map(([k, t]) => [k, t.slice(-20)])) } satisfies Saved));
+  store.set(KEY, JSON.stringify({ limits: state.limits, opening: state.opening, chats: Object.fromEntries(Object.entries(state.chats).map(([k, t]) => [k, t.slice(-20)])) } satisfies Saved));
 }
 if (typeof window !== "undefined") window.addEventListener("pagehide", save);
 export const useSeat = () =>
@@ -152,7 +156,11 @@ export async function paying<T>(step: (s: Step) => void, job: () => Promise<T>):
   });
   try {
     const got = await job();
-    if (more) step({ id: "xlm", note: "More test XLM", ok: true });
+    try {
+      if (more) step({ id: "xlm", note: "More test XLM", ok: true });
+    } catch {
+      /* a dropped try. What it paid still counts */
+    }
     return got;
   } finally {
     if (P.chain.onTopUp === mine) P.chain.onTopUp = undefined;
@@ -193,23 +201,42 @@ const limitTerms = (r: AgentRow, deposit: bigint, commitKey: string) => ({
   pricePerCall: BigInt(r.card.unitPrice),
   refundWait: REFUND_WAIT,
 });
-/** The key of a limit that isn't open yet. Every try at it has the same one, so that a second try finds the first. */
-const seeds = new Map<string, Uint8Array>();
-export async function setLimit(r: AgentRow, usdc: string, step: (s: Step) => void): Promise<Limit> {
+export function setLimit(r: AgentRow, usdc: string, step: (s: Step) => void): Promise<Limit> {
   const deposit = toUnits(usdc);
-  await readyWallet(deposit, step);
-  await stillOnline(r);
-  step({ id: "limit", note: `Setting your ${usdc} USDC limit` });
-  const what = `${chatKey(r)}/${usdc}`;
-  const seed = seeds.get(what) ?? crypto.getRandomValues(new Uint8Array(32));
-  seeds.set(what, seed);
-  const tx = await paying(step, () => P.market.openChannel(wallet(), limitTerms(r, deposit, commitPublicKeyHex(commitKeyFromSeed(seed)))));
-  const l: Limit = { owner: r.owner.address, url: r.owner.url, channel: String(tx.returnValue), seed: Buffer.from(seed).toString("hex"), unitPrice: r.card.unitPrice, deposit: String(deposit), calls: 0, openTx: tx.hash };
-  set({ limits: [l, ...state.limits] });
+  return buy<Uint8Array, Limit>(`limit/${chatKey(r)}/${usdc}`, {
+    terms: () => crypto.getRandomValues(new Uint8Array(32)),
+    ready: async () => {
+      if (state.opening.length) {
+        await refreshLimits();
+        const l = openLimit(state, r);
+        if (l && left(l) >= deposit) return l;
+      }
+      await readyWallet(deposit, step);
+      await stillOnline(r);
+    },
+    pay: async (key) => {
+      step({ id: "limit", note: `Setting your ${usdc} USDC limit` });
+      const seed = Buffer.from(key).toString("hex");
+      const opening: Opening = { owner: r.owner.address, url: r.owner.url, seed, unitPrice: r.card.unitPrice, deposit: String(deposit), at: Date.now() };
+      // only this key can use or close the limit, so it is saved before the money goes
+      set({ opening: [opening, ...state.opening.filter((o) => o.seed !== seed)] });
+      save();
+      const tx = await paying(step, () => P.market.openChannel(wallet(), limitTerms(r, deposit, commitPublicKeyHex(commitKeyFromSeed(key)))));
+      return opened(opening, String(tx.returnValue), tx.hash);
+    },
+    show: (l) => {
+      step({ id: "limit", note: `${usdc} USDC limit`, ok: true, ...(l.openTx && { hash: l.openTx }) });
+      void refreshWallet();
+    },
+  });
+}
+/** A limit that was being set is there: from now on it is one of this browser's limits. */
+function opened({ at: _, ...o }: Opening, channel: string, openTx: string): Limit {
+  // the chain may have told this page before the transaction's own answer came
+  const had = state.limits.find((x) => x.channel === channel);
+  const l: Limit = { ...o, channel, calls: 0, ...had, openTx: openTx || had?.openTx || "" };
+  set({ limits: [l, ...state.limits.filter((x) => x !== had)], opening: state.opening.filter((x) => x.seed !== o.seed) });
   save();
-  seeds.delete(what);
-  step({ id: "limit", note: `${usdc} USDC limit`, ok: true, hash: tx.hash });
-  void refreshWallet();
   return l;
 }
 const payerOf = (l: Limit): Extract<Payer, { channel: string }> => ({ channel: l.channel, commitKey: commitKeyFromSeed(Buffer.from(l.seed, "hex")), unitPrice: BigInt(l.unitPrice), calls: l.calls });
@@ -247,6 +274,17 @@ export async function takeBackAlone(channel: string) {
 }
 /** Limits this browser thinks are open, checked against the chain. */
 export async function refreshLimits() {
+  if (state.opening.length) {
+    // this page was closed, or lost its line, while a limit was being set: its key says which one on the chain it is
+    const all = await P.market.channels(Array.from({ length: Number(await P.market.channelCount()) }, (_, i) => i));
+    for (const o of state.opening) {
+      const key = commitPublicKeyHex(commitKeyFromSeed(Buffer.from(o.seed, "hex")));
+      const c = all.find((x) => x.commitKey === key);
+      if (c) opened(o, String(c.id), "");
+      // a transaction is good for two minutes. After ten it can't arrive any more
+      else if (Date.now() - o.at > 600_000) set({ opening: state.opening.filter((x) => x !== o) });
+    }
+  }
   const open = state.limits.filter((l) => !l.closed);
   if (!open.length) return;
   const on = await P.market.channels(open.map((l) => BigInt(l.channel)));
@@ -285,29 +323,40 @@ export function nextSeat(s: Seat, r: AgentRow, now = nowSecs()): number | null {
 /** When this visitor last paid for a seat, so that what they paid for can be shown to them. */
 export let paidAt = 0;
 export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: (s: Step) => void): Promise<string> {
-  const total = plan.pricePerPeriod * BigInt(periods);
-  await readyWallet(total, step);
-  await stillOnline(r);
-  // counted on the chain: the server's number can be some minutes old, or missing
-  const all = await P.market.allSubs();
-  const me = wallet().publicKey();
-  set({ all, subs: [...(state.subs ?? []).filter((s) => s.subscriber !== me), ...all.filter((s) => s.subscriber === me)] });
-  // an earlier press went through after all, and this page hadn't heard
-  if (seatWith(state, r)) return "";
-  if (nextSeat(state, r) !== null) throw new Error("Someone just took the last seat. Nothing was paid.");
-  step({ id: "seat", note: r.card.trades ? "Renting it" : "Taking your seat" });
-  const tx = await paying(step, () => P.market.subscribe(wallet(), plan.id, periods));
-  step({ id: "seat", note: r.card.trades ? "You rent it" : "Your seat", ok: true, hash: tx.hash });
+  const trades = Boolean(r.card.trades);
+  const { hash } = await buy(`seat/${plan.id}/${periods}`, {
+    ready: async () => {
+      await readyWallet(plan.pricePerPeriod * BigInt(periods), step);
+      await stillOnline(r);
+      // counted on the chain: the server's number can be some minutes old, or missing
+      const all = await P.market.allSubs();
+      set({ all });
+      // it is theirs already: an earlier press went through, and this page hadn't heard
+      if (seatWith({ ...state, subs: all.filter((s) => s.subscriber === wallet().publicKey()) }, r)) return { hash: "" };
+      if (nextSeat(state, r) !== null) throw new Error("Someone just took the last seat. Nothing was paid.");
+    },
+    pay: async () => {
+      step({ id: "seat", note: trades ? "Renting it" : "Taking your seat" });
+      return paying(step, () => P.market.subscribe(wallet(), plan.id, periods));
+    },
+    show: (tx: { hash: string }) => step({ id: "seat", note: trades ? "You rent it" : "Your seat", ok: true, ...(tx.hash && { hash: tx.hash }) }),
+  });
   paidAt = Date.now();
   // it is paid: a server that is silent now mustn't make this look like a payment that failed
   await refreshSubs().catch(() => {});
   void refreshWallet();
   void refreshNodes();
-  return tx.hash;
+  return hash;
 }
-export async function cancelSeat(sub: bigint): Promise<{ hash: string; back: bigint }> {
-  const tx = await P.market.cancelSub(wallet(), sub);
-  await refreshSubs();
+export async function cancelSeat(sub: bigint, step: (s: Step) => void): Promise<{ hash: string; back: bigint }> {
+  const tx = await buy(`seat/cancel/${sub}`, {
+    pay: async () => {
+      step({ id: "cancel", note: "Cancelling" });
+      return paying(step, () => P.market.cancelSub(wallet(), sub));
+    },
+    show: ({ hash }) => step({ id: "cancel", note: "Cancelled", ok: true, hash }),
+  });
+  await refreshSubs().catch(() => {});
   void refreshWallet();
   return { hash: tx.hash, back: tx.returnValue };
 }

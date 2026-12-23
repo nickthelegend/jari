@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { SPLIT, partOf, seatHolds, sv, toUnits, type Plan, type SeatHolds, type Split, type Sub } from "@jari/sdk";
 import { ASKING, loadPlans, nowSecs, paying, readyWallet, refreshSubs, refreshWallet, stillOnline, wallet, type Step } from "./seat";
 import { P, errText, forget, useChain } from "./chain";
+import { buy } from "./purchase";
 import type { AgentRow } from "./nodes";
 
 /** How long friends have to come in. Then everyone gets their part back. */
@@ -32,41 +33,44 @@ export const useMySplits = () => useChain("split:mine", () => (P.split ? P.split
 
 export const startOp = (plan: bigint, periods: number, seats: number) => P.split!.op("start", [sv.address(ASKING), sv.u64(plan), sv.u32(periods), sv.u32(seats), sv.u64(nowSecs() + WAIT)]);
 export const joinOp = (id: bigint) => P.split!.op("join", [sv.address(ASKING), sv.u64(id)]);
-/** Until when friends can come in. Every try at one split has the same, so that a second try finds the first. */
-let begun: { what: string; until: number } | null = null;
 export async function startSplit(r: AgentRow, plan: Plan, periods: number, seats: number, step: (s: Step) => void): Promise<bigint> {
-  await readyWallet(partOf(plan.pricePerPeriod, periods, seats), step);
-  await stillOnline(r);
-  step({ id: "split", note: "Paying your part" });
-  const what = [plan.id, periods, seats].join();
-  if (begun?.what !== what || begun.until < nowSecs() + WAIT - 900) begun = { what, until: nowSecs() + WAIT };
-  const { until } = begun;
-  const tx = await paying(step, () => P.split!.start(wallet(), { plan: plan.id, periods, seats, until }));
-  begun = null;
-  step({ id: "split", note: "Your part is paid", ok: true, hash: tx.hash });
+  const tx = await buy(`split/start/${plan.id}/${periods}/${seats}`, {
+    terms: () => nowSecs() + WAIT,
+    ready: async () => {
+      await readyWallet(partOf(plan.pricePerPeriod, periods, seats), step);
+      await stillOnline(r);
+    },
+    pay: async (until) => {
+      step({ id: "split", note: "Paying your part" });
+      return paying(step, () => P.split!.start(wallet(), { plan: plan.id, periods, seats, until }));
+    },
+    show: ({ hash }) => step({ id: "split", note: "Your part is paid", ok: true, hash }),
+  });
   after();
   return tx.returnValue;
 }
 /** Nobody pays into a seat whose agent is away. `r` is null when its owner's server doesn't answer. */
 const here = (r: AgentRow | null) => (r ? stillOnline(r) : Promise.reject(new Error("Its computer is off. Nothing was paid.")));
-export async function joinSplit(s: Split, r: AgentRow | null, step: (s: Step) => void) {
-  await readyWallet(s.part, step);
-  await here(r);
-  step({ id: "split", note: "Paying your part" });
-  const tx = await paying(step, () => P.split!.join(wallet(), s.id));
-  step({ id: "split", note: "You're in", ok: true, hash: tx.hash });
-  after();
-}
-export async function buyPlace(s: Split, seller: string, asks: bigint, r: AgentRow | null, step: (s: Step) => void) {
-  await readyWallet(asks, step);
-  await here(r);
-  return onSplit("Buying the place", "It's yours", step, (c) => c.buy(wallet(), s.id, seller, asks));
-}
-/** One transaction on a split this wallet is in. These work whether or not the agent is online. */
-export async function onSplit(note: string, did: string, step: (s: Step) => void, job: (c: NonNullable<typeof P.split>) => Promise<{ hash: string }>): Promise<string> {
-  step({ id: "split", note });
-  const tx = await paying(step, () => job(P.split!));
-  step({ id: "split", note: did, ok: true, hash: tx.hash });
+export const joinSplit = (s: Split, r: AgentRow | null, step: (s: Step) => void) =>
+  onSplit(`${s.id}/join`, "Paying your part", "You're in", step, (c) => c.join(wallet(), s.id), async () => {
+    await readyWallet(s.part, step);
+    await here(r);
+  });
+export const buyPlace = (s: Split, seller: string, asks: bigint, r: AgentRow | null, step: (s: Step) => void) =>
+  onSplit(`${s.id}/buy/${seller}/${asks}`, "Buying the place", "It's yours", step, (c) => c.buy(wallet(), s.id, seller, asks), async () => {
+    await readyWallet(asks, step);
+    await here(r);
+  });
+/** One transaction on a split. `what` names the split and what is done to it. Without `ready` it works whether or not the agent is online. */
+export async function onSplit(what: string, note: string, did: string, step: (s: Step) => void, job: (c: NonNullable<typeof P.split>) => Promise<{ hash: string }>, ready?: () => Promise<void>): Promise<string> {
+  const tx = await buy(`split/${what}`, {
+    ready,
+    pay: async () => {
+      step({ id: "split", note });
+      return paying(step, () => job(P.split!));
+    },
+    show: ({ hash }) => step({ id: "split", note: did, ok: true, hash }),
+  });
   after();
   return tx.hash;
 }
