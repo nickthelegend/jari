@@ -23,5 +23,5 @@ describe("no answer about an account", () => {
     expect((await why(ensureFunded(away, me))).message).not.toMatch(/not found|friendbot|it answered/i);
     expect(asked.mock.calls.filter(([url]) => String(url).includes("friendbot"))).toEqual([]);
     asked.mockRestore();
-  });
+  }, 20_000); // the ledger is asked five times first
 });

@@ -24,7 +24,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { TESTNET, UNIT, type NetworkConfig } from "./network.js";
 import { ERRORS, JariError, type ContractKind } from "./errors.js";
-import { SentError, payWith, sendOnce, spendable, type Payable } from "./fee-bump.js";
+import { SentError, hashesOf, payWith, sendOnce, spendable, type Payable } from "./fee-bump.js";
 import { OutOfReachError, topUp } from "./top-up.js";
 
 /** The most a normal transaction can offer: its fee is a 32-bit number of stroops, about 429.5 XLM. A dearer call goes in a fee bump. */
@@ -138,8 +138,10 @@ export async function signAuthEntries(
   return out;
 }
 
-/** The public RPC refuses work while its simulation queue is full; that is a wait, not an answer. */
-export const isBusy = (e: unknown) => /queue full|too many requests|\b(429|502|503|504)\b|fetch failed|failed to fetch|network error|socket|ECONNRESET/i.test((e as Error)?.message ?? String(e));
+/** The longest one question to a public server may take. A server that never answers would otherwise hold a page for minutes. */
+export const ANSWER_MS = 12_000;
+/** The public RPC refuses work while its simulation queue is full, and now and then it doesn't answer; that is a wait, not an answer. */
+export const isBusy = (e: unknown) => /queue full|too many requests|timeout of \d+ ?ms|timed out|due to timeout|\b(429|502|503|504)\b|fetch failed|failed to fetch|network error|socket|ECONNRESET/i.test((e as Error)?.message ?? String(e));
 
 /** Retry reads that the RPC was too busy to take. Never used for sending a transaction. */
 export async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
@@ -163,7 +165,18 @@ class Server extends rpc.Server {
   }
 }
 
+type Landed = rpc.Api.GetSuccessfulTransactionResponse;
+/** One payment, and every try at it. */
+export interface Payment {
+  tries: number;
+  /** On its way: where to look for it, and when it can't arrive any more (seconds). */
+  sent?: { hashes: string[]; until: number; read: (hash: string, got: Landed) => Submitted<any> };
+  done?: Submitted<any>;
+}
+
 export class Chain {
+  /** Payments that are being made, or were sent and not seen since, by what they are for. */
+  private readonly payments = new Map<string, Payment>();
   readonly server: rpc.Server;
   readonly net: NetworkConfig;
   /** contract id -> Jari contract kind, for naming errors. */
@@ -181,7 +194,7 @@ export class Chain {
       explorer: opts.explorer ?? TESTNET.explorer,
       explorerApi: opts.explorerApi ?? TESTNET.explorerApi,
     };
-    this.server = new Server(this.net.rpcUrl, { allowHttp: this.net.rpcUrl.startsWith("http://") });
+    this.server = new Server(this.net.rpcUrl, { allowHttp: this.net.rpcUrl.startsWith("http://"), timeout: ANSWER_MS });
     // Any funded account works as a simulation source; reads never send.
     this.readAccount = opts.readAccount ?? "GAURBHL4NWIORDYGNHYLXOUIRHRQDJUY7KF27TVYBPGNBH7WKIE2SYTU";
     for (const [id, k] of Object.entries(opts.kinds ?? {})) this.kinds.set(id, k);
@@ -249,7 +262,40 @@ export class Chain {
   }
 
   /**
-   * Build, simulate, sign auth, send and poll one contract call.
+   * Makes one payment, however often it is tried. `key` says who pays for what. A try that finds an earlier one on its way
+   * waits for that one and gives back its result. It pays only when the ledger says that the earlier one failed, or that its
+   * time is over. Two tries at once are safe too: `send` looks here again in the moment before it sends.
+   */
+  async once<T>(key: string, job: (p: Payment) => Promise<Submitted<T>>): Promise<Submitted<T>> {
+    const p = this.payments.get(key) ?? { tries: 0 };
+    this.payments.set(key, p);
+    p.tries++;
+    try {
+      return (await this.earlier(p)) ?? (await job(p));
+    } finally {
+      if (--p.tries === 0 && (p.done || !p.sent)) this.payments.delete(key);
+    }
+  }
+  /** The result of an earlier try, or null when there is none and there never will be. */
+  private async earlier(p: Payment): Promise<Submitted<any> | null> {
+    for (const t0 = Date.now(); p.sent && !p.done; await new Promise((r) => setTimeout(r, 1500))) {
+      const { hashes, until, read } = p.sent;
+      const got = await Promise.all(hashes.map((h) => this.server.getTransaction(h))).catch(() => null);
+      const i = got?.findIndex((g) => g.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) ?? -1;
+      const it = got?.[i];
+      if (it?.status === rpc.Api.GetTransactionStatus.SUCCESS) return (p.done ??= read(hashes[i], it));
+      // a ledger that closed after its last second doesn't have it: it can't arrive any more
+      if (it || got?.every((g) => g.latestLedgerCloseTime > until + 20)) {
+        if (p.sent?.hashes === hashes) p.sent = undefined;
+        break;
+      }
+      if (Date.now() - t0 > 60_000) throw new SentError(hashes[0], "an earlier try isn't on the ledger yet");
+    }
+    return p.done ?? null;
+  }
+
+  /**
+   * Build, simulate, sign auth, send and poll one contract call. The same call from the same wallet is one payment, see `once`.
    *
    * New jobs and intents take the next number, so two callers in the same
    * ledger simulate the same number and the later one touches an entry it never
@@ -259,12 +305,17 @@ export class Chain {
    * A wallet that can't pay for the call gets more test XLM first, and the call is simulated again.
    */
   async submit<T = xdr.ScVal>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
+    return this.once(`${source.publicKey()} ${op.toXDR("base64")}`, (p) => this.submitting(source, op, opts, p)).catch((e) => {
+      throw e instanceof SentError ? this.unsure(e, opts.label ?? opOrFn(op)) : e;
+    });
+  }
+  private async submitting<T>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T>, p: Payment): Promise<Submitted<T>> {
     const t0 = Date.now();
     let margin = opts.feeMargin ?? FEE_MARGIN;
     let short = false;
     for (let i = 0; ; i++) {
       try {
-        return await this.submitOnce(source, op, opts, t0, margin);
+        return await this.submitOnce(source, op, opts, t0, margin, p);
       } catch (e) {
         if (e instanceof ShortError) {
           await this.getMore(source.publicKey(), e, opts.label ?? opOrFn(op));
@@ -292,20 +343,20 @@ export class Chain {
     }
   }
 
-  private async submitOnce<T>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T>, t0: number, margin: bigint): Promise<Submitted<T>> {
+  private async submitOnce<T>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T>, t0: number, margin: bigint, p: Payment): Promise<Submitted<T>> {
     const label = opts.label ?? opOrFn(op);
     const target = opContract(op);
-    const account = await this.server.getAccount(source.publicKey());
+    const account = await patient(() => this.server.getAccount(source.publicKey()));
     const build = (o: xdr.Operation, seq: Account) =>
       new TransactionBuilder(seq, { fee: BASE_FEE, networkPassphrase: this.net.passphrase }).addOperation(o).setTimeout(120).build();
 
     let tx = build(op, new Account(account.accountId(), account.sequenceNumber()));
-    let sim = await this.server.simulateTransaction(tx);
+    let sim = await patient(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, target);
 
     const auth = sim.result?.auth ?? [];
     if (auth.some((a) => isForeign(a, source.publicKey()))) {
-      const latest = await this.server.getLatestLedger();
+      const latest = await patient(() => this.server.getLatestLedger());
       const signed = await signAuthEntries(auth, {
         source: source.publicKey(),
         signers: opts.signers ?? [],
@@ -315,38 +366,44 @@ export class Chain {
       });
       const hostFn = (op as any).body.invokeHostFunctionOp.hostFunction as xdr.HostFunction;
       tx = build(Operation.invokeHostFunction({ func: hostFn, auth: signed }), new Account(account.accountId(), account.sequenceNumber()));
-      sim = await this.server.simulateTransaction(tx);
+      sim = await patient(() => this.server.simulateTransaction(tx));
       if (rpc.Api.isSimulationError(sim)) throw this.simError(sim, label, target);
     }
     const fee = feeFor(BigInt(sim.minResourceFee), margin);
     // judged here and not earlier: before the signatures, a simulation prices each nonce for the longest time there is
     if (fee.resource > WORTH_ASKING) {
       const needs = fee.resource + 2n * BigInt(BASE_FEE);
-      const has = await spendable(this.server, source.publicKey());
+      const has = await patient(() => spendable(this.server, source.publicKey()));
       if (has < needs) throw new ShortError(needs - has, fee.cost);
     }
     await opts.onCost?.(fee.cost);
-    return this.send(payWith(source, tx, sim, Number(fee.resource)), label, target, t0, opts);
+    return this.send(payWith(source, tx, sim, Number(fee.resource)), label, target, t0, opts, p);
   }
 
   /** Send a fully built, signed tx once and follow it. A lost connection never leads to a second payment. */
-  async send<T>(tx: Payable, label: string, target: string | undefined, t0: number, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
-    let hash = "";
-    const { got: res } = await sendOnce(this.server, tx, (h) => void (hash = h)).catch((e) => {
-      if (e instanceof SentError) throw new JariError(`${label}: ${e.message} (${e.hash})`, { stage: "chain", hash: e.hash });
+  async send<T>(tx: Payable, label: string, target: string | undefined, t0: number, opts: SubmitOptions<T> = {}, p: Payment = { tries: 1 }): Promise<Submitted<T>> {
+    while (p.sent || p.done) {
+      const before = await this.earlier(p); // another try at the same payment was faster
+      if (before) return before;
+    }
+    const read = (hash: string, ok: Landed): Submitted<T> => {
+      const rv = ok.returnValue ?? xdr.ScVal.scvVoid();
+      return { hash, ledger: ok.ledger, returnValue: (opts.decode ? opts.decode(rv) : rv) as T, latencyMs: Date.now() - t0, feeCharged: String((ok.resultXdr as any).feeCharged ?? "") };
+    };
+    const hashes = hashesOf(tx);
+    p.sent = { hashes, until: Number(("innerTransaction" in tx ? tx.innerTransaction : tx).timeBounds!.maxTime), read };
+    const { got: res } = await sendOnce(this.server, tx).catch((e) => {
+      if (e instanceof SentError) throw this.unsure(e, label);
+      if (p.sent?.hashes === hashes) p.sent = undefined;
       throw new JariError(`${label}: send refused (${/"(tx_?[a-z_]+)"/i.exec((e as Error).message)?.[1] ?? (e as Error).message})`, { stage: "send" });
     });
-    if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw this.chainError(res as rpc.Api.GetFailedTransactionResponse, label, target);
-    const ok = res as rpc.Api.GetSuccessfulTransactionResponse;
-    const rv = ok.returnValue ?? xdr.ScVal.scvVoid();
-    return {
-      hash,
-      ledger: ok.ledger,
-      returnValue: (opts.decode ? opts.decode(rv) : rv) as T,
-      latencyMs: Date.now() - t0,
-      feeCharged: String((ok.resultXdr as any).feeCharged ?? ""),
-    };
+    if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+      if (p.sent?.hashes === hashes) p.sent = undefined;
+      throw this.chainError(res as rpc.Api.GetFailedTransactionResponse, label, target);
+    }
+    return (p.done = read(hashes[0], res as Landed));
   }
+  private unsure = (e: SentError, label: string) => new JariError(`${label}: ${e.message} (${e.hash})`, { stage: "chain", hash: e.hash, unsure: true });
 
   /** A readable JariError from a failed simulation. */
   simError(sim: rpc.Api.SimulateTransactionErrorResponse, label: string, target?: string): JariError {

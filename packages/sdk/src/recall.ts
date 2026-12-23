@@ -28,7 +28,7 @@ const secs = (t: string) => Date.parse(t) / 1000;
 async function* pages<T extends { paging_token: string }>(chain: Chain, path: string, after: number): AsyncGenerator<T[]> {
   for (let cursor = String(BigInt(after) << 32n); ; ) {
     const res = await patient(async () => {
-      const r = await fetch(`${chain.net.horizonUrl}${path}?order=asc&limit=200&cursor=${cursor}`);
+      const r = await fetch(`${chain.net.horizonUrl}${path}?order=asc&limit=200&cursor=${cursor}`, { signal: AbortSignal.timeout(30_000) });
       if (!r.ok) throw new Error(`Horizon ${path}: HTTP ${r.status}`);
       return (await r.json()) as { _embedded: { records: T[] } };
     });

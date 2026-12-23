@@ -6,6 +6,7 @@
 import { hash } from "@stellar/stellar-sdk";
 import { TESTNET } from "./network.js";
 import { toUnits } from "./network.js";
+import { ANSWER_MS, patient } from "./tx.js";
 
 export type HorizonAsset = "native" | { code: string; issuer: string };
 
@@ -45,10 +46,12 @@ export async function strictSendQuote(from: HorizonAsset, amount: bigint, to: Ho
   const params = new URLSearchParams({ ...assetParams("source", from), source_amount: `${whole}.${frac}` });
   params.set("destination_assets", to === "native" ? "native" : `${to.code}:${to.issuer}`);
   const url = `${horizonUrl}/paths/strict-send?${params}`;
-  const res = await fetch(url);
-  const raw = await res.text();
-  if (!res.ok) throw new Error(`Horizon strict-send refused (HTTP ${res.status}): ${raw.slice(0, 300)}`);
-  return parseStrictSend(raw, url);
+  return patient(async () => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(ANSWER_MS) });
+    const raw = await res.text();
+    if (!res.ok) throw new Error(`Horizon strict-send refused (HTTP ${res.status}): ${raw.slice(0, 300)}`);
+    return parseStrictSend(raw, url);
+  });
 }
 
 /** Pick the best path out of a raw strict-send response body. */
@@ -71,8 +74,10 @@ export function parseStrictSend(raw: string, url = ""): StrictSendQuote {
 
 /** Horizon /transactions/<hash>: { successful, ledger } or null when Horizon does not know it. */
 export async function horizonTx(hashHex: string, horizonUrl: string = TESTNET.horizonUrl): Promise<{ successful: boolean; ledger: number; created_at: string; fee_charged: string } | null> {
-  const res = await fetch(`${horizonUrl}/transactions/${hashHex}`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Horizon /transactions/${hashHex}: HTTP ${res.status}`);
-  return (await res.json()) as { successful: boolean; ledger: number; created_at: string; fee_charged: string };
+  return patient(async () => {
+    const res = await fetch(`${horizonUrl}/transactions/${hashHex}`, { signal: AbortSignal.timeout(ANSWER_MS) });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Horizon /transactions/${hashHex}: HTTP ${res.status}`);
+    return (await res.json()) as { successful: boolean; ledger: number; created_at: string; fee_charged: string };
+  });
 }

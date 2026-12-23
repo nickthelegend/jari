@@ -143,6 +143,22 @@ describe("splitting a trading agent", () => {
     await dee.unrouteAll({ behavior: "ignoreErrors" });
   }, 300_000);
 
+  it("someone whose faucet never answers is told after 20 seconds, and the second try works", async () => {
+    const eve = await person("eve", 390, 844);
+    await eve.goto(agent);
+    await eve.locator("#split .btn:enabled").waitFor({ timeout: 120_000 });
+    await eve.route(/friendbot/, () => {}); // taken, and never answered
+    const t0 = Date.now();
+    await press(eve, /^Start a split/);
+    await says(eve, "Still waiting for Stellar's faucet. Trying again won't pay twice.", 30);
+    expect(Date.now() - t0).toBeGreaterThan(19_000);
+    await eve.unroute(/friendbot/);
+    await press(eve, "Try again");
+    await eve.waitForURL(/\/split\/\d+$/, { timeout: 180_000 });
+    await press(eve, /^Leave/);
+    await says(eve, "USDC is back");
+  }, 300_000);
+
   it("a friend joins on a phone, and it is full for both", async () => {
     ben = await person("ben", 390, 844);
     await ben.goto(link);

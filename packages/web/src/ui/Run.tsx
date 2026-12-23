@@ -4,37 +4,55 @@ import { errText } from "../data/chain";
 import { tooDear, type Step } from "../data/seat";
 import { TxLink } from "./primitives";
 
+type Job = (step: (s: Step) => void) => Promise<unknown>;
 export interface Running {
   steps: Step[];
-  step: (s: Step) => void;
   busy: boolean;
+  /** It has been at the same step for 20 seconds. */
+  slow: boolean;
+  /** Drops this try and starts it again. What was already sent is found by the new one (`Chain.once`), never sent twice. */
+  again: () => void;
   error: string | null;
   /** Storing it costs more than testnet's faucet gives. */
   dear: boolean;
   setError: (e: string | null) => void;
-  run: (job: () => Promise<unknown>) => Promise<void>;
+  run: (job: Job) => Promise<void>;
 }
 export function useRun(): Running {
   const [steps, setSteps] = useState<Step[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dear, setDear] = useState(false);
-  const step = (s: Step) => setSteps((x) => (x.some((y) => y.id === s.id) ? x.map((y) => (y.id === s.id ? s : y)) : [...x, s]));
-  const run = async (job: () => Promise<unknown>) => {
+  const [slow, setSlow] = useState(false);
+  const now = useRef<{ job: Job } | null>(null);
+  const run = async (job: Job) => {
+    const mine = (now.current = { job });
+    // a dropped try stops at its next step, before it could pay
+    const step = (s: Step) => {
+      if (now.current !== mine) throw new Error("A newer try has taken over");
+      setSteps((x) => (x.some((y) => y.id === s.id) ? x.map((y) => (y.id === s.id ? s : y)) : [...x, s]));
+    };
     setBusy(true);
     setError(null);
     setDear(false);
     setSteps([]);
     try {
-      await job();
+      await job(step);
     } catch (e) {
+      if (now.current !== mine) return;
       setError(errText(e));
       setDear(tooDear(e));
       setSteps((x) => x.map((s) => (s.ok === undefined ? { ...s, ok: false } : s)));
     }
-    setBusy(false);
+    if (now.current === mine) setBusy(false);
   };
-  return { steps, step, busy, error, dear, setError, run };
+  useEffect(() => {
+    setSlow(false);
+    if (!busy) return;
+    const t = setTimeout(() => setSlow(true), 20_000);
+    return () => clearTimeout(t);
+  }, [busy, steps]);
+  return { steps, busy, slow, again: () => now.current && void run(now.current.job), error, dear, setError, run };
 }
 
 /** On the button itself while it works: the step it is at. That is in view wherever the button was pressed. */
@@ -66,11 +84,31 @@ export function Wrong({ text }: { text: string | null }) {
     </p>
   ) : null;
 }
+/** Who is being waited for, by the step it is at. */
+const WHO: Record<string, string> = { wallet: "Stellar's faucet", xlm: "Stellar's faucet", usdc: "Stellar's exchange" };
+/** A step that takes long: what it waits for, and a second try. */
+export function Slow({ r }: { r: Running }) {
+  const at = useRef<HTMLDivElement>(null);
+  const on = r.busy && r.slow;
+  useEffect(() => {
+    if (on) show(at.current, "nearest");
+  }, [on]);
+  if (!on) return null;
+  return (
+    <div ref={at} className="j-warn j-slow" role="status">
+      <span>Still waiting for {WHO[r.steps.find((s) => s.ok === undefined)?.id ?? ""] ?? "Stellar"}. Trying again won't pay twice.</span>
+      <button type="button" className="btn btn-outline" onClick={r.again}>
+        Try again
+      </button>
+    </div>
+  );
+}
 /** Under a button: the steps behind it with their transactions, and what went wrong. The running one is on the button. */
 export function Progress({ r }: { r: Running }) {
   const past = r.steps.filter((s) => s.ok !== undefined);
   return (
     <>
+      <Slow r={r} />
       {past.length ? (
         <ul className="j-steps">
           {past.map((s) => (

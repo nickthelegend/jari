@@ -69,6 +69,8 @@ export class JariError extends Error {
       ledger?: number;
       /** The fee set aside for storage rent was too small when the tx ran. */
       feeShort?: boolean;
+      /** It was sent, and the ledger hasn't said yet what became of it. The same call again looks for this one first. */
+      unsure?: boolean;
     } = {},
   ) {
     super(message);

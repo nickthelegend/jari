@@ -4,7 +4,7 @@
  * loading / ok / error with the RPC error verbatim.
  */
 import { useCallback, useEffect, useState } from "react";
-import { BudgetClient, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@jari/sdk";
+import { BudgetClient, JariError, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@jari/sdk";
 import { D } from "./recorded";
 
 export const P = connect(D);
@@ -35,8 +35,11 @@ export type Q<T> = { status: "loading"; data?: undefined; error?: undefined; ret
 
 /** What Chrome, Safari, Firefox and axios say when a request got no answer. A payment that was already sent has words of its own. */
 const CUT = /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|Network Error)$/i;
+const MUTE = /^(timeout of \d+ ?ms exceeded|signal timed out|the operation (was aborted due to timeout|timed out)\.?)$/i;
 export const errText = (e: unknown) => {
   const m = (e as Error)?.message ?? String(e);
+  if (e instanceof JariError && e.detail.unsure) return "Stellar hasn't confirmed it yet. Try again: we look for it first, so you can't pay twice.";
+  if (MUTE.test(m)) return "Stellar didn't answer. Try again in a minute.";
   if (CUT.test(m)) return "The connection dropped. Check your internet, then try again.";
   return m.length > 400 ? m.slice(0, 400) + "…" : m;
 };

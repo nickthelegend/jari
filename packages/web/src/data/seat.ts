@@ -146,16 +146,16 @@ export async function readyWallet(need: bigint, step: (s: Step) => void) {
 /** A step that Stellar charges for. If the wallet can't pay for it, it gets more test XLM first, and the list of steps says so. */
 export async function paying<T>(step: (s: Step) => void, job: () => Promise<T>): Promise<T> {
   let more = false;
-  P.chain.onTopUp = () => {
+  const mine = (P.chain.onTopUp = () => {
     more = true;
     step({ id: "xlm", note: "Getting more test XLM" });
-  };
+  });
   try {
     const got = await job();
     if (more) step({ id: "xlm", note: "More test XLM", ok: true });
     return got;
   } finally {
-    P.chain.onTopUp = undefined;
+    if (P.chain.onTopUp === mine) P.chain.onTopUp = undefined;
   }
 }
 /** Storing it costs more than testnet's faucet gives anyone. Nothing was sent, and trying again won't help for now. */
@@ -193,16 +193,21 @@ const limitTerms = (r: AgentRow, deposit: bigint, commitKey: string) => ({
   pricePerCall: BigInt(r.card.unitPrice),
   refundWait: REFUND_WAIT,
 });
+/** The key of a limit that isn't open yet. Every try at it has the same one, so that a second try finds the first. */
+const seeds = new Map<string, Uint8Array>();
 export async function setLimit(r: AgentRow, usdc: string, step: (s: Step) => void): Promise<Limit> {
   const deposit = toUnits(usdc);
   await readyWallet(deposit, step);
   await stillOnline(r);
   step({ id: "limit", note: `Setting your ${usdc} USDC limit` });
-  const seed = crypto.getRandomValues(new Uint8Array(32));
+  const what = `${chatKey(r)}/${usdc}`;
+  const seed = seeds.get(what) ?? crypto.getRandomValues(new Uint8Array(32));
+  seeds.set(what, seed);
   const tx = await paying(step, () => P.market.openChannel(wallet(), limitTerms(r, deposit, commitPublicKeyHex(commitKeyFromSeed(seed)))));
   const l: Limit = { owner: r.owner.address, url: r.owner.url, channel: String(tx.returnValue), seed: Buffer.from(seed).toString("hex"), unitPrice: r.card.unitPrice, deposit: String(deposit), calls: 0, openTx: tx.hash };
   set({ limits: [l, ...state.limits] });
   save();
+  seeds.delete(what);
   step({ id: "limit", note: `${usdc} USDC limit`, ok: true, hash: tx.hash });
   void refreshWallet();
   return l;
@@ -284,13 +289,18 @@ export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: 
   await readyWallet(total, step);
   await stillOnline(r);
   // counted on the chain: the server's number can be some minutes old, or missing
-  set({ all: await P.market.allSubs() });
+  const all = await P.market.allSubs();
+  const me = wallet().publicKey();
+  set({ all, subs: [...(state.subs ?? []).filter((s) => s.subscriber !== me), ...all.filter((s) => s.subscriber === me)] });
+  // an earlier press went through after all, and this page hadn't heard
+  if (seatWith(state, r)) return "";
   if (nextSeat(state, r) !== null) throw new Error("Someone just took the last seat. Nothing was paid.");
   step({ id: "seat", note: r.card.trades ? "Renting it" : "Taking your seat" });
   const tx = await paying(step, () => P.market.subscribe(wallet(), plan.id, periods));
   step({ id: "seat", note: r.card.trades ? "You rent it" : "Your seat", ok: true, hash: tx.hash });
   paidAt = Date.now();
-  await refreshSubs();
+  // it is paid: a server that is silent now mustn't make this look like a payment that failed
+  await refreshSubs().catch(() => {});
   void refreshWallet();
   void refreshNodes();
   return tx.hash;

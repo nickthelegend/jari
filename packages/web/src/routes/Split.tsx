@@ -11,7 +11,7 @@ import { useCost } from "../data/chain";
 import { outOfReach, useReach } from "../data/reach";
 import { clock, usd, when } from "../data/format";
 import { agentPath, anyRows, chatPath, isOurs, oursFirst, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
-import { loadPlans, useSeat, wallet } from "../data/seat";
+import { loadPlans, useSeat, wallet, type Step } from "../data/seat";
 import { PART, SEATS, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
 import { isTrader, leads } from "../data/traders";
 
@@ -207,12 +207,12 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   const name = nameFor(s, r, plan);
   const link = location.origin + splitPath(s.id);
   /** Money that comes back: leaving, a split that didn't fill, or a share after a cancel. */
-  const take = (usdc: bigint, note: string, did: string) => void doing.run(async () => onTook({ usdc, hash: await onSplit(note, did, step, (c) => c.take(wallet(), s.id)) }));
-  const act = (job: () => Promise<unknown>) => void doing.run(async () => (await job(), again()));
+  const take = (usdc: bigint, note: string, did: string) => void doing.run(async (step) => onTook({ usdc, hash: await onSplit(note, did, step, (c) => c.take(wallet(), s.id)) }));
+  const act = (job: (step: (s: Step) => void) => Promise<unknown>) => void doing.run(async (step) => (await job(step), again()));
   // two buttons stand here at once, and only the pressed one says what it does
   const [pressed, press] = useState("");
-  const small = (id: string, job: () => Promise<unknown>) => (press(id), act(job));
-  const { busy, step } = doing;
+  const small = (id: string, job: Parameters<typeof act>[0]) => (press(id), act(job));
+  const { busy } = doing;
   const fee = useCost(s.state === "waiting" && !me && !busy && on ? `join:${s.id}:${s.members.length}` : null, () => joinOp(s.id));
   const reach = useReach(fee, s.part);
   const over = s.state === "running" && holds?.running === false;
@@ -268,7 +268,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               {r?.card.trades ? "You see every call." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
             </p>
             <Short reach={busy ? null : reach} trades={Boolean(r?.card.trades)} />
-            <Big busy={busy} disabled={!on || outOfReach(reach)} onClick={() => act(() => joinSplit(s, r, step))}>
+            <Big busy={busy} disabled={!on || outOfReach(reach)} onClick={() => act((step) => joinSplit(s, r, step))}>
               {busy ? <Doing r={doing} or="Paying" /> : away ? "Offline now" : `I'm in, ${usd(s.part, 2)} USDC`}
             </Big>
             <Most fee={fee} />
@@ -316,7 +316,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
           ? forSale.map((m) => (
               <div key={m.address} className="s-buy">
                 <Holds d={d} now={now} />
-                <Big busy={busy} disabled={!on} onClick={() => act(() => buyPlace(s, m.address, m.asks!, r, step))}>
+                <Big busy={busy} disabled={!on} onClick={() => act((step) => buyPlace(s, m.address, m.asks!, r, step))}>
                   {busy ? <Doing r={doing} or="Buying" /> : away ? "Offline now" : `Buy it, ${usd(m.asks!, 2)} USDC`}
                 </Big>
               </div>
@@ -336,7 +336,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
                 className="s-sell"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (buying) small("place", () => onSplit("Listing it", "It's for sale", step, (c) => c.ask(wallet(), s.id, buying)));
+                  if (buying) small("place", (step) => onSplit("Listing it", "It's for sale", step, (c) => c.ask(wallet(), s.id, buying)));
                 }}
               >
                 <label>
@@ -350,7 +350,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
             ) : (
               <div className="s-sell">
                 <b>For sale, {usd(me.asks, 2)} USDC</b>
-                <button type="button" className="btn btn-outline" aria-busy={busy && pressed === "place"} disabled={busy} onClick={() => small("place", () => onSplit("Taking it off", "Not for sale", step, (c) => c.ask(wallet(), s.id, 0n)))}>
+                <button type="button" className="btn btn-outline" aria-busy={busy && pressed === "place"} disabled={busy} onClick={() => small("place", (step) => onSplit("Taking it off", "Not for sale", step, (c) => c.ask(wallet(), s.id, 0n)))}>
                   {busy && pressed === "place" ? <Doing r={doing} or="Taking it off" /> : "Keep it"}
                 </button>
               </div>
@@ -359,7 +359,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               <b>
                 {wants} of {s.votesNeeded} want to cancel
               </b>
-              <button type="button" className="btn btn-outline" aria-busy={busy && pressed === "vote"} disabled={busy} onClick={() => small("vote", () => onSplit(me.wantsOut ? "Staying" : "Asking to cancel", me.wantsOut ? "You stay" : "You want to cancel", step, (c) => c.vote(wallet(), s.id, !me.wantsOut)))}>
+              <button type="button" className="btn btn-outline" aria-busy={busy && pressed === "vote"} disabled={busy} onClick={() => small("vote", (step) => onSplit(me.wantsOut ? "Staying" : "Asking to cancel", me.wantsOut ? "You stay" : "You want to cancel", step, (c) => c.vote(wallet(), s.id, !me.wantsOut)))}>
                 {busy && pressed === "vote" ? <Doing r={doing} or={me.wantsOut ? "Staying" : "Asking to cancel"} /> : me.wantsOut ? "Don't cancel" : "Cancel"}
               </button>
             </div> : null}

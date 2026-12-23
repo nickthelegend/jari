@@ -12,7 +12,7 @@ import { anyRows, chatPath, findAgent, isOurs, useNodes, type AgentRow } from ".
 import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nextSeat, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
 import { PART, splitPath } from "../data/splits";
 import { outOfReach, useReach } from "../data/reach";
-import { Doing, Progress, Wrong, useRun } from "../ui/Run";
+import { Doing, Progress, Slow, Wrong, useRun } from "../ui/Run";
 import { SplitCard } from "../ui/SplitCard";
 
 export const LIMIT_PICK = LIMITS.map((l) => [l, l] as const);
@@ -75,7 +75,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
   const own = useTerms(rent);
   const { every, setEvery, n, setN } = terms ?? own;
   const doing = useRun();
-  const { busy, dear, error, run, setError, step } = doing;
+  const { busy, dear, error, run, setError } = doing;
   const [back, setBack] = useState<{ hash: string; back: bigint } | null>(null);
   const ids = r.card.plans.map((p) => p.id).join();
   useEffect(() => void loadPlans(ids ? ids.split(",") : []).catch((e) => setError(errText(e))), [ids]);
@@ -112,6 +112,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             {usd(back.back, 2)} USDC is back. <TxLink hash={back.hash} label="Stellar" />
           </p>
         ) : null}
+        <Slow r={doing} />
         <Wrong text={error} />
       </section>
     );
@@ -158,7 +159,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             </p>
           ) : null}
           <Short reach={busy ? null : reach} trades={rent} />
-          <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
+          <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run((step) => subscribe(r, plan!, n, step))}>
             {away && !busy ? "Offline now" : busy ? <Doing r={doing} or={rent ? "Renting" : "Subscribing"} /> : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
           </button>
           <Most usdc={rent ? undefined : total === null ? "…" : usd(total, 2)} fee={fee} />
