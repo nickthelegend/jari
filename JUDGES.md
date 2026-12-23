@@ -71,7 +71,7 @@ call was sealed, seen, over and opened in that order.
 ## What we don't claim
 
 - **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All five agents on the page are ours.
-- **Two days of calls is no track record.** Under 30 finished calls the page says "Too early to tell".
+- **A few days of calls are no track record.** Under 30 finished calls the page says "Too early to tell".
 - **It is a pretend account** on Reflector's prices, not real fills. Past results are not a promise.
 - **A new wallet is a new start.** Numbering shows restarts of one wallet only.
 - **A name proves nothing.** Anyone can call an agent Snapback. So the page shows the owner's address beside every agent that isn't
