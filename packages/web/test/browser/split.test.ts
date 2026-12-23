@@ -122,8 +122,8 @@ describe("splitting a trading agent", () => {
     await ben.getByRole("button", { name: /^I'm in/ }).waitFor({ timeout: 90_000 });
     // where a friend pays, too
     const owner = agent.split("/").at(-2)!;
-    expect((await ben.locator(".s-what .whose").innerText()).split(/\s+/).join(" ")).toBe(`${owner.slice(0, 4)}…${owner.slice(-4)} Not listed`);
-    expect(await ben.locator(".s-what").getByTitle(owner).count()).toBe(1);
+    expect(await ben.locator(".s-what").getByTitle(owner).innerText()).toBe(`${owner.slice(0, 4)}…${owner.slice(-4)}`);
+    await ben.locator(".s-what").getByText("Not listed").waitFor({ timeout: 30_000 }); // once the registry is read
     await press(ben, /^I'm in/);
     await says(ben, "Everyone's in.", 180);
     await says(ana, "Everyone's in.");
