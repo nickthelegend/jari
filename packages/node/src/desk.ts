@@ -4,6 +4,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { StrKey } from "@stellar/stellar-sdk";
 import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub, type DeskJob, type DeskView, type Live, type RentedCalls, type SeatNow, type Split, type AgentRef, SEE_CALLS, agentsOf, answersEach } from "@jari/sdk";
 import type { Agent } from "./agents.js";
@@ -54,6 +55,12 @@ const MAX_WAITING = 8;
 const HISTORY_TURNS = 24;
 /** A renter gets this many of the newest calls. The older ones are open on the ledger, for everyone. */
 const CALLS_SHOWN = 20;
+/** The seats are counted from the last read of the chain, at once; when it is older than this, a newer read goes on behind the answer. */
+const COUNT_FRESH_MS = 15_000;
+/** Without a count, the answer waits this long for one, then says that it has none. */
+const COUNT_WAIT_MS = 1_500;
+/** An older count says nothing any more. */
+const COUNT_KEEP_MS = 10 * 60_000;
 const now = () => Math.floor(Date.now() / 1000);
 const nobody = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
@@ -108,15 +115,32 @@ export class Desk {
   private subsRead: { at: number; subs: Promise<Sub[]> } | null = null;
   private allSubs(maxAgeMs: number): Promise<Sub[]> {
     if (!this.subsRead || Date.now() - this.subsRead.at > maxAgeMs) {
-      const subs = this.c.market.allSubs();
-      subs.catch(() => (this.subsRead = null));
-      this.subsRead = { at: Date.now(), subs };
+      const read = { at: Date.now(), subs: this.c.market.allSubs() };
+      this.subsRead = read;
+      read.subs.then(
+        (subs) => {
+          if (read.at >= (this.lastSubs?.at ?? 0)) this.lastSubs = { at: read.at, subs };
+        },
+        () => {
+          if (this.subsRead === read) this.subsRead = null;
+        },
+      );
     }
     return this.subsRead.subs;
   }
+  private lastSubs: { at: number; subs: Sub[] } | null = null;
+  /** The subscriptions as the chain last gave them, and how many seconds ago. null: nobody knows. It never waits for testnet while there is a count. */
+  private async counted(): Promise<{ subs: Sub[]; age: number } | null> {
+    const known = () => {
+      const age = this.lastSubs ? Date.now() - this.lastSubs.at : Infinity;
+      return age <= COUNT_KEEP_MS ? { subs: this.lastSubs!.subs, age: Math.round(age / 1000) } : null;
+    };
+    const read = this.allSubs(COUNT_FRESH_MS).then(() => {}, () => {});
+    return known() ?? (await Promise.race([read, sleep(COUNT_WAIT_MS, undefined, { ref: false })]).then(known));
+  }
 
   async info(): Promise<NodeInfo> {
-    const all = await this.allSubs(15_000).catch(() => [] as Sub[]);
+    const count = await this.counted();
     return {
       jari: 1,
       owner: this.owner.address,
@@ -136,7 +160,7 @@ export class Desk {
           unitPrice: String(a.unitPrice),
           plans: (["hour", "week"] as const).flatMap((every) => (plans[every] === undefined ? [] : [{ id: plans[every]!, every }])),
           ...(this.owner.o.wordOnly ? { wordOnly: true as const } : {}),
-          seats: { total: a.seats, taken: seated(this.subsOf(a, all), a.seats).filter((x) => endOf(x) > now()).length },
+          seats: { total: a.seats, ...(count ? { taken: seated(this.subsOf(a, count.subs), a.seats).filter((x) => endOf(x) > now()).length, age: count.age } : { taken: null }) },
           edits: a.edits,
           maxChars: a.maxChars,
           placeholder: a.placeholder,
@@ -467,6 +491,7 @@ export class Desk {
       }
     }
     await this.claim();
+    void this.allSubs(COUNT_FRESH_MS).catch(() => {}); // so that the first visitor in a while gets a new count
   }
   private claiming: Promise<number> | null = null;
   /** Claims every period that has ended and was used. Returns how many are still to be claimed. */

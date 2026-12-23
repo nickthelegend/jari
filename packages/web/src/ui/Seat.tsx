@@ -1,7 +1,7 @@
 /** The seat, and everything that hangs off it: who sits there, what it costs, what you have spent, and the receipt. */
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { m as motion, AnimatePresence, useReducedMotion } from "motion/react";
-import type { AgentCard } from "@jari/sdk";
+import { seatsLeft, type AgentCard } from "@jari/sdk";
 import { Facts } from "./Drawer";
 import { Icon, Pic, TxLink } from "./primitives";
 import { usd } from "../data/format";
@@ -51,14 +51,16 @@ export function CutSeat({ of, place, under, whole = false, eager = false, small 
   );
 }
 
-/** One small seat per seat: white is free, dark is taken. Too many to count at a glance: one, and how many are left. */
-export function Seats({ total, taken }: { total: number; taken: number }) {
+/** One small seat per seat: white is free, dark is taken. Too many to count at a glance: one, and how many are left. Nothing while nobody knows. */
+export function Seats({ total, taken }: AgentCard["seats"]) {
   const many = total > 5;
+  const left = seatsLeft({ total, taken });
+  if (left === null) return null;
   return (
-    <span className="j-seats" role="img" aria-label={`${total - taken} of ${total} seats free`}>
-      {many ? `${total - taken} left` : null}
+    <span className="j-seats" role="img" aria-label={`${left} of ${total} seats free`}>
+      {many ? `${left} left` : null}
       {Array.from({ length: many ? 1 : total }, (_, i) => (
-        <svg key={i} viewBox="0 0 34 34" width="22" height="22" data-taken={i >= total - taken ? "" : undefined}>
+        <svg key={i} viewBox="0 0 34 34" width="22" height="22" data-taken={i >= left ? "" : undefined}>
           <path fillRule="evenodd" d="M2 13C2 5.4 7.4 1 17 1s15 4.4 15 12v8a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6zM9.5 12.5v4.5h15v-4.5c0-3-2.8-5-7.5-5s-7.5 2-7.5 5z" />
           <path d="M9 32.2h16" fill="none" strokeWidth="2.8" strokeLinecap="round" />
         </svg>

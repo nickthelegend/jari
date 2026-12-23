@@ -1,7 +1,7 @@
 /** Two to four friends pay for one place together. It stands beside the price for one, with the same weight. */
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { answersEach, partOf } from "@jari/sdk";
+import { answersEach, partOf, seatsLeft } from "@jari/sdk";
 import { Pick } from "./Seat";
 import { Doing, Progress, useRun } from "./Run";
 import { usd } from "../data/format";
@@ -29,7 +29,7 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
   const fee = useCost(each && !doing.busy && !away ? `split:${id}:${n}:${seats}` : null, () => startOp(plan!.id, n, seats));
   const reach = useReach(fee, each ?? 0n);
   // only where its owner allows it, and there is a place to share
-  if (most < 2 || !plan || seatWith(seat, r) || r.card.seats.taken >= r.card.seats.total) return null;
+  if (most < 2 || !plan || seatWith(seat, r) || seatsLeft(r.card.seats) === 0) return null;
   return (
     <section className="j-seat s-card" id="split" aria-label="Split it">
       <div className="j-terms">

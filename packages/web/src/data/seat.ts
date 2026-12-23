@@ -282,8 +282,10 @@ export let paidAt = 0;
 export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: (s: Step) => void): Promise<string> {
   const total = plan.pricePerPeriod * BigInt(periods);
   await readyWallet(total, step);
-  const { seats } = await stillOnline(r);
-  if (seats.taken >= seats.total) throw new Error("Someone just took the last seat. Nothing was paid.");
+  await stillOnline(r);
+  // counted on the chain: the server's number can be some minutes old, or missing
+  set({ all: await P.market.allSubs() });
+  if (nextSeat(state, r) !== null) throw new Error("Someone just took the last seat. Nothing was paid.");
   step({ id: "seat", note: r.card.trades ? "Renting it" : "Taking your seat" });
   const tx = await paying(step, () => P.market.subscribe(wallet(), plan.id, periods));
   step({ id: "seat", note: r.card.trades ? "You rent it" : "Your seat", ok: true, hash: tx.hash });

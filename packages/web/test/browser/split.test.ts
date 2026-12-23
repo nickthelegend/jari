@@ -116,16 +116,30 @@ describe("splitting a trading agent", () => {
     await says(ana, "You're in. 1 of 2.");
   }, 360_000);
 
-  it("someone whose connection drops while paying is told so, on a phone", async () => {
+  it("someone whose connection drops while paying is told so, on a phone, and can rent once it is back", async () => {
     const dee = await person("dee", 390, 844);
+    // this server has lost its own line to testnet: its answer has no count of taken seats, and the page doesn't make one up
+    await dee.route(`http://localhost:${NODE}/agents`, async (r) => {
+      const answer = await r.fetch();
+      const json = await answer.json();
+      for (const a of json.agents) a.seats = { total: a.seats.total, taken: null };
+      await r.fulfill({ response: answer, json });
+    });
     await dee.goto(agent);
     await dee.getByRole("button", { name: /^Rent,/ }).first().waitFor({ timeout: 120_000 });
+    await says(dee, "Online");
+    expect(await dee.locator(".j-seats").count()).toBe(0);
+    expect(await dee.locator("main").innerText()).not.toMatch(/\d+ left|NaN|taken/);
     // from here no question about an account gets an answer (its key starts with eight zero bytes)
     await dee.route(/soroban-testnet/, (r) => (/"AAAAAAAAAA/.test(r.request().postData() ?? "") ? r.abort("internetdisconnected") : r.continue()));
     await press(dee, /^Rent,/);
     await says(dee, "The connection dropped. Check your internet, then try again.");
     expect(await dee.getByText("not found").count()).toBe(0);
-  }, 180_000);
+    await dee.unroute(/soroban-testnet/);
+    await dee.locator(".j-when label", { hasText: "Hour" }).click();
+    await press(dee, /^Rent,/);
+    await dee.getByRole("heading", { name: "You rent it" }).waitFor({ timeout: 180_000 });
+  }, 300_000);
 
   it("a friend joins on a phone, and it is full for both", async () => {
     ben = await person("ben", 390, 844);

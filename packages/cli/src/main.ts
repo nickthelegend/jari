@@ -14,7 +14,7 @@
 import { parseArgs } from "node:util";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { TESTNET, connect, fromUnits, tokenBalance } from "@jari/sdk";
+import { TESTNET, connect, fromUnits, seatsLeft, tokenBalance, type AgentCard } from "@jari/sdk";
 import { Claude, Home, LocalModel, Proofreader, REPO, Spend, Weights, deployment, findAgents, jobBox, localDir, makeAgent, occupy, ownerKey, pack, readPointedKey, runInBox, sealedCalls, sealedLine, unpack } from "@jari/node";
 import { modelCheck, sandboxCheck, walletCheck } from "./checks.js";
 import { Buyer, type Step } from "./buyer.js";
@@ -54,6 +54,8 @@ const HELP = `
 `;
 
 /** The folders to serve: the ones named, or this folder if it is an agent, or the ones that come with Jari. */
+/** "2 of 3 seats free", and how old that is if it isn't new; nothing while its owner's server doesn't know. */
+const seatsFree = (s: AgentCard["seats"]) => (seatsLeft(s) === null ? "" : `, ${seatsLeft(s)} of ${s.total} seats free${(s.age ?? 0) > 90 ? ` ${Math.round(s.age! / 60)} min ago` : ""}`);
 const folders = (named: string[]) => (named.length ? named : existsSync("AGENT.md") ? ["."] : existsSync("agents") ? ["agents"] : [resolve(REPO, "agents")]);
 
 async function main() {
@@ -192,7 +194,7 @@ async function main() {
       const all = await owners(c);
       for (const { url, info: n } of all) {
         line(`${bold(n.name)}  ${dim(`${short(n.owner)}  ${url}`)}`);
-        for (const a of n.agents) line(`  ${a.state === "online" ? "●" : dim("○")} ${a.name}  ${dim(a.state === "online" ? a.trades ? `${a.job}. A call every ${a.trades.every / 60} min, for the people who rent it` : `${a.job}. ${fromUnits(BigInt(a.unitPrice) * 10n)} USDC for 100 words, ${a.seats.total - a.seats.taken} of ${a.seats.total} seats free` : (a.reason ?? "offline"))}`);
+        for (const a of n.agents) line(`  ${a.state === "online" ? "●" : dim("○")} ${a.name}  ${dim(a.state === "online" ? a.trades ? `${a.job}. A call every ${a.trades.every / 60} min, for the people who rent it` : `${a.job}. ${fromUnits(BigInt(a.unitPrice) * 10n)} USDC for 100 words${seatsFree(a.seats)}` : (a.reason ?? "offline"))}`);
       }
       if (!all.length) line("Nobody is online. Put yours online: jari start");
       return;

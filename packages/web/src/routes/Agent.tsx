@@ -1,7 +1,7 @@
 /** One agent: take a seat, or ask it one thing. Both are on the first screen. */
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { toUnits, type Plan, type Reach } from "@jari/sdk";
+import { seatsLeft, toUnits, type Plan, type Reach } from "@jari/sdk";
 import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../ui/Seat";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Past } from "../ui/Past";
@@ -121,7 +121,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
     );
   }
   const total = good ? plan.pricePerPeriod * BigInt(n) : null;
-  const free = r.card.seats.total - r.card.seats.taken;
+  const full = seatsLeft(r.card.seats) === 0;
   return (
     <>
       <div className="j-terms">
@@ -130,7 +130,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
         </p>
         <Seats {...r.card.seats} />
       </div>
-      {free || busy ? (
+      {!full || busy ? (
         <>
           <div className="j-when">
             <Pick label="Pay by the" hide value={every} onChange={setEvery} options={[["hour", "Hour"], ["week", "Week"]]} />
@@ -165,7 +165,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
 /** No seat left: when the next one is free, and a trading agent that has one now. */
 function Full({ r, now }: { r: AgentRow; now: number }) {
   const next = nextSeat(useSeat(), r, now);
-  const other = r.card.trades ? anyRows(useNodes()).find((x) => x.card.trades && x.card.state === "online" && x.card.seats.taken < x.card.seats.total) : undefined;
+  const other = anyRows(useNodes()).find((x) => r.card.trades && x.card.trades && x.card.state === "online" && seatsLeft(x.card.seats));
   useEffect(() => void refreshSubs().catch(() => {}), []); // others took seats since this page was opened
   return (
     <>
@@ -173,7 +173,7 @@ function Full({ r, now }: { r: AgentRow; now: number }) {
       {next ? <p className="j-fine">The next one is free {whenIn(next)}.</p> : null}
       {other ? (
         <Link to={`/traders/${other.owner.address}/${other.card.id}`} className="btn btn-primary btn-xl">
-          See {other.card.name}, {other.card.seats.total - other.card.seats.taken} left
+          See {other.card.name}, {seatsLeft(other.card.seats)} left
         </Link>
       ) : null}
     </>
@@ -239,7 +239,7 @@ const WAYS = [["seat", "Subscribe"], ["once", "Ask once"]] as const;
 function Deal({ r }: { r: AgentRow }) {
   const seat = useSeat();
   const terms = useTerms(false);
-  const full = r.card.seats.taken >= r.card.seats.total;
+  const full = seatsLeft(r.card.seats) === 0;
   const [picked, pick] = useState<(typeof WAYS)[number][0] | null>(null);
   const way = r.card.wordOnly ? "once" : (picked ?? (full || openLimit(seat, r) ? "once" : "seat"));
   if (seatWith(seat, r))

@@ -1,6 +1,6 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { countWords, nextCall, periodAt, signQuestion, skippedCall, unitsFinished, unitsSoFar, verifyQuestion, wordsArrived, type Question } from "../../src/index.js";
+import { countWords, nextCall, periodAt, seatsLeft, signQuestion, skippedCall, unitsFinished, unitsSoFar, verifyQuestion, wordsArrived, type Question } from "../../src/index.js";
 
 describe("what is owed", () => {
   it("counts a word only when it has fully arrived", () => {
@@ -58,4 +58,8 @@ describe("when a trading agent's calls are due", () => {
     expect(skippedCall(t, at(3, 14), at(3, 25))).toBeNull(); // late, and made
     expect(skippedCall(t, null, at(3, 25))).toBeNull(); // it has made none yet
   });
+});
+
+it("seats that are left: never fewer than none, and unknown stays unknown", () => {
+  expect([seatsLeft({ total: 10, taken: 3 }), seatsLeft({ total: 3, taken: 3 }), seatsLeft({ total: 3, taken: 4 }), seatsLeft({ total: 10, taken: null }), seatsLeft({ total: 10 })]).toEqual([7, 0, 0, null, null]);
 });

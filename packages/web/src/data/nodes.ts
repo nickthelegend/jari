@@ -47,7 +47,7 @@ const known: Record<string, Pick<Owner, "name" | "url"> & { info: NodeInfo }> = 
 })();
 /** Said of an agent whose computer is on and whose server isn't yet. */
 export const STARTING = "It is starting";
-const asleep = (i: NodeInfo, reason = "Its computer is off"): NodeInfo => ({ ...i, setup: undefined, agents: i.agents.map((a) => ({ ...a, state: "offline", reason, download: undefined })) });
+const asleep = (i: NodeInfo, reason = "Its computer is off"): NodeInfo => ({ ...i, setup: undefined, agents: i.agents.map((a) => ({ ...a, state: "offline", reason, download: undefined, seats: { total: a.seats.total, taken: null } })) });
 function remember(owners: Owner[], starting: boolean): Owner[] {
   for (const o of owners) if (o.info) known[o.address] = { name: o.name, url: o.url, info: o.info };
   store.set(KNOWN, JSON.stringify(Object.fromEntries(Object.entries(known).slice(-20))));

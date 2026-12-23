@@ -77,6 +77,9 @@ export function seated<S extends { id: bigint; start: bigint; periodSecs: bigint
   return got;
 }
 
+/** Seats that are still free; null when the owner's server doesn't know, or left the number out. */
+export const seatsLeft = ({ total, taken }: { total: number; taken?: number | null }): number | null => (typeof taken === "number" ? Math.max(0, total - taken) : null);
+
 /** The same counter on both sides of an answer: the words that crossed, and the units they cost. */
 export class Meter {
   text = "";
@@ -152,7 +155,8 @@ export interface AgentCard {
   plans: { id: string; every: "hour" | "week" }[];
   /** The owner sells answers by the word and no seats. */
   wordOnly?: true;
-  seats: { total: number; taken: number };
+  /** `taken` is null when the owner's server doesn't know: testnet hasn't answered it for ten minutes, or not since it started. */
+  seats: { total: number; taken: number | null; /** Seconds since `taken` was read from the chain. */ age?: number };
   /** The agent marks changes in the person's own text. */
   edits: boolean;
   /** Characters one question can hold. */
