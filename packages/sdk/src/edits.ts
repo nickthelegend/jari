@@ -140,6 +140,9 @@ export function markUnfinished(original: string, fixed: string, whole = original
   return marks;
 }
 
+/** What an answer that is still arriving has finished: up to its last whole sentence. Half a sentence, set against the person's, pairs the wrong words. */
+export const wholeSentences = (fixed: string) => /^[\s\S]*[.!?]["'”’)\]]*(?=\s)/.exec(fixed)?.[0] ?? "";
+
 /** The text with the person's decisions: edits count unless dropped, questions only when accepted. */
 export function applyMarks(marks: Mark[], decided: Record<number, boolean> = {}): string {
   return marks.map((m, i) => (m.kind === "same" ? m.text : (decided[i] ?? m.kind === "edit") ? m.to : m.from)).join("");

@@ -109,6 +109,7 @@ describe("splitting a trading agent", () => {
     expect(await whose.getAttribute("href")).toContain(owner);
     await says(ana, "Not listed");
     await ana.locator(".j-when label", { hasText: "Hour" }).click();
+    await ana.getByRole("button", { name: "One hour more" }).click(); // the second one comes back when they cancel
     await ana.locator("#split label").first().click();
     await press(ana, /^Start a split/);
     await ana.waitForURL(/\/split\/\d+$/, { timeout: 180_000 });

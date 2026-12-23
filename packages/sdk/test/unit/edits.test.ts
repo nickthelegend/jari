@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMarks, markEdits, markUnfinished, splitParts, type Mark } from "../../src/index.js";
+import { applyMarks, markEdits, markUnfinished, splitParts, wholeSentences, type Mark } from "../../src/index.js";
 
 const changes = (m: Mark[]) => m.filter((x) => x.kind !== "same") as Exclude<Mark, { kind: "same" }>[];
 // what Qwen3.5-2B really returned for these texts on Dec 22 2026
@@ -57,6 +57,17 @@ describe("marks", () => {
     const m = markUnfinished(src, "We were late because the bus had bro");
     // the change it was in the middle of is left out: "have" stays, and no word of theirs is lost
     expect(applyMarks(m)).toBe("We were late because the bus have broken down near the bridge and nobody come.");
+  });
+  it("suggests nothing while an answer arrives that the finished answer doesn't suggest", () => {
+    const said = (m: Mark[]) => changes(m).map((x) => `${x.from} > ${x.to}`);
+    const end = said(markEdits(FLAT, FLAT_OUT));
+    let most = 0;
+    for (let i = 0; i < FLAT_OUT.length; i++) {
+      const now = said(markUnfinished(FLAT, wholeSentences(FLAT_OUT.slice(0, i))));
+      expect(now.filter((x) => !end.includes(x)), FLAT_OUT.slice(0, i)).toEqual([]);
+      most = Math.max(most, now.length);
+    }
+    expect(most).toBeGreaterThan(5);
   });
 });
 

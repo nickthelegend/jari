@@ -27,15 +27,25 @@ function scale(values: number[]): { lo: number; hi: number; ticks: number[] } {
   return { lo, hi, ticks: Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => lo + i * step) };
 }
 
-/** Curves side by side share a width only if they have about as many calls: the largest number then, for all of them. */
-export const together = (counts: number[]): number => {
-  const some = counts.filter(Boolean);
-  const most = Math.max(0, ...some);
-  return most <= 1.25 * Math.min(...some) ? most : 0;
-};
+export interface Beside {
+  /** How many calls the longest has, if they are about as long. */
+  calls: number;
+  lo: number;
+  hi: number;
+}
+/** The calls a curve is drawn from: those that moved the account, oldest first. */
+export const moved = (calls: Call[] | undefined) => (calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
+/** Curves side by side have one scale, so a small loss doesn't look like a large one. They share a width only if they have about as many calls. */
+export function together(lists: (Call[] | undefined)[]): Beside {
+  const all = lists.map(moved).filter((l) => l.length);
+  const most = Math.max(0, ...all.map((l) => l.length));
+  const v = all.flat().map(accountPct);
+  return { calls: most <= 1.25 * Math.min(...all.map((l) => l.length)) ? most : 0, lo: Math.min(-0.01, ...v), hi: Math.max(0, ...v) };
+}
 
-/** `calls`: the ones with a result, oldest first. `beside`: how many the curves next to it have, if they share a width. */
-export function Curve({ calls, beside = 0, small = false }: { calls: Call[]; beside?: number; small?: boolean }) {
+/** `calls`: as `moved` gives them. `beside`: a small one's scale. `zero`: write 0% on it, once in a row of them. */
+export function Curve({ calls, beside, zero = false }: { calls: Call[]; beside?: Beside; zero?: boolean }) {
+  const small = beside !== undefined;
   const box = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
   const [at, setAt] = useState<number | null>(null);
@@ -50,10 +60,10 @@ export function Curve({ calls, beside = 0, small = false }: { calls: Call[]; bes
     return () => o.disconnect();
   }, []);
   const pts = [0, ...calls.map(accountPct)];
-  // a small one has no figures beside it, so it needs no round numbers: the line gets all the room
-  const { lo, hi, ticks } = small ? { lo: Math.min(-0.01, ...pts), hi: Math.max(0, ...pts), ticks: [] } : scale(pts);
+  // small ones have no figures beside them, so they need no round numbers: the lines get all the room
+  const { lo, hi, ticks } = beside ? { lo: Math.min(beside.lo, ...pts), hi: Math.max(beside.hi, ...pts), ticks: zero ? [0] : [] } : scale(pts);
   // the newest call stands at three quarters of the width: the rest is still to come. One or two calls don't reach that far
-  const most = Math.max(4, Math.max(calls.length, beside) / 0.75);
+  const most = Math.max(4, Math.max(calls.length, beside?.calls ?? 0) / 0.75);
   const left = small ? 0 : PAD.left;
   const x = (i: number) => left + (i / most) * (w - left - PAD.right);
   const y = (v: number) => PAD.top + ((hi - v) / (hi - lo)) * (h - PAD.top - PAD.bottom);
@@ -94,7 +104,7 @@ export function Curve({ calls, beside = 0, small = false }: { calls: Call[]; bes
           <circle cx={x(at ?? last)} cy={y(pts[at ?? last])} r={small ? 3.5 : 5} className="t-dot" />
         </svg>
       ) : null}
-      {small || !w ? null : ticks.map((t) => <span key={t} className="t-tick" style={{ top: y(t) }}>{Math.abs(t) < 1e-9 ? "0%" : withSign(t, ticks[1] - ticks[0] < 0.0099 ? 3 : 2)}</span>)}
+      {!w ? null : ticks.map((t) => <span key={t} className="t-tick" style={{ top: y(t) }}>{Math.abs(t) < 1e-9 ? "0%" : withSign(t, ticks[1] - ticks[0] < 0.0099 ? 3 : 2)}</span>)}
       {shown && at !== null ? (
         <div className="t-tip" style={x(at) > w / 2 ? { right: w - x(at) + 14 } : { left: x(at) + 14 }}>
           <b>{signed(pts[at])}</b>

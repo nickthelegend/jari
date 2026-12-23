@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { Buffer } from "buffer";
 import {
-  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, periodAt, endOf, seated, nodeInfo, tokenBalance, toUnits, spendable, topUp,
+  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, wholeSentences, periodAt, endOf, seated, nodeInfo, tokenBalance, toUnits, spendable, topUp,
   type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Split, type Sub,
 } from "@jari/sdk";
 import { P, errText } from "./chain";
@@ -383,7 +383,7 @@ export function marksOf(t: Turn): { marks: Mark[]; sep: string; open: boolean }[
     if (!p?.fixed) return { marks: [{ kind: "same", text: whole.text }], sep: whole.sep, open: writing };
     const last = i === got.length - 1;
     const cut = last && (writing || t.receipt?.ending !== "finished");
-    return { marks: cut ? markUnfinished(p.source, p.fixed, t.asked) : markEdits(p.source, p.fixed, t.asked), sep: p.sep, open: last && writing };
+    return { marks: cut ? markUnfinished(p.source, last && writing ? wholeSentences(p.fixed) : p.fixed, t.asked) : markEdits(p.source, p.fixed, t.asked), sep: p.sep, open: last && writing };
   });
 }
 

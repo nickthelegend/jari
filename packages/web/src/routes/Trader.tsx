@@ -1,10 +1,10 @@
 /** One trading agent: its record first, then what it costs to see the calls, then every call it ever made. */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { RECORD, nextCall, skippedCall, wholeFrom, type Call } from "@jari/sdk";
 import { Capsule } from "../ui/Capsule";
-import { Curve, signed } from "../ui/Curve";
+import { Curve, moved, signed, type Beside } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
 import { clock, day, when } from "../data/format";
@@ -22,10 +22,10 @@ export const faceOf = (t: Trader) => (t.ours ? t.id : "other");
  * Its curve, once the calls behind it are here: a line through some of them, or none, would tell another story. A public server that
  * is a little behind lacks the newest call. One that lacks an older one has dropped it, and waiting doesn't bring it back.
  */
-export function Story({ list, beside, small }: { list: List | null; beside?: number; small?: boolean }) {
-  const over = (list?.calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
+export function Story({ list, beside, zero }: { list: List | null; beside?: Beside; zero?: boolean }) {
+  const over = moved(list?.calls);
   const cut = list !== null && (list.proven === false || !wholeFrom(list.calls));
-  if (over.length && !cut) return <Curve calls={over} beside={beside} small={small} />;
+  if (over.length && !cut) return <Curve calls={over} beside={beside} zero={zero} />;
   return cut ? <p className="t-curve t-gap">Not every call can be read now</p> : <div className="t-curve t-gap" aria-busy="true" />;
 }
 
@@ -162,9 +162,12 @@ const Done = ({ c, why }: { c: Call; why?: string }) => (
   </li>
 );
 
+/** So many finished calls are on the page before somebody asks for all of them. */
+const FIRST = 6;
 /** `shown`: the open ones that stand first on the page already. */
 function Calls({ t, list, now, shown }: { t: Trader; list: List | null; now: number; shown: Set<number> }) {
   const open = t.record.open.filter((o) => !shown.has(o.index));
+  const [all, setAll] = useState(false);
   const byIndex = new Map((list?.calls ?? []).map((c) => [c.index, c]));
   const gone = (list?.calls ?? []).filter((c) => c.state !== "sealed" && !t.record.open.some((o) => o.index === c.index));
   const skipped = dueAt(t, now) && t.row!.card.trades ? skippedCall(t.row!.card.trades, t.record.lastAt, now) : null;
@@ -190,10 +193,15 @@ function Calls({ t, list, now, shown }: { t: Trader; list: List | null; now: num
             <Waiting key={c.index} c={{ ...byIndex.get(c.index), ...c }} now={now} say={t.record.finished > 0 && c === open[0]} />
           ))}
         </AnimatePresence>
-        {gone.map((c) => (
+        {(all ? gone : gone.slice(0, FIRST)).map((c) => (
           <Done key={c.index} c={c} why={list?.why[c.index]} />
         ))}
       </ul>
+      {!all && gone.length > FIRST ? (
+        <button type="button" className="btn btn-ghost" onClick={() => setAll(true)}>
+          All {gone.length}
+        </button>
+      ) : null}
       {!t.record.open.length && !gone.length ? <p className="j-fine">{list ? "None yet" : "Reading them from Stellar"}</p> : null}
     </section>
   );

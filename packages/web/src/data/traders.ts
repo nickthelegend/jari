@@ -174,6 +174,12 @@ export function useCalls(t: Trader | null): List | null {
   return s.lists[key] ?? null;
 }
 
+/** The lists that are here already, for curves that stand side by side. Each tile reads its own. */
+export function useLists(traders: Trader[]): (List | null)[] {
+  const s = useTraderState();
+  return traders.map((t) => s.lists[refKey(t.ref)] ?? null);
+}
+
 // ---------------------------------------------------------------- what a renter sees
 const keys = new Map<string, string>();
 /** The sealed calls of an agent this wallet rents, only those that match the seal on chain. Empty for everyone else. */

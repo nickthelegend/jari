@@ -17,7 +17,7 @@ import { ONLY_US, ledger } from "../data/ledger";
 import { cameBack, sold } from "../data/splitRun";
 import { loadPlans, useSeat } from "../data/seat";
 import { SEATS } from "../data/splits";
-import { traderPath, useCalls, useTraders, type Trader } from "../data/traders";
+import { traderPath, useCalls, useLists, useTraders, type Trader } from "../data/traders";
 
 function Hero() {
   const [lit, setLit] = useState(false);
@@ -130,7 +130,7 @@ function Records() {
   const now = useNow(30_000);
   const ours = traders.filter((t) => t.ours);
   const shown = traders.slice(0, 3);
-  const beside = together(shown.map((t) => t.record.finished));
+  const beside = together(useLists(shown).map((l) => l?.calls));
   // the two that run now; a third would show here by itself
   const [a, b, c] = [useCalls(ours[0] ?? null), useCalls(ours[1] ?? null), useCalls(ours[2] ?? null)];
   const last = [a, b, c].flatMap((l, i) => (over(l?.calls) ? [{ t: ours[i], c: over(l?.calls)! }] : [])).sort((x, y) => y.c.endsAt - x.c.endsAt)[0];

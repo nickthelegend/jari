@@ -3,18 +3,18 @@ import { useEffect } from "react";
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Capsule } from "../ui/Capsule";
-import { signed, together } from "../ui/Curve";
+import { signed, together, type Beside } from "../ui/Curve";
 import { Whose } from "../ui/primitives";
 import { Chair } from "../ui/Seat";
 import { clock, day, when } from "../data/format";
 import { refreshSubs, seatEnds, seatWith, sharedBy, useSeat } from "../data/seat";
 import { PART } from "../data/splits";
-import { traderPath, useCalls, useTraders, type Trader } from "../data/traders";
+import { traderPath, useCalls, useLists, useTraders, type Trader } from "../data/traders";
 import { Story, dueAt, faceOf, stopped } from "./Trader";
 import { useNow } from "./Agent";
 
-/** `beside`: the curves in the same row, as `together` counts them. */
-export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader; now: number; beside?: number; i?: number; eager?: boolean }) {
+/** `beside`: the scale of the curves in the same row. The first of them says where 0% is. */
+export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader; now: number; beside: Beside; i?: number; eager?: boolean }) {
   const reduce = useReducedMotion();
   const list = useCalls(t);
   const { record: r } = t;
@@ -34,7 +34,7 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}
         </span>
-        {r.finished ? <Story list={list} beside={beside} small /> : <Capsule s="sealed" dim={!r.open.length} eager={eager} />}
+        {r.finished ? <Story list={list} beside={beside} zero={i === 0} /> : <Capsule s="sealed" dim={!r.open.length} eager={eager} />}
         <span className="t-tile-row">
           <span>
             <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : due ? when(due) : "New"}</b>
@@ -58,7 +58,7 @@ export function Traders() {
   const { traders, loaded, error } = useTraders();
   const now = useNow();
   useEffect(() => void refreshSubs().catch(() => {}), []);
-  const beside = together(traders.map((t) => t.record.finished));
+  const beside = together(useLists(traders).map((l) => l?.calls));
   return (
     <div className="j-page wrap">
       <h1 className="j-h1">Traders</h1>

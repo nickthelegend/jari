@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { answersEach, partOf, type Split as SplitT } from "@jari/sdk";
 import { Chair, CutSeat, Pick, State, sitter, type Place } from "../ui/Seat";
-import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
+import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Doing, Progress, useRun } from "../ui/Run";
 import { faceOf } from "./Trader";
 import { Most, Short, useNow } from "./Agent";
@@ -71,6 +71,8 @@ function Parts({ r, of, onPick }: { r: AgentRow | undefined; of: number; onPick:
     </div>
   );
 }
+/** What is being split. The first plans were made by our contract tests, and are called so on chain. */
+const nameFor = (s: SplitT, r: AgentRow | null, plan?: { name: string }) => r?.card.name ?? (plan?.name.startsWith("Split test") ? "A test split" : (plan?.name ?? `Plan ${s.plan}`));
 const SAID: Record<SplitT["state"], (s: SplitT) => string> = { waiting: (s) => `${s.members.length} of ${s.seats} in`, late: () => "It didn't fill", running: () => "Everyone's in", cancelled: () => "Cancelled" };
 
 export function SplitHome() {
@@ -109,7 +111,7 @@ export function SplitHome() {
                       <Chair {...faceOfRow(r)} small />
                       <span>
                         <span className="s-name">
-                          <b>{r?.card.name ?? plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}</b>
+                          <b>{nameFor(s, r, plans[String(s.plan)])}</b>
                           <Whose owner={plans[String(s.plan)]?.provider ?? ""} />
                         </span>
                         {SAID[s.state](s)}
@@ -145,12 +147,26 @@ function Shares({ s }: { s: SplitT }) {
     </div>
   );
 }
-const Big = ({ children, busy, disabled, onClick, plain = false }: { children: ReactNode; busy: boolean; disabled?: boolean; onClick: () => void; plain?: boolean }) => (
-  <button type="button" className={`btn btn-xl ${plain ? "btn-outline" : "btn-primary"}`} aria-busy={busy} disabled={busy || disabled} onClick={onClick}>
+const Big = ({ children, busy, disabled, onClick }: { children: ReactNode; busy: boolean; disabled?: boolean; onClick: () => void }) => (
+  <button type="button" className="btn btn-xl btn-primary" aria-busy={busy} disabled={busy || disabled} onClick={onClick}>
     {children}
   </button>
 );
 
+/** A split waits for friends, so this is the one thing to do on its page. */
+function CopyLink({ link }: { link: string }) {
+  const [said, say] = useState("Copy the link");
+  useEffect(() => {
+    if (said === "Copy the link") return;
+    const t = setTimeout(() => say("Copy the link"), 2500);
+    return () => clearTimeout(t);
+  }, [said]);
+  return (
+    <button type="button" className="btn btn-xl btn-primary" onClick={() => void navigator.clipboard.writeText(link).then(() => say("Copied"), () => say("Copy it from the line above"))}>
+      {said}
+    </button>
+  );
+}
 /** What a place still holds. Everyone who sells or buys one sees this first. */
 function Holds({ d, now, mine = false }: { d: Shared; now: number; mine?: boolean }) {
   const h = d.holds;
@@ -188,7 +204,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   /** Paying in stops while the agent is away. What a member can do doesn't. */
   const on = r?.card.state === "online";
   const away = n.loaded && !on;
-  const name = r?.card.name ?? plan?.name ?? `Plan ${s.plan}`;
+  const name = nameFor(s, r, plan);
   const link = location.origin + splitPath(s.id);
   /** Money that comes back: leaving, a split that didn't fill, or a share after a cancel. */
   const take = (usdc: bigint, note: string, did: string) => void doing.run(async () => onTook({ usdc, hash: await onSplit(note, did, step, (c) => c.take(wallet(), s.id)) }));
@@ -265,13 +281,13 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               <span>Send them the link</span>
               <p className="t-cmd">
                 <code>{link.replace(/^https?:\/\//, "")}</code>
-                <Copy text={link} label="Copy the link" />
               </p>
             </div>
-            <Big plain busy={busy} onClick={() => take(s.part, "Leaving", "You left")}>
-              {busy ? <Doing r={doing} or="Leaving" /> : `Leave, ${usd(s.part, 2)} USDC back`}
-            </Big>
+            <CopyLink link={link} />
             <p className="j-fine">Not full by {when(s.until)}? You take it all back.</p>
+            <button type="button" className="btn btn-outline" aria-busy={busy} disabled={busy} onClick={() => take(s.part, "Leaving", "You left")}>
+              {busy ? <Doing r={doing} or="Leaving" /> : `Leave, ${usd(s.part, 2)} USDC back`}
+            </button>
           </>
         ) : null}
         {s.state === "late" && me ? (
@@ -279,7 +295,8 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
             {busy ? <Doing r={doing} or="Taking it back" /> : `Take back ${usd(s.part, 2)} USDC`}
           </Big>
         ) : null}
-        {s.state === "cancelled" && me && !me.paidBack ? (
+        {s.state === "cancelled" && me && !me.paidBack && !back ? <p className="s-facts">Its last {plan?.periodSecs === 604_800n ? "week" : "hour"} had begun, so nothing comes back.</p> : null}
+        {s.state === "cancelled" && me && !me.paidBack && back ? (
           <Big busy={busy} onClick={() => take(back, "Taking your share", "Your share is back")}>
             {busy ? <Doing r={doing} or="Taking your share" /> : `Take your share, ${usd(back, 2)} USDC`}
           </Big>
@@ -305,7 +322,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               </div>
             ))
           : null}
-        {(!me || me.paidBack) && ((s.state === "running" && !forSale.length) || s.state !== "waiting" && s.state !== "running" || over) ? (
+        {(!me || me.paidBack || (s.state === "cancelled" && !back)) && ((s.state === "running" && !forSale.length) || s.state !== "waiting" && s.state !== "running" || over) ? (
           <Link to={r ? `${pathOf(r)}#split` : "/split"} className="btn btn-primary btn-xl">
             Start your own
           </Link>
@@ -313,7 +330,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
         {sold ? null : <Progress r={doing} />}
         {later ? (
           <section className="j-seat s-later" aria-label="Your place">
-            <Holds d={d} now={now} mine />
+            {holds?.ifCancelled ? <Holds d={d} now={now} mine /> : null}
             {me.asks === null ? (
               <form
                 className="s-sell"
@@ -338,14 +355,14 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
                 </button>
               </div>
             )}
-            <div className="s-sell">
+            {holds?.ifCancelled ? <div className="s-sell">
               <b>
                 {wants} of {s.votesNeeded} want to cancel
               </b>
               <button type="button" className="btn btn-outline" aria-busy={busy && pressed === "vote"} disabled={busy} onClick={() => small("vote", () => onSplit(me.wantsOut ? "Staying" : "Asking to cancel", me.wantsOut ? "You stay" : "You want to cancel", step, (c) => c.vote(wallet(), s.id, !me.wantsOut)))}>
                 {busy && pressed === "vote" ? <Doing r={doing} or={me.wantsOut ? "Staying" : "Asking to cancel"} /> : me.wantsOut ? "Don't cancel" : "Cancel"}
               </button>
-            </div>
+            </div> : null}
           </section>
         ) : null}
       </div>
