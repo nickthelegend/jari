@@ -72,12 +72,12 @@ behind it. Measured from a new clone on a Mac:
 | their account and plans are on testnet | 58 s | 41 s |
 
 GitHub's free minutes for this month ran out on Dec 22. So commit
-[`44c619b`](https://github.com/nickthelegend/jari/commit/44c619b) ran the same commands on a Mac on Dec 23 (macOS, Node 26, a new clone
+[`a7e9c1f`](https://github.com/nickthelegend/jari/commit/a7e9c1f) ran the same commands on a Mac on Dec 23 (macOS, Node 26, a new clone
 with an empty package store): all of them passed. So did the three browsers, 7 of 7 (Node 22). Not run there: the Docker job, which last
 passed at [`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf).
 
 Another run on that Mac had only Node 22 and git: an empty home folder, no pnpm, no Rust and nobody signed in to GitHub. It followed the
-README at [`331b2e0`](https://github.com/nickthelegend/jari/commit/331b2e0), from a copy of the repository, which was still private.
+README at [`a7e9c1f`](https://github.com/nickthelegend/jari/commit/a7e9c1f), from a copy of the repository, which was still private.
 Everything worked but `pnpm test:contracts`, which says that it needs `cargo`. This was a Mac, not a clean Linux machine.
 
 **Low-memory profile.** `pnpm test:contracts` is `cargo test --release -j 2` with the workspace's release profile
