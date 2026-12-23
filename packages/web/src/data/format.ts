@@ -64,5 +64,12 @@ export function whenIn(at: number, now = Date.now() / 1000): string {
   const said = when(Math.ceil(at / 60) * 60, now);
   return `${said.includes(",") ? "on" : "at"} ${said}`;
 }
+/** What is left of it: "57:35", "3 h 20 min", "6 d 4 h". Seconds. */
+export const clock = (secs: number) => {
+  const d = Math.floor(secs / 86400);
+  const h = Math.floor((secs % 86400) / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
+};
 /** "22 Dec" */
 export const day = (at: number) => new Date(at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });

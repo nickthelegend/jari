@@ -7,11 +7,11 @@ import { Edits } from "../ui/Edits";
 import { Past } from "../ui/Past";
 import { Said } from "../ui/Said";
 import { Icon, TxLink, Whose } from "../ui/primitives";
-import { usd } from "../data/format";
+import { clock, usd } from "../data/format";
 import { errText } from "../data/chain";
 import { agentPath, chatPath, findAgent, rowsOf, useNodes, type AgentRow } from "../data/nodes";
 import { LIMITS, askAgent, chatKey, isBusy, left, loadPlans, openLimit, refreshLimits, refreshSubs, seatWith, spent, stopAnswer, takeBack, takeBackAlone, useSeat, type Limit, type Turn } from "../data/seat";
-import { GetModel, LIMIT_PICK, clock, useNow } from "./Agent";
+import { GetModel, LIMIT_PICK, useNow } from "./Agent";
 
 function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
   const writing = t.state === "writing" || t.state === "stopping";

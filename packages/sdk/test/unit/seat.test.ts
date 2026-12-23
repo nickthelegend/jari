@@ -1,6 +1,6 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { countWords, nextCall, periodAt, seatsLeft, signQuestion, skippedCall, unitsFinished, unitsSoFar, verifyQuestion, wordsArrived, type Question } from "../../src/index.js";
+import { countWords, newCallWithin, nextCall, periodAt, seatsLeft, signQuestion, skippedCall, unitsFinished, unitsSoFar, verifyQuestion, wordsArrived, type Question } from "../../src/index.js";
 
 describe("what is owed", () => {
   it("counts a word only when it has fully arrived", () => {
@@ -53,6 +53,9 @@ describe("when a trading agent's calls are due", () => {
     expect([nextCall(t, at(0, 30)), nextCall(t, at(1, 1)), nextCall(t, at(23, 30))]).toEqual([at(1, 1), at(3, 1), at(25, 1)]);
   });
   it("a call that was due and never came is named, but only once it can't come any more", () => {
+    // an hour holds a new call only if one is due in it, and has the time to be sealed
+    expect([at(1, 30), at(2, 2), at(2, 4), at(3, 2)].map((now) => newCallWithin(t, now, 3600))).toEqual([false, false, true, false]);
+    expect([at(1, 30), at(3, 2)].map((now) => newCallWithin(t, now, 2 * 3600 + 120))).toEqual([true, true]);
     expect(skippedCall(t, at(1, 2), at(3, 10))).toBeNull(); // it may still come
     expect(skippedCall(t, at(1, 2), at(3, 25))).toBe(at(3, 1));
     expect(skippedCall(t, at(3, 14), at(3, 25))).toBeNull(); // late, and made

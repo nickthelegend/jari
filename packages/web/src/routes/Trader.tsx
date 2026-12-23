@@ -1,24 +1,21 @@
 /** One trading agent: its record first, then what it costs to see the calls, then every call it ever made. */
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
-import { RECORD, nextCall, skippedCall, wholeFrom, type Call, type CallMessage } from "@jari/sdk";
+import { RECORD, nextCall, skippedCall, wholeFrom, type Call } from "@jari/sdk";
 import { Capsule } from "../ui/Capsule";
 import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
-import { day, when } from "../data/format";
-import { paidAt, refreshSubs, seatWith, useSeat } from "../data/seat";
-import { show } from "../ui/Run";
+import { clock, day, when } from "../data/format";
+import { refreshSubs, seatWith, useSeat } from "../data/seat";
+import { Live, coinLine, price } from "../ui/Live";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
 import { SplitCard } from "../ui/SplitCard";
-import { TakeSeat, clock, useNow, useTerms } from "./Agent";
+import { TakeSeat, useNow, useTerms } from "./Agent";
 
 /** Our agents have a face of their own; a name is easy to copy. */
 export const faceOf = (t: Trader) => (t.ours ? t.id : "other");
-
-const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up" : "down"}`;
-const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
 
 // ---------------------------------------------------------------- the record
 /**
@@ -112,26 +109,18 @@ function Figures({ t }: { t: Trader }) {
 }
 
 // ---------------------------------------------------------------- the calls
-/** Up to three wait at once, so each has its number. `say` is for one row only: what the lock is for. */
-function Waiting({ c, mine, now, say }: { say?: boolean; c: Pick<Call, "index" | "startsAt" | "endsAt" | "openBy"> & Partial<Call>; mine?: CallMessage; now: number }) {
+/** Up to three wait at once, so each has its number. `say` is for one row only: what the lock is for. A renter's are open, and stand first on the page. */
+function Waiting({ c, now, say }: { say?: boolean; c: Pick<Call, "index" | "startsAt" | "endsAt" | "openBy"> & Partial<Call>; now: number }) {
   const reduce = useReducedMotion();
   return (
-    <motion.li layout={!reduce} className="t-now" data-mine={mine ? "" : undefined} initial={reduce ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 280, damping: 32 }}>
-      <Capsule s={mine ? "open" : "sealed"} small />
+    <motion.li layout={!reduce} className="t-now" initial={reduce ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 280, damping: 32 }}>
+      <Capsule s="sealed" small />
       <div>
-        <h3>{mine ? coinLine(mine) : "Locked"}</h3>
-        {mine ? null : (
-          <p>
-            Call {c.index + 1}
-            {say ? ". Nobody can change it." : null}
-          </p>
-        )}
-        {mine?.why ? <p>{mine.why}</p> : null}
-        {mine ? (
-          <p className="t-yours">
-            <Icon name="lock" size={16} /> Only renters see this. It matches the seal.
-          </p>
-        ) : null}
+        <h3>Locked</h3>
+        <p>
+          Call {c.index + 1}
+          {say ? ". Nobody can change it." : null}
+        </p>
       </div>
       <p className="t-until">
         <b className="j-num">{now < c.startsAt ? clock(c.startsAt - now) : now < c.endsAt ? clock(c.endsAt - now) : "Ended"}</b>
@@ -173,21 +162,14 @@ const Done = ({ c, why }: { c: Call; why?: string }) => (
   </li>
 );
 
-function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) {
-  const mine = useRented(t);
-  const { open } = t.record;
+/** `shown`: the open ones that stand first on the page already. */
+function Calls({ t, list, now, shown }: { t: Trader; list: List | null; now: number; shown: Set<number> }) {
+  const open = t.record.open.filter((o) => !shown.has(o.index));
   const byIndex = new Map((list?.calls ?? []).map((c) => [c.index, c]));
-  const gone = (list?.calls ?? []).filter((c) => c.state !== "sealed" && !open.some((o) => o.index === c.index));
-  // whoever has just paid to see the calls is taken to them, if they are below the edge
-  const at = useRef<HTMLElement>(null);
-  const sees = mine.size > 0;
-  useEffect(() => {
-    const call = sees && Date.now() - paidAt < 60_000 ? at.current?.querySelector(".t-now[data-mine]") : null;
-    if (call && call.getBoundingClientRect().bottom > innerHeight - 90) show(call, "center");
-  }, [sees]);
+  const gone = (list?.calls ?? []).filter((c) => c.state !== "sealed" && !t.record.open.some((o) => o.index === c.index));
   const skipped = dueAt(t, now) && t.row!.card.trades ? skippedCall(t.row!.card.trades, t.record.lastAt, now) : null;
   return (
-    <section ref={at} className="t-calls">
+    <section className="t-calls">
       <header>
         <h2>Calls</h2>
         {list?.proven && list.calls.length ? (
@@ -205,14 +187,14 @@ function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) 
       <ul>
         <AnimatePresence initial={false}>
           {[...open].reverse().map((c) => (
-            <Waiting key={c.index} c={{ ...byIndex.get(c.index), ...c }} mine={mine.get(c.index)} now={now} say={t.record.finished > 0 && c === open[0]} />
+            <Waiting key={c.index} c={{ ...byIndex.get(c.index), ...c }} now={now} say={t.record.finished > 0 && c === open[0]} />
           ))}
         </AnimatePresence>
         {gone.map((c) => (
           <Done key={c.index} c={c} why={list?.why[c.index]} />
         ))}
       </ul>
-      {!open.length && !gone.length ? <p className="j-fine">{list ? "None yet" : "Reading them from Stellar"}</p> : null}
+      {!t.record.open.length && !gone.length ? <p className="j-fine">{list ? "None yet" : "Reading them from Stellar"}</p> : null}
     </section>
   );
 }
@@ -277,6 +259,8 @@ export function TraderPage() {
   useEffect(() => void refreshSubs().catch(() => {}), []);
   const t = traders.find((x) => traderPath(x) === `/traders/${owner}/${agent}`) ?? null;
   const list = useCalls(t);
+  const seat = useSeat();
+  const mine = useRented(t);
   if (!t)
     return (
       <div className="j-page wrap">
@@ -293,6 +277,7 @@ export function TraderPage() {
     );
   const others = traders.filter((x) => x.ref.owner === owner && x !== t);
   const { record: r, row } = t;
+  const sub = row && seatWith(seat, row, now);
   return (
     <div className="t-page wrap">
       <header className="t-head">
@@ -309,6 +294,7 @@ export function TraderPage() {
         </div>
       </header>
       <div className="t-main">
+        {sub ? <Live key={String(sub.id)} t={t} sub={sub} mine={mine} next={dueAt(t, now)} opening={r.open.length > 0 && row.card.state === "online"} now={now} /> : null}
         {r.finished ? <Record t={t} list={list} /> : <First t={t} now={now} />}
         <Figures t={t} />
       </div>
@@ -318,7 +304,7 @@ export function TraderPage() {
         </div>
       </aside>
       <div className="t-rest">
-        <Calls t={t} list={list} now={now} />
+        <Calls t={t} list={list} now={now} shown={new Set(sub ? mine.keys() : [])} />
         <Check t={t} />
         {others.length ? (
           <section className="t-others">

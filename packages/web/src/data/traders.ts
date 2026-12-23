@@ -124,12 +124,15 @@ function readOwner(owner: string): Promise<void> {
   busy.set(owner, run);
   return run;
 }
+/** Set while a renter waits for a notice: then this page keeps looking behind other tabs too. */
+let behind = false;
+export const keepReading = (on: boolean) => void (behind = on);
 /** Runs now and then again while the page is in front. */
 function useEvery(ms: number, job: () => unknown, key: string) {
   useEffect(() => {
     if (!key) return;
     void job();
-    const t = setInterval(() => document.visibilityState === "visible" && void job(), ms);
+    const t = setInterval(() => (behind || document.visibilityState === "visible") && void job(), ms);
     return () => clearInterval(t);
     // the job is described by its key
   }, [key, ms]);

@@ -1,12 +1,12 @@
 /** One agent: take a seat, or ask it one thing. Both are on the first screen. */
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { seatsLeft, toUnits, type Plan, type Reach } from "@jari/sdk";
+import { newCallWithin, nextCall, seatsLeft, toUnits, type Plan, type Reach } from "@jari/sdk";
 import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../ui/Seat";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Past } from "../ui/Past";
 import { Ratings, Score } from "../ui/Ratings";
-import { units, usd, whenIn } from "../data/format";
+import { clock, units, usd, whenIn } from "../data/format";
 import { errText, useCost } from "../data/chain";
 import { anyRows, chatPath, findAgent, isOurs, useNodes, type AgentRow } from "../data/nodes";
 import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nextSeat, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
@@ -16,12 +16,6 @@ import { Doing, Progress, Wrong, useRun } from "../ui/Run";
 import { SplitCard } from "../ui/SplitCard";
 
 export const LIMIT_PICK = LIMITS.map((l) => [l, l] as const);
-export const clock = (secs: number) => {
-  const d = Math.floor(secs / 86400);
-  const h = Math.floor((secs % 86400) / 3600);
-  const m = Math.floor((secs % 3600) / 60);
-  return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
-};
 export function useNow(everyMs = 1000) {
   const [now, set] = useState(nowSecs());
   useEffect(() => {
@@ -158,6 +152,11 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             ) : null}
             {!good || (rent && n < 2) ? null : ` Cancel returns the ${every}s that haven't begun.`}
           </p>
+          {r.card.trades && good && !away && !busy && !newCallWithin(r.card.trades, now, n * Number(plan.periodSecs)) ? (
+            <p className="j-short" role="status">
+              No new call in {n === 1 ? `this ${every}` : `these ${n} ${every}s`}. The next one is {whenIn(nextCall(r.card.trades, now))}.
+            </p>
+          ) : null}
           <Short reach={busy ? null : reach} trades={rent} />
           <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
             {away && !busy ? "Offline now" : busy ? <Doing r={doing} or={rent ? "Renting" : "Subscribing"} /> : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}

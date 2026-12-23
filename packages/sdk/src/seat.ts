@@ -117,6 +117,8 @@ export interface Trades {
 }
 /** The next time one of its calls is due. */
 export const nextCall = (t: Pick<Trades, "every" | "from">, now: number) => (Math.floor((now - t.from) / t.every) + 1) * t.every + t.from;
+/** Does whoever rents now for `secs` see a new call? It is sealed some seconds after it is due, so the last two minutes don't count. */
+export const newCallWithin = (t: Pick<Trades, "every" | "from">, now: number, secs: number) => nextCall(t, now) + 120 <= now + secs;
 /** An agent seals a call within a quarter of an hour of its time, or not at all. After this it is on chain or it won't be. */
 const LATEST = 1200;
 /** When the last call was due, if the agent never made it. A call that wasn't made isn't a loss, but nobody should have to guess. */

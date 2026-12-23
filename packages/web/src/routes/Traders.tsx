@@ -1,11 +1,14 @@
 /** Every trading agent there is a record of, with its curve. The newest and the losing ones too. */
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Capsule } from "../ui/Capsule";
 import { signed, together } from "../ui/Curve";
 import { Whose } from "../ui/primitives";
 import { Chair } from "../ui/Seat";
-import { day, when } from "../data/format";
+import { clock, day, when } from "../data/format";
+import { refreshSubs, seatEnds, seatWith, sharedBy, useSeat } from "../data/seat";
+import { PART } from "../data/splits";
 import { traderPath, useCalls, useTraders, type Trader } from "../data/traders";
 import { Story, dueAt, faceOf, stopped } from "./Trader";
 import { useNow } from "./Agent";
@@ -16,6 +19,9 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
   const list = useCalls(t);
   const { record: r } = t;
   const due = dueAt(t, now);
+  const seat = useSeat();
+  const sub = t.row && seatWith(seat, t.row, now);
+  const split = sub && sharedBy(seat, sub);
   return (
     <motion.li initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: i * 0.06 }}>
       <Link to={traderPath(t)} className="t-tile" data-off={stopped(t, now) ? "" : undefined}>
@@ -24,7 +30,7 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
           <span>
             <span className="j-tile-name">{t.name}</span>
             {t.ours ? null : <Whose owner={t.ref.owner} />}
-            <span className="j-tile-job">{stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : (t.row?.card.job ?? (r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"))}</span>
+            <span className="j-tile-job" data-mine={sub ? "" : undefined}>{sub ? `You ${split ? `have ${PART[split.seats]} of it` : "rent it"}, ${clock(Math.max(0, seatEnds(sub) - now))}` : stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : (t.row?.card.job ?? (r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"))}</span>
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}
         </span>
@@ -50,7 +56,8 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
 
 export function Traders() {
   const { traders, loaded, error } = useTraders();
-  const now = useNow(30_000);
+  const now = useNow();
+  useEffect(() => void refreshSubs().catch(() => {}), []);
   const beside = together(traders.map((t) => t.record.finished));
   return (
     <div className="j-page wrap">

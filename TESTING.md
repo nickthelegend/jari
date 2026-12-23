@@ -28,7 +28,7 @@ file says how and at which ledger).
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
 | `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server | `pnpm --filter @jari/web test` | nothing | **2/2** |
-| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet | **37/37**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
+| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet | **38/38**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
 | `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **7/7** |
@@ -43,7 +43,7 @@ file says how and at which ledger).
 Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed.
 `pnpm test` builds the workspace packages, then runs the seven unit suites (**341** tests). `pnpm test:testnet` runs the seven live
-suites one after the other, goes on when one fails, and says at the end which did. Of its **83** tests, 10 are skipped unless you have
+suites one after the other, goes on when one fails, and says at the end which did. Of its **84** tests, 10 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes for each (2).
 
 **GitHub Actions doesn't run while this repository is private.** CI was last green on Dec 22, at

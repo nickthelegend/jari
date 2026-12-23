@@ -32,5 +32,6 @@ export * from "./ask.js";
 export * from "./keep.js";
 export * from "./record.js";
 export * from "./recall.js";
+export * from "./feed.js";
 export * from "./split.js";
 export * from "./see-calls.js";

@@ -4,12 +4,11 @@ import { Link } from "react-router";
 import { Panel } from "./Drawer";
 import { Copy, Icon } from "./primitives";
 import { Chair } from "./Seat";
-import { short, units, usd } from "../data/format";
+import { clock, short, units, usd } from "../data/format";
 import { addrUrl } from "../data/recorded";
 import { errText } from "../data/chain";
 import { left, loadPlans, nowSecs, refreshLimits, refreshSubs, refreshWallet, seatEnds, sharedBy, takeBack, takeBackAlone, useSeat, wallet, type Limit } from "../data/seat";
 import { PART } from "../data/splits";
-import { clock } from "../routes/Agent";
 
 function OpenLimit({ l }: { l: Limit }) {
   const [busy, setBusy] = useState(false);
