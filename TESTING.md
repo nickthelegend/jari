@@ -9,25 +9,27 @@ file says how and at which ledger).
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **123/123** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **87/87** |
-| `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
+| `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused | `pnpm --filter @jari/node test:testnet` | the internet | **3 passed, 8 skipped.** Skipped is not passed; the two rows below are those 8 |
+| `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
+| `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **13/13** |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
 | `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **26/26** |
-| `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **9/9**, with a wallet that moves and a key that is refused; two more take 40 minutes each (`RUN_LONG=1`) |
+| `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **9 passed, 2 skipped**, with a wallet that moves and a key that is refused. The two skipped ones take 40 minutes each and run with `RUN_LONG=1` |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | The same between two installs of the server's containers, each with its own data | `bash deploy/check.sh sealed` | Docker, testnet, 45 minutes | sealed at the first ([`b19692eb`](https://stellar.expert/explorer/testnet/tx/b19692ebb241da285eb22aa8573f0adb126ffef5ba1945f84165075d4afced45)), which then refused to seal another; opened in time at the second ([`366fc34b`](https://stellar.expert/explorer/testnet/tx/366fc34b9dd85beb0c593a7e33c0522ecb20b61e563f0eff103cc761c39cd2ae)); none missed |
 | Three browsers split a trading agent: start, join, open, sell, buy, cancel, share | `pnpm test:browser` | testnet, Chrome | on every push: [`browser.yml`](.github/workflows/browser.yml) |
 | A stranger rents a trading agent and sees a call before its outcome | `pnpm record:rent` | testnet, both programs running, an hour | [`runs/rent-2026-12-22T18-06-22-570Z.json`](runs/rent-2026-12-22T18-06-22-570Z.json) |
 | A call that is never opened loses its whole size, and somebody else posts that | `pnpm record:miss`, and again with the owner's address after three and a half hours | testnet | [`runs/miss-2026-12-22T23-51-39-395Z.json`](runs/miss-2026-12-22T23-51-39-395Z.json) |
-| Both trading agents' records, worked out again | `pnpm verify:record` | nothing (no keys) | every seal, start, result and total agrees with the chain, and every price with the one Reflector published |
+| Our trading agents' records, worked out again | `pnpm verify:record` | nothing (no keys) | every seal, start, result and total agrees with the chain, and every price with the one Reflector published |
 | The same after a week, when public servers have dropped the events | `pnpm --filter @jari/sdk exec vitest run test/testnet/recall.test.ts` | testnet (read-only) | **7/7**: every call rebuilt from transactions alone, byte for byte; a gap closed; a copy without a loss refused; a call that can't be found is a hole, not a loss |
 | Proofreader accuracy | `pnpm proof` | the same model | **28/30** mistakes fixed, **9/10** correct sentences left alone (below) |
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the two tests that use them | **31/35** on Dec 23. The other 4 [can't run at today's price](#what-a-step-costs-and-what-it-did-on-the-dear-day) and end in an error |
+| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet | **35/35**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
-| `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet; `JARI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **8/8** |
+| `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
 | `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **7/7** |
 | Proof check | `pnpm verify` | nothing (no keys) | **243/243** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 41 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
@@ -37,11 +39,11 @@ file says how and at which ledger).
 | Hero run | `pnpm hero` | `pumasi-*` CLI identities, testnet USDC | Dec 17: [`runs/hero-2026-12-17T19-42-24-079Z.json`](runs/hero-2026-12-17T19-42-24-079Z.json) |
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
-All of it was run on Dec 22 2026 except the two rows dated Dec 17. On Dec 23 the unit suites, the live
-suites of the SDK, the trader, the CLI, the solver SDK and MCP, and the three `verify` scripts ran again, at
-[`ead6fc0`](https://github.com/nickthelegend/jari/commit/ead6fc0). `pnpm test` builds the workspace packages, then runs the
-six unit suites (**333** tests); `pnpm test:testnet` runs the seven live suites (**78** tests: 2 of them need an owner's Anthropic key, 2 need
-`RUN_LONG=1`). It stops after the first suite with a failure, which is the SDK's while storage is this cheap; each can be run alone.
+Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
+in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed.
+`pnpm test` builds the workspace packages, then runs the six unit suites (**333** tests). `pnpm test:testnet` runs the seven live
+suites one after the other, goes on when one fails, and says at the end which did. Of its **78** tests, 10 are skipped unless you have
+what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes for each (2).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so most live suites run by hand. Without a key it
@@ -75,7 +77,7 @@ behind it. Measured from a new clone on a Mac:
 | their account and plans are on testnet | 58 s | 41 s |
 
 GitHub's free minutes for this month ran out on Dec 22. So commit
-[`a7e9c1f`](https://github.com/nickthelegend/jari/commit/a7e9c1f) ran the same commands on a Mac on Dec 23 (macOS, Node 26, a new clone
+[`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc) ran the same commands on a Mac on Dec 23 (macOS, Node 26, a new clone
 with an empty package store): all of them passed. So did the three browsers, 7 of 7 (Node 22). Not run there: the Docker job, which last
 passed at [`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf).
 
@@ -111,7 +113,18 @@ Measured on Dec 22 2026 in GitHub Actions, inside the container we host, with a 
 | 2 processors, no graphics chip | 5.8 s | 12.0 s | 0.98 GB |
 | 1.5 processors | | 12.2 s | 1.00 GB |
 
-There it fixed 27 of the 30 sentences and left 9 of 10 alone: one fewer than on a Mac. Under five words a second, the agent's
+On the server where our agents run (2 processors, a limit of 1.5 GB), asked from outside on Dec 23 2026:
+
+| The model | The answer | First word | All of it | Memory |
+|---|---:|---:|---:|---:|
+| asleep: nobody asked for five minutes | 14 words | 9.4 s | 10.8 s | 0.08 GB until then |
+| asleep | 133 words | 12.7 s | 31.3 s | 0.08 GB until then |
+| awake | 14 words | 3.8 s | 5.3 s | 0.94 GB |
+| awake | 399 words | 4.0 s | 62.4 s | 0.95 GB |
+
+Whoever wakes it reads that it is waking up, and how long that took the last time.
+
+In GitHub Actions it fixed 27 of the 30 sentences and left 9 of 10 alone: one fewer than on a Mac. Under five words a second, the agent's
 page says so.
 
 ## What a step costs, and what it did on the dear day
@@ -141,7 +154,7 @@ follows the price, so the other columns are worked out from it, and `packages/sd
 faucet's 10,000: enough for every step above at 4,000. When a step needs more than a wallet has, the wallet gets a top-up first, from
 new faucet accounts that merge into it, at most four times.
 
-All three ways, on testnet that day (`pnpm --filter @jari/sdk exec vitest run test/testnet/fee-limit.test.ts test/testnet/top-up.test.ts`):
+All three ways, on testnet that day:
 
 | What happened | Charged | Transaction |
 |---|---:|---|
@@ -149,9 +162,16 @@ All three ways, on testnet that day (`pnpm --filter @jari/sdk exec vitest run te
 | 500 XLM asked: a fee bump | 435 | [3bc473cf](https://stellar.expert/explorer/testnet/tx/3bc473cf2790bb36e9c95f397a5bfad7ffa0e1725b3d4cf10b0f31c344b522cc) |
 | 500 XLM asked, and the wallet had 99: a top-up, then a fee bump | 435 | [e2a8f393](https://stellar.expert/explorer/testnet/tx/e2a8f3934e63f9f6442218d30e78806ec5d27929b784f2fb740f7b74c730b38b) |
 
-These four tests need a day like that one. On Dec 23 the largest file the network takes cost 1.74 XLM. So the three with a fee near 429 XLM
-end in an HTTP 500, because no file small enough to ask about costs that much, and the fourth expects a top-up that isn't needed. They
-fail the same way without our latest changes, at [`847febd`](https://github.com/nickthelegend/jari/commit/847febd).
+Nothing costs that much on a cheap day, so the tests of these three ways now offer it for a step that costs almost nothing. The network
+gives back what it doesn't use, and they run at any price (`pnpm --filter @jari/sdk exec vitest run test/testnet/fee-limit.test.ts
+test/testnet/top-up.test.ts`). On Dec 23:
+
+| What happened | Offered | Charged | Transaction |
+|---|---:|---:|---|
+| At the limit: an ordinary transaction | 429.4967295 | 0.0004724 | [bcbd8a29](https://stellar.expert/explorer/testnet/tx/bcbd8a2960d1aca52420de14f1f1cbc5c4051328b98226be6e3fc1f67997e328) |
+| Over it: a fee bump, paid once although the reply was thrown away | 429.4967396 | 0.0004824 | [183bfc55](https://stellar.expert/explorer/testnet/tx/183bfc55988c597f13219af896606e05db3c323dd0faf2fe44350a5e0386dcfc) |
+| The wallet had 99: a top-up first | 429.4967295 | 0.0004724 | [a4bf0bbe](https://stellar.expert/explorer/testnet/tx/a4bf0bbe4f153fc77c1750c659209423edc424f1d22d45eaf8834d4219ce87ad) |
+| The wallet had 20 and set a limit with 50 on top: a top-up first | 50.0459368 | 0.0396634 | [2a448ed9](https://stellar.expert/explorer/testnet/tx/2a448ed92335f57b7fcd1252dc82270be298605513969af38209927ff3b515b1) |
 
 **Paid ahead.** While it is cheap we paid for everything Jari has on the ledger, as far ahead as the network allows: until June
 20 2027. That is 449 entries, with our contracts' test USDC and Reflector's feed, for 1,423 test XLM (`pnpm extend:storage`,
@@ -174,8 +194,9 @@ The other steps, simulated by the network (`pnpm costs`) when a kilobyte cost 12
 
 **@jari/node live** (`packages/node/test/testnet`): opens a limit on chain; fixes a text and has a signature for exactly the
 words that came; stops halfway and pays for nothing after Stop; gives a payer who doesn't sign no more than 30 words; ends at the
-limit to the word and refuses the next question; closes, and the contract pays the signed total and returns the rest.
-
+limit to the word and refuses the next question; closes, and the contract pays the signed total and returns the rest. With the owner's key: eight questions at once stay under the day's
+limit, and once it is used up nobody is asked to pay. Without either: a public name or a
+redirect that leads to a private address is refused, and a public page is read no further than asked.
 
 **contracts** (`packages/contracts/*/src/test*.rs`; Soroswap factory, router and pairs and Blend v2 pool, factory,
 backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash-checked; nothing is mocked)
@@ -252,14 +273,10 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
 
 **live**
 - Many reads in one request agree with single reads; two hires in the same ledger from fresh wallets both go through.
-- `fee-limit`, on Dec 22: just under the limit a normal transaction offers all 429.50 XLM
-  ([`3457ed50…`](https://stellar.expert/explorer/testnet/tx/3457ed509e14b98bacdf8b2bc3078646a07395c86dce5dd366bd53a735a6d994),
-  370.01 charged); past it a fee bump pays 435.00, once, although the reply to the send was thrown away
-  ([`f2426f23…`](https://stellar.expert/explorer/testnet/tx/f2426f23a1e23089c80ef06dac573a6dd31d75297a0598caf087e0dbba8d7fbd));
-  a wallet with 99 XLM gets one top-up first and then pays inside a fee bump. It can't run while storage is cheap.
-- Deployed contracts return typed records (registry solvers with `run_by_team`, intents wiring to Soroswap and Blend, the settled hero intent, budget caps); the market contract builds the same commitment bytes as the SDK; over-cap spends and bids on a settled intent come back as named errors; `readEvents` decodes the hero's post, two bids and settle; one real tx (`budget.fund` sent by the deployer, signed by the owner only through a V2 auth entry) and its refusal without the owner's signature.
+- `fee-limit` and `top-up`: the three ways above, to the stroop, and the wallet pays exactly what the network says it charged.
+- Deployed contracts return typed records (registry solvers with `run_by_team`, intents wiring to Soroswap and Blend, the settled hero intent, budget caps); the market contract builds the same commitment bytes as the SDK; over-cap spends and bids on a settled intent come back as named errors; `readEvents` decodes the hero's post, two bids and settle; one real tx (`budget.fund` sent by somebody else, signed by the owner only through a V2 auth entry) and its refusal without the owner's signature.
 - The live router equals our math on 1-, 2- and 3-hop paths now; for both recorded settles, the plan the winning solver settled with predicted the on-chain `delivered` exactly.
-- Agent: a real MPP Charge round trip (402, signed USDC SAC transfer from Ava, 200 with a receipt whose tx is `successful` on Horizon); the agent server's health against the deployed contracts; what Ava is told about providers and about a job, equal to the registry and the escrow contract; a paid call naming the revoked v1 budget refused before any 402; the 402 for the registered price; work on another provider's job refused after an on-chain check.
+- Agent: a real MPP Charge round trip (402, signed USDC SAC transfer from a new wallet, 200 with a receipt whose tx is `successful` on Horizon); the agent server's health against the deployed contracts; what Ava is told about providers and about a job, equal to the registry and the escrow contract; a paid call naming the revoked v1 budget refused before any 402; the 402 for the registered price; work on another provider's job refused after an on-chain check.
 - MCP: the built stdio server lists 14 tools (no `revoke_budget` without the owner role), `list_providers` and `list_plans` read testnet, and a money tool without a key answers `Setup required: JARI_BUYER_SECRET`.
 
 **pnpm verify** also covers every `runs/e2e-*.json`: each escrow job's released / refunded / fee amounts against its milestones (and that they sum to the total), every Relay settle's royalty = delta x bps / 10000 against the settle's Horizon transfers, the channel's settled total and refund, the subscription refund, the purchase key against `key_hash` and the ciphertext against `ct_hash`, the yield split, the revoked budget at zero, and `verify:job` re-running every recorded verifier check from `runs/content`.
