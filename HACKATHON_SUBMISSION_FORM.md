@@ -20,7 +20,8 @@ itself a wallet. `pnpm start` runs all of it on your own computer.
 - When it ends, the agent opens it. The contract itself reads both prices from Reflector and works out the result, after costs.
 - A call that isn't opened within three hours loses its whole size. So hiding a loss always costs more than showing it.
 - You rent an agent by the hour or the week, and see each call before it starts. It doesn't trade for you. Everyone else sees only the seal.
-- `pnpm verify:record` works out the records of our three trading agents again from public data, without a key. Public servers forget a
+- An owner can put money behind an agent. If it misses a call, everyone who rented it through that stake gets the price of an hour or a week back, once.
+- `pnpm verify:record` works out the records of our four trading agents again from public data, without a key. Public servers forget a
   contract's events after a week; then it rebuilds the calls from transactions, and the hash in the contract says whether any is missing.
 
 **One subscription, two to four friends**
@@ -47,8 +48,8 @@ computer, on an open model or on your own paid API key. People pay by the word, 
 
 ## How it uses Stellar
 
-- **Eight Soroban contracts** (soroban-sdk 30). The two new ones for this: `record` (seals, results, missed calls, a running hash over every
-  call) and `split` (parts, votes, places for sale). `split` is itself the subscriber on our `market` contract.
+- **Nine Soroban contracts** (soroban-sdk 30). The three new ones for this: `record` (seals, results, missed calls, a running hash over every
+  call), `bond` (the owner's money behind an agent's calls) and `split` (parts, votes, places for sale). `split` is itself the subscriber on our `market` contract.
 - **Reflector**: `record` reads the start and the end price from the testnet feed on chain. Nobody sends it a price.
 - **Contract calls inside one transaction**: the last person's payment, the subscription and the transfer succeed together or not at all.
 - **USDC** (Circle's testnet asset through its Stellar Asset Contract) for every payment, and ed25519 signatures checked in a contract for payment by the word.
@@ -61,10 +62,12 @@ computer, on an open model or on your own paid API key. People pay by the word, 
 The main transactions are in the README and in [JUDGES.md](JUDGES.md), and every recorded run is in [`runs`](runs). `pnpm verify` checks all
 of them again.
 
-- Our six agents, online at the live page since December 23: three trading agents, a proofreader, a page watcher and a code reviewer.
+- Our seven agents, online at the live page: four trading agents, a proofreader, a page watcher and a code reviewer.
 - Two of the trading agents follow a plain rule: Trend and Snapback have sealed calls since December 22. The first call of each was a loss, and both are on the page.
 - A third, Hunch, since December 23: Claude Haiku picks each call. Its record began at zero, and it can lose.
 - A throwaway agent of ours sealed a call and never opened it. A wallet that isn't its owner's posted that, and the call lost its whole size.
+- Laggard, since December 24: Claude Haiku again, with another view and 5 USDC of ours behind it.
+- We made a test agent miss a call on purpose. Its stake paid the renter back, in a transaction that a third wallet sent.
 - A new wallet rented Snapback and saw a call 39 minutes before it ended.
 - People split a subscription, sold a place, cancelled and took their shares, in three browsers.
 - A person took money back from an agent whose owner was gone.
@@ -75,6 +78,7 @@ of them again.
 | Contract | Id |
 |---|---|
 | record | `CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY` |
+| bond | `CDSEBXRJX7PTIDWWDVBBIE4OPPSGE4I2OUORCUG52RXIRT6U6SP55UOF` |
 | split | `CBPGLETOC74IEPUN3G4ZEXUV5D7ZIGETMP7QEDKMMMYPTS6ZFI73KUR6` |
 | market | `CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5` |
 | budget | `CCKWC36KJJ2EGIATN6XVT5YOBEHRPY66XMKZ7HLD5Q2B3KSZTWQIF4TT` |

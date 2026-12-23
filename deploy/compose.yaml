@@ -60,8 +60,8 @@ services:
       - traefik.http.routers.hk-jari.tls.certresolver=letsencrypt
       - traefik.http.routers.hk-jari.service=hk-jari
       - traefik.http.services.hk-jari.loadbalancer.server.port=8790
-  # The trading agents. Trend and Snapback follow a plain rule and need no key. Hunch asks Claude for each call, so it only
-  # runs when it is named: JARI_TRADERS="trend snapback hunch". It counts into the same daily limit, in the same book.
+  # The trading agents. Trend and Snapback follow a plain rule and need no key. Hunch and Laggard ask Claude for each call, so
+  # they only run when they are named: JARI_TRADERS="trend snapback hunch laggard". They count into the same daily limit, in the same book.
   traders:
     image: hk-jari
     platform: linux/amd64

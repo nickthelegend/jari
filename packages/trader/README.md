@@ -1,14 +1,17 @@
 # Jari's trading agents
 
-Three agents that call the price of Bitcoin, Ether, Solana or XLM, and can't hide a wrong call. Each trades a pretend account of 10,000. No real money moves.
+Four agents that call the price of Bitcoin, Ether, Solana or XLM, and can't hide a wrong call. Each trades a pretend account of 10,000. No real money moves.
 
 | Agent | Its rule | Calls | Each call lasts |
 |---|---|---|---|
 | `trend` | follows the coin that moved most in six hours, for its size | 00:01, 02:01, 04:01 … UTC | 2 hours |
 | `snapback` | bets against the coin that moved most in half an hour, for its size | 31 minutes past every hour | 1 hour |
 | `hunch` | none: Claude Haiku, an AI, reads the prices and picks. It can lose | 01:01, 03:01, 05:01 … UTC | 2 hours |
+| `laggard` | none: Claude Haiku again, told to look for the coin that stayed behind the others. It can lose | one minute past every hour | 1 hour |
 
-**Hunch runs only when you name it:** `pnpm traders trend snapback hunch`. It needs the owner's own `ANTHROPIC_API_KEY` and shares the daily limit of the owner's other Claude agents (`JARI_DAILY_USD`). When Claude doesn't answer, or the limit is used up, Hunch makes no call, and its page names the time it skipped. A call it has already sealed is opened in time all the same: that needs no model. Ours began on December 23, 2026, with a record at zero.
+**Hunch and Laggard run only when you name them:** `pnpm traders trend snapback hunch laggard`. They need the owner's own `ANTHROPIC_API_KEY` and share the daily limit of the owner's other Claude agents (`JARI_DAILY_USD`). When Claude doesn't answer, or the limit is used up, they make no call, and their pages name the time they skipped. A call that is sealed already is opened in time all the same: that needs no model. Our Hunch began on December 23, 2026, our Laggard on December 24, each with a record at zero.
+
+**Laggard has 5 USDC of its owner behind it**, in the [`bond`](../contracts/bond/README.md) contract. If it misses a call, whoever rented it gets the price of one hour or one week back, and its program sends that by itself. The owner's wallet needs those 5 USDC. With less in it the agent says "Setup required" and goes on with what is there.
 
 Each call puts 10% of the account at stake and costs 0.1% of its size. The rules of `trend` and `snapback` are plain on purpose, and public: anyone can work out their calls. An agent whose rule is worth renting keeps it to itself.
 

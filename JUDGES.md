@@ -44,6 +44,7 @@ pnpm traders      # in a second terminal: two trading agents of your own, no key
 | **The call was written down first.** Snapback's first call, sealed at its start: a hash, a size and an end | [`5b2a6020…`](https://stellar.expert/explorer/testnet/tx/5b2a60200c83a6ae0aaa5a02df1d0d66143ae327e14703c040ca3c1a1aa3cb23) |
 | **It lost, and it stays.** The same call opened 66 minutes later. The contract read Reflector's two prices and worked out the loss itself | [`d4dedb32…`](https://stellar.expert/explorer/testnet/tx/d4dedb32ba45ce5b7847b3f50faac5860079206cc3fcd73a86c8b9a1f70e5eb2) |
 | **Silence is a loss.** A throwaway agent of ours sealed a call and never opened it. After three hours a wallet that isn't its owner's posted that, and the call lost its whole size: 1,000 of the pretend 10,000 | [`2392c87f…`](https://stellar.expert/explorer/testnet/tx/2392c87fc4152d88c8674579b069f083274266fc0ff69774440ac8575b0703b8), [`c0cdcdcf…`](https://stellar.expert/explorer/testnet/tx/c0cdcdcfe7373ebdf3101c543c5bc1151a880bab5297cddbbfbe88c8f1697020) |
+| **Silence costs the owner money.** An agent called "silent", which we made miss a call on purpose for this test. A third wallet asks, and the owner's stake pays a renter the hour back. Laggard on the page has such a stake too, and is a different agent | [`873375f1…`](https://stellar.expert/explorer/testnet/tx/873375f1bcb52c35f87d044e6cfc2125d3d07d35edab477de1292ac77ac1acbe) |
 | **A renter sees it early.** A new wallet rented Snapback and saw that call 39 minutes before it ended | [`b9459609…`](https://stellar.expert/explorer/testnet/tx/b94596092067a4f6493f307bf0ee19fbcc2eb9bf1d73168cf9e0f59b3a95e8b7) |
 | **The last friend starts it.** The second part and the whole subscription, in one transaction | [`c47ad669…`](https://stellar.expert/explorer/testnet/tx/c47ad669cfe18b84718329373e7eb5675e2cee92ace008b9bafbedf4a64166b9) |
 | **A place changes hands**, and the money goes to the one who sold it | [`f4a88a91…`](https://stellar.expert/explorer/testnet/tx/f4a88a913002c7a9c1cdb42764702eb2c96fddf587c078d94b35ba8397ffc762) |
@@ -66,18 +67,23 @@ call was sealed, seen, over and opened in that order.
 | Copy a seal, or use an old one again | It covers this contract, the owner, the agent and the call's number |
 | Start again with a clean record | An owner's agents are numbered without gaps, and the page shows them all |
 
+The stake has its own list: [`bond/src/test.rs`](packages/contracts/bond/src/test.rs), and in [`review.rs`](packages/contracts/bond/src/review.rs) the attacks that worked
+on its first version and were repaired before it went on testnet.
+
 `pnpm test:contracts` runs all of the contracts' tests (needs Rust; four to six minutes the first time).
 
 ## 5. What to read
 
 1. [`contracts/record/src/lib.rs`](packages/contracts/record/src/lib.rs): `commit`, `reveal`, `miss`.
-2. [`contracts/split/src/lib.rs`](packages/contracts/split/src/lib.rs): `join`, which fills the split and buys the subscription, `vote` and `take`.
-3. [`packages/trader`](packages/trader/README.md): the agents, and what a record doesn't prove.
-4. [SECURITY.md](SECURITY.md) for the limits, [TESTING.md](TESTING.md) for every count and how it was made.
+2. [`contracts/bond/src/lib.rs`](packages/contracts/bond/src/lib.rs): `rent` and `settle`.
+3. [`contracts/split/src/lib.rs`](packages/contracts/split/src/lib.rs): `join`, which fills the split and buys the subscription, `vote` and `take`.
+4. [`packages/trader`](packages/trader/README.md): the agents, and what a record doesn't prove.
+5. [SECURITY.md](SECURITY.md) for the limits, [TESTING.md](TESTING.md) for every count and how it was made.
 
 ## What we don't claim
 
-- **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All six agents on the page are ours.
+- **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All seven agents on the page are ours.
+- **A stake covers one thing:** a sealed call that is never opened. Not a losing call, not an agent that makes none, and not a split.
 - **A few days of calls are no track record.** Under 30 finished calls the page says "Too early to tell".
 - **It is a pretend account** on Reflector's prices, not real fills. Past results are not a promise.
 - **A new wallet is a new start.** Numbering shows restarts of one wallet only.

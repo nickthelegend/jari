@@ -2,7 +2,7 @@
 
 Two containers: `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at most, no public web app), and the trading agents beside it, which nobody outside can reach. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
 
-Two settings aren't secret and go in `deploy/.env`, beside `compose.yaml`: `JARI_MEM`, the most memory for the agents, and `JARI_TRADERS`, which trading agents run. Left out, that is `trend snapback`. `trend snapback hunch` adds Hunch, which asks Claude for every call and doesn't start without the key.
+Two settings aren't secret and go in `deploy/.env`, beside `compose.yaml`: `JARI_MEM`, the most memory for the agents, and `JARI_TRADERS`, which trading agents run. Left out, that is `trend snapback`. `trend snapback hunch laggard` adds two that ask Claude for every call and don't start without the key. Laggard also puts 5 test USDC from the owner's wallet behind its calls.
 
 **Leave `JARI_MEM` at 1536m or more.** The open model's file has to fit in memory beside everything else in the container. If it doesn't, the disk is read without end, for every other app on the server too, and answers become ten times slower.
 

@@ -1,0 +1,44 @@
+{
+ "kind": "jari-stake",
+ "network": "testnet",
+ "at": "2026-12-23T22:41:35.149Z",
+ "note": "Recorded by scripts/record-stake.ts: a throwaway agent of ours with real test USDC behind it sealed one call and never opened it. A wallet that has nothing to do with it had both renters paid.",
+ "bond": "CDSEBXRJX7PTIDWWDVBBIE4OPPSGE4I2OUORCUG52RXIRT6U6SP55UOF",
+ "record": {
+  "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+  "owner": "GAJSW7C4IC5M7GUM3DEYJG6ZRTSHKSRFBKF4PFGQWGHBLPFJZXSQS5IN",
+  "n": 0
+ },
+ "stranger": "GBKBKZESUH6BJFN65V6LOAYNTI4QPJKZJ4TRRD5RLF2FSX5PPWE2X2KD",
+ "call": {
+  "index": 0,
+  "seal": "da79705c7c8200fd79990309cc14469c9534af1cfd566dd8d94f9a71249222ab",
+  "startsAt": "2026-12-23T19:10:00.000Z",
+  "endsAt": "2026-12-23T19:40:00.000Z",
+  "openBy": "2026-12-23T22:40:00.000Z",
+  "commitTx": "cca3a51546ddfe5afd6c9c6c1a2b76e86cb2e9a92888848bc4d933667983b5e0",
+  "missTx": "873375f1bcb52c35f87d044e6cfc2125d3d07d35edab477de1292ac77ac1acbe"
+ },
+ "stake": {
+  "before": "10000000",
+  "after": "8000000"
+ },
+ "paid": [
+  {
+   "rental": "82",
+   "renter": "GDTVLVHMJ2LYPWZ66LL3BFYDPOROXO5AC3CW2XAHHA4WTKC6TM4Q5SLH",
+   "usdc": "1000000",
+   "before": "2047786364",
+   "after": "2048786364",
+   "tx": "873375f1bcb52c35f87d044e6cfc2125d3d07d35edab477de1292ac77ac1acbe"
+  },
+  {
+   "rental": "83",
+   "renter": "GB6LGGUKU4YB66Y52QY5W6ARFR6JJ4FWRNGGXGAQX3IPHEF73ULY76YW",
+   "usdc": "1000000",
+   "before": "2047778948",
+   "after": "2048778948",
+   "tx": "852cb92b19e546f04a1915cd697e1da19486fab33bd7834fc26a4dbe6a073e29"
+  }
+ ]
+}
