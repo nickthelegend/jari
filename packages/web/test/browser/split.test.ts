@@ -119,6 +119,11 @@ describe("splitting a trading agent", () => {
   it("a friend joins on a phone, and it is full for both", async () => {
     ben = await person("ben", 390, 844);
     await ben.goto(link);
+    await ben.getByRole("button", { name: /^I'm in/ }).waitFor({ timeout: 90_000 });
+    // where a friend pays, too
+    const owner = agent.split("/").at(-2)!;
+    expect((await ben.locator(".s-what .whose").innerText()).split(/\s+/).join(" ")).toBe(`${owner.slice(0, 4)}…${owner.slice(-4)} Not listed`);
+    expect(await ben.locator(".s-what").getByTitle(owner).count()).toBe(1);
     await press(ben, /^I'm in/);
     await says(ben, "Everyone's in.", 180);
     await says(ana, "Everyone's in.");
@@ -176,6 +181,7 @@ describe("splitting a trading agent", () => {
     expect(await dan.getByText(/computer is off|Offline now/).count()).toBe(0);
     await ben.goto(`${site}/split`);
     await ben.getByRole("heading", { name: "Pick an agent to split" }).waitFor();
+    await ben.locator(".s-list").getByTitle(agent.split("/").at(-2)!).first().waitFor({ timeout: 60_000 });
     expect(await ben.locator(".s-list a[href*='#split']").count()).toBe(0);
 
     await press(cy, /^Leave/);
