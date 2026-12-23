@@ -1,5 +1,5 @@
 /**
- * Copies the public events of our two trading records into this repository, so that the page and `pnpm verify:record` need not look
+ * Copies the public events of our trading records into this repository, so that the page and `pnpm verify:record` need not look
  * them up one by one: public servers drop events after about a week. The copy folds to the hash on chain or isn't written, and it
  * is checked again wherever it is used. An open call is in it only as its seal. An old copy is slower, not wrong.
  *

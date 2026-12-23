@@ -1,0 +1,13 @@
+{
+ "how": "pnpm record:save",
+ "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+ "n": 2,
+ "events": [
+  {
+   "kind": "commit",
+   "data": "AAAAEAAAAAEAAAAGAAAAAwAAAAAAAAANAAAAIMDVleEU7jsiWxXjGMwYAtffRx/uIaRbDzjQ9noxPsWwAAAABQAAAAJUC+QAAAAABQAAAABrK1WjAAAABQAAAABrK1eoAAAABQAAAABrK3PI",
+   "tx": "a656bd7088443d160c7a873a5ab988b0cf0b97b6d1ff91d0d7f8fcb0d7919bad",
+   "ledger": 6395685
+  }
+ ]
+}

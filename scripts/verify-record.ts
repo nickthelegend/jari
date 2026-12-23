@@ -2,7 +2,7 @@
  * Works out a trading agent's record again from public data, with no key: every seal, every start, every result and the
  * totals. Both prices of every call are looked up in the transactions with which Reflector published them.
  *
- *   pnpm verify:record                       # Jari's own two agents
+ *   pnpm verify:record                       # Jari's own agents
  *   pnpm verify:record <owner> [url]         # another owner's
  *
  * Public servers drop events after about a week. Older ones come from a copy: ours is in this repository, and every owner's
