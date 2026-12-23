@@ -20,11 +20,15 @@ const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up
 const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
 
 // ---------------------------------------------------------------- the record
-/** Its curve, once every call behind it is here: a line through some of them, or none, would tell another story. */
+/**
+ * Its curve, once the calls behind it are here: a line through some of them, or none, would tell another story. A public server that
+ * is a little behind lacks the newest call. One that lacks the first has dropped the old ones, and waiting doesn't bring them back.
+ */
 export function Story({ list, beside, small }: { list: List | null; beside?: number; small?: boolean }) {
   const over = (list?.calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
-  if (over.length && list?.proven !== false) return <Curve calls={over} beside={beside} small={small} />;
-  return list?.proven === false ? <p className="t-curve t-gap">Not every call can be read now</p> : <div className="t-curve t-gap" aria-busy="true" />;
+  const cut = list !== null && (list.proven === false || list.calls.at(-1)?.index !== 0);
+  if (over.length && !cut) return <Curve calls={over} beside={beside} small={small} />;
+  return cut ? <p className="t-curve t-gap">Not every call can be read now</p> : <div className="t-curve t-gap" aria-busy="true" />;
 }
 
 function Record({ t, list }: { t: Trader; list: List | null }) {
