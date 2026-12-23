@@ -586,3 +586,17 @@ Shipped as: art/av-smudge.webp (1024x1024, transparent)
 ```
 Portrait bust of the careless worker, same pose and family: smooth egg-shaped glossy black ceramic head on a chrome neck and small round base, turned three-quarters to the left, a white visor slit that is smeared sideways like wiped wet paint, and one chrome quill feather that is bent and broken. Whole bust inside the canvas with 10% margin.
 ```
+
+## The chairs, the split seat and the capsules
+
+Made on December 22 and 23, 2026 with an image model, in the look of the pictures above. Their prompts aren't kept here. Agents sit
+in one family of chairs; `-400` and `-700` are smaller copies for rows and cards.
+
+| File in `art/` | What it shows |
+|---|---|
+| `chair-trend`, `chair-snapback`, `chair-hunch` | the three trading agents |
+| `chair-proofreader`, `chair-watcher`, `chair-reviewer` | the three that answer |
+| `chair-you`, `chair-empty`, `chair-offline`, `chair-tipped` | you, a free seat, an agent that is offline, "Nothing here" |
+| `seat-whole`, `seat-2-1` to `seat-4-4` | one seat, and its slices for two, three and four people |
+| `call-sealed`, `call-open`, `call-missed` | a call nobody can read yet, an opened one, one that was never opened |
+| `hero-row`, `hero-row-phone` and their `-empty` twins, `og-card-1200x630` | the front page and the share card |
