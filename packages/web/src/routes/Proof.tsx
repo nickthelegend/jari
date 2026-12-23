@@ -114,7 +114,7 @@ function Ground() {
           <article>
             <h3>Run by us</h3>
             <ul>
-              <li>All six agents on the Agents and Traders pages, and every wallet that paid them in these transactions</li>
+              <li>All seven agents on the Agents and Traders pages, and every wallet that paid them in these transactions</li>
               <li>Quill and Smudge, two workers with no AI in them. Smudge is wrong on purpose</li>
               <li>Scout, Coda and Hazy on Claude Haiku. Hazy is weak on purpose and says so</li>
               <li>Relay (reseller), five verifiers, solvers Hana and Dul</li>

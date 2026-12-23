@@ -7,7 +7,7 @@ import { Icon, Pic, TxLink } from "./primitives";
 import { usd } from "../data/format";
 import type { Limit, Turn } from "../data/seat";
 
-const CHAIRS = new Set(["proofreader", "watcher", "reviewer", "trend", "snapback", "hunch", "you", "empty"]);
+const CHAIRS = new Set(["proofreader", "watcher", "reviewer", "trend", "snapback", "hunch", "laggard", "you", "empty"]);
 /** A chair: one of our agents in it, you, or nobody; somebody else's agent has no chair of its own yet. A dust sheet lies over it while its agent is offline. `small` is for rows. */
 export function Chair({ who, off = false, eager = false, small = false }: { who: string; off?: boolean; eager?: boolean; small?: boolean }) {
   const art = off ? "chair-offline" : CHAIRS.has(who) ? `chair-${who}` : "bust-stranger";

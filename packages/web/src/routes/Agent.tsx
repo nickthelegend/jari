@@ -12,6 +12,7 @@ import { anyRows, chatPath, findAgent, isOurs, useNodes, type AgentRow } from ".
 import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nextSeat, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
 import { PART, splitPath } from "../data/splits";
 import { outOfReach, useReach } from "../data/reach";
+import { coverOf, recordRef, useStake } from "../data/bond";
 import { Doing, Progress, Slow, Wrong, useRun } from "../ui/Run";
 import { SplitCard } from "../ui/SplitCard";
 
@@ -84,7 +85,9 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
   const good = plan && plan.provider === r.owner.address;
   const away = r.card.state !== "online";
   const mine = seatWith(seat, r, now);
-  const fee = useCost(good && !mine && !busy && !away ? `seat:${plan.id}:${n}` : null, () => seatOp(plan!.id, n));
+  const stake = useStake(rent ? recordRef(r) : null);
+  const cover = good ? coverOf(r, stake, plan) : null;
+  const fee = useCost(good && !mine && !busy && !away ? `seat:${plan.id}:${n}:${Boolean(cover)}` : null, () => seatOp(plan!.id, n, cover));
   const reach = useReach(fee, good ? plan.pricePerPeriod * BigInt(n) : 0n);
   if (mine) {
     const split = sharedBy(seat, mine);
@@ -153,13 +156,14 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             ) : null}
             {!good || (rent && n < 2) ? null : ` Cancel returns the ${every}s that haven't begun.`}
           </p>
+          {stake?.stake && good ? <p className="j-cover">{cover ? `Miss a call and you get ${every === "hour" ? "an hour" : "a week"}'s price back, once.` : "All of its stake covers others now. This rental wouldn't be covered."}</p> : null}
           {r.card.trades && good && !away && !busy && !newCallWithin(r.card.trades, now, n * Number(plan.periodSecs)) ? (
             <p className="j-short" role="status">
               No new call in {n === 1 ? `this ${every}` : `these ${n} ${every}s`}. The next one is {whenIn(nextCall(r.card.trades, now))}.
             </p>
           ) : null}
           <Short reach={busy ? null : reach} trades={rent} />
-          <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run((step) => subscribe(r, plan!, n, step))}>
+          <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run((step) => subscribe(r, plan!, n, step, cover))}>
             {away && !busy ? "Offline now" : busy ? <Doing r={doing} or={rent ? "Renting" : "Subscribing"} /> : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
           </button>
           <Most usdc={rent ? undefined : total === null ? "…" : usd(total, 2)} fee={fee} />

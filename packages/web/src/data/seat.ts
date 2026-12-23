@@ -170,7 +170,7 @@ export async function paying<T>(step: (s: Step) => void, job: () => Promise<T>):
 export const tooDear = (e: unknown) => e instanceof JariError && e.detail.stage === "fee";
 /** Someone with USDC, for asking the network what a step costs before the person has a wallet. Nothing is signed or sent. */
 export const ASKING = D.accounts.owner as string;
-export const seatOp = (plan: bigint, periods: number) => P.market.op("subscribe", P.market.subscribeArgs(ASKING, plan, periods));
+export const seatOp = (plan: bigint, periods: number, cover: { owner: string; n: number } | null = null) => (cover ? P.bond!.rentOp(ASKING, { ...cover, plan, periods }) : P.market.op("subscribe", P.market.subscribeArgs(ASKING, plan, periods)));
 export const limitOp = (r: AgentRow, usdc: string) => P.market.op("open_channel", P.market.openChannelArgs({ payer: ASKING, ...limitTerms(r, toUnits(usdc), "11".repeat(32)) }));
 
 // ---------------------------------------------------------------- limits (pay as you go)
@@ -322,9 +322,11 @@ export function nextSeat(s: Seat, r: AgentRow, now = nowSecs()): number | null {
 
 /** When this visitor last paid for a seat, so that what they paid for can be shown to them. */
 export let paidAt = 0;
-export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: (s: Step) => void): Promise<string> {
+/** `cover`: the agent in the bond contract, when a missed call pays this rental back. The contract refuses it if that isn't so any more, and then nothing is paid. */
+export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: (s: Step) => void, cover: { owner: string; n: number } | null = null): Promise<string> {
   const trades = Boolean(r.card.trades);
   const { hash } = await buy(`seat/${plan.id}/${periods}`, {
+    terms: () => cover,
     ready: async () => {
       await readyWallet(plan.pricePerPeriod * BigInt(periods), step);
       await stillOnline(r);
@@ -335,9 +337,11 @@ export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: 
       if (seatWith({ ...state, subs: all.filter((s) => s.subscriber === wallet().publicKey()) }, r)) return { hash: "" };
       if (nextSeat(state, r) !== null) throw new Error("Someone just took the last seat. Nothing was paid.");
     },
-    pay: async () => {
+    pay: async (cover) => {
       step({ id: "seat", note: trades ? "Renting it" : "Taking your seat" });
-      return paying(step, () => P.market.subscribe(wallet(), plan.id, periods));
+      return paying(step, () => (cover ? P.bond!.rent(wallet(), { ...cover, plan: plan.id, periods }) : P.market.subscribe(wallet(), plan.id, periods))).catch((e) => {
+        throw e instanceof JariError && e.detail.name === "NoCover" ? new Error("Someone was faster, and its stake covers no more rentals now. Nothing was paid.") : e;
+      });
     },
     show: (tx: { hash: string }) => step({ id: "seat", note: trades ? "You rent it" : "Your seat", ok: true, ...(tx.hash && { hash: tx.hash }) }),
   });

@@ -69,7 +69,19 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
         <p>
           They follow a written rule. Both take the coin, of BTC, ETH, SOL and XLM, that moved furthest for its size. Trend looks at six hours and calls that it goes on. Snapback looks at half an hour and calls that part of it comes back.
         </p>
-        <p>Anyone can work that out alone. Hunch has no rule: Claude Haiku picks each call.</p>
+        <p>Anyone can work that out alone. Hunch and Laggard have no rule: Claude Haiku picks each call. Hunch takes the clearest move, Laggard the coin that is behind the others.</p>
+      </>
+    ),
+  },
+  {
+    id: "stake",
+    title: "At stake",
+    body: (
+      <>
+        <p>
+          Laggard's owner keeps 5 USDC in the <C k="bond">bond contract</C>. If it misses a call, everyone who rented it then gets the price of one hour or one week back. Once for a rental, however many calls it misses.
+        </p>
+        <p>Splits aren't covered. A rental made past this page isn't either. An agent that makes no call at all has missed none.</p>
       </>
     ),
   },

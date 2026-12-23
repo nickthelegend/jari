@@ -7,8 +7,10 @@ import { Capsule } from "../ui/Capsule";
 import { Curve, moved, signed, type Beside } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
-import { clock, day, when } from "../data/format";
+import { clock, day, usd, when } from "../data/format";
 import { refreshSubs, seatWith, useSeat } from "../data/seat";
+import { takeBack, useOwed, useStake } from "../data/bond";
+import { Doing, Progress, useRun } from "../ui/Run";
 import { Live, coinLine, price } from "../ui/Live";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
 import { SplitCard } from "../ui/SplitCard";
@@ -229,6 +231,32 @@ export function TraderLine({ t, now }: { t: Trader; now: number }) {
   );
 }
 
+/** The money its owner loses to its renters when it misses a call. An agent without any says nothing about it. */
+export function Stake({ t }: { t: Trader }) {
+  const s = useStake(t.ref);
+  return s?.stake ? <span className="j-tag t-stake">{usd(s.stake, 2)} USDC at stake</span> : null;
+}
+/** A call was missed while this visitor rented it, and the owner's program hasn't sent the money yet. */
+function Owed({ t }: { t: Trader }) {
+  const doing = useRun();
+  const [o] = useOwed(t, useStake(t.ref));
+  const [got, setGot] = useState<string | null>(null);
+  if (!o && !got) return null;
+  return (
+    <section className="j-seat t-owed" aria-label="Your money back">
+      <h2>{got ? "Your money is back." : "It missed a call you rented."}</h2>
+      {o ? (
+        <button type="button" className="btn btn-xl btn-primary" aria-busy={doing.busy} disabled={doing.busy} onClick={() => void doing.run(async (step) => setGot(await takeBack(o.sub, step)))}>
+          {doing.busy ? <Doing r={doing} or="Getting it back" /> : `Take ${usd(o.amount, 2)} USDC back`}
+        </button>
+      ) : (
+        <TxLink hash={got!} label="Stellar" />
+      )}
+      {o ? <Progress r={doing} /> : null}
+    </section>
+  );
+}
+
 function Rent({ t }: { t: Trader }) {
   const { row } = t;
   const terms = useTerms(true);
@@ -294,6 +322,7 @@ export function TraderPage() {
           <div className="j-line">
             {row ? <State s={row.card.state} /> : null}
             {t.ours ? <span className="j-tag">Ours</span> : <Whose owner={owner} link />}
+            <Stake t={t} />
             {r.firstAt ? <span className="j-fine">Since {day(r.firstAt)}</span> : null}
             {row && row.card.model.id !== "own" ? <span className="j-fine">{row.card.model.name}</span> : null}
           </div>
@@ -308,6 +337,7 @@ export function TraderPage() {
       </div>
       <aside className="t-side">
         <div>
+          <Owed t={t} />
           <Rent t={t} />
         </div>
       </aside>

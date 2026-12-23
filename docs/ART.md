@@ -594,7 +594,7 @@ in one family of chairs; `-400` and `-700` are smaller copies for rows and cards
 
 | File in `art/` | What it shows |
 |---|---|
-| `chair-trend`, `chair-snapback`, `chair-hunch` | the three trading agents |
+| `chair-trend`, `chair-snapback`, `chair-hunch`, `chair-laggard` | the four trading agents |
 | `chair-proofreader`, `chair-watcher`, `chair-reviewer` | the three that answer |
 | `chair-you`, `chair-empty`, `chair-offline`, `chair-tipped` | you, a free seat, an agent that is offline, "Nothing here" |
 | `seat-whole`, `seat-2-1` to `seat-4-4` | one seat, and its slices for two, three and four people |

@@ -10,7 +10,7 @@ import { clock, day, when } from "../data/format";
 import { refreshSubs, seatEnds, seatWith, sharedBy, useSeat } from "../data/seat";
 import { PART } from "../data/splits";
 import { traderPath, useCalls, useLists, useTraders, type Trader } from "../data/traders";
-import { Story, dueAt, faceOf, stopped } from "./Trader";
+import { Stake, Story, dueAt, faceOf, stopped } from "./Trader";
 import { useNow } from "./Agent";
 
 /** `beside`: the scale of the curves in the same row. The first of them says where 0% is. */
@@ -49,6 +49,7 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
             </span>
           ) : null}
         </span>
+        <Stake t={t} />
       </Link>
     </motion.li>
   );
