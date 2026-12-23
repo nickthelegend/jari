@@ -6,7 +6,7 @@ import { Chair, Composer, Meter, Pick, Receipt, sitter } from "../ui/Seat";
 import { Edits } from "../ui/Edits";
 import { Past } from "../ui/Past";
 import { Said } from "../ui/Said";
-import { Icon, TxLink } from "../ui/primitives";
+import { Icon, TxLink, Whose } from "../ui/primitives";
 import { usd } from "../data/format";
 import { errText } from "../data/chain";
 import { agentPath, chatPath, findAgent, rowsOf, useNodes, type AgentRow } from "../data/nodes";
@@ -37,7 +37,7 @@ function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
           {t.error.message}
         </p>
       ) : null}
-      {t.error?.code === "dear" ? <Past agent={r.card.id} /> : null}
+      {t.error?.code === "dear" ? <Past r={r} /> : null}
       {t.receipt && !t.receipt.words ? <p className="j-fine">Stopped before the first word. Nothing to pay.</p> : null}
       {t.receipt && t.receipt.words ? <Receipt turn={t} limit={limit} model={r.card.model.name} /> : null}
     </li>
@@ -204,6 +204,7 @@ export function Chat() {
             .map((x) => (
               <NavLink key={chatPath(x)} to={chatPath(x)}>
                 {x.card.name}
+                <Whose owner={x.owner.address} />
               </NavLink>
             ))}
         </nav>

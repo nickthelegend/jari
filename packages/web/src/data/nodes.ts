@@ -122,11 +122,19 @@ export function refreshNodes(): Promise<void> {
 }
 const mine = (i: NodeInfo, was?: Owner): Owner => ({ address: i.owner, name: i.name, url: HERE, here: true, ours: was?.ours ?? false, listed: was?.listed ?? false, info: i });
 
+const watch = (w: () => void) => (watchers.add(w), () => watchers.delete(w));
+/** Run by Jari itself: the registry says so, or it is the owner this page was built with. */
+const isOurs = (n: Nodes, owner: string) => JARI.traders.includes(owner) || n.owners.some((o) => o.address === owner && o.ours);
+/** Is this owner in the public registry? null: it isn't read yet, or can't be. */
+export const isListed = (n: Nodes, owner: string): boolean | null => (n.loaded ? n.owners.some((o) => o.address === owner && o.listed) || (n.error ? null : false) : null);
+/** Both, for one owner. It only watches; `useNodes` is what asks again. */
+export const useOwner = (owner: string) => ({
+  ours: useSyncExternalStore(watch, () => isOurs(state, owner)),
+  listed: useSyncExternalStore(watch, () => isListed(state, owner)),
+});
+
 export function useNodes(): Nodes {
-  const s = useSyncExternalStore(
-    (w) => (watchers.add(w), () => watchers.delete(w)),
-    () => state,
-  );
+  const s = useSyncExternalStore(watch, () => state);
   // faster while a model is arriving, slower otherwise, and not at all in a hidden tab
   const busy = s.starting || s.owners.some((o) => o.info?.agents.some((a) => a.state === "getting-model") || o.info?.setup);
   useEffect(() => {

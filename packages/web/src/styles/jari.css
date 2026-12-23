@@ -44,8 +44,9 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-tile .chair { position: absolute; inset: 7% 6% 31%; width: 88%; height: 62%; transition: transform 520ms var(--ease); }
 .j-tile:hover .chair { transform: translateY(-6px) scale(1.02); }
 .j-tile-name { grid-row: 2; font-size: clamp(27px, 2.5vw, 36px); font-weight: 640; letter-spacing: -0.04em; line-height: 1.05; }
-.j-tile-job { grid-row: 3; margin-top: 6px; font-size: 17px; line-height: 1.35; color: var(--ink-2); }
-.j-tile-row { grid-row: 4; display: flex; align-items: baseline; gap: 6px; margin-top: 18px; font-size: 15px; color: #a8a8a8; }
+.j-tile > .whose { grid-row: 3; margin-top: 8px; }
+.j-tile-job { grid-row: 4; margin-top: 6px; font-size: 17px; line-height: 1.35; color: var(--ink-2); }
+.j-tile-row { grid-row: 5; display: flex; align-items: baseline; gap: 6px; margin-top: 18px; font-size: 15px; color: #a8a8a8; }
 .j-tile-row b { color: var(--ink); font-size: 17px; font-weight: 640; }
 .j-tile-row { align-items: center; }
 .j-seats { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 16px; white-space: nowrap; }
@@ -88,6 +89,13 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-most span { display: block; margin-top: 4px; font-size: 15px; font-weight: 450; color: var(--ink-2); }
 .j-past { display: grid; gap: 18px; padding: 20px; border-radius: 28px; background: #171717; min-width: 0; }
 .j-tag { justify-self: start; padding: 6px 14px; border-radius: 999px; background: #2a2a2a; font-size: 15px; font-weight: 560; color: var(--ink); }
+/* whose agent it is, beside its name; also inside rows whose own spans are grids */
+.whose, .t-line .whose, .t-line .whose span { display: inline-flex; align-items: center; justify-self: start; text-align: left; }
+.whose, .t-line .whose { gap: 8px; }
+.whose .addr-short { font-size: 15px; color: var(--ink-2); }
+.whose .j-tag { padding: 3px 10px; font-size: 13px; white-space: nowrap; }
+.j-who .whose { margin-left: 10px; }
+.j-side .whose .j-tag { padding-block: 6px; }
 .j-past .j-you { justify-self: start; max-width: 100%; }
 .j-past-paid { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 16px; }
 .j-seat .j-box { background: #0d0d0d; }

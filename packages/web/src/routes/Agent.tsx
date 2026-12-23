@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toUnits, type Plan, type Reach } from "@jari/sdk";
 import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../ui/Seat";
-import { Icon, TxLink } from "../ui/primitives";
+import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Past } from "../ui/Past";
 import { Ratings, Score } from "../ui/Ratings";
 import { units, usd } from "../data/format";
@@ -161,7 +161,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
         <h2>Every seat is taken</h2>
       )}
       <Progress r={doing} />
-      {dear || reach === "nobody" ? <Past agent={r.card.id} /> : null}
+      {dear || reach === "nobody" ? <Past r={r} /> : null}
     </>
   );
 }
@@ -215,7 +215,7 @@ function AskOnce({ r }: { r: AgentRow }) {
       {outOfReach(reach) ? null : box}
       <p className="j-fine">Stop when you like. The rest comes back.</p>
       <Most usdc={open ? usd(open.deposit, 2) : limit} fee={fee} />
-      {reach === "nobody" ? <Past agent={card.id} /> : null}
+      {reach === "nobody" ? <Past r={r} /> : null}
     </>
   );
 }
@@ -279,6 +279,7 @@ export function AgentPage() {
         <header>
           <div className="j-line">
             <State s={card.state} />
+            <Whose owner={r.owner.address} link />
             <Score r={r} />
           </div>
           <h1 className="j-h1">{card.name}</h1>
@@ -299,7 +300,7 @@ export function AgentPage() {
               </button>
             </div>
             <YourSeat r={r} />
-            <Past agent={card.id} />
+            <Past r={r} />
           </>
         ) : (
           <GetModel r={r} />

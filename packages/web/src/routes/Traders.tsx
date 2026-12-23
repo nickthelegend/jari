@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Capsule } from "../ui/Capsule";
 import { Curve, signed } from "../ui/Curve";
+import { Whose } from "../ui/primitives";
 import { Chair } from "../ui/Seat";
 import { day, when } from "../data/format";
 import { traderPath, useCalls, useTraders, type Trader } from "../data/traders";
@@ -22,6 +23,7 @@ export function TraderTile({ t, now, i = 0, eager = false }: { t: Trader; now: n
           <Chair who={faceOf(t)} small eager={eager} />
           <span>
             <span className="j-tile-name">{t.name}</span>
+            <Whose owner={t.ref.owner} />
             <span className="j-tile-job">{stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : (t.row?.card.job ?? (r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"))}</span>
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}

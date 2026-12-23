@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { answersEach, partOf, type Split as SplitT } from "@jari/sdk";
 import { Chair, CutSeat, Pick, State, sitter, type Place } from "../ui/Seat";
-import { Copy, Icon, TxLink } from "../ui/primitives";
+import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
 import { Progress, useRun } from "../ui/Run";
 import { faceOf } from "./Trader";
 import { Most, Short, clock, useNow } from "./Agent";
@@ -42,6 +42,7 @@ function Choice({ r, of, onLook }: { r: AgentRow; of: number; onLook: () => void
         <Chair {...faceOfRow(r)} small />
         <span>
           <b>{r.card.name}</b>
+          <Whose owner={r.owner.address} />
           {on ? r.card.job : "Offline now"}
         </span>
         <span>
@@ -61,6 +62,7 @@ function Parts({ r, of, onPick }: { r: AgentRow | undefined; of: number; onPick:
     <div className="s-parts">
       <CutSeat of={of} place={() => "taken"} under={plan ? () => <b>{usd(partOf(plan.pricePerPeriod, 1, of), 2)}</b> : () => <b>&nbsp;</b>} />
       <p>{r && plan ? `${r.card.name}, USDC a week each` : " "}</p>
+      {r && plan ? <Whose owner={r.owner.address} /> : null}
       <Pick label="How many of you" hide big value={String(of)} onChange={(v) => onPick(Number(v))} options={SEATS.map((s) => [s, Number(s) === of ? `${s} people` : s] as const)} />
     </div>
   );
@@ -103,6 +105,7 @@ export function SplitHome() {
                       <Chair {...faceOfRow(r)} small />
                       <span>
                         <b>{r?.card.name ?? plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}</b>
+                        <Whose owner={plans[String(s.plan)]?.provider ?? ""} />
                         {SAID[s.state](s)}
                       </span>
                       <span>
@@ -223,6 +226,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
           <Chair {...faceOfRow(r)} small />
           <span>
             <b>{name}</b>
+            <Whose owner={plan?.provider ?? ""} />
             {plan ? span(s.periods, plan.periodSecs) : ""}
           </span>
           {r ? <State s={r.card.state} /> : null}

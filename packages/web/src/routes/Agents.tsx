@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Chair, Seats, State, per100, sitter } from "../ui/Seat";
-import { Icon } from "../ui/primitives";
+import { Icon, Whose } from "../ui/primitives";
 import { agentPath, rowsOf, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat } from "../data/seat";
 import { usd } from "../data/format";
@@ -23,6 +23,7 @@ export function AgentTile({ r, i = 0 }: { r: AgentRow; i?: number }) {
         {card.state === "online" ? null : <State s={card.state} />}
         <Chair {...sitter(card)} eager={i < 3} />
         <span className="j-tile-name">{card.name}</span>
+        <Whose owner={r.owner.address} />
         <span className="j-tile-job">{card.job}</span>
         <span className="j-tile-row">
           {plan ? (
