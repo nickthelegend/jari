@@ -17,12 +17,13 @@ A start puts the owner in the public registry with its plans and fetches the ope
 It is static. On any computer:
 
 ```sh
-VITE_JARI_API=off VITE_JARI_NODE=off SITE_URL=https://<its address> pnpm --filter @jari/web build    # then serve packages/web/dist
+JARI_COMMIT=$(git rev-parse HEAD) VITE_JARI_API=off VITE_JARI_NODE=off SITE_URL=https://<its address> pnpm --filter @jari/web build
+# then serve packages/web/dist
 ```
 
 `VITE_JARI_NODE` is the visitor's own computer, so on a public page it is `off`: the page finds these agents in the public registry, where a
 start lists them, and asks nothing of the visitor's own network. Without `SITE_URL` the share card has no full address, and most link previews
-show no picture. Every path has to answer with `index.html`.
+show no picture. `JARI_COMMIT` goes into the page as `<meta name="commit">`. Every path has to answer with `index.html`.
 
 ## Bring a wallet that already has a record
 

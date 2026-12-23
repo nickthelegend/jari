@@ -52,8 +52,14 @@ function shareCard(): Plugin {
   return { name: "jari-share-card", transformIndexHtml: (html) => html.replace('content="/art/og-card', () => `content="${site.replace(/\/$/, "")}/art/og-card`) };
 }
 
+/** A page on the web says which commit it was built from: <meta name="commit">. */
+function builtFrom(): Plugin {
+  const commit = process.env.JARI_COMMIT ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "";
+  return { name: "jari-commit", transformIndexHtml: () => (/^[0-9a-f]{7,40}$/.test(commit) ? [{ tag: "meta", attrs: { name: "commit", content: commit }, injectTo: "head" }] : []) };
+}
+
 export default defineConfig({
-  plugins: [react(), jariRuns(), shareCard()],
+  plugins: [react(), jariRuns(), shareCard(), builtFrom()],
   define: { global: "globalThis" },
   resolve: { alias: { buffer: "buffer/" } },
   server: { port: Number(process.env.JARI_WEB_PORT ?? 5188) },
