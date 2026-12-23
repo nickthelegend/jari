@@ -10,6 +10,7 @@ const later = <T,>() => {
   const p = new Promise<T>((y, no) => ((done = y), (fail = no)));
   return { p, done, fail };
 };
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const dropped = () => {
   throw new Dropped("A newer try has taken over");
 };
@@ -56,10 +57,27 @@ it("a second try that can't get ready still shows what the first one paid", asyn
   const a = start("d", { ready: () => slow.p, pay: () => first.p });
   const b = start("d", { ready: () => ready.p, pay: () => first.p });
   slow.done();
-  await Promise.resolve();
+  await sleep(0);
   ready.fail(new Error("Someone just took the last seat. Nothing was paid."));
   first.done("one seat");
   expect(await Promise.all([a, b])).toEqual(["one seat", "one seat"]);
+});
+
+it("a second try that can't get ready never pays in the first one's place", async () => {
+  for (const [why, says] of [[new JariError("start: it never arrived", { stage: "chain" }), "last seat"], [unsure(), "may have gone through"]] as const) {
+    const [first, ready, slow] = [later<string>(), later<void>(), later<void>()];
+    const a = start("g", { ready: () => slow.p, pay: () => first.p });
+    let sent = false;
+    const b = start("g", { ready: () => ready.p, pay: async () => ((sent = true), "paid by the second") });
+    slow.done();
+    await sleep(0);
+    ready.fail(new Error("Someone just took the last seat. Nothing was paid."));
+    await sleep(0);
+    first.fail(why);
+    await expect(a).rejects.toBe(why);
+    await expect(b).rejects.toThrow(says);
+    expect(sent).toBe(false);
+  }
 });
 
 it("a refusal ends it: the next press starts with new terms", async () => {

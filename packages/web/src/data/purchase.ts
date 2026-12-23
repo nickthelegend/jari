@@ -15,7 +15,7 @@ interface Purchase<T, R> {
   terms: T;
   tries: number;
   /** Tries that may have sent something. */
-  paying: number;
+  paying: Set<Promise<R>>;
   /** The last word about a payment that was sent and not seen. It counts until the ledger says more. */
   unsure?: JariError;
   paid?: R;
@@ -33,29 +33,32 @@ export interface Buying<T, R> {
   show: (r: R) => void;
 }
 export async function buy<T, R>(what: string, o: Buying<T, R>): Promise<R> {
-  const p: Purchase<T, R> = purchases.get(what) ?? { terms: o.terms?.() as T, tries: 0, paying: 0 };
+  const p: Purchase<T, R> = purchases.get(what) ?? { terms: o.terms?.() as T, tries: 0, paying: new Set() };
   purchases.set(what, p);
   p.tries++;
   try {
     // while another try is paying there is nothing to get ready, only its result to wait for
-    if (!p.paid && !p.paying)
+    if (!p.paid && !p.paying.size)
       try {
         const had = await o.ready?.();
         if (had) p.paid ??= had;
       } catch (e) {
-        if (!p.paid && !p.paying) throw p.unsure ?? e;
+        // another try may be paying by now. This one only waits for its result, and never sends anything itself
+        while (!p.paid && p.paying.size) await Promise.allSettled(p.paying);
+        if (!p.paid) throw p.unsure ?? e;
       }
     if (!p.paid) {
-      p.paying++;
+      const going = o.pay(p.terms);
+      p.paying.add(going);
       try {
-        const got = await o.pay(p.terms);
+        const got = await going;
         p.paid ??= got;
       } catch (e) {
         if (e instanceof JariError && e.detail.unsure) p.unsure = e;
-        else if (p.paying === 1 && !(e instanceof Dropped)) p.unsure = undefined;
+        else if (p.paying.size === 1 && !(e instanceof Dropped)) p.unsure = undefined;
         if (!p.paid) throw e;
       } finally {
-        p.paying--;
+        p.paying.delete(going);
       }
     }
     const paid = p.paid as R;
