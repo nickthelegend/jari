@@ -35,8 +35,8 @@ export async function runStart(f: StartFlags): Promise<void> {
   const walled = await quiet(f, sandboxCheck);
   const node = await start({ agents: f.agents, port: f.port, name: f.name, url: f.url, wordOnly: f.wordOnly, getModel: f.getModel, listed: process.env.JARI_LISTED === "off" ? false : undefined, say });
   const any = await quiet(f, async () => modelCheck(node.agents, node.claude));
-  const wallet = await quiet(f, walletCheck);
-  const why = node.open && !walled ? "a public agent needs a sandbox" : !any ? "no agent here can work yet" : !wallet ? "the wallet can't be read" : null;
+  await quiet(f, walletCheck); // says so when testnet doesn't answer; the server keeps trying, so that is no reason to stay offline
+  const why = node.open && !walled ? "a public agent needs a sandbox" : !any ? "no agent here can work yet" : null;
   if (why) {
     await node.stop();
     throw new Error(`Not going online: ${why}.`);

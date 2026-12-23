@@ -21,8 +21,8 @@ export async function ensureFunded(chain: Chain, address: string): Promise<boole
     if (await exists()) return false;
     throw new Error(`Friendbot could not fund the wallet (HTTP ${res.status}). Try again in a minute.`);
   }
-  // Friendbot answers when its tx is in a ledger; RPC can be one behind
-  for (let i = 0; i < 15 && !(await exists()); i++) await new Promise((r) => setTimeout(r, 1000));
+  // Friendbot answers when its tx is in a ledger; RPC can be one behind, and one missed answer is asked for again
+  for (let i = 0; i < 15 && !(await exists().catch(() => false)); i++) await new Promise((r) => setTimeout(r, 1000));
   return true;
 }
 

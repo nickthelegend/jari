@@ -153,6 +153,16 @@ export async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
   }
 }
 
+/** The library says "Account not found" whenever it couldn't read one, also when no answer came. Here only the ledger's answer says that; a request without an answer keeps its own error. */
+class Server extends rpc.Server {
+  override async getAccountEntry(address: string): Promise<xdr.AccountEntry> {
+    const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrAccountId() }));
+    const [entry] = (await this.getLedgerEntries(key)).entries;
+    if (entry?.val.type !== "account") throw new Error(`Account not found: ${address}`);
+    return entry.val.account;
+  }
+}
+
 export class Chain {
   readonly server: rpc.Server;
   readonly net: NetworkConfig;
@@ -171,7 +181,7 @@ export class Chain {
       explorer: opts.explorer ?? TESTNET.explorer,
       explorerApi: opts.explorerApi ?? TESTNET.explorerApi,
     };
-    this.server = new rpc.Server(this.net.rpcUrl, { allowHttp: this.net.rpcUrl.startsWith("http://") });
+    this.server = new Server(this.net.rpcUrl, { allowHttp: this.net.rpcUrl.startsWith("http://") });
     // Any funded account works as a simulation source; reads never send.
     this.readAccount = opts.readAccount ?? "GAURBHL4NWIORDYGNHYLXOUIRHRQDJUY7KF27TVYBPGNBH7WKIE2SYTU";
     for (const [id, k] of Object.entries(opts.kinds ?? {})) this.kinds.set(id, k);

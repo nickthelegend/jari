@@ -7,7 +7,7 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **123/123** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **126/126** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **87/87** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused | `pnpm --filter @jari/node test:testnet` | the internet | **3 passed, 8 skipped.** Skipped is not passed; the two rows below are those 8 |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
@@ -27,7 +27,7 @@ file says how and at which ledger).
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet | **35/35**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
+| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet | **37/37**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
 | `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **7/7** |
@@ -41,8 +41,8 @@ file says how and at which ledger).
 
 Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed.
-`pnpm test` builds the workspace packages, then runs the six unit suites (**333** tests). `pnpm test:testnet` runs the seven live
-suites one after the other, goes on when one fails, and says at the end which did. Of its **78** tests, 10 are skipped unless you have
+`pnpm test` builds the workspace packages, then runs the six unit suites (**336** tests). `pnpm test:testnet` runs the seven live
+suites one after the other, goes on when one fails, and says at the end which did. Of its **80** tests, 10 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes for each (2).
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
@@ -252,6 +252,7 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
 - `auth`: a real testnet auth entry (V2 address credentials, captured from a simulation) is matched to its address, refused with a readable error without the right signer, and signed with it (expiration and signature set, invocation untouched).
 - `spend`: the exact `args: Vec<Val>` for every budget target (job, swap, channel, sub, task, buy) with the budget as funder, and the amount each target pulls.
 - `events`: the hero settle tx's raw contract events decode to a typed `swap.settled` with every receipt number.
+- `account`: when no answer comes, an account is never called missing and nobody asks the faucet for it.
 - `horizon`, `scval`: the stored Horizon quote re-hashes to the on-chain `quote_hash` and its best path is `signed_min`; ScVal encoders (sorted struct keys, i128/u64/u32/Option) and 7-decimal conversions.
 
 - `fee`: the refundable margin is added on top of the simulated cost and never pushes a call that fits a normal transaction
