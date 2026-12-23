@@ -8,7 +8,7 @@ file says how and at which ledger).
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **128/128** |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **89/89** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **90/90** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all | `pnpm --filter @jari/node test:testnet` | the internet, testnet (read-only) | **6 passed, 8 skipped.** Skipped is not passed; the two rows below are those 8 |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
@@ -42,7 +42,7 @@ file says how and at which ledger).
 
 Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed.
-`pnpm test` builds the workspace packages, then runs the seven unit suites (**344** tests). `pnpm test:testnet` runs the seven live
+`pnpm test` builds the workspace packages, then runs the seven unit suites (**345** tests). `pnpm test:testnet` runs the seven live
 suites one after the other, goes on when one fails, and says at the end which did. Of its **84** tests, 10 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes for each (2).
 

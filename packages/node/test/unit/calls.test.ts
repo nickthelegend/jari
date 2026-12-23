@@ -68,6 +68,11 @@ describe("a trading agent hands its calls over", () => {
     expect(asked).toBe(2);
     expect(calls.of("trend")).toHaveLength(1);
   });
+  it("holds an idle connection for longer than the proxy in front of it does", async () => {
+    const r = await fetch(`${url}/record/trend`);
+    await r.text();
+    expect(Number(/timeout=(\d+)/.exec(r.headers.get("keep-alive") ?? "")?.[1])).toBeGreaterThan(90);
+  });
   it("needs this computer and the token", async () => {
     for (const headers of [{}, { authorization: "Bearer " }, { authorization: `Bearer ${"0".repeat(64)}` }, { authorization: token() }, { authorization: `Bearer ${token()}`, "x-forwarded-for": "1.2.3.4" }, { authorization: `Bearer ${token()}`, origin: "https://evil.example" }] as Record<string, string>[]) {
       expect(await send(call(), headers)).toMatchObject({ status: 403 });

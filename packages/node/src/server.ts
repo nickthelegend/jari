@@ -124,5 +124,7 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
     }
   });
   server.maxConnections = 500;
+  // the proxy in front of a public server keeps a connection for 90 s. If ours were the shorter one, it would sometimes send a question down one that is just closing: a 502
+  server.keepAliveTimeout = 120_000;
   return server;
 }
