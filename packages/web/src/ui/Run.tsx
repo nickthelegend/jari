@@ -96,7 +96,7 @@ export function Slow({ r }: { r: Running }) {
   }, [on]);
   if (!on) return null;
   return (
-    <div ref={at} className="j-warn j-slow" role="status">
+    <div ref={at} className="j-warn j-held" role="status">
       <span>Still waiting for {WHO[r.steps.find((s) => s.ok === undefined)?.id ?? ""] ?? "Stellar"}. Trying again won't pay twice.</span>
       <button type="button" className="btn btn-outline" onClick={r.again}>
         Try again

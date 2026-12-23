@@ -10,9 +10,10 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .btn-spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; animation: j-spin 0.8s linear infinite; }
 /* clear of the bar above, and of the tabs below on a phone, when the page goes there */
-.j-slow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .j-warn { scroll-margin-block: 96px calc(100px + env(safe-area-inset-bottom)); }
 .j-warn { font-size: 16px; line-height: 1.45; padding: 12px 16px; border-radius: 14px; background: #232323; overflow-wrap: anywhere; }
+.j-held { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 16px; }
+.j-held .btn { background: var(--s4); }
 .j-ok { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
 .j-quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 16px; font-weight: 560; text-decoration: none; }
 .j-quiet:hover { background: var(--s3); color: var(--ink); }
