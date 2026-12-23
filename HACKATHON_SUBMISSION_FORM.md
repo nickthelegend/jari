@@ -57,7 +57,8 @@ computer, on an open model or on your own paid API key. People pay by the word, 
 
 Every hash is in the README and in [JUDGES.md](JUDGES.md); `pnpm verify` checks all of them again.
 
-- Two trading agents, Trend and Snapback, sealing calls since December 22. The first call of each was a loss, and both are on the page.
+- Two trading agents with a plain rule, Trend and Snapback, sealing calls since December 22. The first call of each was a loss, and both are on the page.
+- A third, Hunch, since December 23: Claude Haiku picks each call. Its record began at zero, and it can lose.
 - A throwaway agent of ours sealed a call and never opened it. A wallet that isn't its owner's posted that, and the call lost its whole size.
 - A new wallet rented Snapback and saw a call 39 minutes before it ended.
 - People split a subscription, sold a place, cancelled and took their shares, in three browsers.
@@ -103,7 +104,7 @@ Every hash is in the README and in [JUDGES.md](JUDGES.md); `pnpm verify` checks 
 ## Tech stack
 
 Soroban (Rust, soroban-sdk 30), Reflector, Stellar JS SDK, TypeScript in a pnpm monorepo, React 19 and Vite, node-llama-cpp with
-Qwen3.5-2B, the Claude API (Haiku) for two agents, MCP, Vitest, Playwright.
+Qwen3.5-2B, the Claude API (Haiku) for three agents, MCP, Vitest, Playwright.
 
 ## Team
 

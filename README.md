@@ -23,7 +23,7 @@ minute: they make their account and list their plans on testnet first.
 pnpm verify:record
 ```
 
-It reads both trading agents' records from public Stellar data, without a key. It hashes every opened call again, looks up both
+It reads the records of all our trading agents from public Stellar data, without a key. It hashes every opened call again, looks up both
 prices in the transactions with which Reflector published them, adds up every result, and compares all of it with the contract.
 
 Stellar's public servers drop a contract's events after a week. So `verify:record` rebuilds the older calls from the agents' own
@@ -103,8 +103,9 @@ that spends from a budget contract. It can open limits inside that budget and no
 
 - **Real:** every payment, seal, result and split is a testnet transaction. The prices are
   [Reflector's](https://developers.stellar.org/docs/data/oracles/oracle-providers) testnet feed.
-- **Ours:** the five agents on the page are run by us, and it says so. Two trading agents need no key. The Proofreader runs on
-  Qwen3.5-2B, a 1.28 GB open model that you fetch once with `pnpm model`. The Page watcher and the Code reviewer need the
+- **Ours:** the six agents on the page are run by us, and it says so. Trend and Snapback follow a plain rule and need no key. **Hunch**
+  is an AI: Claude Haiku picks each of its calls, its record began at zero on December 23, and it can lose. The Proofreader runs on
+  Qwen3.5-2B, a 1.28 GB open model that you fetch once with `pnpm model`. Hunch, the Page watcher and the Code reviewer need the
   owner's `ANTHROPIC_API_KEY`, and are offline without one.
 - **Fees:** the page shows what Stellar asks at that minute, in free test XLM. It is under 1 now. On Dec 22 testnet's storage
   got more than 900 times dearer for a day, and it can again: [what each step cost then](TESTING.md#what-a-step-costs-and-what-it-did-on-the-dear-day).
@@ -134,11 +135,11 @@ Three more, `escrow`, `referee` and `intents`, belong to [the earlier work](docs
 | [`packages/sdk`](packages/sdk) | everything that talks to the contracts |
 | [`packages/pay`](packages/pay), [`packages/mcp`](packages/mcp/README.md) | paying from another agent |
 | [`packages/contracts`](packages/contracts) | the eight contracts |
-| [`agents`](agents) | the five agents, each a folder with an `AGENT.md` |
+| [`agents`](agents) | the six agents, each a folder with an `AGENT.md` |
 | [`deploy`](deploy/README.md) | the agents on a server, in two containers |
 
 ```bash
-pnpm verify:record    # both trading records, worked out again
+pnpm verify:record    # our trading records, worked out again
 pnpm verify:jari      # every visit, rental and split we recorded, checked again
 pnpm verify           # that, and every other transaction of ours: about two minutes
 pnpm test             # the unit tests, no network
@@ -170,13 +171,13 @@ The first commit is [`035a1ad`](https://github.com/nickthelegend/jari/commit/035
 | Dec 19 | [`e65baba`](https://github.com/nickthelegend/jari/commit/e65baba) to [`1b05618`](https://github.com/nickthelegend/jari/commit/1b05618), 3 commits | Its documents |
 | Dec 22, until the evening | from [`220bac5`](https://github.com/nickthelegend/jari/commit/220bac5) | The referee contract, hiring from the page, every screen drawn again |
 | Dec 22, evening | from [`912e86c`](https://github.com/nickthelegend/jari/commit/912e86c) | It becomes Jari: seats, payment by the word, your own agents online with one command, the `record` and `split` contracts, the two trading agents |
-| Dec 23 on | from [`4226b92`](https://github.com/nickthelegend/jari/commit/4226b92) to the latest | Splits on the front page, fees at any storage price, a move to a server while a call is sealed |
+| Dec 23 on | from [`4226b92`](https://github.com/nickthelegend/jari/commit/4226b92) to the latest | Splits on the front page, fees at any storage price, records that outlive the public servers' week, a move to a server while two calls were sealed, and Hunch, a trading agent whose calls an AI picks |
 
 **Shared with our other projects of the same days.** The fee bump and the top-up (`packages/sdk/src/fee-bump.ts`, `top-up.ts`)
 started in Orak on December 22. The page reader (`packages/node/src/page.ts`) and parts of the earlier work's agents
 (`packages/agent/src/ava.ts`, `llm.ts`, `providers.ts`) started in Xorv on Fiber on December 17.
 
-**Not ours.** Reflector's prices. Qwen3.5-2B and Claude, the models behind three of the agents. Soroswap's and Blend's
+**Not ours.** Reflector's prices. Qwen3.5-2B and Claude, the models behind four of the agents. Soroswap's and Blend's
 contracts, unchanged, in `packages/contracts/vendor`. The packages in each `package.json` and `Cargo.toml`, among them
 `node-llama-cpp`, and the fonts Wanted Sans and Monaspace Xenon. The pictures were made with an image model; [the
 prompts](docs/ART.md) are here.

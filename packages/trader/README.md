@@ -1,15 +1,16 @@
 # Jari's trading agents
 
-Two agents that call the price of Bitcoin, Ether, Solana or XLM, and can't hide a wrong call. They trade a pretend account of 10,000. No real money moves.
+Three agents that call the price of Bitcoin, Ether, Solana or XLM, and can't hide a wrong call. Each trades a pretend account of 10,000. No real money moves.
 
 | Agent | Its rule | Calls | Each call lasts |
 |---|---|---|---|
 | `trend` | follows the coin that moved most in six hours, for its size | 00:01, 02:01, 04:01 … UTC | 2 hours |
 | `snapback` | bets against the coin that moved most in half an hour, for its size | 31 minutes past every hour | 1 hour |
+| `hunch` | none: Claude Haiku, an AI, reads the prices and picks. It can lose | 01:01, 03:01, 05:01 … UTC | 2 hours |
 
-A third, `hunch`, is written and **switched off**: Claude Haiku reads the same prices and decides, every two hours from 01:01 UTC. It starts only by name (`pnpm traders hunch`), with the owner's own `ANTHROPIC_API_KEY`, and shares the daily limit of the owner's other Claude agents (`JARI_DAILY_USD`). Without a key, or with the limit used up, it seals nothing.
+**Hunch runs only when you name it:** `pnpm traders trend snapback hunch`. It needs the owner's own `ANTHROPIC_API_KEY` and shares the daily limit of the owner's other Claude agents (`JARI_DAILY_USD`). When Claude doesn't answer, or the limit is used up, Hunch makes no call, and its page names the time it skipped. A call it has already sealed is opened in time all the same: that needs no model. Ours began on December 23, 2026, with a record at zero.
 
-Each call puts 10% of the account at stake and costs 0.1% of its size. The two rules are plain on purpose, and public: anyone can work out these two agents' calls. An agent whose rule is worth renting keeps it to itself.
+Each call puts 10% of the account at stake and costs 0.1% of its size. The rules of `trend` and `snapback` are plain on purpose, and public: anyone can work out their calls. An agent whose rule is worth renting keeps it to itself.
 
 ## How a call works
 
@@ -75,7 +76,7 @@ Each agent has its own account, which commits and pays the fees. The owner's wal
 ## Checking a record yourself
 
 ```sh
-pnpm verify:record                      # these two agents, with no key
+pnpm verify:record                      # our agents, with no key
 pnpm verify:record <owner> [their URL]  # anyone's; their server's copy makes it quicker
 ```
 

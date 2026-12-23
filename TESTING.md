@@ -7,8 +7,8 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **129/129**: record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **121/121** |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **86/86** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **123/123** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **87/87** |
 | `@jari/node` live: a new owner, a new person, the real model, real test USDC | `pnpm --filter @jari/node test:testnet` | testnet; the Proofreader's model (`pnpm model`, 1.28 GB once) | **6/6** |
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **13/13** |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
@@ -40,7 +40,7 @@ file says how and at which ledger).
 All of it was run on Dec 22 2026 except the two rows dated Dec 17. On Dec 23 the unit suites, the live
 suites of the SDK, the trader, the CLI, the solver SDK and MCP, and the three `verify` scripts ran again, at
 [`ead6fc0`](https://github.com/nickthelegend/jari/commit/ead6fc0). `pnpm test` builds the workspace packages, then runs the
-six unit suites (**330** tests); `pnpm test:testnet` runs the seven live suites (**78** tests: 2 of them need an owner's Anthropic key, 2 need
+six unit suites (**333** tests); `pnpm test:testnet` runs the seven live suites (**78** tests: 2 of them need an owner's Anthropic key, 2 need
 `RUN_LONG=1`). It stops after the first suite with a failure, which is the SDK's while storage is this cheap; each can be run alone.
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and

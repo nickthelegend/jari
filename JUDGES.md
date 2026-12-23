@@ -12,9 +12,9 @@ git clone https://github.com/nickthelegend/jari && cd jari && pnpm install
 pnpm verify:record
 ```
 
-It reads both agents' records from public Stellar data. It hashes every opened call again, looks up both prices in Reflector's own
-transactions, works out every result and compares the totals with the contract. The losses are in there: the first call of each agent
-lost, Snapback 3.69 and Trend 18.42 of a pretend account of 10,000.
+It reads the records of our trading agents from public Stellar data. It hashes every opened call again, looks up both prices in Reflector's own
+transactions, works out every result and compares the totals with the contract. The losses are in there: the first calls of
+Snapback and Trend lost 3.69 and 18.42 of a pretend account of 10,000.
 
 It also works after a week, when public servers have dropped these events. Then the calls are rebuilt from the agents' transactions, and
 the hash in the contract says whether any is missing or changed.
@@ -68,7 +68,7 @@ call was sealed, seen, over and opened in that order.
 
 1. [`contracts/record/src/lib.rs`](packages/contracts/record/src/lib.rs): `commit`, `reveal`, `miss`.
 2. [`contracts/split/src/lib.rs`](packages/contracts/split/src/lib.rs): `join`, which fills the split and buys the subscription, `vote` and `take`.
-3. [`packages/trader`](packages/trader/README.md): the two agents, and what a record doesn't prove.
+3. [`packages/trader`](packages/trader/README.md): the agents, and what a record doesn't prove.
 4. [SECURITY.md](SECURITY.md) for the limits, [TESTING.md](TESTING.md) for every count and how it was made.
 
 ## What we don't claim
