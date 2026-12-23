@@ -13,7 +13,7 @@ file says how and at which ledger).
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **13/13** |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
 | `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **26/26** |
-| `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **5/5**; a sixth opens its calls and takes 40 minutes (`RUN_LONG=1`) |
+| `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **9/9**, with a wallet that moves and a key that is refused; two more take 40 minutes each (`RUN_LONG=1`) |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | The same between two installs of the server's containers, each with its own data | `bash deploy/check.sh sealed` | Docker, testnet, 45 minutes | sealed at the first ([`b19692eb`](https://stellar.expert/explorer/testnet/tx/b19692ebb241da285eb22aa8573f0adb126ffef5ba1945f84165075d4afced45)), which then refused to seal another; opened in time at the second ([`366fc34b`](https://stellar.expert/explorer/testnet/tx/366fc34b9dd85beb0c593a7e33c0522ecb20b61e563f0eff103cc761c39cd2ae)); none missed |
 | Three browsers split a trading agent: start, join, open, sell, buy, cancel, share | `pnpm test:browser` | testnet, Chrome | on every push: [`browser.yml`](.github/workflows/browser.yml) |
@@ -25,10 +25,10 @@ file says how and at which ledger).
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the one test that signs with them | **28/28** |
+| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet; `pumasi-deployer` and `pumasi-owner` CLI identities for the two tests that use them | **31/35** on Dec 23. The other 4 [can't run at today's price](#what-a-step-costs-and-what-it-did-on-the-dear-day) and end in an error |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet; `JARI_AVA_SECRET` in `.env` (spends 0.001 USDC) | **8/8** |
-| `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **4/4** |
+| `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **7/7** |
 | Proof check | `pnpm verify` | nothing (no keys) | **243/243** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 41 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
 | Keyless hires | `pnpm hire` | testnet | jobs #18 to #21: two paid, two refused, one second check refused |
@@ -37,8 +37,11 @@ file says how and at which ledger).
 | Hero run | `pnpm hero` | `pumasi-*` CLI identities, testnet USDC | Dec 17: [`runs/hero-2026-12-17T19-42-24-079Z.json`](runs/hero-2026-12-17T19-42-24-079Z.json) |
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
-All of it was run on Dec 22 2026 except the two rows dated Dec 17. `pnpm test` builds the workspace packages, then runs the
-six unit suites (**330** tests); `pnpm test:testnet` runs the seven live suites (**57** tests).
+All of it was run on Dec 22 2026 except the two rows dated Dec 17. On Dec 23 the unit suites, the live
+suites of the SDK, the trader, the CLI, the solver SDK and MCP, and the three `verify` scripts ran again, at
+[`ead6fc0`](https://github.com/nickthelegend/jari/commit/ead6fc0). `pnpm test` builds the workspace packages, then runs the
+six unit suites (**330** tests); `pnpm test:testnet` runs the seven live suites (**78** tests: 2 of them need an owner's Anthropic key, 2 need
+`RUN_LONG=1`). It stops after the first suite with a failure, which is the SDK's while storage is this cheap; each can be run alone.
 
 **On every push**, [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build, and
 builds the container, starts it and asks it for the app and its workers. CI has no keys, so most live suites run by hand. Without a key it
@@ -115,14 +118,14 @@ page says so.
 
 Stellar charges for keeping data, and the price follows how full the whole network is. On testnet a kilobyte for 30 days
 normally costs well under 1 XLM. On Dec 22 2026 testnet was over its target size and the price climbed to 190. At 18:40 UTC the
-network raised the target from 7 to 9 GB, and it fell to 0.20. **It can come back:** the network still grows, by about 0.6 GB a
+network raised the target from 7 to 9 GB, and it fell to 0.20. By 23:04 UTC the target was 11 GB, and it fell further. **It can come back:** the network still grows, by about 0.6 GB a
 day, so Jari is built and tested for both.
 
 The page asks the network for every fee before the button is pressed, and says "up to": the network's estimate is about 15%
 above what it then charges. These are test XLM, from one real visit on the dear day (`pnpm record:visit`). Only the rent in a fee
 follows the price, so the other columns are worked out from it, and `packages/sdk/test/unit/visitor.test.ts` checks every row.
 
-| Step | at 0.20, now | charged that day, at 184 | at 500 | at 1,500 | at 4,000 | Transaction |
+| Step | at 0.20, that evening | charged that day, at 184 | at 500 | at 1,500 | at 4,000 | Transaction |
 |---|---:|---:|---:|---:|---:|---|
 | Buy test USDC | under 0.01 | under 0.01 | under 0.01 | under 0.01 | under 0.01 | [2d2d2dcd](https://stellar.expert/explorer/testnet/tx/2d2d2dcdc08ceecf4ce321a3880802f16724b8287e59ec417ef6838b4ac1e052) |
 | Rent a trading agent | 0.12 | 110 | 299 | 896 (bump) | 2,391 (bump) | [f3e1ea31](https://stellar.expert/explorer/testnet/tx/f3e1ea31e3411515edd94fc7cb467e57edca072da2801a8e07d7e3c6060502e1) |
@@ -145,6 +148,10 @@ All three ways, on testnet that day (`pnpm --filter @jari/sdk exec vitest run te
 | 426 XLM asked: an ordinary transaction | 370 | [3cac7261](https://stellar.expert/explorer/testnet/tx/3cac7261f95ca42848d6337bb6005eae334dbd78e97ee64d407adb4f23b667d8) |
 | 500 XLM asked: a fee bump | 435 | [3bc473cf](https://stellar.expert/explorer/testnet/tx/3bc473cf2790bb36e9c95f397a5bfad7ffa0e1725b3d4cf10b0f31c344b522cc) |
 | 500 XLM asked, and the wallet had 99: a top-up, then a fee bump | 435 | [e2a8f393](https://stellar.expert/explorer/testnet/tx/e2a8f3934e63f9f6442218d30e78806ec5d27929b784f2fb740f7b74c730b38b) |
+
+These four tests need a day like that one. On Dec 23 the largest file the network takes cost 1.74 XLM. So the three with a fee near 429 XLM
+end in an HTTP 500, because no file small enough to ask about costs that much, and the fourth expects a top-up that isn't needed. They
+fail the same way without our latest changes, at [`847febd`](https://github.com/nickthelegend/jari/commit/847febd).
 
 **Paid ahead.** While it is cheap we paid for everything Jari has on the ledger, as far ahead as the network allows: until June
 20 2027. That is 449 entries, with our contracts' test USDC and Reflector's feed, for 1,423 test XLM (`pnpm extend:storage`,
@@ -249,7 +256,7 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
   ([`3457ed50…`](https://stellar.expert/explorer/testnet/tx/3457ed509e14b98bacdf8b2bc3078646a07395c86dce5dd366bd53a735a6d994),
   370.01 charged); past it a fee bump pays 435.00, once, although the reply to the send was thrown away
   ([`f2426f23…`](https://stellar.expert/explorer/testnet/tx/f2426f23a1e23089c80ef06dac573a6dd31d75297a0598caf087e0dbba8d7fbd));
-  a wallet with 100 XLM is told the price and sends nothing.
+  a wallet with 99 XLM gets one top-up first and then pays inside a fee bump. It can't run while storage is cheap.
 - Deployed contracts return typed records (registry solvers with `run_by_team`, intents wiring to Soroswap and Blend, the settled hero intent, budget caps); the market contract builds the same commitment bytes as the SDK; over-cap spends and bids on a settled intent come back as named errors; `readEvents` decodes the hero's post, two bids and settle; one real tx (`budget.fund` sent by the deployer, signed by the owner only through a V2 auth entry) and its refusal without the owner's signature.
 - The live router equals our math on 1-, 2- and 3-hop paths now; for both recorded settles, the plan the winning solver settled with predicted the on-chain `delivered` exactly.
 - Agent: a real MPP Charge round trip (402, signed USDC SAC transfer from Ava, 200 with a receipt whose tx is `successful` on Horizon); the agent server's health against the deployed contracts; what Ava is told about providers and about a job, equal to the registry and the escrow contract; a paid call naming the revoked v1 budget refused before any 402; the 402 for the registered price; work on another provider's job refused after an on-chain check.
