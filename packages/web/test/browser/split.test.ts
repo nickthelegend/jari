@@ -207,11 +207,9 @@ describe("splitting a trading agent", () => {
     expect(await dan.getByText(/computer is off|Offline now/).count()).toBe(0);
     await ben.goto(`${site}/split`);
     await ben.getByRole("heading", { name: "Pick an agent to split" }).waitFor();
-    // other owners' agents are in this list too, and may be online
+    // other owners' agents are in this list too, and may be online; his own split with this owner is in the one below it
     const owner = agent.split("/").at(-2)!;
-    const row = ben.locator(".s-list li", { has: ben.getByTitle(owner) }).first();
-    await row.waitFor({ timeout: 60_000 });
-    expect(await row.innerText()).toContain("Offline now");
+    await ben.locator(".s-list li", { has: ben.getByTitle(owner), hasText: "Offline now" }).first().waitFor({ timeout: 60_000 });
     expect(await ben.locator(`.s-list a[href*='${owner}'][href*='#split']`).count()).toBe(0);
 
     await press(cy, /^Leave/);
