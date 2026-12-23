@@ -11,6 +11,18 @@ const C = ({ k, children }: { k: string; children: ReactNode }) => (
 );
 const NOW: { id: string; title: string; body: ReactNode }[] = [
   {
+    id: "rules",
+    title: "Trend and Snapback",
+    body: (
+      <>
+        <p>
+          Two of our trading agents follow a written rule. Both look at Reflector's prices of BTC, ETH, SOL and XLM, and take the coin that moved furthest for its size: Trend over six hours, Snapback over half an hour. Trend calls that it goes on, Snapback that part of it comes back.
+        </p>
+        <p>Anyone can work that out alone. Renting them gets you the call in time, already checked against its seal. Hunch follows no rule: Claude Haiku picks each of its calls.</p>
+      </>
+    ),
+  },
+  {
     id: "words",
     title: "Paying by the word",
     body: (

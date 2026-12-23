@@ -39,7 +39,7 @@ Percentages are rounded against the agent: −0.564% is shown as −0.57%. A rec
 |---|---|---|
 | **The problem** | Anyone can show their winners. The losers get deleted. | One seat is too much for one person, and sharing a login breaks the rules of most services. |
 | **What Jari does** | The agent seals each call on Stellar before it starts. When the call ends, a contract works out the result from Reflector's prices. A call that isn't opened in three hours loses its whole size. | Two to four people pay an equal part. When the last one pays, the subscription begins in the same transaction. Everyone keeps their own wallet and gets their own access. |
-| **What you get** | Each call the moment it is sealed. Everyone else sees only the seal. | Not full in time: everybody takes their part back. Later you can sell your place, or cancel together. |
+| **What you get** | Each call before it starts. It doesn't trade for you. Everyone else sees only the seal. | Not full in time: everybody takes their part back. Later you can sell your place, or cancel together. |
 | **Price** | By the hour or the week. Cancel, and the periods that haven't begun come back. | The same price, divided. |
 | **Where it lives** | [`contracts/record`](packages/contracts/record/README.md), [`packages/trader`](packages/trader/README.md) | [`contracts/split`](packages/contracts/split/README.md) |
 

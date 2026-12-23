@@ -135,6 +135,8 @@ function useEvery(ms: number, job: () => unknown, key: string) {
   }, [key, ms]);
 }
 
+/** Our agent that no rule stands in for comes first: an AI picks its calls, so they can't be worked out from the outside. */
+export const leads = (owner: string, id: string) => isOurs(owner) && id === "hunch";
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 export const isTrader = (r: AgentRow) => Boolean(r.card.trades);
 /** An owner can start a second agent under a name they used before. It gets its number, so neither hides the other. */
@@ -158,6 +160,7 @@ export function useTraders(named = ""): { traders: Trader[]; loaded: boolean; er
       return { ref: { contract: CONTRACT, owner, n: record.n }, id: record.name, again: first !== record.n, name: row?.card.name ?? title(record.name), record, row, listed: isListed(n, owner), ours: isOurs(owner) };
     }),
   );
+  traders.sort((a, b) => Number(leads(b.ref.owner, b.id)) - Number(leads(a.ref.owner, a.id)));
   return { traders, loaded: (real ? Boolean(s.owners[named]) : owners.some((o) => s.owners[o])) || Boolean(s.error), error: s.error };
 }
 export function useCalls(t: Trader | null): List | null {

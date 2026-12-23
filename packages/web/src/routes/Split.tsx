@@ -13,7 +13,7 @@ import { usd, when } from "../data/format";
 import { agentPath, anyRows, chatPath, isOurs, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat, wallet } from "../data/seat";
 import { PART, SEATS, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
-import { isTrader } from "../data/traders";
+import { isTrader, leads } from "../data/traders";
 
 export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
 /** As on the traders' page: a trading agent with one of our names but another owner doesn't get our face. */
@@ -81,7 +81,7 @@ export function SplitHome() {
   useEffect(() => void (ids && loadPlans(ids.split(",")).catch(() => {})), [ids]);
   const rows = anyRows(n)
     .filter((r) => r.card.plans.length && !r.card.wordOnly)
-    .sort((a, b) => Number(b.card.state === "online") - Number(a.card.state === "online"));
+    .sort((a, b) => Number(b.card.state === "online") - Number(a.card.state === "online") || Number(leads(b.owner.address, b.card.id)) - Number(leads(a.owner.address, a.card.id)));
   const [of, setOf] = useState(4);
   // the chair carries the price of the agent you look at
   const [look, setLook] = useState("");

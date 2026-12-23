@@ -8,7 +8,7 @@ import { Past } from "../ui/Past";
 import { Ratings, Score } from "../ui/Ratings";
 import { units, usd, whenIn } from "../data/format";
 import { errText, useCost } from "../data/chain";
-import { anyRows, chatPath, findAgent, useNodes, type AgentRow } from "../data/nodes";
+import { anyRows, chatPath, findAgent, isOurs, useNodes, type AgentRow } from "../data/nodes";
 import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nextSeat, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
 import { PART, splitPath } from "../data/splits";
 import { outOfReach, useReach } from "../data/reach";
@@ -71,6 +71,8 @@ export function useTerms(rent: boolean) {
   return { every, n, setN, setEvery: (v: "hour" | "week") => (setEvery(v), setN(v === "hour" && !rent ? 3 : 1)) };
 }
 export type Terms = ReturnType<typeof useTerms>;
+/** One of our agents that follows a written rule. Anyone can work out its calls alone, so whoever pays for them hears it first. */
+const plainRule = (r: AgentRow) => Boolean(r.card.trades) && r.card.model.id === "own" && isOurs(r.owner.address);
 
 export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
   const seat = useSeat();
@@ -146,7 +148,16 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
               </button>
             </div>
           </div>
-          <p className="j-fine">{good ? `${rent ? "You see each call the moment it is sealed." : `${plan.callsPerPeriod} answers each ${every}.`}${rent && n < 2 ? "" : ` Cancel returns the ${every}s that haven't begun.`}` : offered ? "Reading the price" : "Its plans are being listed"}</p>
+          <p className="j-fine">
+            {!good ? (offered ? "Reading the price" : "Its plans are being listed") : rent ? "You see each call before it starts. It doesn't trade for you." : `${plan.callsPerPeriod} answers each ${every}.`}
+            {good && plainRule(r) ? (
+              <>
+                {" "}
+                <Link to="/docs#rules">Its rule is public.</Link>
+              </>
+            ) : null}
+            {!good || (rent && n < 2) ? null : ` Cancel returns the ${every}s that haven't begun.`}
+          </p>
           <Short reach={busy ? null : reach} trades={rent} />
           <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run(() => subscribe(r, plan!, n, step))}>
             {away && !busy ? "Offline now" : busy ? <Doing r={doing} or={rent ? "Renting" : "Subscribing"} /> : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}

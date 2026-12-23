@@ -3,6 +3,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .chair { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .j-h1 { font-size: clamp(44px, 6.6vw, 96px); font-weight: 640; letter-spacing: -0.05em; line-height: 0.96; }
 .j-fine { font-size: 15px; line-height: 1.45; color: #a8a8a8; }
+.j-seat .j-fine a { color: var(--ink-2); text-underline-offset: 3px; }
 .j-num { font-size: 44px; font-weight: 640; letter-spacing: -0.045em; line-height: 1; }
 .btn[aria-busy="true"] { opacity: 1; cursor: progress; }
 /* the list under it grows: without this a browser holds what is below in place, and the button moves away */
