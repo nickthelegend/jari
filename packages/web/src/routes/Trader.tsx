@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
-import { RECORD, nextCall, type Call, type CallMessage } from "@jari/sdk";
+import { RECORD, nextCall, wholeFrom, type Call, type CallMessage } from "@jari/sdk";
 import { Capsule } from "../ui/Capsule";
 import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
@@ -22,11 +22,11 @@ const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFrac
 // ---------------------------------------------------------------- the record
 /**
  * Its curve, once the calls behind it are here: a line through some of them, or none, would tell another story. A public server that
- * is a little behind lacks the newest call. One that lacks the first has dropped the old ones, and waiting doesn't bring them back.
+ * is a little behind lacks the newest call. One that lacks an older one has dropped it, and waiting doesn't bring it back.
  */
 export function Story({ list, beside, small }: { list: List | null; beside?: number; small?: boolean }) {
   const over = (list?.calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
-  const cut = list !== null && (list.proven === false || list.calls.at(-1)?.index !== 0);
+  const cut = list !== null && (list.proven === false || !wholeFrom(list.calls));
   if (over.length && !cut) return <Curve calls={over} beside={beside} small={small} />;
   return cut ? <p className="t-curve t-gap">Not every call can be read now</p> : <div className="t-curve t-gap" aria-busy="true" />;
 }

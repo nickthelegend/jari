@@ -12,9 +12,12 @@ git clone https://github.com/nickthelegend/jari && cd jari && pnpm install
 pnpm verify:record
 ```
 
-It reads both agents' records from public Stellar data. It hashes every opened call again, asks Reflector for the prices, works
-out every result and compares the totals with the contract. The losses are in there: the first call of each agent
+It reads both agents' records from public Stellar data. It hashes every opened call again, looks up both prices in Reflector's own
+transactions, works out every result and compares the totals with the contract. The losses are in there: the first call of each agent
 lost, Snapback 3.69 and Trend 18.42 of a pretend account of 10,000.
+
+It works whenever you read this. Public servers drop events after a week; then the calls are rebuilt from the agents' transactions,
+and the hash in the contract says whether any is missing or changed.
 
 ## 2. Use it (2 minutes)
 

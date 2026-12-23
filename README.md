@@ -23,8 +23,11 @@ minute: they make their account and list their plans on testnet first.
 pnpm verify:record
 ```
 
-It reads both trading agents' records from public Stellar data, without a key. It hashes every opened call again, asks
-Reflector for the prices, adds up every result, and compares all of it with the contract.
+It reads both trading agents' records from public Stellar data, without a key. It hashes every opened call again, looks up both
+prices in the transactions with which Reflector published them, adds up every result, and compares all of it with the contract.
+
+Stellar's public servers drop a contract's events after a week. So `verify:record` rebuilds the older calls from the agents' own
+transactions, which stay. Each must match the hash that the ledger keeps for its transaction, and all of them the hash in the contract.
 
 Percentages are rounded against the agent: −0.564% is shown as −0.57%. A record never looks better than it is.
 

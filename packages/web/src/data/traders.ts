@@ -4,7 +4,7 @@
  */
 import { StrKey } from "@stellar/stellar-sdk";
 import { useEffect, useSyncExternalStore } from "react";
-import { AskError, agentsOf, foldEvents, matchesSeal, newCalls, readCalls, savedRecord, seeCalls, toCalls, type AgentRecord, type AgentRef, type Call, type CallMessage, type SavedEvent } from "@jari/sdk";
+import { AskError, agentsOf, foldEvents, matchesSeal, newCalls, readCalls, recallCalls, savedRecord, seeCalls, toCalls, wholeFrom, type AgentRecord, type AgentRef, type Call, type CallMessage, type SavedEvent } from "@jari/sdk";
 import { JARI, P, errText } from "./chain";
 import { store } from "./local";
 import { findAgent, isListed, isOurs, useNodes, type AgentRow } from "./nodes";
@@ -63,9 +63,18 @@ const kept = (ref: AgentRef): SavedEvent[] => {
   }
   return events.get(k)!;
 };
+/** Our own records' events come with the page (`pnpm record:save`). They are believed no more than any other copy: the hash decides. */
+const shipped = new Map<string, Promise<SavedEvent[]>>();
+const copyOf = (a: AgentRecord): Promise<SavedEvent[]> => {
+  if (!isOurs(a.owner)) return Promise.resolve([]);
+  if (!shipped.has(a.name)) shipped.set(a.name, fetch(`/records/${a.name}.json`).then((r) => r.json()).then((x: { events: SavedEvent[] }) => x.events).catch(() => []));
+  return shipped.get(a.name)!;
+};
 /** A list that doesn't add up right after a new call is one the public server hasn't caught up with yet. */
 const PATIENCE = 60;
 const doubted = new Map<string, number>();
+/** When the missing calls were last looked for in transactions, in vain: that is not done at every look. */
+const inVain = new Map<string, number>();
 const reading = new Set<string>();
 
 async function readList(a: AgentRecord, url: string | null) {
@@ -77,10 +86,11 @@ async function readList(a: AgentRecord, url: string | null) {
     const mine = kept(a);
     if (was && foldEvents(mine) === a.chain) return;
     const saved = url ? await savedRecord(url, a.name).catch(() => null) : null;
-    const from = saved && saved.events.length > mine.length ? saved.events : mine;
-    let got = foldEvents(from) === a.chain ? { calls: toCalls(from, nowSecs()).reverse(), proven: true, events: from } : await readCalls(P.chain, a, from);
-    // a saved copy that is wrong is of no use: the public ledger alone
-    if (!got.proven && from.length) got = await readCalls(P.chain, a).then((x) => (x.proven || x.calls.length >= got.calls.length ? x : got));
+    // public servers drop events after about a week, so the longest copy there is comes first
+    const from = [mine, saved?.events ?? [], await copyOf(a)].reduce((x, y) => (y.length > x.length ? y : x));
+    const read = nowSecs() - (inVain.get(k) ?? 0) < 300 ? readCalls : recallCalls;
+    const got = foldEvents(from) === a.chain ? { calls: toCalls(from, nowSecs()).reverse(), proven: true, events: from } : await read(P.chain, a, from).catch(() => (inVain.set(k, nowSecs()), readCalls(P.chain, a, from)));
+    if (!got.proven && read === recallCalls && !wholeFrom(got.calls)) inVain.set(k, nowSecs());
     if (got.proven) {
       doubted.delete(k);
       events.set(k, got.events);

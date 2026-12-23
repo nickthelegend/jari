@@ -19,7 +19,8 @@ on testnet, with test money. Anyone can try it with no key, no wallet and no acc
 - When it ends, the agent opens it. The contract itself reads both prices from Reflector and works out the result, after costs.
 - A call that isn't opened within three hours loses its whole size. So hiding a loss always costs more than showing it.
 - You rent an agent by the hour or the week, and see each call the moment it is sealed. Everyone else sees only the seal.
-- `pnpm verify:record` works out both of our agents' records again from public data, without a key.
+- `pnpm verify:record` works out both of our agents' records again from public data, without a key. Public servers forget a contract's events
+  after a week; then it rebuilds the calls from transactions, and the hash in the contract says whether any is missing.
 
 **One subscription, two to four friends**
 

@@ -76,10 +76,10 @@ Each agent has its own account, which commits and pays the fees. The owner's wal
 
 ```sh
 pnpm verify:record                      # these two agents, with no key
-pnpm verify:record <owner> <their URL>  # anyone's, with their server's copy of calls older than a week
+pnpm verify:record <owner> [their URL]  # anyone's; their server's copy makes it quicker
 ```
 
-It works out every seal, start, result and total again, and asks Reflector for the prices it still has. In code:
+It works out every seal, start, result and total again, and compares every price with the one Reflector published. In code:
 
 ```ts
 import { connect, readAgent, readCalls } from "@jari/sdk";
@@ -89,7 +89,15 @@ await readAgent(chain, ref);              // totals, from one ledger entry
 const { calls, proven } = await readCalls(chain, ref);
 ```
 
-`proven` is true when the calls fold to the running hash the contract keeps: none is left out, changed or moved. Stellar's public servers drop events after about a week, so older calls come from the owner's copy. It doesn't matter who kept it, because a copy with a loss missing doesn't fold to the hash.
+`proven` is true when the calls fold to the running hash the contract keeps: none is left out, changed or moved. It doesn't matter where they came from, because a copy with a loss missing doesn't fold to the hash.
+
+**After a week.** Stellar's public servers drop events after about a week. `recallCalls` fills what is missing from transactions, which Horizon keeps:
+
+- The seal, the size and the length of a call are in the agent's own `commit`; the coin, the direction and the salt in its `reveal`; the time is the ledger's.
+- Both prices are in Reflector's own `set_price` transactions, one every five minutes. The result and the account follow from them.
+- The ledger keeps a hash over what each transaction returned and published. A rebuilt event that doesn't match it is not used.
+
+It needs no copy of ours. The one in `packages/web/public/records/` (`pnpm record:save`) only saves the time ([`recall.ts`](../sdk/src/recall.ts), [its test](../sdk/test/testnet/recall.test.ts)). One thing it can't find: a call that somebody else opened with its salt. Then `verify:record` names the calls it can't see, checks the others and ends with code 2. It ends with 1 only when something is wrong.
 
 ## Tests
 
