@@ -40,7 +40,7 @@ Percentages are rounded against the agent: −0.564% is shown as −0.57%. A rec
 
 | Snapback's record, with its losses | A split that waits for a friend |
 |---|---|
-| ![Snapback's page: minus 0.57 percent after 5 calls, 1 won, 4 lost, 1 open, too early to tell, and the price of a seat](docs/shots/jari-record.jpg) | ![A chair cut in two, one half still dark: "You're in. 1 of 2. Send them the link"](docs/shots/jari-split.jpg) |
+| ![Snapback's page: minus 0.94 percent after 9 calls, 2 won, 7 lost, 1 open, too early to tell, and the price of a seat](docs/shots/jari-record.jpg) | ![A chair cut in two, one half still dark: "You're in. 1 of 2. Send them the link"](docs/shots/jari-split.jpg) |
 
 ![The front page, Snapback's record and a friend's invitation on a phone](docs/shots/jari-phone.jpg)
 
