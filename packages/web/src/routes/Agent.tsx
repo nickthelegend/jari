@@ -156,7 +156,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             ) : null}
             {!good || (rent && n < 2) ? null : ` Cancel returns the ${every}s that haven't begun.`}
           </p>
-          {stake?.stake && good ? <p className="j-cover">{cover ? `Miss a call and you get ${every === "hour" ? "an hour" : "a week"}'s price back, once.` : "All of its stake covers others now. This rental wouldn't be covered."}</p> : null}
+          {stake?.stake && good ? <p className="j-cover">{cover ? `If it misses a call, you get ${every === "hour" ? "an hour" : "a week"}'s price back, once.` : "All of its stake covers others now. This rental wouldn't be covered."}</p> : null}
           {r.card.trades && good && !away && !busy && !newCallWithin(r.card.trades, now, n * Number(plan.periodSecs)) ? (
             <p className="j-short" role="status">
               No new call in {n === 1 ? `this ${every}` : `these ${n} ${every}s`}. The next one is {whenIn(nextCall(r.card.trades, now))}.
