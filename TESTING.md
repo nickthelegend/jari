@@ -79,7 +79,8 @@ behind it. Measured from a new clone on a Mac:
 GitHub's free minutes for this month ran out on Dec 22. So commit
 [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc) ran the same commands on a Mac on Dec 23 (macOS, Node 26, a new clone
 with an empty package store): all of them passed. So did the three browsers, 7 of 7 (Node 22). Not run there: the Docker job, which last
-passed at [`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf). After that only the web page, saved records and documents changed. At
+passed at [`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf). From `27065bc` to `d3469a8` only the web page,
+its tests, saved records and documents changed. At
 [`d3469a8`](https://github.com/nickthelegend/jari/commit/d3469a8) the unit tests, the typecheck and the browser test ran again: all passed, the browser test 19 of 19.
 
 Another run on that Mac had only Node 22 and git: an empty home folder, no pnpm, no Rust and nobody signed in to GitHub. It followed the
