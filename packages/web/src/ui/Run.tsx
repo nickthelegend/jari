@@ -1,6 +1,7 @@
 /** One press that takes a few transactions: what it is doing, what went wrong, and that it can't be pressed twice. */
 import { useEffect, useRef, useState } from "react";
 import { errText } from "../data/chain";
+import { Dropped } from "../data/purchase";
 import { tooDear, type Step } from "../data/seat";
 import { TxLink } from "./primitives";
 
@@ -29,7 +30,7 @@ export function useRun(): Running {
     const mine = (now.current = { job });
     // a dropped try stops at its next step, before it could pay
     const step = (s: Step) => {
-      if (now.current !== mine) throw new Error("A newer try has taken over");
+      if (now.current !== mine) throw new Dropped("A newer try has taken over");
       setSteps((x) => (x.some((y) => y.id === s.id) ? x.map((y) => (y.id === s.id ? s : y)) : [...x, s]));
     };
     setBusy(true);

@@ -14,6 +14,8 @@ const kept = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
 const { P } = await import("../../src/data/chain");
 const seat = await import("../../src/data/seat");
+// not there on older versions of the page, which this test has to fail on
+const { Dropped = Error } = await import(/* @vite-ignore */ "../../src/data/" + "purchase").catch(() => ({}) as { Dropped?: typeof Error });
 const { startSplit } = await import("../../src/data/splits");
 type Step = Parameters<Parameters<typeof seat.setLimit>[2]>[0];
 type Row = Parameters<typeof seat.setLimit>[0];
@@ -32,7 +34,7 @@ beforeAll(async () => {
   await ensureFunded(P.chain, owner.publicKey());
   await trustUsdc(P.chain, owner);
   const cards: Row["card"][] = [];
-  for (const [i, secs] of [3600, 3600, 3600, 40].entries()) {
+  for (const [i, secs] of [3600, 3600, 20].entries()) {
     const { returnValue: id } = await P.market.listPlan(owner, { provider: owner.publicKey(), token: TESTNET.usdc.sac, name: `Try again test ${i}`, callsPerPeriod: 20, pricePerPeriod: 1_000_000n, periodSecs: BigInt(secs), resale: false, wholesalePerCall: 0n, royaltyBps: 0 } as any);
     cards.push({ id: `agent${i}`, name: `Agent ${i}`, job: "", state: "online", unitPrice: "10000", plans: [{ id: String(id), every: "hour" }], seats: { total: 3, taken: 0 }, edits: false, placeholder: "" } as any);
   }
@@ -53,7 +55,7 @@ afterEach(() => (vi.restoreAllMocks(), (online = async () => {})));
 /** One press. Dropped, it stops at its next step, as the page's `useRun` does it. */
 function press() {
   let gone = false;
-  return { drop: () => (gone = true), step: (_: Step) => { if (gone) throw new Error("A newer try has taken over"); } };
+  return { drop: () => (gone = true), step: (_: Step) => { if (gone) throw new Dropped("A newer try has taken over"); } };
 }
 /** The next call waits: before it asks, or with the answer in its hand. */
 function hold(on: any, name: string, when: "asking" | "answered" = "asking", only: (...a: any[]) => boolean = () => true) {
@@ -134,14 +136,14 @@ describe.each(Object.keys(kinds) as (keyof typeof kinds)[])("%s", (kind) => {
   }, 120_000);
 
   it("pressed again on purpose after a success: paid again", async () => {
-    const i = kind === "rental" ? 3 : 0;
+    const i = kind === "rental" ? 2 : 0;
     const before = await paid(i);
     const first = Date.now();
     await buy(press().step, i);
     if (kind === "rental") {
       await buy(press().step, i); // it runs: there is nothing to buy a second time
       expect((await paid(i)) - before).toBe(1);
-      await sleep(Math.max(0, first + 52_000 - Date.now()));
+      await sleep(Math.max(0, first + 32_000 - Date.now()));
     }
     await buy(press().step, i);
     expect((await paid(i)) - before).toBe(2);
@@ -150,18 +152,22 @@ describe.each(Object.keys(kinds) as (keyof typeof kinds)[])("%s", (kind) => {
 
 it("nobody can say for a minute and a half what became of a split: the same button again finds it", async () => {
   const before = await kinds.split.paid();
+  // the ledger can't be asked, and the clock runs ahead, so that nobody has to wait for the minute and a half
+  const [clock, t0] = [Date.now.bind(Date), Date.now()];
+  vi.spyOn(Date, "now").mockImplementation(() => t0 + 20 * (clock() - t0));
   const spy = vi.spyOn(P.chain.server, "getTransaction").mockRejectedValue(new Error("Failed to fetch"));
   await expect(kinds.split.buy(press().step)).rejects.toMatchObject({ detail: { unsure: true } });
   spy.mockRestore();
+  vi.mocked(Date.now).mockRestore();
   await kinds.split.buy(press().step);
   expect((await kinds.split.paid()) - before).toBe(1);
-}, 240_000);
+}, 120_000);
 
 it("the page is closed while a limit is being set: the next page finds it and can use it", async () => {
   const before = await kinds.limit.paid();
   const a = press();
   const heard = hold(P.chain.server, "getTransaction");
-  const first = seat.setLimit(agents[2].row, "0.05", a.step).catch((e: Error) => e);
+  const first = seat.setLimit(agents[1].row, "0.05", a.step).catch((e: Error) => e);
   await heard.reached;
   vi.resetModules();
   const next = await import("../../src/data/seat");

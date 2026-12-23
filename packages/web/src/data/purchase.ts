@@ -8,6 +8,9 @@
  */
 import { JariError } from "@jari/sdk";
 
+/** What a try hears at its next step when a newer one has taken over. It says nothing about a payment. */
+export class Dropped extends Error {}
+
 interface Purchase<T, R> {
   terms: T;
   tries: number;
@@ -49,7 +52,7 @@ export async function buy<T, R>(what: string, o: Buying<T, R>): Promise<R> {
         p.paid ??= got;
       } catch (e) {
         if (e instanceof JariError && e.detail.unsure) p.unsure = e;
-        else if (p.paying === 1) p.unsure = undefined;
+        else if (p.paying === 1 && !(e instanceof Dropped)) p.unsure = undefined;
         if (!p.paid) throw e;
       } finally {
         p.paying--;

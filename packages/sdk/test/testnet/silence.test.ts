@@ -63,7 +63,7 @@ for (const method of ["getLedgerEntries", "simulateTransaction", "sendTransactio
     const t0 = Date.now();
     await paysOnce(() => (keep(method), start(in2h())));
     console.log(`${method}: ${((Date.now() - t0) / 1000).toFixed(0)} s with one answer missing`);
-  }, 90_000);
+  }, 60_000);
 
 it("no answer from the faucet: the ledger says whether the money came", async () => {
   const real = globalThis.fetch;
