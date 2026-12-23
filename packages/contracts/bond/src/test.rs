@@ -28,7 +28,14 @@ impl Feed {
     pub fn silent(env: Env, yes: bool) {
         env.storage().instance().set(&0, &yes);
     }
+    /// From now on it asks the bond to write down agent 0's misses, each time that `record` asks for a price.
+    pub fn meddle(env: Env, bond: Address, owner: Address) {
+        env.storage().instance().set(&1, &(bond, owner));
+    }
     pub fn price(env: Env, asset: (Symbol, Symbol), timestamp: u64) -> Option<jari_record::PriceData> {
+        if let Some((bond, owner)) = env.storage().instance().get::<_, (Address, Address)>(&1) {
+            let _ = BondClient::new(&env, &bond).try_miss(&owner, &0);
+        }
         assert_eq!(asset.0, symbol_short!("Other"));
         let silent: bool = env.storage().instance().get(&0).unwrap_or(false);
         (!silent && timestamp <= env.ledger().timestamp()).then(|| jari_record::PriceData { price: 100 + (timestamp / 300 % 7) as i128, timestamp: timestamp / 300 * 300 })
@@ -118,7 +125,10 @@ impl W {
         100 * U - self.bal(&self.p[i])
     }
     fn seal(&self, c: &Call) -> BytesN<32> {
-        let v: Vec<Val> = (&self.record.address, &self.owner, 0u32, c.index, &c.coin, c.up, &c.salt).into_val(&self.env);
+        self.record_seal(&self.owner, c)
+    }
+    fn record_seal(&self, owner: &Address, c: &Call) -> BytesN<32> {
+        let v: Vec<Val> = (&self.record.address, owner, 0u32, c.index, &c.coin, c.up, &c.salt).into_val(&self.env);
         self.env.crypto().sha256(&v.to_xdr(&self.env)).to_bytes()
     }
     fn next(&self, coin: &str) -> Call {
@@ -397,6 +407,32 @@ fn cheat_the_same_coin_in_a_form_the_record_doesnt_know() {
     assert_eq!(w.b.settle(&a), 0);
 }
 
+/// `record` can't be called again while it runs. Whoever gets a turn in the middle of one of its calls (a contract that holds the
+/// owner's key does, in `open`) could ask the bond then.
+#[test]
+fn cheat_write_a_miss_down_while_the_record_is_busy() {
+    let w = world();
+    // an agent that has nothing to do with the bond, and whose call is opened late enough
+    let other = Address::generate(&w.env);
+    w.record.open(&other, &0, &other, &symbol_short!("other"));
+    let (_, end) = w.call();
+    w.at(T0 + 900);
+    let (c1, end1) = w.call();
+    let x = Call { index: 0, coin: symbol_short!("BTC"), up: true, salt: BytesN::from_array(&w.env, &[7; 32]) };
+    w.record.commit(&other, &0, &0, &w.record_seal(&other, &x), &SIZE, &HALF);
+    w.at(end + OPEN_FOR + 1);
+    assert!(w.now() <= end1 + OPEN_FOR);
+    w.feed.meddle(&w.b.address, &w.owner);
+    w.record.reveal(&other, &0, &x.coin, &x.up, &x.salt);
+    // neither has it, or both
+    assert_eq!((w.agent().missed.len(), w.public().1), (0, 0));
+    w.b.miss(&w.owner, &0);
+    assert_eq!((w.agent().missed.len(), w.public().1), (1, 1));
+    // so the next call can still be opened in its own time
+    w.reveal(&c1);
+    assert_eq!((w.agent().missed.len(), w.agent().waiting.len(), w.public()), (1, 0, (2, 1, 0)));
+}
+
 #[test]
 fn cheat_other_words_for_the_same_call() {
     let w = world();
@@ -632,6 +668,8 @@ fn an_agent_that_missed_too_many_is_worn_out() {
     assert_eq!(w.b.settle(&a), 0);
     let c = w.next("SOL");
     assert_eq!(w.b.try_commit(&w.owner, &0, &c.index, &w.seal(&c), &SIZE, &HALF).unwrap_err().unwrap(), Error::WornOut);
+    // it never seals again, so nobody may pay for it either
+    assert_eq!(w.refuse_rent(1, w.hour), Error::WornOut);
 }
 
 #[test]

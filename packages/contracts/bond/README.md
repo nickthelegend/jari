@@ -22,5 +22,10 @@ The owner can't free money that a renter may still get, so no renter has to hurr
 
 - **A call that somebody else opens in `record`** still has to be shown here, with the salt that is public by then. A program that looks only at `record` would lose the stake. Ours looks here.
 - **Reflector silent for three hours** after a call's end makes it a miss, in `record` and here.
-- **Fifty misses** and it can't seal any more: its entry stays small enough to pay out in one step.
+- **Fifty misses** and it can't seal or be rented any more: its entry stays small enough to pay out in one step.
 - **A new price is a new plan.** The owner names it with `change`. Rentals that run keep what was set aside for them.
+
+## What it takes from others
+
+- **`record`'s word.** It has no way to ask whether a call is open there, so the bond goes by the error that `reveal` gets. If Reflector's contract were changed so that asking for a price fails with one of the same numbers (7, 8 or 10), a call could count as shown here while it is still open there.
+- **The network's patience.** Stellar puts an entry away when its storage time runs out (at least 7 days after it was made), so what is set aside for a rental of a week is asleep when it is due. Nothing is lost: it can still be read, and the next call that needs it wakes it up in the same transaction and pays for that.

@@ -43,7 +43,7 @@ export const ERRORS: Record<ContractKind, Record<number, string>> = {
   },
   bond: {
     1: "NotFound", 2: "BadAmount", 3: "NotFree", 4: "BadPlan", 5: "NoCover", 6: "TooManyOpen", 7: "WornOut",
-    8: "NoneOpen", 9: "NotEnded", 10: "BadSeal", 11: "NotOpened", 12: "NothingMissed", 13: "Running",
+    8: "NoneOpen", 9: "NotEnded", 10: "BadSeal", 11: "NotOpened", 12: "NothingMissed", 13: "Running", 14: "NotHeard",
   },
   referee: { 1: "BadTask", 2: "BadAnswer", 3: "NoTask", 4: "NoAnswer", 5: "AlreadyFiled", 6: "HashMismatch", 7: "NotReferee" },
 };

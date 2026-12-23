@@ -210,10 +210,11 @@ A failed check is not an error: `check` returns a `Verdict` with a code (0 pass,
 | 4 | `BadPlan` | Not one of this agent's plans, not this owner's, in another token, or its period is too long. |
 | 5 | `NoCover` | Too little is free to cover this rental. Nothing was paid. |
 | 6 | `TooManyOpen` | Three calls wait to be shown here. |
-| 7 | `WornOut` | It missed too many calls to seal another one. |
+| 7 | `WornOut` | It missed too many calls to seal another one, so it can't be rented any more either. |
 | 8 | `NoneOpen` | No call waits. |
 | 9 | `NotEnded` | The oldest call hasn't ended. |
 | 10 | `BadSeal` | This isn't what the oldest call was sealed with. |
 | 11 | `NotOpened` | `record` can't open this call now: Reflector has no price for it yet. |
 | 12 | `NothingMissed` | No call's time is over. |
 | 13 | `Running` | The rental still runs, or a call from it still waits, and none was missed. |
+| 14 | `NotHeard` | `record` didn't take the miss. It can't while one of its own calls is running, for instance. |

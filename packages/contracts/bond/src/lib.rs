@@ -62,7 +62,7 @@ pub enum Error {
     NoCover = 5,
     /// Three calls wait to be shown here.
     TooManyOpen = 6,
-    /// It missed too many calls to seal another one.
+    /// It missed too many calls to seal another one, so it can't be rented any more either.
     WornOut = 7,
     /// No call waits.
     NoneOpen = 8,
@@ -76,6 +76,8 @@ pub enum Error {
     NothingMissed = 12,
     /// The rental still runs, or a call from it still waits, and none was missed.
     Running = 13,
+    /// `record` didn't take the miss. It can't while one of its own calls is running, for instance.
+    NotHeard = 14,
 }
 
 #[contractclient(name = "RecordClient")]
@@ -89,6 +91,8 @@ pub trait Record {
 const NONE_OPEN: u32 = 7;
 const NOT_ENDED: u32 = 8;
 const OTHER_SEAL: u32 = 10;
+/// And that no call is late there.
+const NOTHING_LATE: u32 = 12;
 
 #[contracttype]
 #[derive(Clone, Copy)]
@@ -192,8 +196,9 @@ fn tell(env: &Env, k: &Key, a: &Agent, what: Symbol, amount: i128, sub: Option<u
 }
 
 impl Agent {
-    /// Write down every call whose time is over, and have `record` do the same.
-    fn sweep(&mut self, env: &Env, k: &Key) -> bool {
+    /// Write down every call whose time is over, and have `record` do the same. Both or neither: a miss that only this
+    /// contract knew would stay in front of the next call there, which could then not be opened in time.
+    fn sweep(&mut self, env: &Env, k: &Key) -> Result<bool, Error> {
         let before = self.missed.len();
         while let Some(c) = self.waiting.first() {
             if now(env) <= c.end + OPEN_FOR {
@@ -204,10 +209,14 @@ impl Agent {
         }
         let any = self.missed.len() > before;
         if any {
-            // it may be written down there already, or have been opened there and only not shown here
-            let _ = RecordClient::new(env, &at(env, &RECORD)).try_miss(&k.0, &k.1);
+            match RecordClient::new(env, &at(env, &RECORD)).try_miss(&k.0, &k.1) {
+                Ok(_) => {}
+                // it is written down there already, or was opened there and only not shown here
+                Err(Ok(e)) if e == soroban_sdk::Error::from_contract_error(NOTHING_LATE) => {}
+                Err(_) => return Err(Error::NotHeard),
+            }
         }
-        any
+        Ok(any)
     }
 }
 
@@ -285,7 +294,7 @@ impl Bond {
         let k = (owner, n);
         let mut a = load(&env, &k)?;
         a.operator.require_auth();
-        a.sweep(&env, &k);
+        a.sweep(&env, &k)?;
         if a.missed.len() >= MAX_MISSED {
             return Err(Error::WornOut);
         }
@@ -304,7 +313,7 @@ impl Bond {
     pub fn reveal(env: Env, owner: Address, n: u32, coin: Symbol, up: bool, salt: BytesN<32>) -> Result<(), Error> {
         let k = (owner, n);
         let mut a = load(&env, &k)?;
-        a.sweep(&env, &k);
+        a.sweep(&env, &k)?;
         let c = a.waiting.first().ok_or(Error::NoneOpen)?;
         if now(&env) < c.end {
             return Err(Error::NotEnded);
@@ -334,7 +343,7 @@ impl Bond {
     pub fn miss(env: Env, owner: Address, n: u32) -> Result<(), Error> {
         let k = (owner, n);
         let mut a = load(&env, &k)?;
-        if !a.sweep(&env, &k) {
+        if !a.sweep(&env, &k)? {
             return Err(Error::NothingMissed);
         }
         store(&env, &k, &a);
@@ -348,6 +357,9 @@ impl Bond {
         let mut a = load(&env, &k)?;
         if !a.plans.contains(plan) {
             return Err(Error::BadPlan);
+        }
+        if a.missed.len() >= MAX_MISSED {
+            return Err(Error::WornOut);
         }
         let market = MarketClient::new(&env, &at(&env, &MARKET));
         let id = market.subscribe(&who, &plan, &periods);
@@ -371,7 +383,7 @@ impl Bond {
         let r: Rental = env.storage().persistent().get(&sub).ok_or(Error::NotFound)?;
         let k = (r.owner, r.n);
         let mut a = load(&env, &k)?;
-        a.sweep(&env, &k);
+        a.sweep(&env, &k)?;
         let s = MarketClient::new(&env, &at(&env, &MARKET)).sub(&sub);
         let until = s.start + s.periods as u64 * s.period_secs;
         let missed = a.missed.iter().any(|t| t >= s.start && t < until);
