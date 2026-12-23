@@ -4,10 +4,21 @@
  * loading / ok / error with the RPC error verbatim.
  */
 import { useCallback, useEffect, useState } from "react";
+import { Keypair, xdr, type rpc } from "@stellar/stellar-sdk";
 import { BudgetClient, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@jari/sdk";
 import { D } from "./recorded";
 
+/** The library says "Account not found" whenever it couldn't read one, also when no answer came. Here only the ledger's answer says that; a lost connection keeps its own error. */
+export function tellApart(server: rpc.Server): void {
+  server.getAccountEntry = async (address) => {
+    const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrAccountId() }));
+    const [entry] = (await server.getLedgerEntries(key)).entries;
+    if (entry?.val.type !== "account") throw new Error(`Account not found: ${address}`);
+    return entry.val.account;
+  };
+}
 export const P = connect(D);
+tellApart(P.chain.server);
 export { Role };
 
 type Entry = { at: number; p: Promise<unknown>; v?: unknown; e?: unknown };

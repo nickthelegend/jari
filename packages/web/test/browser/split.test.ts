@@ -116,6 +116,17 @@ describe("splitting a trading agent", () => {
     await says(ana, "You're in. 1 of 2.");
   }, 360_000);
 
+  it("someone whose connection drops while paying is told so, on a phone", async () => {
+    const dee = await person("dee", 390, 844);
+    await dee.goto(agent);
+    await dee.getByRole("button", { name: /^Rent,/ }).first().waitFor({ timeout: 120_000 });
+    // from here no question about an account gets an answer (its key starts with eight zero bytes)
+    await dee.route(/soroban-testnet/, (r) => (/"AAAAAAAAAA/.test(r.request().postData() ?? "") ? r.abort("internetdisconnected") : r.continue()));
+    await press(dee, /^Rent,/);
+    await says(dee, "The connection dropped. Check your internet, then try again.");
+    expect(await dee.getByText("not found").count()).toBe(0);
+  }, 180_000);
+
   it("a friend joins on a phone, and it is full for both", async () => {
     ben = await person("ben", 390, 844);
     await ben.goto(link);
