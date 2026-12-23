@@ -18,7 +18,7 @@ file says how and at which ledger).
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **9 passed, 2 skipped**, with a wallet that moves and a key that is refused. The two skipped ones take 40 minutes each and run with `RUN_LONG=1` |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | The same between two installs of the server's containers, each with its own data | `bash deploy/check.sh sealed` | Docker, testnet, 45 minutes | sealed at the first ([`b19692eb`](https://stellar.expert/explorer/testnet/tx/b19692ebb241da285eb22aa8573f0adb126ffef5ba1945f84165075d4afced45)), which then refused to seal another; opened in time at the second ([`366fc34b`](https://stellar.expert/explorer/testnet/tx/366fc34b9dd85beb0c593a7e33c0522ecb20b61e563f0eff103cc761c39cd2ae)); none missed |
-| Three browsers split a trading agent: start, join, open, sell, buy, cancel, share | `pnpm test:browser` | testnet, Chrome | on every push: [`browser.yml`](.github/workflows/browser.yml) |
+| Three browsers split a trading agent: start, join, open, sell, buy, cancel, share. A fourth loses its connection while paying. And without Chrome: a missing account or no answer, and when a full agent has a seat again | `pnpm test:browser` | testnet, Chrome | **19/19**, on every push: [`browser.yml`](.github/workflows/browser.yml) |
 | A stranger rents a trading agent and sees a call before its outcome | `pnpm record:rent` | testnet, both programs running, an hour | [`runs/rent-2026-12-22T18-06-22-570Z.json`](runs/rent-2026-12-22T18-06-22-570Z.json) |
 | A call that is never opened loses its whole size, and somebody else posts that | `pnpm record:miss`, and again with the owner's address after three and a half hours | testnet | [`runs/miss-2026-12-22T23-51-39-395Z.json`](runs/miss-2026-12-22T23-51-39-395Z.json) |
 | Our trading agents' records, worked out again | `pnpm verify:record` | nothing (no keys) | every seal, start, result and total agrees with the chain, and every price with the one Reflector published |
@@ -79,7 +79,8 @@ behind it. Measured from a new clone on a Mac:
 GitHub's free minutes for this month ran out on Dec 22. So commit
 [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc) ran the same commands on a Mac on Dec 23 (macOS, Node 26, a new clone
 with an empty package store): all of them passed. So did the three browsers, 7 of 7 (Node 22). Not run there: the Docker job, which last
-passed at [`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf).
+passed at [`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf). After that only the web page, saved records and documents changed. At
+[`d3469a8`](https://github.com/nickthelegend/jari/commit/d3469a8) the unit tests, the typecheck and the browser test ran again: all passed, the browser test 19 of 19.
 
 Another run on that Mac had only Node 22 and git: an empty home folder, no pnpm, no Rust and nobody signed in to GitHub. It followed the
 README at [`a7e9c1f`](https://github.com/nickthelegend/jari/commit/a7e9c1f), from a copy of the repository, which was still private.
