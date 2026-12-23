@@ -27,8 +27,15 @@ function scale(values: number[]): { lo: number; hi: number; ticks: number[] } {
   return { lo, hi, ticks: Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => lo + i * step) };
 }
 
-/** `calls`: the ones with a result, oldest first. */
-export function Curve({ calls, small = false }: { calls: Call[]; small?: boolean }) {
+/** Curves side by side share a width only if they have about as many calls: the largest number then, for all of them. */
+export const together = (counts: number[]): number => {
+  const some = counts.filter(Boolean);
+  const most = Math.max(0, ...some);
+  return most <= 1.25 * Math.min(...some) ? most : 0;
+};
+
+/** `calls`: the ones with a result, oldest first. `beside`: how many the curves next to it have, if they share a width. */
+export function Curve({ calls, beside = 0, small = false }: { calls: Call[]; beside?: number; small?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
   const [at, setAt] = useState<number | null>(null);
@@ -45,8 +52,8 @@ export function Curve({ calls, small = false }: { calls: Call[]; small?: boolean
   const pts = [0, ...calls.map(accountPct)];
   // a small one has no figures beside it, so it needs no round numbers: the line gets all the room
   const { lo, hi, ticks } = small ? { lo: Math.min(-0.01, ...pts), hi: Math.max(0, ...pts), ticks: [] } : scale(pts);
-  // until there are enough calls to judge, the line only fills its part of the way there
-  const most = Math.max(RECORD.enough, calls.length);
+  // the newest call stands at three quarters of the width: the rest is still to come. One or two calls don't reach that far
+  const most = Math.max(4, Math.max(calls.length, beside) / 0.75);
   const left = small ? 0 : PAD.left;
   const x = (i: number) => left + (i / most) * (w - left - PAD.right);
   const y = (v: number) => PAD.top + ((hi - v) / (hi - lo)) * (h - PAD.top - PAD.bottom);

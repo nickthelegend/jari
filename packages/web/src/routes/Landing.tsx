@@ -5,7 +5,7 @@ import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { partOf, type Call } from "@jari/sdk";
 import { CutSeat, Pick } from "../ui/Seat";
 import { Capsule, Opening } from "../ui/Capsule";
-import { signed } from "../ui/Curve";
+import { signed, together } from "../ui/Curve";
 import { Icon, TxLink, useInView } from "../ui/primitives";
 import { TraderTile } from "./Traders";
 import { clock, useNow } from "./Agent";
@@ -124,6 +124,8 @@ function Records() {
   const { traders } = useTraders();
   const now = useNow(30_000);
   const ours = traders.filter((t) => t.ours);
+  const shown = traders.slice(0, 3);
+  const beside = together(shown.map((t) => t.record.finished));
   // the two that run now; a third would show here by itself
   const [a, b, c] = [useCalls(ours[0] ?? null), useCalls(ours[1] ?? null), useCalls(ours[2] ?? null)];
   const last = [a, b, c].flatMap((l, i) => (over(l?.calls) ? [{ t: ours[i], c: over(l?.calls)! }] : [])).sort((x, y) => y.c.endsAt - x.c.endsAt)[0];
@@ -136,8 +138,8 @@ function Records() {
           <Capsule s="missed" />
         </header>
         <ul className="t-tiles">
-          {traders.slice(0, 3).map((t, i) => (
-            <TraderTile key={`${t.ref.owner}/${t.ref.n}`} t={t} now={now} i={i} />
+          {shown.map((t, i) => (
+            <TraderTile key={`${t.ref.owner}/${t.ref.n}`} t={t} now={now} beside={beside} i={i} />
           ))}
         </ul>
       </section>

@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Capsule } from "../ui/Capsule";
-import { Curve, signed } from "../ui/Curve";
+import { Curve, signed, together } from "../ui/Curve";
 import { Whose } from "../ui/primitives";
 import { Chair } from "../ui/Seat";
 import { day, when } from "../data/format";
@@ -10,7 +10,8 @@ import { traderPath, useCalls, useTraders, type Trader } from "../data/traders";
 import { dueAt, faceOf, stopped } from "./Trader";
 import { useNow } from "./Agent";
 
-export function TraderTile({ t, now, i = 0, eager = false }: { t: Trader; now: number; i?: number; eager?: boolean }) {
+/** `beside`: the curves in the same row, as `together` counts them. */
+export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader; now: number; beside?: number; i?: number; eager?: boolean }) {
   const reduce = useReducedMotion();
   const list = useCalls(t);
   const { record: r } = t;
@@ -28,7 +29,7 @@ export function TraderTile({ t, now, i = 0, eager = false }: { t: Trader; now: n
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}
         </span>
-        {r.finished ? <Curve calls={done} small /> : <Capsule s="sealed" dim={!r.open.length} eager={eager} />}
+        {r.finished ? <Curve calls={done} beside={beside} small /> : <Capsule s="sealed" dim={!r.open.length} eager={eager} />}
         <span className="t-tile-row">
           <span>
             <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : due ? when(due) : "New"}</b>
@@ -51,6 +52,7 @@ export function TraderTile({ t, now, i = 0, eager = false }: { t: Trader; now: n
 export function Traders() {
   const { traders, loaded, error } = useTraders();
   const now = useNow(30_000);
+  const beside = together(traders.map((t) => t.record.finished));
   return (
     <div className="j-page wrap">
       <h1 className="j-h1">Traders</h1>
@@ -61,7 +63,7 @@ export function Traders() {
       ) : null}
       <ul className="t-tiles" aria-busy={!loaded}>
         {traders.map((t, i) => (
-          <TraderTile key={`${t.ref.owner}/${t.ref.n}`} t={t} now={now} i={i} eager={i < 3} />
+          <TraderTile key={`${t.ref.owner}/${t.ref.n}`} t={t} now={now} beside={beside} i={i} eager={i < 3} />
         ))}
         {loaded ? null : [0, 1].map((i) => <li key={i} className="t-tile is-loading" />)}
       </ul>
