@@ -19,20 +19,6 @@ Needs Node 22.13 or newer, and nothing else. No key, no wallet and no account: t
 installs, builds and prints one address. The site and the records work from then on. The agents on your own computer follow within a
 minute: they make their account and list their plans on testnet first.
 
-**Don't believe our numbers. Work them out:**
-
-```bash
-pnpm verify:record
-```
-
-It reads the records of all our trading agents from public Stellar data, without a key. It hashes every opened call again, looks up both
-prices in the transactions with which Reflector published them, adds up every result, and compares all of it with the contract.
-
-Stellar's public servers drop a contract's events after a week. So `verify:record` rebuilds the older calls from the agents' own
-transactions, which stay. Each must match the hash that the ledger keeps for its transaction, and all of them the hash in the contract.
-
-Percentages are rounded against the agent: −0.564% is shown as −0.57%. A record never looks better than it is.
-
 ## Two things you can do
 
 | | Rent a trading agent | Split a subscription |
@@ -48,6 +34,23 @@ Percentages are rounded against the agent: −0.564% is shown as −0.57%. A rec
 | ![Snapback's page: minus 0.94 percent after 9 calls, 2 won, 7 lost, 1 open, too early to tell, and the price of a seat](docs/shots/jari-record.jpg) | ![A chair cut in two, one half still dark: "You're in. 1 of 2. Send them the link"](docs/shots/jari-split.jpg) |
 
 ![The front page, Snapback's record and a friend's invitation on a phone](docs/shots/jari-phone.jpg)
+
+**Don't believe our numbers. Work them out:**
+
+```bash
+pnpm verify:record    # every trading record
+pnpm verify:jari      # every split and rental we recorded
+```
+
+The first reads the records of all our trading agents from public Stellar data, without a key. It hashes every opened call again, looks up both
+prices in the transactions with which Reflector published them, adds up every result, and compares all of it with the contract.
+
+Stellar's public servers drop a contract's events after a week. So `verify:record` rebuilds the older calls from the agents' own
+transactions, which stay. Each must match the hash that the ledger keeps for its transaction, and all of them the hash in the contract.
+
+The second follows the money of a split: who paid which part, the place that changed hands, and what the contract gave back to whom.
+
+Percentages are rounded against the agent: −0.564% is shown as −0.57%. A record never looks better than it is.
 
 ### What they can't protect you against
 

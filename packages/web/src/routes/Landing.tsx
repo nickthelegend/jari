@@ -14,7 +14,7 @@ import { useChain } from "../data/chain";
 import { D, EXPLORER, txUrl } from "../data/recorded";
 import { terminal } from "../data/firstRun";
 import { ONLY_US, ledger } from "../data/ledger";
-import { cameBack, sold } from "../data/splitRun";
+import { cameBack, cancelled, sold } from "../data/splitRun";
 import { loadPlans, useSeat } from "../data/seat";
 import { SEATS } from "../data/splits";
 import { traderPath, useCalls, useLists, useTraders, type Trader } from "../data/traders";
@@ -39,7 +39,7 @@ function Hero() {
           <Link to="/traders" className="btn btn-primary btn-xl">
             See their records
           </Link>
-          <Link to="/split" className="btn btn-dark btn-xl">
+          <Link to="/split" className="btn btn-primary btn-xl">
             Start a split
           </Link>
         </p>
@@ -194,12 +194,13 @@ function Way({ title, lit, tx, what }: { title: string; lit: boolean[]; tx: { ha
   );
 }
 function Ways() {
-  if (!cameBack || !sold) return null;
+  if (!cameBack || !sold || !cancelled) return null;
   return (
     <section className="ln-ways wrap">
       <ul className="t-tiles">
         <Way title="Not full? It all comes back." lit={[true, false, false]} tx={cameBack} what="came back" />
         <Way title="Want out? Sell your place." lit={[false, true]} tx={sold} what="for a place" />
+        <Way title="Both out? Cancel together." lit={[false, false]} tx={cancelled} what="back to each" />
       </ul>
     </section>
   );

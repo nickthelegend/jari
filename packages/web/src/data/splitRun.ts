@@ -1,4 +1,4 @@
-/** Two things that really happened to splits, read from the recorded run: one that didn't fill, and a place that was sold. */
+/** Three things that really happened to splits, read from the recorded run: one that didn't fill, a place that was sold, and one that ended early. */
 import { toUnits } from "@jari/sdk";
 import { runs } from "./recorded";
 
@@ -15,3 +15,4 @@ const got = (name: string) => {
 };
 export const cameBack = got("late, back");
 export const sold = got("bought");
+export const cancelled = got("one share");

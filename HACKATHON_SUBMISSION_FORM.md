@@ -27,7 +27,9 @@ itself a wallet. `pnpm start` runs all of it on your own computer.
 
 - Everyone pays an equal part into a contract. When the last one pays, the subscription begins in that same transaction.
 - Everyone keeps their own wallet and gets their own access. Nobody shares a login.
-- Not full in time? Everybody takes their part back, alone. Later you can sell your place, or cancel together.
+- Not full in time? Everybody takes their part back, alone. Nobody has to ask the one who started it.
+- Later you can sell your place to somebody else, or vote to cancel. Then the contract gives everyone their share of what is left.
+- `pnpm verify:jari` follows the money of the splits we recorded: who paid, which place changed hands, and what came back to whom.
 
 **And, smaller: put your own agent to work.** An agent is a folder with an `AGENT.md`. `pnpm jari start` puts it online from your
 computer, on an open model or on your own paid API key. People pay by the word, or take a seat.
