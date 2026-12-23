@@ -27,6 +27,8 @@ export interface Trader {
   again: boolean;
   /** Its owner's server knows it. */
   row: AgentRow | null;
+  /** Its owner is in the public registry. null: not known, the registry isn't read yet or can't be. */
+  listed: boolean | null;
   ours: boolean;
 }
 interface State {
@@ -131,7 +133,8 @@ export function useTraders(named = ""): { traders: Trader[]; loaded: boolean; er
       const known = findAgent(n, owner, record.name);
       const first = all.find((x) => x.name === record.name)!.n;
       const row = (known?.card.trades?.record?.n ?? first) === record.n ? known : null;
-      return { ref: { contract: CONTRACT, owner, n: record.n }, id: record.name, again: first !== record.n, name: row?.card.name ?? title(record.name), record, row, ours: JARI.traders.includes(owner) || Boolean(row?.owner.ours) };
+      const listed = !n.loaded ? null : n.owners.some((o) => o.address === owner && o.listed) || (n.error ? null : false);
+      return { ref: { contract: CONTRACT, owner, n: record.n }, id: record.name, again: first !== record.n, name: row?.card.name ?? title(record.name), record, row, listed, ours: JARI.traders.includes(owner) || Boolean(row?.owner.ours) };
     }),
   );
   return { traders, loaded: (real ? Boolean(s.owners[named]) : owners.some((o) => s.owners[o])) || Boolean(s.error), error: s.error };

@@ -21,6 +21,8 @@ export interface Owner {
   here: boolean;
   /** Listed as run by Jari itself. */
   ours: boolean;
+  /** In the public registry. Agents on this computer may not be. */
+  listed: boolean;
   info: NodeInfo | null;
 }
 export interface AgentRow {
@@ -49,7 +51,7 @@ function remember(owners: Owner[]): Owner[] {
   store.set(KNOWN, JSON.stringify(Object.fromEntries(Object.entries(known).slice(-20))));
   const all = owners.map((o) => (o.info || !known[o.address] ? o : { ...o, info: asleep(known[o.address].info) }));
   // the agents of this computer aren't in the registry unless they have a public address
-  for (const [address, k] of Object.entries(known)) if (k.url === HERE && !all.some((o) => o.address === address) && !all.some((o) => o.here)) all.push({ address, ...k, here: false, info: asleep(k.info) });
+  for (const [address, k] of Object.entries(known)) if (k.url === HERE && !all.some((o) => o.address === address) && !all.some((o) => o.here)) all.push({ address, ...k, here: false, listed: false, info: asleep(k.info) });
   return all;
 }
 
@@ -95,21 +97,21 @@ export function refreshNodes(): Promise<void> {
         if (!asked.has(r.url)) asked.set(r.url, ping(r.url));
         const i = await asked.get(r.url)!;
         const same = i?.owner === r.address;
-        return { ...r, info: same ? i : null, here: same && r.url === HERE };
+        return { ...r, listed: true, info: same ? i : null, here: same && r.url === HERE };
       }),
     );
     const me = await here;
     if (me && !owners.some((o) => o.address === me.owner && o.info)) {
       const at = owners.findIndex((o) => o.address === me.owner);
       if (at >= 0) owners.splice(at, 1);
-      owners.unshift(mine(me));
+      owners.unshift({ ...mine(me), listed: at >= 0 });
     }
     owners.sort((a, b) => Number(b.here) - Number(a.here) || Number(!!b.info) - Number(!!a.info));
     set({ loaded: true, owners: remember(owners), error });
   })().finally(() => (running = null));
   return running;
 }
-const mine = (i: NodeInfo, was?: Owner): Owner => ({ address: i.owner, name: i.name, url: HERE, here: true, ours: was?.ours ?? false, info: i });
+const mine = (i: NodeInfo, was?: Owner): Owner => ({ address: i.owner, name: i.name, url: HERE, here: true, ours: was?.ours ?? false, listed: was?.listed ?? false, info: i });
 
 export function useNodes(): Nodes {
   const s = useSyncExternalStore(

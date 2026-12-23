@@ -6,7 +6,7 @@ import { RECORD, nextCall, type Call, type CallMessage } from "@jari/sdk";
 import { Capsule } from "../ui/Capsule";
 import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
-import { Copy, Icon, TxLink } from "../ui/primitives";
+import { Addr, Copy, Icon, TxLink } from "../ui/primitives";
 import { day, when } from "../data/format";
 import { refreshSubs, seatWith, useSeat } from "../data/seat";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
@@ -235,13 +235,18 @@ function Rent({ t }: { t: Trader }) {
         <SplitCard r={row} terms={terms} />
       </>
     );
+  if (!row && t.listed === null) return null;
+  // whether a computer is on can only be said of an owner whose address we have
+  const known = Boolean(row || t.listed);
   return (
     <div className="j-need">
-      <h2>{row?.card.reason ?? "Its computer is off"}</h2>
+      <h2>{known ? (row?.card.reason ?? "Its computer is off") : "Not for rent here"}</h2>
       <p>Its record is on Stellar.</p>
-      <button type="button" className="btn btn-primary btn-xl" disabled>
-        Offline now
-      </button>
+      {known ? (
+        <button type="button" className="btn btn-primary btn-xl" disabled>
+          Offline now
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -277,7 +282,8 @@ export function TraderPage() {
         <div>
           <div className="j-line">
             {row ? <State s={row.card.state} /> : null}
-            {t.ours ? <span className="j-tag">Ours</span> : null}
+            {t.ours ? <span className="j-tag">Ours</span> : <Addr a={owner} plain />}
+            {!t.ours && t.listed === false ? <span className="j-tag">Not listed</span> : null}
             {r.firstAt ? <span className="j-fine">Since {day(r.firstAt)}</span> : null}
             {row && row.card.model.id !== "own" ? <span className="j-fine">{row.card.model.name}</span> : null}
           </div>

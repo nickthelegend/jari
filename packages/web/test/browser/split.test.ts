@@ -102,6 +102,12 @@ describe("splitting a trading agent", () => {
     ana = await person("ana");
     await ana.goto(agent);
     await ana.locator("#split .btn").waitFor({ timeout: 120_000 });
+    // a name is easy to copy, so an agent that isn't Jari's own says whose it is, and that nobody listed it
+    const owner = agent.split("/").at(-2)!;
+    const whose = ana.locator(".t-head").getByTitle(owner);
+    expect(await whose.innerText()).toBe(`${owner.slice(0, 4)}…${owner.slice(-4)}`);
+    expect(await whose.getAttribute("href")).toContain(owner);
+    await says(ana, "Not listed");
     await ana.locator(".j-when label", { hasText: "Hour" }).click();
     await ana.locator("#split label").first().click();
     await press(ana, /^Start a split/);
@@ -163,6 +169,11 @@ describe("splitting a trading agent", () => {
     await ben.goto(agent);
     await off(ben).waitFor({ timeout: 90_000 });
     expect(await ben.getByRole("button", { name: /^(Rent|Start a split)/ }).count()).toBe(0);
+    // somebody who never met this owner can't know about a computer: it isn't in the registry
+    const dan = await person("dan");
+    await dan.goto(agent);
+    await says(dan, "Not for rent here");
+    expect(await dan.getByText(/computer is off|Offline now/).count()).toBe(0);
     await ben.goto(`${site}/split`);
     await ben.getByRole("heading", { name: "Pick an agent to split" }).waitFor();
     expect(await ben.locator(".s-list a[href*='#split']").count()).toBe(0);
