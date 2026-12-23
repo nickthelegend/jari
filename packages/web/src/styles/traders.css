@@ -23,6 +23,9 @@ html:has(.t-page) { --ground: #0d0d0d; }
 .t-lead p b { color: var(--ink); font-weight: 640; }
 .t-curve { position: relative; min-height: 0; min-width: 0; }
 .t-curve svg { position: absolute; inset: 0; display: block; border-radius: 10px; touch-action: pan-y; }
+.t-gap { display: grid; place-items: center; margin: 0; border-radius: 16px; background: rgb(255 255 255 / 0.035); font-size: 15px; color: var(--ink-2); }
+.t-gap[aria-busy] { animation: j-breathe 1.6s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .t-gap[aria-busy] { animation: none; } }
 .t-curve svg:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
 .t-path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .t-grid { stroke: #242424; }
@@ -99,6 +102,7 @@ html:has(.t-page) { --ground: #0d0d0d; }
 
 /* the list of traders */
 .t-tiles { list-style: none; margin: clamp(24px, 3.4vw, 44px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.t-tiles > li { container-type: inline-size; }
 .t-tile { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 22px; height: clamp(420px, calc(100svh - 330px), 560px); padding: 28px; border-radius: 32px; background: linear-gradient(180deg, #1d1d1d, #131313 62%, #101010); color: var(--ink); text-decoration: none; transition: background 240ms var(--ease); }
 .t-tile:hover { background: linear-gradient(180deg, #242424, #161616 62%, #121212); }
 .t-tile.is-loading { opacity: 0.6; animation: j-breathe 1.6s ease-in-out infinite alternate; }
@@ -108,10 +112,19 @@ html:has(.t-page) { --ground: #0d0d0d; }
 .t-tile-top .j-tag { align-self: start; }
 .t-tile > .t-capsule { width: 100%; height: 100%; min-height: 0; }
 .t-tile-row { display: flex; align-items: end; justify-content: space-between; gap: 14px; font-size: 15px; color: #a8a8a8; }
+.t-tile-row > span { white-space: nowrap; }
 .t-tile-row b { color: var(--ink); font-weight: 620; }
 .t-tile-row span:first-child b { display: block; font-size: 40px; font-weight: 640; letter-spacing: -0.045em; line-height: 1.05; }
 .t-foot { margin-top: 28px; }
 
+/* three in a row, or a phone: the name has to fit beside "Ours", and the figures on one line */
+@container (max-width: 420px) {
+  .t-tile .t-tile-top { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 14px; }
+  .t-tile .t-tile-top .chair { width: 92px; height: 92px; }
+  .t-tile .j-tile-name { font-size: 27px; }
+  .t-tile .t-tile-row { gap: 4px 8px; flex-wrap: wrap; font-size: 14px; }
+  .t-tile .t-tile-row span:first-child b { font-size: 30px; }
+}
 @media (max-width: 1099px) {
   .t-page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "main" "side" "rest"; }
   .t-side > * { position: static; }

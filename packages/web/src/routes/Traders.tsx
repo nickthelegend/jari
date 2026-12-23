@@ -2,12 +2,12 @@
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Capsule } from "../ui/Capsule";
-import { Curve, signed, together } from "../ui/Curve";
+import { signed, together } from "../ui/Curve";
 import { Whose } from "../ui/primitives";
 import { Chair } from "../ui/Seat";
 import { day, when } from "../data/format";
 import { traderPath, useCalls, useTraders, type Trader } from "../data/traders";
-import { dueAt, faceOf, stopped } from "./Trader";
+import { Story, dueAt, faceOf, stopped } from "./Trader";
 import { useNow } from "./Agent";
 
 /** `beside`: the curves in the same row, as `together` counts them. */
@@ -16,7 +16,6 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
   const list = useCalls(t);
   const { record: r } = t;
   const due = dueAt(t, now);
-  const done = (list?.calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
   return (
     <motion.li initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: i * 0.06 }}>
       <Link to={traderPath(t)} className="t-tile" data-off={stopped(t, now) ? "" : undefined}>
@@ -29,7 +28,7 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}
         </span>
-        {r.finished ? <Curve calls={done} beside={beside} small /> : <Capsule s="sealed" dim={!r.open.length} eager={eager} />}
+        {r.finished ? <Story list={list} beside={beside} small /> : <Capsule s="sealed" dim={!r.open.length} eager={eager} />}
         <span className="t-tile-row">
           <span>
             <b>{r.finished ? signed(r.resultPct) : r.open.length ? "Sealed" : due ? when(due) : "New"}</b>

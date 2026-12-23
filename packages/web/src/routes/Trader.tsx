@@ -20,18 +20,22 @@ const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up
 const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
 
 // ---------------------------------------------------------------- the record
-const over = (l: List | null) => (l?.calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
+/** Its curve, once every call behind it is here: a line through some of them, or none, would tell another story. */
+export function Story({ list, beside, small }: { list: List | null; beside?: number; small?: boolean }) {
+  const over = (list?.calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
+  if (over.length && list?.proven !== false) return <Curve calls={over} beside={beside} small={small} />;
+  return list?.proven === false ? <p className="t-curve t-gap">Not every call can be read now</p> : <div className="t-curve t-gap" aria-busy="true" />;
+}
 
 function Record({ t, list }: { t: Trader; list: List | null }) {
   const { record: r } = t;
-  const done = over(list);
   return (
     <section className="t-stage" aria-label="Its record">
       <div className="t-lead">
         <h2 className="t-big">{signed(r.resultPct)}</h2>
         <p>{r.tooEarly ? `after ${r.finished === 1 ? "one call" : `${r.finished} calls`}. Too early to tell.` : "every call, after costs"}</p>
       </div>
-      <Curve calls={done} />
+      <Story list={list} />
     </section>
   );
 }
