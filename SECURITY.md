@@ -56,7 +56,10 @@ the market contract. The contract holds the money. The rules below say which of 
 - `JARI_DAILY_USD` (1 dollar unless changed) stops the owner's Claude key for the day.
 - Page tools fetch public http(s) addresses only: private, loopback and link-local addresses are refused after the name is
   resolved, and again on every redirect.
-- The desk, with who asked what, and the model download answer this computer only.
+- The desk, with who asked what, the switches, claiming money and the model download have one guard: same computer, and no
+  foreign page behind it. There is no token on them. A request that comes from another computer, or from a page that isn't
+  served from this one, gets 403. That includes our own public page.
+- Handing in a trading agent's call (`/calls`) needs the same, and a token that only that computer's user can read.
 
 **What a person should know**
 
