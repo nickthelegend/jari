@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { Buffer } from "buffer";
 import {
-  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, periodAt, endOf, nodeInfo, tokenBalance, toUnits, spendable, topUp,
+  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, periodAt, endOf, seated, nodeInfo, tokenBalance, toUnits, spendable, topUp,
   type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Split, type Sub,
 } from "@jari/sdk";
 import { P, errText } from "./chain";
@@ -73,6 +73,8 @@ export interface Seat extends Saved {
   xlm: bigint | null;
   /** The subscriptions this wallet has, and those it shares. */
   subs: Sub[] | null;
+  /** Everybody's: they say when a seat is free again. */
+  all: Sub[] | null;
   /** The shared ones: this wallet is a member, the split contract is the subscriber. */
   splits: Split[];
   plans: Record<string, Plan>;
@@ -92,7 +94,7 @@ function read(): Saved {
   }
   return { limits: [], chats: {} };
 }
-let state: Seat = { ...read(), usdc: null, xlm: null, subs: null, splits: [], plans: {} };
+let state: Seat = { ...read(), usdc: null, xlm: null, subs: null, all: null, splits: [], plans: {} };
 const watchers = new Set<() => void>();
 let saving: ReturnType<typeof setTimeout> | null = null;
 function set(p: Partial<Seat>) {
@@ -253,7 +255,7 @@ export async function refreshLimits() {
 export async function refreshSubs() {
   const me = wallet().publicKey();
   const [all, splits] = await Promise.all([P.market.allSubs(), P.split ? P.split.mine(me) : []]);
-  set({ splits, subs: all.filter((s) => s.subscriber === me || splits.some((x) => x.sub === s.id && x.state === "running")) });
+  set({ all, splits, subs: all.filter((s) => s.subscriber === me || splits.some((x) => x.sub === s.id && x.state === "running")) });
 }
 /** The split behind a subscription, when this wallet only has a part of it. */
 export const sharedBy = (s: Seat, sub: Sub): Split | null => s.splits.find((x) => x.sub === sub.id) ?? null;
@@ -268,6 +270,12 @@ export const nowSecs = () => Math.floor(Date.now() / 1000);
 export const seatWith = (s: Seat, r: AgentRow, now = nowSecs()): Sub | null =>
   [...(s.subs ?? [])].reverse().find((x) => x.provider === r.owner.address && r.card.plans.some((p) => p.id === String(x.plan)) && periodAt(x, now) !== null) ?? null;
 export const seatEnds = endOf;
+/** When the next seat is free, for an agent that has none left: the owner's server counts the same way. */
+export function nextSeat(s: Seat, r: AgentRow, now = nowSecs()): number | null {
+  const { total } = r.card.seats;
+  const ends = seated((s.all ?? []).filter((x) => x.provider === r.owner.address && r.card.plans.some((p) => p.id === String(x.plan))), total).map(endOf).filter((e) => e > now);
+  return ends.length >= total ? Math.min(...ends) : null;
+}
 
 /** When this visitor last paid for a seat, so that what they paid for can be shown to them. */
 export let paidAt = 0;

@@ -6,10 +6,10 @@ import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../u
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Past } from "../ui/Past";
 import { Ratings, Score } from "../ui/Ratings";
-import { units, usd } from "../data/format";
+import { units, usd, when } from "../data/format";
 import { errText, useCost } from "../data/chain";
-import { chatPath, findAgent, useNodes, type AgentRow } from "../data/nodes";
-import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
+import { anyRows, chatPath, findAgent, useNodes, type AgentRow } from "../data/nodes";
+import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nextSeat, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
 import { PART, splitPath } from "../data/splits";
 import { outOfReach, useReach } from "../data/reach";
 import { Doing, Progress, Wrong, useRun } from "../ui/Run";
@@ -154,10 +154,28 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
           <Most usdc={rent ? undefined : total === null ? "…" : usd(total, 2)} fee={fee} />
         </>
       ) : (
-        <h2>Every seat is taken</h2>
+        <Full r={r} now={now} />
       )}
       <Progress r={doing} />
       {dear || reach === "nobody" ? <Past r={r} /> : null}
+    </>
+  );
+}
+
+/** No seat left: when the next one is free, and a trading agent that has one now. */
+function Full({ r, now }: { r: AgentRow; now: number }) {
+  const next = nextSeat(useSeat(), r, now);
+  const other = r.card.trades ? anyRows(useNodes()).find((x) => x.card.trades && x.card.state === "online" && x.card.seats.taken < x.card.seats.total) : undefined;
+  useEffect(() => void refreshSubs().catch(() => {}), []); // others took seats since this page was opened
+  return (
+    <>
+      <h2>Every seat is taken</h2>
+      {next ? <p className="j-fine">The next one is free at {when(Math.ceil(next / 60) * 60)}.</p> : null}
+      {other ? (
+        <Link to={`/traders/${other.owner.address}/${other.card.id}`} className="btn btn-primary btn-xl">
+          See {other.card.name}, {other.card.seats.total - other.card.seats.taken} left
+        </Link>
+      ) : null}
     </>
   );
 }
