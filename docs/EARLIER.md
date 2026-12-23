@@ -412,7 +412,7 @@ Node 22.13 or newer and pnpm 10. For the contract tests: Rust 1.94 with the `was
 30.x to build and deploy. Nothing in this block needs a key.
 
 ```bash
-pnpm start                # the whole product: installs, builds, then agent server, both keyless workers and web app, on free ports
+pnpm start                # the whole product: installs, builds, the web app first, then agent server and both keyless workers, on free ports
 pnpm hire                 # four hires from the terminal: two paid, two refused
 pnpm solver:try           # a new account becomes a solver and settles a trade
 pnpm refund:expired       # give the money of any expired job back to its buyer; anyone may
