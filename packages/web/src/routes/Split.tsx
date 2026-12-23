@@ -10,7 +10,7 @@ import { Most, Short, useNow } from "./Agent";
 import { useCost } from "../data/chain";
 import { outOfReach, useReach } from "../data/reach";
 import { clock, usd, when } from "../data/format";
-import { agentPath, anyRows, chatPath, isOurs, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
+import { agentPath, anyRows, chatPath, isOurs, oursFirst, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat, wallet } from "../data/seat";
 import { PART, SEATS, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
 import { isTrader, leads } from "../data/traders";
@@ -83,7 +83,7 @@ export function SplitHome() {
   useEffect(() => void (ids && loadPlans(ids.split(",")).catch(() => {})), [ids]);
   const rows = anyRows(n)
     .filter((r) => r.card.plans.length && !r.card.wordOnly)
-    .sort((a, b) => Number(b.card.state === "online") - Number(a.card.state === "online") || Number(leads(b.owner.address, b.card.id)) - Number(leads(a.owner.address, a.card.id)));
+    .sort((a, b) => oursFirst(a, b) || Number(b.card.state === "online") - Number(a.card.state === "online") || Number(leads(b.owner.address, b.card.id)) - Number(leads(a.owner.address, a.card.id)));
   const [of, setOf] = useState(4);
   // the chair carries the price of the agent you look at
   const [look, setLook] = useState("");
