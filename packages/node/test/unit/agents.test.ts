@@ -76,7 +76,7 @@ describe("AGENT.md", () => {
     expect(label("agents/trend")).toEqual({ id: "own", name: "Its own rule", runs: "computer" });
     expect(label("agents/hunch")).toEqual({ id: "claude-haiku-5-5", name: "Claude Haiku 5.5", runs: "api" });
     const text = readFileSync(join(REPO, "agents/hunch/AGENT.md"), "utf8");
-    expect(text).toMatch(/^job: .*Claude Haiku 5\.5 makes every call.*wrong$/m);
+    expect(text).toMatch(/^job: .*Claude Haiku 5\.5, an AI, picks each call.*can lose\.$/m);
     expect(() => parseAgent(text.replace("claude-haiku-5-5", "a-better-one"), join(dir, "hunch"), "AGENT.md")).toThrow("line 5: for a trading agent, model is one of claude-haiku-5-5");
   });
   it("a trading agent is on sale only where its trading program has run, and online while it runs", () => {

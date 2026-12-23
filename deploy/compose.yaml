@@ -60,15 +60,21 @@ services:
       - traefik.http.routers.hk-jari.tls.certresolver=letsencrypt
       - traefik.http.routers.hk-jari.service=hk-jari
       - traefik.http.services.hk-jari.loadbalancer.server.port=8790
-  # The trading agents. They call no AI model, so they cost nothing of the daily limit; a third one has room here too.
+  # The trading agents. Trend and Snapback follow a plain rule and need no key. Hunch asks Claude for each call, so it only
+  # runs when it is named: JARI_TRADERS="trend snapback hunch". It counts into the same daily limit, in the same book.
   traders:
     image: hk-jari
     platform: linux/amd64
     entrypoint: ["node", "packages/trader/dist/main.js"]
-    command: []
+    command: ${JARI_TRADERS:-trend snapback}
     restart: unless-stopped
     stop_grace_period: 60s
     init: true
+    env_file:
+      - path: ${JARI_ENV_FILE:-../../.env}
+        required: false
+    environment:
+      JARI_DAILY_USD: ${JARI_DAILY_USD:-2}
     # the wallet is made by the agents, and sealed calls are handed over on 127.0.0.1, which nobody outside can reach
     depends_on:
       agents: { condition: service_healthy, restart: true }
