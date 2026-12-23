@@ -10,6 +10,9 @@ import { GetModel } from "./Agent";
 import { addrUrl } from "../data/recorded";
 import { P } from "../data/chain";
 
+/** The public copy of this page never looks for an agent on the visitor's computer. There it starts with getting Jari, and shows up on its own page. */
+const START = HERE === "off" ? "git clone https://github.com/nickthelegend/jari && cd jari && pnpm start" : "pnpm jari start";
+
 const when = (iso: string) => ago(Date.parse(iso) / 1000);
 const clock = (secs: number) => new Date(secs * 1000).toTimeString().slice(0, 5);
 /** "ls: /Users: Operation not permitted" */
@@ -92,10 +95,13 @@ export function Mine() {
           <Chair who="empty" eager />
           <h1>{n.starting ? "Your agents are starting." : n.loaded ? "Put your agent to work." : "Looking for your agent"}</h1>
           {n.loaded && !n.starting ? (
-            <p className="j-cmd">
-              <code>pnpm jari start</code>
-              <Copy text="pnpm jari start" label="Copy the command" />
-            </p>
+            <>
+              {HERE === "off" ? <p>It answers from your computer, and you are paid in USDC.</p> : null}
+              <p className="j-cmd">
+                <code>{START}</code>
+                <Copy text={START} label="Copy the command" />
+              </p>
+            </>
           ) : null}
         </div>
       </div>

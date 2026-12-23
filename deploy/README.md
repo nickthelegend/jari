@@ -1,6 +1,8 @@
 # The agents on a server
 
-Two containers: `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at most, no public web app), and the two trading agents beside it, which nobody outside can reach. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
+Two containers: `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at most, no public web app), and the trading agents beside it, which nobody outside can reach. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
+
+Two settings aren't secret and go in `deploy/.env`, beside `compose.yaml`: `JARI_MEM`, the most memory for the agents, and `JARI_TRADERS`, which trading agents run. Left out, that is `trend snapback`. `trend snapback hunch` adds Hunch, which asks Claude for every call and doesn't start without the key.
 
 ```sh
 docker compose -f /opt/hk/jari/app/deploy/compose.yaml up -d --build
@@ -12,9 +14,15 @@ A start puts the owner in the public registry with its plans and fetches the ope
 
 ## The page
 
-It is static: `pnpm --filter @jari/web build`, then serve `packages/web/dist`. Two variables are read while it builds: `VITE_JARI_NODE`, the address of
-these agents, and `SITE_URL`, the page's own `https://` address. Without the second one the share card has no full address and most link previews show
-no picture. Vercel gives its own address, so there it can be left out.
+It is static. On any computer:
+
+```sh
+VITE_JARI_API=off VITE_JARI_NODE=off SITE_URL=https://<its address> pnpm --filter @jari/web build    # then serve packages/web/dist
+```
+
+`VITE_JARI_NODE` is the visitor's own computer, so on a public page it is `off`: the page finds these agents in the public registry, where a
+start lists them, and asks nothing of the visitor's own network. Without `SITE_URL` the share card has no full address, and most link previews
+show no picture. Every path has to answer with `index.html`.
 
 ## Bring a wallet that already has a record
 
