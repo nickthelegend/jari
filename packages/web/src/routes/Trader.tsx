@@ -249,7 +249,7 @@ const NOBODY = { owner: { address: "" }, card: { plans: [] } } as unknown as Non
 
 export function TraderPage() {
   const { owner = "", agent = "" } = useParams();
-  const { traders, loaded, error } = useTraders();
+  const { traders, loaded, error } = useTraders(owner);
   const now = useNow();
   useEffect(() => void refreshSubs().catch(() => {}), []);
   const t = traders.find((x) => traderPath(x) === `/traders/${owner}/${agent}`) ?? null;

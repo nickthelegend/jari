@@ -2,6 +2,7 @@
  * Trading agents. Their records come from the chain, whoever runs them and whether or not they are online. What only a
  * renter sees comes from the owner's server, and is checked against the seal on chain before it is shown.
  */
+import { StrKey } from "@stellar/stellar-sdk";
 import { useEffect, useSyncExternalStore } from "react";
 import { AskError, agentsOf, foldEvents, matchesSeal, newCalls, readCalls, savedRecord, seeCalls, toCalls, type AgentRecord, type AgentRef, type Call, type CallMessage, type SavedEvent } from "@jari/sdk";
 import { JARI, P, errText } from "./chain";
@@ -115,11 +116,15 @@ export const isTrader = (r: AgentRow) => Boolean(r.card.trades);
 /** An owner can start a second agent under a name they used before. It gets its number, so neither hides the other. */
 export const traderPath = (t: Pick<Trader, "ref" | "id" | "again">) => `/traders/${t.ref.owner}/${t.id}${t.again ? `~${t.ref.n}` : ""}`;
 
-/** All trading agents this page can find: our own, and those of every owner in the registry who has one. */
-export function useTraders(): { traders: Trader[]; loaded: boolean; error: string | null } {
+/**
+ * All trading agents this page can find: our own, and those of every owner in the registry who has one. `named` is an owner from a
+ * link: the chain keeps a record whether its owner is listed or not, so a link to it always opens.
+ */
+export function useTraders(named = ""): { traders: Trader[]; loaded: boolean; error: string | null } {
   const n = useNodes();
   const s = useTraderState();
-  const owners = [...new Set([...JARI.traders, ...n.owners.filter((o) => o.info?.agents.some((a) => a.trades)).map((o) => o.address)])];
+  const real = StrKey.isValidEd25519PublicKey(named);
+  const owners = [...new Set([...JARI.traders, ...n.owners.filter((o) => o.info?.agents.some((a) => a.trades)).map((o) => o.address), ...(real ? [named] : [])])];
   useEvery(15_000, () => owners.forEach(readOwner), owners.join());
   const traders = owners.flatMap((owner) =>
     (s.owners[owner] ?? []).map((record, _, all): Trader => {
@@ -129,7 +134,7 @@ export function useTraders(): { traders: Trader[]; loaded: boolean; error: strin
       return { ref: { contract: CONTRACT, owner, n: record.n }, id: record.name, again: first !== record.n, name: row?.card.name ?? title(record.name), record, row, ours: JARI.traders.includes(owner) || Boolean(row?.owner.ours) };
     }),
   );
-  return { traders, loaded: owners.some((o) => s.owners[o]) || Boolean(s.error), error: s.error };
+  return { traders, loaded: (real ? Boolean(s.owners[named]) : owners.some((o) => s.owners[o])) || Boolean(s.error), error: s.error };
 }
 export function useCalls(t: Trader | null): List | null {
   const s = useTraderState();
