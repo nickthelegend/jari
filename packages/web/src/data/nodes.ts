@@ -31,6 +31,8 @@ export interface AgentRow {
 }
 export interface Nodes {
   loaded: boolean;
+  /** `pnpm start` opened this page and is still getting the agents of this computer ready. */
+  starting: boolean;
   owners: Owner[];
   /** The chain couldn't be read; agents on this computer still show. */
   error: string | null;
@@ -45,17 +47,17 @@ const known: Record<string, Pick<Owner, "name" | "url" | "ours"> & { info: NodeI
     return {};
   }
 })();
-const asleep = (i: NodeInfo): NodeInfo => ({ ...i, setup: undefined, agents: i.agents.map((a) => ({ ...a, state: "offline", reason: "Its computer is off", download: undefined })) });
-function remember(owners: Owner[]): Owner[] {
+const asleep = (i: NodeInfo, reason = "Its computer is off"): NodeInfo => ({ ...i, setup: undefined, agents: i.agents.map((a) => ({ ...a, state: "offline", reason, download: undefined })) });
+function remember(owners: Owner[], starting: boolean): Owner[] {
   for (const o of owners) if (o.info) known[o.address] = { name: o.name, url: o.url, ours: o.ours, info: o.info };
   store.set(KNOWN, JSON.stringify(Object.fromEntries(Object.entries(known).slice(-20))));
   const all = owners.map((o) => (o.info || !known[o.address] ? o : { ...o, info: asleep(known[o.address].info) }));
   // the agents of this computer aren't in the registry unless they have a public address
-  for (const [address, k] of Object.entries(known)) if (k.url === HERE && !all.some((o) => o.address === address) && !all.some((o) => o.here)) all.push({ address, ...k, here: false, listed: false, info: asleep(k.info) });
+  for (const [address, k] of Object.entries(known)) if (k.url === HERE && !all.some((o) => o.address === address) && !all.some((o) => o.here)) all.push({ address, ...k, here: false, listed: false, info: asleep(k.info, starting ? "It is starting" : undefined) });
   return all;
 }
 
-let state: Nodes = { loaded: false, owners: [], error: null };
+let state: Nodes = { loaded: false, starting: false, owners: [], error: null };
 const watchers = new Set<() => void>();
 const set = (s: Nodes) => {
   state = s;
@@ -73,9 +75,15 @@ async function listings() {
 }
 const ping = (url: string) =>
   nodeInfo(url, 5000).then(
-    (i) => (i?.jari === 1 && i.market === P.market.id && Array.isArray(i.agents) ? i : null),
+    (i) => {
+      if (url === HERE && (i as { starting?: true })?.starting) startingAt = Date.now();
+      return i?.jari === 1 && i.market === P.market.id && Array.isArray(i.agents) ? i : null;
+    },
     () => null,
   );
+/** Between that answer and the first of the server itself, nothing answers for a few seconds. */
+let startingAt = 0;
+const STARTS_IN = 30_000;
 
 let running: Promise<void> | null = null;
 export function refreshNodes(): Promise<void> {
@@ -107,7 +115,8 @@ export function refreshNodes(): Promise<void> {
       owners.unshift({ ...mine(me), listed: at >= 0 });
     }
     owners.sort((a, b) => Number(b.here) - Number(a.here) || Number(!!b.info) - Number(!!a.info));
-    set({ loaded: true, owners: remember(owners), error });
+    const starting = !me && Date.now() - startingAt < STARTS_IN;
+    set({ loaded: true, starting, owners: remember(owners, starting), error });
   })().finally(() => (running = null));
   return running;
 }
@@ -119,7 +128,7 @@ export function useNodes(): Nodes {
     () => state,
   );
   // faster while a model is arriving, slower otherwise, and not at all in a hidden tab
-  const busy = s.owners.some((o) => o.info?.agents.some((a) => a.state === "getting-model") || o.info?.setup);
+  const busy = s.starting || s.owners.some((o) => o.info?.agents.some((a) => a.state === "getting-model") || o.info?.setup);
   useEffect(() => {
     if (!state.loaded) void refreshNodes();
     const t = setInterval(() => document.visibilityState === "visible" && void refreshNodes(), busy ? 1500 : 8000);

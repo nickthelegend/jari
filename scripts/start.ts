@@ -1,12 +1,15 @@
 /**
  * pnpm start: the whole product with one command and no key.
  *
- * Builds the workspace packages, puts this folder's agents online (`jari start`),
- * starts the web app on a free port and prints one URL. The page opens as soon as
- * the web app is up. The server behind the earlier work (packages/agent) starts
- * too; nothing waits for it. Ctrl-C stops all of them.
+ * Builds what the page needs, starts the web app on a free port and prints one URL.
+ * The records come from the chain, so the site works from then on. Behind it the
+ * other packages are built and this folder's agents go online (`jari start`): they
+ * make their account and list their plans on testnet, which takes longer. The server
+ * behind the earlier work (packages/agent) starts too; nothing waits for it.
+ * Ctrl-C stops all of them.
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { createServer } from "node:http";
 import { ROOT } from "./lib.ts";
 import { free } from "./port.ts";
 
@@ -15,6 +18,12 @@ const given = new Set<number>();
 async function freePort(from: number): Promise<number> {
   for (let p = from; p < from + 200; p++) if (!given.has(p) && (await free(p))) return given.add(p), p;
   throw new Error(`no free port from ${from}`);
+}
+/** Keeps a port until its own server is built, so no other program takes it; the page asks there and learns that it is starting. */
+async function hold(port: number, status: number): Promise<() => Promise<unknown>> {
+  const s = createServer((_, res) => res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*" }).end('{"starting":true}'));
+  await new Promise<void>((ok, no) => s.once("error", no).listen(port, "127.0.0.1", ok));
+  return () => (s.closeAllConnections(), new Promise((r) => s.close(r)));
 }
 
 const children: { name: string; proc: ChildProcess }[] = [];
@@ -71,13 +80,22 @@ async function waitFor(url: string, secs: number): Promise<boolean> {
   return false;
 }
 
-console.log("Building the packages…");
-await new Promise<void>((done, fail) => {
-  const b = spawn("pnpm", ["run", "build:node"], { cwd: ROOT, stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32" });
-  children.push({ name: "build", proc: b });
-  b.once("error", fail);
-  b.once("exit", (c) => (c === 0 ? done() : fail(new Error("the build failed: run pnpm build:node to see why"))));
-});
+/** Several at once where they don't need each other. */
+const build = (...packages: string[]) =>
+  new Promise<void>((done) => {
+    const failed = () => {
+      if (stopping) return;
+      console.error("\nThe build failed: run pnpm build:node to see why.");
+      void stop(1);
+    };
+    const b = spawn("pnpm", [...packages.flatMap((p) => ["--filter", `@jari/${p}`]), "run", "build"], { cwd: ROOT, stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32" });
+    children.push({ name: "build", proc: b });
+    b.once("error", failed);
+    b.once("exit", (c) => (c === 0 ? done() : failed()));
+  });
+
+console.log("Building the site…");
+await build("sdk", "solver-sdk");
 
 const api = await freePort(Number(process.env.PORT ?? 8787));
 const node = await freePort(Number(process.env.JARI_NODE_PORT ?? 8790));
@@ -85,9 +103,7 @@ const web = await freePort(Number(process.env.JARI_WEB_PORT ?? 5188));
 const apiUrl = `http://localhost:${api}`;
 const nodeUrl = `http://localhost:${node}`;
 const webUrl = `http://localhost:${web}`;
-console.log("Starting your agents and the web app…\n");
-run(AGENTS, ["--env-file-if-exists=.env", "packages/cli/dist/main.js", "start"], ROOT, { JARI_NODE_PORT: String(node) }, () => true, () => console.error("The page still opens, but no agent on this computer answers."));
-run("The earlier work's server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, (l) => /error|cannot|failed/i.test(l), () => {});
+const release = await Promise.all([hold(node, 200), hold(api, 503)]);
 // one address, not a name: "localhost" is 127.0.0.1 to one program and ::1 to another on some machines
 run("The web app", ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(web), "--strictPort"], `${ROOT}packages/web`, { VITE_JARI_API: apiUrl, VITE_JARI_NODE: nodeUrl }, (l) => /error/i.test(l));
 if (!(await waitFor(`http://127.0.0.1:${web}`, 60))) {
@@ -101,4 +117,10 @@ console.log(`
   Your own agents:  ${webUrl}/my-agent
 
   Ctrl-C stops everything.
+
+  Your agents are still starting: they make their account and list their plans on Stellar testnet. The site works meanwhile.
 `);
+await build("node", "pay", "trader", "cli", "agent", "mcp");
+await Promise.all(release.map((go) => go()));
+run(AGENTS, ["--env-file-if-exists=.env", "packages/cli/dist/main.js", "start"], ROOT, { JARI_NODE_PORT: String(node) }, () => true, () => console.error("The page still opens, but no agent on this computer answers."));
+run("The earlier work's server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, (l) => /error|cannot|failed/i.test(l), () => {});

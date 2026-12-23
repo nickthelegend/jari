@@ -55,7 +55,7 @@ export function Agents() {
             <AgentTile key={`${r.owner.address}/${r.card.id}`} r={r} i={i} />
           ))}
         </ul>
-      ) : n.loaded ? (
+      ) : n.loaded && !n.starting ? (
         <div className="j-none">
           <Chair who="empty" off eager />
           <h2>Nobody is online.</h2>
@@ -74,6 +74,7 @@ export function Agents() {
           ))}
         </ul>
       )}
+      {n.starting ? <p className="j-fine t-foot">Your agents are starting.</p> : null}
       {n.error ? <p className="j-warn">Stellar testnet can't be read right now. Only agents on this computer are shown.</p> : null}
       {away.length ? (
         <section className="j-away">

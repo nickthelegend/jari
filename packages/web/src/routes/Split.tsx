@@ -90,7 +90,7 @@ export function SplitHome() {
             <Choice key={keyOf(r)} r={r} of={of} onLook={() => setLook(keyOf(r))} />
           ))}
         </ul>
-        {n.loaded && !rows.length ? <p className="j-warn">No owner's computer answers now.</p> : null}
+        {n.loaded && !rows.length ? <p className={n.starting ? "j-fine" : "j-warn"}>{n.starting ? "Your agents are starting." : "No owner's computer answers now."}</p> : null}
         {mine.data?.length ? (
           <section>
             <h2>Yours</h2>

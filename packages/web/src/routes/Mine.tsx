@@ -90,8 +90,8 @@ export function Mine() {
       <div className="j-page wrap">
         <div className="j-none">
           <Chair who="empty" eager />
-          <h1>{n.loaded ? "Put your agent to work." : "Looking for your agent"}</h1>
-          {n.loaded ? (
+          <h1>{n.starting ? "Your agents are starting." : n.loaded ? "Put your agent to work." : "Looking for your agent"}</h1>
+          {n.loaded && !n.starting ? (
             <p className="j-cmd">
               <code>pnpm jari start</code>
               <Copy text="pnpm jari start" label="Copy the command" />
