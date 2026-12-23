@@ -7,32 +7,35 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **164/164**: record 31, bond 35, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **128/128** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **133/133** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **90/90** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all | `pnpm --filter @jari/node test:testnet` | the internet, testnet (read-only) | **6 passed, 8 skipped.** Skipped is not passed; the two rows below are those 8 |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **13/13** |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
-| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **26/26** |
+| `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **27/27** |
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **9 passed, 2 skipped**, with a wallet that moves and a key that is refused. The two skipped ones take 40 minutes each and run with `RUN_LONG=1` |
+| `@jari/trader` live, with money behind it: opened through `bond`, its call sealed there, the stake kept at what the owner said, a rental covered and refused when too little is free, and the record rebuilt from transactions | `npx vitest run test/testnet/bond.test.ts` in `packages/trader` | testnet | **4 passed, 1 skipped**, on Dec 23. The skipped one takes over an hour and runs with `RUN_LONG=1` |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | The same between two installs of the server's containers, each with its own data | `bash deploy/check.sh sealed` | Docker, testnet, 45 minutes | sealed at the first ([`b19692eb`](https://stellar.expert/explorer/testnet/tx/b19692ebb241da285eb22aa8573f0adb126ffef5ba1945f84165075d4afced45)), which then refused to seal another; opened in time at the second ([`366fc34b`](https://stellar.expert/explorer/testnet/tx/366fc34b9dd85beb0c593a7e33c0522ecb20b61e563f0eff103cc761c39cd2ae)); none missed |
-| Three browsers split a trading agent: start, join, open, sell, buy, cancel, share. A fourth finds no count of the free seats, loses its connection while paying, and rents once it is back. And without Chrome: a missing account or no answer, and when a full agent has a seat again | `pnpm test:browser` | testnet, Chrome | **19/19**, on every push: [`browser.yml`](.github/workflows/browser.yml) |
+| Three browsers split a trading agent: start, join, open, sell, buy, cancel, share. A fourth finds no count of the free seats, loses its connection while paying, and rents once it is back. For a fifth the faucet never answers: after 20 seconds the page says so, and the second try works. And without Chrome: a missing account or no answer, and when a full agent has a seat again | `pnpm test:browser` | testnet, Chrome | **20/20**, on every push: [`browser.yml`](.github/workflows/browser.yml) |
 | A stranger rents a trading agent and sees a call before its outcome | `pnpm record:rent` | testnet, both programs running, an hour | [`runs/rent-2026-12-22T18-06-22-570Z.json`](runs/rent-2026-12-22T18-06-22-570Z.json) |
 | A call that is never opened loses its whole size, and somebody else posts that | `pnpm record:miss`, and again with the owner's address after three and a half hours | testnet | [`runs/miss-2026-12-22T23-51-39-395Z.json`](runs/miss-2026-12-22T23-51-39-395Z.json) |
+| An agent with a stake is made to miss a call on purpose, and both its renters get their hour back | `pnpm record:stake`, and again with the two rentals after three and a half hours | testnet | [`runs/stake-2026-12-23T22-41-35-149Z.json`](runs/stake-2026-12-23T22-41-35-149Z.json) |
 | Our trading agents' records, worked out again | `pnpm verify:record` | nothing (no keys) | every seal, start, result and total agrees with the chain, and every price with the one Reflector published |
 | The same after a week, when public servers have dropped the events | `pnpm --filter @jari/sdk exec vitest run test/testnet/recall.test.ts` | testnet (read-only) | **7/7**: every call rebuilt from transactions alone, byte for byte; a gap closed; a copy without a loss refused; a call that can't be found is a hole, not a loss |
 | Proofreader accuracy | `pnpm proof` | the same model | **28/30** mistakes fixed, **9/10** correct sentences left alone (below) |
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale | `pnpm --filter @jari/web test` | nothing | **4/4** |
-| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet | **38/38**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
+| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale; what the page keeps of a purchase between two tries | `pnpm --filter @jari/web test` | nothing | **11/11** |
+| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet | **48/48**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
+| `@jari/web` live: "Try again" on a split, a limit and a rental. The first try is dropped at the worst moments, and the ledger shows one payment | `pnpm --filter @jari/web test:testnet` | testnet | **11/11** |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
 | `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **7/7** |
-| Proof check | `pnpm verify` | nothing (no keys) | **243/243** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 41 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
+| Proof check | `pnpm verify` | nothing (no keys) | **250/250** transactions match their labels (8 of them refusals, each decoded to its named contract error), 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 47 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
 | Keyless hires | `pnpm hire` | testnet | jobs #18 to #21: two paid, two refused, one second check refused |
 | Guest solver | `pnpm solver:try` | testnet | intent #6 settled in 53 s |
@@ -41,10 +44,16 @@ file says how and at which ledger).
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
 Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
-in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed.
-`pnpm test` builds the workspace packages, then runs the seven unit suites (**345** tests). `pnpm test:testnet` runs the seven live
-suites one after the other, goes on when one fails, and says at the end which did. Of its **84** tests, 10 are skipped unless you have
-what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes for each (2).
+in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
+the relay's ten and the page's eleven are newer.
+`pnpm test` builds the workspace packages, then runs the seven unit suites (**358** tests). `pnpm test:testnet` runs the eight live
+suites one after the other, goes on when one fails, and says at the end which did. Of its **110** tests, 11 are skipped unless you have
+what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more for each (3).
+
+**When Stellar's servers go silent.** On Dec 23 one of our test visits to the public page waited two minutes for a split, and
+nothing came: no request had a time limit. The relay test (`packages/sdk/test/testnet/silence.test.ts`) stands in front of the real testnet and keeps single answers
+to itself. A split is still paid, once: with any one answer missing, pressed twice at once, after a minute and a half without the
+ledger, and when the payment was never sent. The page's own functions have the same test in `packages/web/test/testnet`.
 
 **GitHub Actions doesn't run while this repository is private.** CI was last green on Dec 22, at
 [`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf); what is newer was run on our Mac. When it runs,
@@ -85,6 +94,9 @@ with an empty package store): all of them passed. So did the three browsers, 7 o
 passed at [`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf). From `27065bc` to `d3469a8` only the web page,
 its tests, saved records and documents changed. At
 [`d3469a8`](https://github.com/nickthelegend/jari/commit/d3469a8) the unit tests, the typecheck and the browser test ran again: all passed, the browser test 19 of 19.
+The bond, Laggard and the new "Try again" came after that. On their code,
+[`483b5c4`](https://github.com/nickthelegend/jari/commit/483b5c4), a clean checkout ran the unit tests, the contract tests, the
+typecheck, the web build and the browser test in the night of Dec 23: all passed, the browser test 20 of 20.
 
 Another run on that Mac had only Node 22 and git: an empty home folder, no pnpm, no Rust and nobody signed in to GitHub. It followed the
 README at [`a7e9c1f`](https://github.com/nickthelegend/jari/commit/a7e9c1f), from a copy of the repository, which was still private.
