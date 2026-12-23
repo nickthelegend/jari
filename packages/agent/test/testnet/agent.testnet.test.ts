@@ -1,14 +1,15 @@
 /**
- * Live on Stellar testnet (needs JARI_AVA_SECRET in the repo .env; spends
- * 0.001 USDC). No mocks: the real @stellar/mpp server and client, a real
+ * Live on Stellar testnet, with a new wallet that buys its own test USDC and
+ * spends 0.001 of it. No mocks: the real @stellar/mpp server and client, a real
  * signed SAC transfer, Horizon for the outcome, and the agent server's health
  * and gateway against the deployed contracts.
  */
 import http from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { horizonTx } from "@jari/sdk";
+import { Keypair } from "@stellar/stellar-sdk";
+import { buyUsdc, connect, ensureFunded, horizonTx, toUnits } from "@jari/sdk";
 import { payingFetch, paywall, readReceipt } from "@jari/pay";
-import { readDeployment, teamKey } from "../../src/config.js";
+import { readDeployment } from "../../src/config.js";
 import { startServer, type Server } from "../../src/server.js";
 
 const d = readDeployment();
@@ -20,7 +21,11 @@ describe("MPP Charge, paid for real", () => {
   let srv: http.Server;
   let url = "";
   let work = 0;
+  const buyer = Keypair.random();
   beforeAll(async () => {
+    const { chain } = connect(d);
+    await ensureFunded(chain, buyer.publicKey());
+    await buyUsdc(chain, buyer, toUnits(1));
     const pw = paywall({ recipient: scout, currency: USDC });
     srv = http.createServer(async (req, res) => {
       const chunks: Buffer[] = [];
@@ -32,12 +37,12 @@ describe("MPP Charge, paid for real", () => {
     });
     await new Promise<void>((r) => srv.listen(0, r));
     url = `http://127.0.0.1:${(srv.address() as any).port}`;
-  });
+  }, 90_000);
   afterAll(() => new Promise<void>((r) => srv.close(() => r())));
 
   it("402 -> signed USDC SAC transfer -> 200 with a receipt whose tx is successful on Horizon", async () => {
     const steps: string[] = [];
-    const f = payingFetch({ secret: teamKey("ava").secret(), onProgress: (e) => steps.push(e.type) });
+    const f = payingFetch({ secret: buyer.secret(), onProgress: (e) => steps.push(e.type) });
     const res = await f.fetch(`${url}/call`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     expect(res.status).toBe(200);
     const receipt = readReceipt(res)!;

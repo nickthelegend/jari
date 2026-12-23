@@ -15,7 +15,7 @@
     "typecheck": "pnpm --filter @jari/sdk run build && pnpm -r run typecheck && tsc -p scripts/tsconfig.json --noEmit",
     "test": "pnpm run build:node && pnpm --filter @jari/sdk run test && pnpm --filter @jari/solver-sdk run test && pnpm --filter @jari/node run test && pnpm --filter @jari/trader run test && pnpm --filter @jari/cli run test && pnpm --filter @jari/agent run test",
     "test:counts": "pnpm run build:node >/dev/null && node scripts/test-counts.mjs unit",
-    "test:testnet": "pnpm --filter @jari/sdk run test:testnet && pnpm --filter @jari/solver-sdk run test:testnet && pnpm --filter @jari/node run test:testnet && pnpm --filter @jari/trader run test:testnet && pnpm --filter @jari/cli run test:testnet && pnpm --filter @jari/agent run test:testnet && pnpm --filter @jari/mcp run test:testnet",
+    "test:testnet": "pnpm run build:node && pnpm -r --no-bail --workspace-concurrency=1 run test:testnet",
     "test:browser": "pnpm run build:node && pnpm --filter @jari/web run test:browser",
     "test:contracts": "cd packages/contracts && cargo test --release -j 2",
     "build:contracts": "cd packages/contracts && stellar contract build",

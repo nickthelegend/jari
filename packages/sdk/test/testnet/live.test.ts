@@ -1,18 +1,19 @@
 /**
  * Live testnet tests: real RPC, Horizon and the deployed contracts. One test
  * sends a real transaction (a 1-stroop budget top-up signed through a V2 auth
- * entry) and needs the pumasi-deployer and pumasi-owner CLI identities.
+ * entry) from new throwaway wallets, so nobody needs a key of ours.
  */
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { Keypair, rpc } from "@stellar/stellar-sdk";
 import {
   JariError,
   Role,
   TESTNET,
+  buyUsdc,
   commitmentMessage,
   connect,
+  ensureFunded,
   horizonTx,
   readEvents,
   spendCalls,
@@ -25,15 +26,6 @@ import {
 
 const dep: Deployment = JSON.parse(readFileSync(new URL("../../../../deployments/testnet.json", import.meta.url), "utf8"));
 const p = connect(dep);
-const identity = (name: string) =>
-  Keypair.fromSecret(
-    execFileSync("stellar", ["keys", "show", name], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, STELLAR_NO_UPDATE_CHECK: "1" } })
-      .trim()
-      .split("\n")
-      .pop()!
-      .trim(),
-  );
-
 describe("deployed contracts answer with typed records", () => {
   it("registry lists Hana and Dul as team-run solvers", async () => {
     const list = await p.registry.list(Role.Solver);
@@ -116,21 +108,23 @@ describe("Horizon and events", () => {
 });
 
 describe("a real transaction signed through a V2 auth entry", () => {
-  it("deployer sends budget.fund(from = owner, 1 stroop); the owner signs only the auth entry", async () => {
-    const deployer = identity("pumasi-deployer");
-    const owner = identity("pumasi-owner");
+  const [sender, owner] = [Keypair.random(), Keypair.random()];
+  beforeAll(async () => {
+    await Promise.all([sender, owner].map((k) => ensureFunded(p.chain, k.publicKey())));
+    await buyUsdc(p.chain, owner, toUnits(1));
+  }, 90_000);
+  it("somebody else sends budget.fund(from = owner, 1 stroop); the owner signs only the auth entry", async () => {
     const before = await tokenBalance(p.chain, dep.tokens.usdc, p.budget().id);
-    const r = await p.chain.submit(deployer, p.budget().op("fund", [ownerAddr(owner), amount(1n)]), { signers: [owner], label: "fund" });
+    const r = await p.chain.submit(sender, p.budget().op("fund", [ownerAddr(owner), amount(1n)]), { signers: [owner], label: "fund" });
     expect(r.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(await tokenBalance(p.chain, dep.tokens.usdc, p.budget().id)).toBe(before + 1n);
-    const h = await horizonTx(r.hash);
+    let h = await horizonTx(r.hash);
+    for (let i = 0; !h && i < 20; i++) h = await new Promise((next) => setTimeout(next, 1000)).then(() => horizonTx(r.hash)); // it can be a ledger behind
     expect(h?.successful).toBe(true);
     expect(h?.ledger).toBe(r.ledger);
   }, 90_000);
   it("without the owner's signature it fails loudly before sending", async () => {
-    const deployer = identity("pumasi-deployer");
-    const owner = identity("pumasi-owner");
-    await expect(p.chain.submit(deployer, p.budget().op("fund", [ownerAddr(owner), amount(1n)]), { label: "fund" })).rejects.toThrow(/needs a signature from GAU6/);
+    await expect(p.chain.submit(sender, p.budget().op("fund", [ownerAddr(owner), amount(1n)]), { label: "fund" })).rejects.toThrow(`needs a signature from ${owner.publicKey()}`);
   });
 });
 

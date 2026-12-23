@@ -1,8 +1,8 @@
 /**
  * The whole money path on Stellar testnet: a new owner, a new person, the real model, real USDC. Nothing is stubbed.
- * Needs the Proofreader's model (`pnpm model`); without it the test says so and stops.
+ * Needs the Proofreader's model (`pnpm model`, 1.28 GB once); without it these tests are skipped.
  */
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { TESTNET, ask, buyUsdc, closeChannel, commitPublicKeyHex, ensureFunded, fromUnits, nodeInfo, splitParts, toUnits, type AnswerEvent, type Payer } from "@jari/sdk";
@@ -21,7 +21,7 @@ now we are sell out before 9 every day and i still not believe it. my brother wa
 
 if you comes to the station please say hello to us. we has coffee too, and on friday there is always some cinnamon rolls who my mother make at home. she dont want to tell us the recipe.`;
 
-describe("asking an agent", () => {
+describe.skipIf(!existsSync(process.env.JARI_MODEL_FILE))("asking an agent, with the Proofreader's model (pnpm model)", () => {
   const me = Keypair.random();
   const commitKey = Keypair.random();
   let node: Awaited<ReturnType<typeof import("../../src/start.js").start>>;
