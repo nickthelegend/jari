@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
-import { RECORD, nextCall, wholeFrom, type Call, type CallMessage } from "@jari/sdk";
+import { RECORD, nextCall, skippedCall, wholeFrom, type Call, type CallMessage } from "@jari/sdk";
 import { Capsule } from "../ui/Capsule";
 import { Curve, signed } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
@@ -177,6 +177,7 @@ function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) 
   const { open } = t.record;
   const byIndex = new Map((list?.calls ?? []).map((c) => [c.index, c]));
   const gone = (list?.calls ?? []).filter((c) => c.state !== "sealed" && !open.some((o) => o.index === c.index));
+  const skipped = dueAt(t, now) && t.row!.card.trades ? skippedCall(t.row!.card.trades, t.record.lastAt, now) : null;
   return (
     <section className="t-calls">
       <header>
@@ -192,6 +193,7 @@ function Calls({ t, list, now }: { t: Trader; list: List | null; now: number }) 
           This list is not complete. It doesn't add up to the hash on Stellar, so don't trust it.
         </p>
       ) : null}
+      {skipped ? <p className="j-fine">No call at {when(skipped)}. It skipped that one.</p> : null}
       <ul>
         <AnimatePresence initial={false}>
           {[...open].reverse().map((c) => (

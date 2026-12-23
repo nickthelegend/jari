@@ -114,6 +114,13 @@ export interface Trades {
 }
 /** The next time one of its calls is due. */
 export const nextCall = (t: Pick<Trades, "every" | "from">, now: number) => (Math.floor((now - t.from) / t.every) + 1) * t.every + t.from;
+/** An agent seals a call within a quarter of an hour of its time, or not at all. After this it is on chain or it won't be. */
+const LATEST = 1200;
+/** When the last call was due, if the agent never made it. A call that wasn't made isn't a loss, but nobody should have to guess. */
+export function skippedCall(t: Pick<Trades, "every" | "from">, lastAt: number | null, now: number): number | null {
+  const due = nextCall(t, now) - t.every;
+  return lastAt !== null && lastAt < due && now - due > LATEST ? due : null;
+}
 /** GET /record/<agent>: its events, which the public servers forget after a week, and its reasons for the calls that are open. */
 export interface SavedRecord {
   events: SavedEvent[];
