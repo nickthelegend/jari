@@ -33,10 +33,13 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 
 /* page frame */
 .j-page { padding-top: clamp(28px, 5vw, 64px); padding-bottom: 72px; min-height: calc(100svh - var(--nav-h)); }
-.j-none { min-height: 68svh; display: grid; justify-items: center; align-content: center; gap: 24px; text-align: center; }
+.j-none { min-height: 68svh; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 24px; text-align: center; }
 .j-none .chair { width: min(380px, 66vw); height: auto; }
 .j-none h1, .j-none h2 { font-size: clamp(32px, 4.6vw, 60px); font-weight: 640; letter-spacing: -0.045em; line-height: 1; }
 .j-cmd { display: flex; align-items: center; gap: 12px; padding: 6px 10px 6px 24px; border-radius: 999px; background: #1a1a1a; font-size: 18px; }
+/* the public page's command starts with getting Jari, and is too long for one line of a phone */
+.j-none .j-cmd { max-width: 100%; border-radius: 28px; }
+.j-none .j-cmd code { min-width: 0; overflow-wrap: anywhere; text-align: left; }
 
 /* agents */
 .j-tiles { list-style: none; margin: clamp(24px, 3.4vw, 44px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
