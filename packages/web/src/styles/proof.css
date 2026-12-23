@@ -117,4 +117,10 @@
   .dc h2 { font-size: 42px; }
   .dc section p { font-size: 18px; }
   .dc section { padding-bottom: 46px; }
+  /* the picture beside the heading, the text under both */
+  .dc-one { grid-template-columns: minmax(0, 1fr) 92px; gap: 0 14px; }
+  .dc-one > div:first-child { display: contents; }
+  .dc-one h2 { align-self: end; }
+  .dc-one p, .dc-one .tx-link { grid-column: 1 / -1; justify-self: start; }
+  .dc-one > .t-capsule, .dc-one > .j-cut { grid-area: 1 / 2; width: 92px; height: auto; margin: 0 0 12px; }
 }
