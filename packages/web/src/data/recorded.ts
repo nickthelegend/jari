@@ -67,7 +67,7 @@ export const isTeam = (a: string) => TEAM.has(a);
 /** Short descriptions for team-run agents, from the agent package's catalog (also on chain as model). */
 export const AGENT_BY_ADDRESS: Record<string, any> = Object.fromEntries(Object.entries<any>(D.agents ?? {}).map(([id, a]) => [a.address, { id, ...a }]));
 
-// ------------------------------------------------------------------ proof rows (same rules as the agent's /api/proof)
+// ------------------------------------------------------------------ proof rows
 export type Area = "Escrow" | "Swap" | "Plans" | "Budget" | "Paid calls" | "Setup";
 export interface ProofRow {
   source: string;

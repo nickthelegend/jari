@@ -9,21 +9,16 @@
  *   Content            POST /content, GET /content/:sha256
  *   Ava                POST /api/chat (SSE)
  *   Owner              POST /api/owner/revoke  {confirm: <budget id>}  (owner token, or this machine only)
- *   Read API           GET /api/{health,providers,jobs,jobs/:id,intents,intents/:id,
- *                          plans,channels,budget,solvers,proof,workers,events(SSE)}
+ *   Read API           GET /api/health, GET /api/workers
  *   Web app            GET everything else, when a built web app is given (webDir)
- *
- * Every value in the read API comes from chain or from recorded runs.
  */
 import http from "node:http";
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Role, TESTNET, explorer, fromUnits, readEvents, type JariEvent } from "@jari/sdk";
+import { Role, TESTNET, explorer, fromUnits } from "@jari/sdk";
 import { paywall, type Paywall } from "@jari/pay";
 import { PairGraph } from "@jari/solver-sdk";
 import { CATALOG, PROVIDERS, SETUP_REQUIRED, VERIFIERS, X402, byId, envName, type ProviderId, type VerifierId } from "./catalog.js";
-import { CONFIG, REPO_ROOT, SetupRequired, anthropicReady, hasKey, loadEnv } from "./config.js";
+import { CONFIG, SetupRequired, anthropicReady, hasKey, loadEnv } from "./config.js";
 import { Ctx, ctx as getCtx } from "./ctx.js";
 import { Refused, Services } from "./services.js";
 import { Relay } from "./relay.js";
@@ -130,39 +125,10 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
   const workLimit = new RateLimit(120, 3600_000);
   const contentLimit = new RateLimit(400, 3600_000);
 
-  // ------------------------------------------------------------ events SSE
-  const sseClients = new Set<http.ServerResponse>();
-  const recent: JariEvent[] = [];
-  let cursorLedger = 0;
-  const contracts = [c.p.registry.id, c.p.escrow.id, c.p.intents.id, c.p.market.id, c.budgetId];
-  const refereeId = c.p.referee.id;
-  const pollEvents = async () => {
-    try {
-      if (!cursorLedger) cursorLedger = Math.max(1, (await c.p.chain.server.getLatestLedger()).sequence - 200);
-      const evs = (await Promise.all([contracts, [refereeId]].map((ids) => readEvents(c.p.chain, ids, cursorLedger, { limit: 500 })))).flat().sort((a, b) => a.ledger - b.ledger);
-      const seen = new Set(recent.map((e) => e.id));
-      for (const e of evs) {
-        if (seen.has(e.id)) continue;
-        recent.push(e);
-        for (const cl of sseClients) cl.write(`event: chain\ndata: ${JSON.stringify(e, (_k, v) => (typeof v === "bigint" ? v.toString() : v))}\n\n`);
-        cursorLedger = Math.max(cursorLedger, e.ledger);
-      }
-      while (recent.length > 200) recent.shift();
-    } catch {
-      /* RPC hiccup: try again next tick */
-    }
-  };
-  const evTimer = setInterval(pollEvents, 6000);
-  evTimer.unref();
-  const onTx = (t: unknown) => {
-    for (const cl of sseClients) cl.write(`event: tx\ndata: ${JSON.stringify(t)}\n\n`);
-  };
-  c.bus.on("tx", onTx);
-
   const workers = o.workers ? new Workers(c, o.quiet) : null;
 
   // ------------------------------------------------------------ reads
-  const readApi: Record<string, (params: string[], url: URL) => Promise<unknown>> = {
+  const readApi: Record<string, () => Promise<unknown>> = {
     health: async () => {
       const latest = await c.p.chain.server.getLatestLedger();
       return {
@@ -182,43 +148,6 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
         notLive: [...SETUP_REQUIRED.map((x) => `${x.name}: Setup required (${x.env})`), `x402 rail: Setup required (${X402.env})`],
       };
     },
-    providers: async () => tools.listProviders(),
-    solvers: async () => {
-      const list = await c.p.registry.list(Role.Solver);
-      return {
-        solvers: await Promise.all(
-          list.map(async (a) => {
-            const [info, rep] = await Promise.all([c.p.registry.get(a, Role.Solver), c.p.registry.rep(a)]);
-            return { address: a, name: info?.name, endpoint: info?.endpoint, model: info?.model, runByTeam: info?.runByTeam, reputation: { wins: rep.wins, defaults: rep.defaults, surplusPaid: `${fromUnits(rep.surplusPaid)} XLM` }, explorer: explorer.account(a) };
-          }),
-        ),
-      };
-    },
-    jobs: async (p) => {
-      if (p[0]) return tools.jobStatus(p[0]);
-      const n = Number(await c.p.escrow.jobCount());
-      const ids = Array.from({ length: Math.min(n, 50) }, (_, i) => n - 1 - i);
-      return { count: n, jobs: await Promise.all(ids.map((i) => tools.jobStatus(String(i)))) };
-    },
-    intents: async (p) => {
-      if (p[0]) {
-        const id = BigInt(p[0]);
-        const [i, bids, rc] = await Promise.all([c.p.intents.intent(id), c.p.intents.bids(id), c.p.intents.receipt(id)]);
-        return { intent: i, bids, receipt: rc };
-      }
-      const [n, ny] = await Promise.all([c.p.intents.count(), c.p.intents.yieldCount()]);
-      const swaps = await Promise.all(Array.from({ length: Math.min(Number(n), 30) }, (_, k) => c.p.intents.intent(Number(n) - 1 - k)));
-      const yields = await Promise.all(Array.from({ length: Math.min(Number(ny), 10) }, (_, k) => c.p.intents.yieldIntent(Number(ny) - 1 - k)));
-      return { swapCount: Number(n), yieldCount: Number(ny), swaps, yields };
-    },
-    plans: async () => tools.listPlans(),
-    channels: async () => {
-      const n = Number(await c.p.market.channelCount());
-      const chs = await Promise.all(Array.from({ length: Math.min(n, 30) }, (_, k) => c.p.market.channel(n - 1 - k)));
-      return { count: n, channels: chs.map((ch) => ({ ...ch, payerName: c.nameOf(ch.payer), payeeName: c.nameOf(ch.payee), relay: ch.payee === c.d.agents?.relay?.address ? relay.state(ch.id.toString()) : undefined })) };
-    },
-    budget: async () => tools.budgetStatus(),
-    proof: async () => proof(c),
     workers: async () => ({ referee: c.p.referee.id, workers: workers?.list ?? [] }),
   };
 
@@ -233,21 +162,9 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
     try {
       // -------------------------------------------------- read API
       if (req.method === "GET" && parts[0] === "api") {
-        if (parts[1] === "events") {
-          res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" });
-          for (const e of recent.slice(-30)) res.write(`event: chain\ndata: ${JSON.stringify(e, (_k, v) => (typeof v === "bigint" ? v.toString() : v))}\n\n`);
-          sseClients.add(res);
-          const ping = setInterval(() => res.write(`: ping\n\n`), 20_000);
-          req.on("close", () => {
-            clearInterval(ping);
-            sseClients.delete(res);
-          });
-          if (!cursorLedger) void pollEvents();
-          return;
-        }
         const h = readApi[parts[1] ?? ""];
-        if (!h) throw new Refused("not_found", `no route ${url.pathname}`, 404);
-        return json(res, 200, await h(parts.slice(2), url));
+        if (!h || parts.length > 2) throw new Refused("not_found", `no route ${url.pathname}`, 404);
+        return json(res, 200, await h());
       }
       if (req.method === "GET" && parts[0] === "content" && parts[1]) {
         const b = c.content.get(parts[1]);
@@ -399,57 +316,11 @@ export async function startServer(o: { port?: number; budget?: string; quiet?: b
     close: async () => {
       await workers?.close();
       await new Promise<void>((r) => {
-        clearInterval(evTimer);
-        c.bus.off("tx", onTx);
-        for (const cl of sseClients) cl.end();
         server.close(() => r());
         server.closeAllConnections?.();
       });
     },
   };
-}
-
-/** Every recorded tx: deployments (uploads, deploys, setup, retired budgets, agent registrations) and runs/*.json. */
-export function proof(c: Ctx) {
-  const d: any = c.d;
-  const rows: any[] = [];
-  const add = (source: string, label: string, hash: string | undefined, ledger: number | undefined, expect = "success", reason?: string) => {
-    if (hash) rows.push({ source, label, hash, ledger, expect, ...(reason ? { reason } : {}), explorer: explorer.tx(hash) });
-  };
-  for (const k of ["registry", "escrow", "intents", "market", "referee"]) {
-    const x = d.contracts[k];
-    add("deployments", `${k}: wasm upload`, x.uploadTx, x.uploadLedger);
-    add("deployments", `${k}: deploy ${x.contract}`, x.deployTx, x.deployLedger);
-  }
-  for (const [n, b] of Object.entries<any>(d.contracts.budgets)) {
-    add("deployments", `budget:${n}: wasm upload`, b.uploadTx, b.uploadLedger);
-    add("deployments", `budget:${n}: deploy ${b.contract}`, b.deployTx, b.deployLedger);
-    add("deployments", `budget:${n}: fund`, b.fundTx?.hash ?? b.fundTx, b.fundTx?.ledger ?? b.fundLedger);
-  }
-  for (const r of d.retired ?? []) {
-    add("deployments", `${r.name}: wasm upload`, r.uploadTx, r.uploadLedger);
-    add("deployments", `${r.name}: deploy ${r.contract}`, r.deployTx, r.deployLedger);
-    if (r.revoke) add("deployments", r.revoke.label, r.revoke.hash, r.revoke.ledger);
-  }
-  for (const s of d.setup ?? []) add("deployments", s.label, s.hash, s.ledger);
-  for (const [, a] of Object.entries<any>(d.agents ?? {})) if (a.register) add("deployments", a.register.label, a.register.hash, a.register.ledger);
-  let files: string[] = [];
-  try {
-    files = readdirSync(resolve(REPO_ROOT, "runs")).filter((f) => f.endsWith(".json")).sort();
-  } catch {
-    files = [];
-  }
-  for (const f of files) {
-    try {
-      const r = JSON.parse(readFileSync(resolve(REPO_ROOT, "runs", f), "utf8"));
-      for (const t of r.txs ?? []) add(`runs/${f}`, t.label, t.hash, t.ledger, t.expect ?? "success", t.reason);
-    } catch {
-      /* skip unreadable */
-    }
-  }
-  const seen = new Set<string>();
-  const unique = rows.filter((r) => (seen.has(r.hash) ? false : (seen.add(r.hash), true)));
-  return { count: unique.length, refusals: unique.filter((r) => r.expect !== "success").length, txs: unique };
 }
 
 export { Keypair };

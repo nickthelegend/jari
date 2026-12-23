@@ -1,8 +1,8 @@
 /**
  * Live on Stellar testnet (needs JARI_AVA_SECRET in the repo .env; spends
  * 0.001 USDC). No mocks: the real @stellar/mpp server and client, a real
- * signed SAC transfer, Horizon for the outcome, and the agent server's read
- * API and gateway against the deployed contracts.
+ * signed SAC transfer, Horizon for the outcome, and the agent server's health
+ * and gateway against the deployed contracts.
  */
 import http from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -77,8 +77,8 @@ describe("agent server against the deployed contracts", () => {
     expect(body.notLive.join(" ")).toMatch(/OPENAI_API_KEY.*OPENROUTER_API_KEY.*OZ_API_KEY/);
   }, 30_000);
 
-  it("/api/providers lists the three team providers from the registry with reputation", async () => {
-    const { body } = await get("/api/providers");
+  it("Ava's list of providers has the three team providers from the registry with reputation", async () => {
+    const body: any = await s.tools.listProviders();
     const team = body.providers.filter((p: any) => p.runByTeam).map((p: any) => p.name);
     expect(team).toEqual(expect.arrayContaining(["Scout", "Coda", "Hazy"]));
     const hazy = body.providers.find((p: any) => p.name === "Hazy");
@@ -86,23 +86,14 @@ describe("agent server against the deployed contracts", () => {
     expect(hazy.reputation).toHaveProperty("failed");
   }, 60_000);
 
-  it("/api/jobs/:id matches the escrow contract", async () => {
+  it("what Ava is told about a job matches the escrow contract", async () => {
     const n = Number(await s.ctx.p.escrow.jobCount());
     expect(n).toBeGreaterThan(0);
-    const { body } = await get(`/api/jobs/${n - 1}`);
+    const body: any = await s.tools.jobStatus(String(n - 1));
     const j = await s.ctx.p.escrow.job(n - 1);
     expect(body.status).toBe(j.status);
     expect(body.milestones).toHaveLength(j.milestones.length);
   }, 60_000);
-
-  it("/api/proof lists recorded txs with labels and explorer links", async () => {
-    const { body } = await get("/api/proof");
-    expect(body.count).toBeGreaterThan(30);
-    for (const t of body.txs) {
-      expect(t.hash).toMatch(/^[0-9a-f]{64}$/);
-      expect(t.label.length).toBeGreaterThan(3);
-    }
-  }, 30_000);
 
   it("the owner revoke route refuses a confirm that is not this server's budget id, before any tx", async () => {
     const r = await fetch(`${s.url}/api/owner/revoke`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: retiredBudget }) });

@@ -8,4 +8,4 @@ export * from "./relay.js";
 export * from "./tools.js";
 export * from "./remote.js";
 export * from "./ava.js";
-export { startServer, proof, type Server } from "./server.js";
+export { startServer, type Server } from "./server.js";
