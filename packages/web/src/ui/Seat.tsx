@@ -68,9 +68,9 @@ export function Seats({ total, taken }: { total: number; taken: number }) {
 }
 
 const STATE: Record<AgentCard["state"], string> = { online: "Online", "needs-model": "Offline", "getting-model": "Getting ready", offline: "Offline" };
-export const State = ({ s }: { s: AgentCard["state"] }) => (
+export const State = ({ s, starting = false }: { s: AgentCard["state"]; starting?: boolean }) => (
   <span className="j-state" data-on={s === "online" ? "" : undefined}>
-    {STATE[s]}
+    {starting ? "Starting" : STATE[s]}
   </span>
 );
 

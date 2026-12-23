@@ -61,8 +61,10 @@ function Parts({ r, of, onPick }: { r: AgentRow | undefined; of: number; onPick:
   return (
     <div className="s-parts">
       <CutSeat of={of} place={() => "taken"} under={plan ? () => <b>{usd(partOf(plan.pricePerPeriod, 1, of), 2)}</b> : () => <b>&nbsp;</b>} />
-      <p>{r && plan ? `${r.card.name}, USDC a week each` : " "}</p>
-      {r && plan ? <Whose owner={r.owner.address} /> : null}
+      <p>
+        <span>{r && plan ? `${r.card.name}, USDC a week each` : " "}</span>
+        {r && plan ? <Whose owner={r.owner.address} /> : null}
+      </p>
       <Pick label="How many of you" hide big value={String(of)} onChange={(v) => onPick(Number(v))} options={SEATS.map((s) => [s, Number(s) === of ? `${s} people` : s] as const)} />
     </div>
   );

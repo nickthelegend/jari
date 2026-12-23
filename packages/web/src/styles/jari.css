@@ -44,7 +44,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 .j-tile .chair { position: absolute; inset: 7% 6% 31%; width: 88%; height: 62%; transition: transform 520ms var(--ease); }
 .j-tile:hover .chair { transform: translateY(-6px) scale(1.02); }
 .j-tile-name { grid-row: 2; font-size: clamp(27px, 2.5vw, 36px); font-weight: 640; letter-spacing: -0.04em; line-height: 1.05; }
-.j-tile > .whose { grid-row: 3; margin-top: 8px; }
+.j-tile-name + .whose { grid-row: 3; margin-top: 8px; }
 .j-tile-job { grid-row: 4; margin-top: 6px; font-size: 17px; line-height: 1.35; color: var(--ink-2); }
 .j-tile-row { grid-row: 5; display: flex; align-items: baseline; gap: 6px; margin-top: 18px; font-size: 15px; color: #a8a8a8; }
 .j-tile-row b { color: var(--ink); font-size: 17px; font-weight: 640; }
@@ -92,7 +92,7 @@ html:has(.j-page, .j-agent, .j-chat, .j-land) { --ground: #0d0d0d; }
 /* whose agent it is, beside its name; also inside rows whose own spans are grids */
 .whose, .t-line .whose, .t-line .whose span { display: inline-flex; align-items: center; justify-self: start; text-align: left; }
 .whose, .t-line .whose { gap: 8px; }
-.whose .addr-short { font-size: 15px; color: var(--ink-2); }
+.whose .addr-short { font-size: 15px; color: var(--ink-2); white-space: nowrap; }
 .whose .j-tag { padding: 3px 10px; font-size: 13px; white-space: nowrap; }
 .j-who .whose { margin-left: 10px; }
 .j-side .whose .j-tag { padding-block: 6px; }

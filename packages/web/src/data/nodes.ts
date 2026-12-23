@@ -45,13 +45,15 @@ const known: Record<string, Pick<Owner, "name" | "url"> & { info: NodeInfo }> = 
     return {};
   }
 })();
+/** Said of an agent whose computer is on and whose server isn't yet. */
+export const STARTING = "It is starting";
 const asleep = (i: NodeInfo, reason = "Its computer is off"): NodeInfo => ({ ...i, setup: undefined, agents: i.agents.map((a) => ({ ...a, state: "offline", reason, download: undefined })) });
 function remember(owners: Owner[], starting: boolean): Owner[] {
   for (const o of owners) if (o.info) known[o.address] = { name: o.name, url: o.url, info: o.info };
   store.set(KNOWN, JSON.stringify(Object.fromEntries(Object.entries(known).slice(-20))));
   const all = owners.map((o) => (o.info || !known[o.address] ? o : { ...o, info: asleep(known[o.address].info) }));
   // the agents of this computer aren't in the registry unless they have a public address
-  for (const [address, k] of Object.entries(known)) if (k.url === HERE && !all.some((o) => o.address === address) && !all.some((o) => o.here)) all.push({ address, ...k, here: false, listed: false, info: asleep(k.info, starting ? "It is starting" : undefined) });
+  for (const [address, k] of Object.entries(known)) if (k.url === HERE && !all.some((o) => o.address === address) && !all.some((o) => o.here)) all.push({ address, ...k, here: false, listed: false, info: asleep(k.info, starting ? STARTING : undefined) });
   return all;
 }
 
