@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { connect, type Deployment } from "@jari/sdk";
-import { deployment, isHome, localDir, occupy } from "@jari/node";
+import { deployment, isHome, localDir, occupy, planIds } from "@jari/node";
 import { Prices } from "./prices.js";
 import { AGENTS, type Agent } from "./rules.js";
 import { Store } from "./store.js";
@@ -44,10 +44,11 @@ export async function start(o: StartOptions = {}) {
   const dir = o.dir ?? localDir();
   const d = o.deployment ?? deployment();
   const say = o.say ?? plainSay;
-  const { chain, record } = connect(d);
+  const { chain, record, bond, market } = connect(d);
   if (!record || !d.contracts.record) throw new Error("this deployment has no record contract");
   const agents = (o.names?.length ? o.names : AGENTS.filter((a) => !a.off).map((a) => a.name)).map((n) => AGENTS.find((a) => a.name === n) ?? unknown(n));
   for (const a of agents) if (a.needs && !process.env[a.needs]) throw new Error(`Setup required: ${a.name} needs ${a.needs}. Nothing was started.`);
+  for (const a of agents) if (a.stake && !bond) throw new Error(`${a.name} has money behind its calls, and this deployment has no contract for that. Nothing was started.`);
   const owner = ownerOf(dir);
   const address = owner.publicKey();
   const prices = new Prices(chain, d.contracts.record.feed);
@@ -80,7 +81,10 @@ export async function start(o: StartOptions = {}) {
     const store = new Store(resolve(dir, "trader", agent.name));
     const free = await occupy(store.dir);
     const say1 = (text: string, tx?: string) => say(`${agent.name}  ${text}`, tx);
-    const t = new Trader(agent, { record, prices, store, owner: address, isHome: () => isHome(chain, address, dir), say: say1 });
+    const t = new Trader(agent, {
+      record, prices, store, owner: address, isHome: () => isHome(chain, address, dir), say: say1,
+      ...(bond && { bond: { client: bond, market, owner, token: d.tokens.usdc, plans: () => Object.values(planIds(agent.name, dir)).map(BigInt) } }),
+    });
     let done = false;
     try {
       const telling = keepAt(agent.name, async () => {

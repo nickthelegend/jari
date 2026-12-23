@@ -4,7 +4,7 @@
  * is worth renting keeps it to itself.
  */
 import { RECORD, type Coin } from "@jari/sdk";
-import { hunch } from "./hunch.js";
+import { hunch, laggard } from "./hunch.js";
 import type { History, Prices, Tick } from "./prices.js";
 
 export interface Idea {
@@ -27,6 +27,8 @@ export interface Agent {
   off?: true;
   /** A setting it can't work without. Nothing is started, or opened on chain, while it is missing. */
   needs?: "ANTHROPIC_API_KEY";
+  /** So much USDC does the owner keep behind its calls, in the bond contract. With or without is decided once: a record that is open can't change it. */
+  stake?: number;
   decide(prices: Prices): Promise<Idea>;
 }
 
@@ -64,6 +66,8 @@ export const AGENTS: Agent[] = [
   { name: "snapback", every: 3_600, offset: 1_860, hold: 3_600, sizePct: 10, decide: async (p) => snapBack(await p.recent()) },
   // on every odd hour, for two hours
   { name: "hunch", every: 7_200, offset: 3_660, hold: 7_200, sizePct: 10, off: true, needs: "ANTHROPIC_API_KEY", decide: hunch },
+  // on every hour, for one hour
+  { name: "laggard", every: 3_600, offset: 60, hold: 3_600, sizePct: 10, off: true, needs: "ANTHROPIC_API_KEY", stake: 5, decide: laggard },
 ];
 
 /** The last time a call was due, and the next. */

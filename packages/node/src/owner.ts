@@ -20,6 +20,9 @@ interface Saved {
   plans: Record<string, PlanIds>;
 }
 
+/** The plans an owner's server has on sale for one agent, from the file it keeps in `dir`. */
+export const planIds = (agent: string, dir = localDir()): PlanIds => readJson<Saved>(resolve(dir, "node/plans.json"))?.plans[agent] ?? {};
+
 export function ownerKey(): Keypair {
   const file = resolve(localDir(), "node/owner.secret");
   if (existsSync(file)) return Keypair.fromSecret(readFileSync(file, "utf8").trim());

@@ -56,6 +56,17 @@ it("an answer becomes a call, and what it cost comes off the day's limit", async
   expect(asked[0].output_config.format.schema.properties.coin.enum).toEqual(["BTC", "ETH", "SOL", "XLM"]);
   expect(asked[0].messages[0].content).toContain("BTC, US dollars, UTC\nby the hour: 16:00 0.1234568\nby five minutes: 16:00 0.1234568");
 });
+it("Laggard gets the same prices and another task, and its hour", async () => {
+  reply = answer(good);
+  await m.hunch(prices);
+  await m.laggard(prices);
+  const [a, b] = asked;
+  expect(b.messages).toEqual(a.messages);
+  expect(a.system).toContain("higher or lower two hours from now");
+  expect(b.system).toContain("higher or lower one hour from now");
+  expect(b.system).toContain("behind the other three catches up");
+  expect(a.system).not.toContain("catches up");
+});
 it("a refusal, an answer cut short and an answer that isn't a call are errors, and never a call", async () => {
   for (const [r, why] of [
     [answer("", "refusal"), "gave no call (refusal)"],
@@ -79,7 +90,7 @@ it("the API's own errors cost nothing when it did no work, and are not tried aga
 it("with the day's limit used up it asks nothing", async () => {
   reply = { status: 500, body: { type: "error", error: { type: "api_error", message: "by hand" } } };
   // nobody can tell what a broken answer cost, so each counts in full
-  for (let i = 0; i < 20 && left() > 0.003; i++) await m.hunch(prices).catch(() => {});
+  for (let i = 0; i < 20 && left() > 0.0015; i++) await m.hunch(prices).catch(() => {});
   asked = [];
   await expect(m.hunch(prices)).rejects.toThrow("limit for today, so it skips this call");
   expect(asked).toEqual([]);
@@ -91,7 +102,7 @@ it("only a coin, a direction and a reason make a call", () => {
 it("is off: it starts by name only, and without a key nothing is started", async () => {
   const { AGENTS } = await import("../../src/rules.js");
   const { start } = await import("../../src/start.js");
-  expect(AGENTS.filter((a) => a.off).map((a) => a.name)).toEqual(["hunch"]);
+  expect(AGENTS.filter((a) => a.off).map((a) => a.name)).toEqual(["hunch", "laggard"]);
   // this folder has no wallet, so a start gets no further than that, and says which agents it was about
   await expect(start({ dir })).rejects.toThrow("no owner's wallet");
   vi.stubEnv("ANTHROPIC_API_KEY", "");

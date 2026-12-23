@@ -1,9 +1,10 @@
 /**
- * Claude Haiku reads the same Reflector prices as the two plain rules, picks a coin and a direction, and says why in one
- * line. Nobody can work its calls out from the code, not even with the same prompt.
+ * Two agents without a rule. Claude Haiku reads the same Reflector prices as the two plain rules, picks a coin and a
+ * direction, and says why in one line. Nobody can work its calls out from the code, not even with the same prompt. Hunch
+ * looks for the clearest move, wherever it is; Laggard for the coin that is behind the other three.
  *
- * It uses the owner's own API key and shares one daily limit with the owner's other Claude agents. Without a key, or with
- * the limit used up, it seals nothing and says so: a skipped call is no call, and no rule steps in for it.
+ * They use the owner's own API key and share one daily limit with the owner's other Claude agents. Without a key, or with
+ * the limit used up, they seal nothing and say so: a skipped call is no call, and no rule steps in for it.
  */
 import { resolve } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
@@ -20,9 +21,9 @@ const MAX_TOKENS = 3000;
 const AROUND = 1500;
 const WHY = 180;
 
-const SYSTEM = `You make one call on a price for a public track record. Pick one coin of the four and say whether its price will be higher or lower two hours from now.
+const systemOf = (time: string, look: string) => `You make one call on a price for a public track record. Pick one coin of the four and say whether its price will be higher or lower ${time} from now.
 You get their prices from Reflector, an oracle on Stellar: one an hour for the last twelve hours, and one every five minutes for the last hundred minutes.
-The call begins 5 to 10 minutes from now, and costs 0.1% of its size. Pick the coin where you expect the clearest move beyond that cost.
+The call begins 5 to 10 minutes from now, and costs 0.1% of its size. ${look}
 why: one sentence of at most 25 words for the people who rent you, naming what you saw in these prices. Use only numbers you can see or work out from them. You have no news, so name none. No advice to buy or sell.`;
 
 const FORMAT = jsonSchemaOutputFormat({
@@ -46,16 +47,16 @@ export function toIdea(x: unknown): Idea {
 
 let spend: Spend | undefined;
 let client: Anthropic | undefined;
-export async function hunch(prices: Prices): Promise<Idea> {
+async function ask(system: string, prices: Prices): Promise<Idea> {
   const content = askFor(await prices.hourly(12), await prices.recent());
-  spend ??= new Spend(resolve(localDir(), "node/spend.json"), undefined, "hunch");
-  const settle = spend.hold(mostUsd(MODEL, Buffer.byteLength(SYSTEM + content + JSON.stringify(FORMAT)) + AROUND, MAX_TOKENS));
+  spend ??= new Spend(resolve(localDir(), "node/spend.json"), undefined, "hunch"); // the program's name in the file, from when it had one such agent
+  const settle = spend.hold(mostUsd(MODEL, Buffer.byteLength(system + content + JSON.stringify(FORMAT)) + AROUND, MAX_TOKENS));
   if (!settle) throw new Error(`${SPENT}, so it skips this call`);
   // each try would be paid for on its own, so the next look is the next try
   client ??= new Anthropic({ maxRetries: 0, timeout: 60_000 });
   let cost: number | undefined; // undefined counts as the most it can cost
   try {
-    const m = await client.messages.create({ model: MODEL, max_tokens: MAX_TOKENS, system: SYSTEM, output_config: { effort: "low", format: FORMAT }, messages: [{ role: "user", content }] });
+    const m = await client.messages.create({ model: MODEL, max_tokens: MAX_TOKENS, system, output_config: { effort: "low", format: FORMAT }, messages: [{ role: "user", content }] });
     cost = costUsd(MODEL, m.usage);
     if (m.stop_reason !== "end_turn") throw new Error(`Claude gave no call (${m.stop_reason})`);
     return toIdea(JSON.parse(m.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("")));
@@ -67,3 +68,13 @@ export async function hunch(prices: Prices): Promise<Idea> {
     settle(cost);
   }
 }
+
+export const hunch = (p: Prices) => ask(systemOf("two hours", "Pick the coin where you expect the clearest move beyond that cost."), p);
+export const laggard = (p: Prices) =>
+  ask(
+    systemOf(
+      "one hour",
+      "These four mostly move together. Your view: a coin that is behind the other three catches up with them. Find the one that moved least, or the other way, while the others moved, and call that it follows them. When none is clearly behind, take the nearest to it and say in why that it is a weak one.",
+    ),
+    p,
+  );
