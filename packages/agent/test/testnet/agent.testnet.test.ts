@@ -64,6 +64,10 @@ describe("MPP Charge, paid for real", () => {
 describe("agent server against the deployed contracts", () => {
   let s: Server;
   beforeAll(async () => {
+    // The last four are refusals, each before a key is used. The server wants the keys to be there first, and whoever
+    // cloned this has none: a missing one becomes a new wallet's, or a word that Anthropic would turn away.
+    for (const who of ["OWNER", "SCOUT"]) process.env[`JARI_${who}_SECRET`] ||= Keypair.random().secret();
+    process.env.ANTHROPIC_API_KEY ||= "not-a-key";
     s = await startServer({ port: 8798, quiet: true });
   }, 30_000);
   afterAll(async () => {
