@@ -50,7 +50,7 @@ const CONTRACT = P.record!.id;
 const refKey = (r: AgentRef) => `${r.contract}/${r.owner}/${r.n}`;
 
 // ---------------------------------------------------------------- the calls behind a record
-const KEEP = "jari.record.v1/";
+export const KEEP = "jari.record.v1/";
 const events = new Map<string, SavedEvent[]>();
 const kept = (ref: AgentRef): SavedEvent[] => {
   const k = refKey(ref);
@@ -76,16 +76,28 @@ const doubted = new Map<string, number>();
 /** When the missing calls were last looked for in transactions, in vain: that is not done at every look. */
 const inVain = new Map<string, number>();
 const reading = new Set<string>();
+/** Whose reasons have been fetched, and up to which event: the chain knows what was called, only the owner's server knows why. */
+const reasons = new Map<string, string>();
 
-async function readList(a: AgentRecord, url: string | null) {
+export const listOf = (r: AgentRef): List | null => state.lists[refKey(r)] ?? null;
+export async function readList(a: AgentRecord, url: string | null) {
   const k = refKey(a);
   if (reading.has(k)) return;
   reading.add(k);
   try {
     const was = state.lists[k];
     const mine = kept(a);
-    if (was && foldEvents(mine) === a.chain) return;
+    const whole = was && foldEvents(mine) === a.chain;
+    // the first look is often without the server: its address comes from the registry, a moment later
+    const asked = `${url} ${a.chain}`;
+    if (whole && (!url || reasons.get(k) === asked)) return;
     const saved = url ? await savedRecord(url, a.name).catch(() => null) : null;
+    // a server that is itself an event behind doesn't have the newest reason yet, and is asked again
+    if (saved && saved.events.length >= mine.length) reasons.set(k, asked);
+    if (whole) {
+      if (saved) set({ lists: { ...state.lists, [k]: { ...was, why: { ...was.why, ...saved.why } } } });
+      return;
+    }
     // public servers drop events after about a week, so the longest copy there is comes first
     const from = [mine, saved?.events ?? [], await copyOf(a)].reduce((x, y) => (y.length > x.length ? y : x));
     const read = nowSecs() - (inVain.get(k) ?? 0) < 300 ? readCalls : recallCalls;

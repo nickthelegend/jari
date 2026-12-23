@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PAGE = fileURLToPath(new URL("../TESTING.md", import.meta.url));
-const SUITES = ["sdk", "solver-sdk", "node", "trader", "cli", "agent"];
+const SUITES = ["sdk", "solver-sdk", "node", "trader", "cli", "agent", "web"];
 const [what = "unit", ...rest] = process.argv.slice(2);
 const check = rest.includes("--check");
 const was = readFileSync(PAGE, "utf8");

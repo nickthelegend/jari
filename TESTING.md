@@ -27,6 +27,7 @@ file says how and at which ledger).
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
+| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server | `pnpm --filter @jari/web test` | nothing | **2/2** |
 | `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet | **37/37**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
@@ -41,7 +42,7 @@ file says how and at which ledger).
 
 Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed.
-`pnpm test` builds the workspace packages, then runs the six unit suites (**339** tests). `pnpm test:testnet` runs the seven live
+`pnpm test` builds the workspace packages, then runs the seven unit suites (**341** tests). `pnpm test:testnet` runs the seven live
 suites one after the other, goes on when one fails, and says at the end which did. Of its **83** tests, 10 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes for each (2).
 
