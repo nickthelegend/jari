@@ -114,7 +114,7 @@ Nivesh Gajengi (GitHub `nickthelegend`)
 
 - Repo: https://github.com/nickthelegend/jari
 - Demo video: pending
-- Live page: pending. It runs with `pnpm start`
+- Live page: https://jari-stellar.vercel.app (Stellar testnet, test money). It also runs with `pnpm start`
 
 ## What came before
 
