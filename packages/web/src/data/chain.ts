@@ -119,7 +119,7 @@ export const latestLedger = () => load("ledger", async () => (await P.chain.serv
 export const JARI = {
   plan: 7n,
   since: BigInt(Date.parse("2026-12-22T12:50:00Z") / 1000),
-  /** The owner of our trading agents: their records are on chain, so they show even when our server is off. */
+  /** The owner of our agents. Their trading records are on chain, so those show even when our server is off. */
   traders: ["GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN"],
 };
 export const agentsByRole = (role: number) => load(`agents:${role}`, async (): Promise<AgentRow[]> => (await P.registry.agents(role)).filter((a) => a.info.updatedAt < JARI.since));

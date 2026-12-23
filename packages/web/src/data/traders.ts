@@ -7,7 +7,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { AskError, agentsOf, foldEvents, matchesSeal, newCalls, readCalls, savedRecord, seeCalls, toCalls, type AgentRecord, type AgentRef, type Call, type CallMessage, type SavedEvent } from "@jari/sdk";
 import { JARI, P, errText } from "./chain";
 import { store } from "./local";
-import { findAgent, isListed, useNodes, type AgentRow } from "./nodes";
+import { findAgent, isListed, isOurs, useNodes, type AgentRow } from "./nodes";
 import { nowSecs, seatWith, useSeat, wallet } from "./seat";
 
 export interface List {
@@ -133,7 +133,7 @@ export function useTraders(named = ""): { traders: Trader[]; loaded: boolean; er
       const known = findAgent(n, owner, record.name);
       const first = all.find((x) => x.name === record.name)!.n;
       const row = (known?.card.trades?.record?.n ?? first) === record.n ? known : null;
-      return { ref: { contract: CONTRACT, owner, n: record.n }, id: record.name, again: first !== record.n, name: row?.card.name ?? title(record.name), record, row, listed: isListed(n, owner), ours: JARI.traders.includes(owner) || Boolean(row?.owner.ours) };
+      return { ref: { contract: CONTRACT, owner, n: record.n }, id: record.name, again: first !== record.n, name: row?.card.name ?? title(record.name), record, row, listed: isListed(n, owner), ours: isOurs(owner) };
     }),
   );
   return { traders, loaded: (real ? Boolean(s.owners[named]) : owners.some((o) => s.owners[o])) || Boolean(s.error), error: s.error };

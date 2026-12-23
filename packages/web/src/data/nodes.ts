@@ -19,8 +19,6 @@ export interface Owner {
   url: string;
   /** Runs on the computer this page is open on. */
   here: boolean;
-  /** Listed as run by Jari itself. */
-  ours: boolean;
   /** In the public registry. Agents on this computer may not be. */
   listed: boolean;
   info: NodeInfo | null;
@@ -40,7 +38,7 @@ export interface Nodes {
 
 /** Agents this browser has met, so one that is switched off is still there, under its sheet, with what was said. */
 const KNOWN = "jari.known.v1";
-const known: Record<string, Pick<Owner, "name" | "url" | "ours"> & { info: NodeInfo }> = (() => {
+const known: Record<string, Pick<Owner, "name" | "url"> & { info: NodeInfo }> = (() => {
   try {
     return JSON.parse(store.get(KNOWN) ?? "{}");
   } catch {
@@ -49,7 +47,7 @@ const known: Record<string, Pick<Owner, "name" | "url" | "ours"> & { info: NodeI
 })();
 const asleep = (i: NodeInfo, reason = "Its computer is off"): NodeInfo => ({ ...i, setup: undefined, agents: i.agents.map((a) => ({ ...a, state: "offline", reason, download: undefined })) });
 function remember(owners: Owner[], starting: boolean): Owner[] {
-  for (const o of owners) if (o.info) known[o.address] = { name: o.name, url: o.url, ours: o.ours, info: o.info };
+  for (const o of owners) if (o.info) known[o.address] = { name: o.name, url: o.url, info: o.info };
   store.set(KNOWN, JSON.stringify(Object.fromEntries(Object.entries(known).slice(-20))));
   const all = owners.map((o) => (o.info || !known[o.address] ? o : { ...o, info: asleep(known[o.address].info) }));
   // the agents of this computer aren't in the registry unless they have a public address
@@ -64,12 +62,12 @@ const set = (s: Nodes) => {
   watchers.forEach((w) => w());
 };
 
-let listed: { at: number; rows: { address: string; name: string; url: string; ours: boolean }[] } | null = null;
+let listed: { at: number; rows: { address: string; name: string; url: string }[] } | null = null;
 async function listings() {
   if (listed && Date.now() - listed.at < 60_000) return listed.rows;
   const rows = (await P.registry.agents(Role.Provider))
     .filter((a) => a.info.updatedAt >= JARI.since && /^https?:\/\/\S+$/.test(a.info.endpoint) && !PRIVATE.test(a.info.endpoint))
-    .map((a) => ({ address: a.info.who, name: a.info.name, url: a.info.endpoint.replace(/\/$/, ""), ours: a.info.runByTeam }));
+    .map((a) => ({ address: a.info.who, name: a.info.name, url: a.info.endpoint.replace(/\/$/, "") }));
   listed = { at: Date.now(), rows };
   return rows;
 }
@@ -120,18 +118,15 @@ export function refreshNodes(): Promise<void> {
   })().finally(() => (running = null));
   return running;
 }
-const mine = (i: NodeInfo, was?: Owner): Owner => ({ address: i.owner, name: i.name, url: HERE, here: true, ours: was?.ours ?? false, listed: was?.listed ?? false, info: i });
+const mine = (i: NodeInfo, was?: Owner): Owner => ({ address: i.owner, name: i.name, url: HERE, here: true, listed: was?.listed ?? false, info: i });
 
 const watch = (w: () => void) => (watchers.add(w), () => watchers.delete(w));
-/** Run by Jari itself: the registry says so, or it is the owner this page was built with. */
-const isOurs = (n: Nodes, owner: string) => JARI.traders.includes(owner) || n.owners.some((o) => o.address === owner && o.ours);
+/** Run by Jari itself. Only the address this page was built with says so: `runByTeam` in the registry is what an owner writes about itself. */
+export const isOurs = (owner: string) => JARI.traders.includes(owner);
 /** Is this owner in the public registry? null: it isn't read yet, or can't be. */
 export const isListed = (n: Nodes, owner: string): boolean | null => (n.loaded ? n.owners.some((o) => o.address === owner && o.listed) || (n.error ? null : false) : null);
-/** Both, for one owner. It only watches; `useNodes` is what asks again. */
-export const useOwner = (owner: string) => ({
-  ours: useSyncExternalStore(watch, () => isOurs(state, owner)),
-  listed: useSyncExternalStore(watch, () => isListed(state, owner)),
-});
+/** The same, for one place on a page. It only watches; `useNodes` is what asks again. */
+export const useListed = (owner: string) => useSyncExternalStore(watch, () => isListed(state, owner));
 
 export function useNodes(): Nodes {
   const s = useSyncExternalStore(watch, () => state);

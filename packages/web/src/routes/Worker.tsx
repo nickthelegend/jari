@@ -93,7 +93,7 @@ export function Worker() {
                   [
                     ["Role", p.role],
                     ["Runs on", p.model],
-                    ["Run by", p.runByTeam ? "The Jari team, and the chain says so" : "An outside operator"],
+                    ["Run by", p.runByTeam ? "The Jari team" : "An outside operator"],
                     ["Address", <><span className="mono">{p.address}</span> <Copy text={p.address} label="Copy address" /></>],
                     ["Registered", unixDate(p.registeredAt ?? 0n)],
                     ["Royalties earned", `${units(p.royalties, 7)} USDC`],

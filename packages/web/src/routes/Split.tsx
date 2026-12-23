@@ -10,14 +10,14 @@ import { Most, Short, clock, useNow } from "./Agent";
 import { useCost } from "../data/chain";
 import { outOfReach, useReach } from "../data/reach";
 import { usd, when } from "../data/format";
-import { agentPath, anyRows, chatPath, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
+import { agentPath, anyRows, chatPath, isOurs, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat, wallet } from "../data/seat";
 import { PART, SEATS, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useMySplits, useSplit, type Shared } from "../data/splits";
 import { isTrader } from "../data/traders";
 
 export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
 /** As on the traders' page: a trading agent with one of our names but another owner doesn't get our face. */
-const faceOfRow = (r: AgentRow | null) => (r ? { ...sitter(r.card), ...(isTrader(r) && !r.owner.ours ? { who: "other" } : {}) } : { who: "other" });
+const faceOfRow = (r: AgentRow | null) => (r ? { ...sitter(r.card), ...(isTrader(r) && !isOurs(r.owner.address) ? { who: "other" } : {}) } : { who: "other" });
 const span = (n: number, secs: bigint) => {
   const every = secs === 604_800n ? "week" : secs === 3600n ? "hour" : null;
   return every ? (n === 1 ? `One ${every}` : `${n} ${every}s`) : clock(n * Number(secs));

@@ -6,7 +6,7 @@ import {
 } from "@phosphor-icons/react";
 import { addrUrl, isTeam, nameOf, txUrl } from "../data/recorded";
 import { short } from "../data/format";
-import { useOwner } from "../data/nodes";
+import { isOurs, useListed } from "../data/nodes";
 
 // ------------------------------------------------------------------ icons: Phosphor, one weight across the app
 const ICONS: Record<string, PhIcon> = {
@@ -117,8 +117,8 @@ export function TxLink({ hash, full = false, label }: { hash: string; full?: boo
 
 /** Whose agent this is, wherever its name stands beside a price: a name is easy to copy, an address isn't. Jari's own need none. */
 export function Whose({ owner, link = false }: { owner: string; link?: boolean }) {
-  const { ours, listed } = useOwner(owner);
-  if (!owner || ours) return null;
+  const listed = useListed(owner);
+  if (!owner || isOurs(owner)) return null;
   return (
     <span className="whose">
       <Addr a={owner} plain link={link} />
