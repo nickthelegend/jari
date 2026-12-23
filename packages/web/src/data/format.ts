@@ -59,5 +59,10 @@ export function when(at: number, now = Date.now() / 1000): string {
   const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return d.toDateString() === new Date(now * 1000).toDateString() ? time : `${day(at)}, ${time}`;
 }
+/** The same inside a sentence, never earlier than it is: "at 18:40", "on 28 Dec, 18:40". */
+export function whenIn(at: number, now = Date.now() / 1000): string {
+  const said = when(Math.ceil(at / 60) * 60, now);
+  return `${said.includes(",") ? "on" : "at"} ${said}`;
+}
 /** "22 Dec" */
 export const day = (at: number) => new Date(at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });

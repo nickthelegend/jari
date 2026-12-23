@@ -6,7 +6,7 @@ import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../u
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Past } from "../ui/Past";
 import { Ratings, Score } from "../ui/Ratings";
-import { units, usd, when } from "../data/format";
+import { units, usd, whenIn } from "../data/format";
 import { errText, useCost } from "../data/chain";
 import { anyRows, chatPath, findAgent, useNodes, type AgentRow } from "../data/nodes";
 import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nextSeat, nowSecs, openLimit, refreshLimits, refreshSubs, seatEnds, seatOp, seatWith, sharedBy, spent, subscribe, useSeat } from "../data/seat";
@@ -170,7 +170,7 @@ function Full({ r, now }: { r: AgentRow; now: number }) {
   return (
     <>
       <h2>Every seat is taken</h2>
-      {next ? <p className="j-fine">The next one is free at {when(Math.ceil(next / 60) * 60)}.</p> : null}
+      {next ? <p className="j-fine">The next one is free {whenIn(next)}.</p> : null}
       {other ? (
         <Link to={`/traders/${other.owner.address}/${other.card.id}`} className="btn btn-primary btn-xl">
           See {other.card.name}, {other.card.seats.total - other.card.seats.taken} left
