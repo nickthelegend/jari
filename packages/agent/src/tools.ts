@@ -543,24 +543,22 @@ export class Tools {
 
   // ------------------------------------------------------------ plans, channels
   async listPlans() {
-    const n = Number(await this.c.p.market.planCount());
-    const plans = [];
-    for (let i = 0; i < n; i++) {
-      const p = await this.c.p.market.plan(i);
-      plans.push({
-        plan: String(i),
-        name: p.name,
-        provider: this.c.nameOf(p.provider) ?? p.provider,
-        pricePerPeriod: `${fromUnits(p.pricePerPeriod)} USDC`,
-        periodSecs: Number(p.periodSecs),
-        callsPerPeriod: p.callsPerPeriod,
-        resale: p.resale,
-        wholesalePerCall: `${fromUnits(p.wholesalePerCall)} USDC`,
-        royalty: `${p.royaltyBps / 100}%`,
-        wholesaleCallsSold: p.wholesaleCallsSold,
-        royaltiesPaid: `${fromUnits(p.royaltiesPaid)} USDC`,
-      });
-    }
+    const { market } = this.c.p;
+    // all of them with a few reads: one by one, a hundred plans took a minute
+    const all = await market.plans(Array.from({ length: Number(await market.planCount()) }, (_, i) => i));
+    const plans = all.map((p) => ({
+      plan: String(p.id),
+      name: p.name,
+      provider: this.c.nameOf(p.provider) ?? p.provider,
+      pricePerPeriod: `${fromUnits(p.pricePerPeriod)} USDC`,
+      periodSecs: Number(p.periodSecs),
+      callsPerPeriod: p.callsPerPeriod,
+      resale: p.resale,
+      wholesalePerCall: `${fromUnits(p.wholesalePerCall)} USDC`,
+      royalty: `${p.royaltyBps / 100}%`,
+      wholesaleCallsSold: p.wholesaleCallsSold,
+      royaltiesPaid: `${fromUnits(p.royaltiesPaid)} USDC`,
+    }));
     return { plans };
   }
 
