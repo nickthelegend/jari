@@ -17,6 +17,8 @@
 //! * **Enough at stake.** The sizes of the counted calls have to reach the floor of the offer. It is public, and fixed for
 //!   a rental when it is paid, as is everything else about it.
 //! * **Facts decide, not who is quicker.** Whoever settles, and whenever, the same side gets the money.
+//!   One exception: if Reflector adds a price later than an hour after a call's end, the call is lost if somebody showed it
+//!   before that, and counts by its price if nobody did.
 //!
 //! No admin, no fee, one token, and no way to change this code.
 //!
