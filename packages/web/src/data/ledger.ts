@@ -4,6 +4,7 @@
  */
 import { newestEvents, type JariEvent } from "@jari/sdk";
 import { JARI, P } from "./chain";
+import { isOurs } from "./nodes";
 import { runs } from "./recorded";
 
 /** The first payment channel made by Jari; the ones before belong to the earlier work. */
@@ -34,10 +35,12 @@ const saved = new Map(
 
 export async function ledger(): Promise<Paid[]> {
   const none = () => [] as JariEvent[];
-  const [n, subs, closed, claims] = await Promise.all([P.market.channelCount(), P.market.allSubs(), newestEvents(P.chain, P.market.id, "channel.closed", 12).catch(none), newestEvents(P.chain, P.market.id, "sub.claim", 4).catch(none)]);
+  const [n, subs, splits, closed, claims] = await Promise.all([P.market.channelCount(), P.market.allSubs(), P.split?.all() ?? [], newestEvents(P.chain, P.market.id, "channel.closed", 12).catch(none), newestEvents(P.chain, P.market.id, "sub.claim", 4).catch(none)]);
   const channels = (await P.market.channels(range(n - 40n > FIRST ? n - 40n : FIRST, n))).filter((c) => c.status === "Closed" && c.settled > 0n);
+  // where one place is ours, part of the money was ours all along: that is no renter, and isn't listed as one
+  const ours = new Set(splits.flatMap((s) => (s.sub !== null && s.members.some((m) => isOurs(m.address)) ? [s.sub] : [])));
   // agents sell by the hour and the week; other lengths are our tests
-  const seats = subs.filter((s) => s.plan >= JARI.plan && (s.periodSecs === 3600n || s.periodSecs === 604_800n) && Object.keys(s.claimed).length);
+  const seats = subs.filter((s) => !ours.has(s.id) && s.plan >= JARI.plan && (s.periodSecs === 3600n || s.periodSecs === 604_800n) && Object.keys(s.claimed).length);
   const ids = [...new Set([...channels.flatMap((c) => (c.plan === null ? [] : [c.plan])), ...seats.map((s) => s.plan)])];
   const names = new Map((await P.market.plans(ids)).map((p) => [p.id, agentOf(p.name)]));
   const event = (list: JariEvent[], id: bigint) => list.find((e) => BigInt(e.fields.id) === id);
