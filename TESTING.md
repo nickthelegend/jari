@@ -101,6 +101,14 @@ The bond, Laggard and the new "Try again" came after that. On their code,
 [`483b5c4`](https://github.com/nickthelegend/jari/commit/483b5c4), a clean checkout ran the unit tests, the contract tests, the
 typecheck, the web build and the browser test in the night of Dec 23: all passed, the browser test 20 of 20.
 
+On Dec 24 came the free places and the contract "No gain, no rent". A clean checkout of [`d3fd716`](https://github.com/nickthelegend/jari/commit/d3fd716)
+ran everything but Docker and the browser test. Three live tests failed: two counted on nobody having rented Snapback since, and one read
+over 130 plans one by one and ran out of time. The rest passed; 16 were skipped, for the reasons above. At
+[`fe62ced`](https://github.com/nickthelegend/jari/commit/fe62ced), with both repaired, the unit tests, the typecheck, the live suites of
+`node`, `agent` and `mcp` and the browser test ran again: all passed, the browser test 20 of 20. The page of that evening,
+[`3a41c38`](https://github.com/nickthelegend/jari/commit/3a41c38), passed the browser test too, 20 of 20. The two were merged after that, and that
+merge has not had a full run yet.
+
 Another run on that Mac had only Node 22 and git: an empty home folder, no pnpm, no Rust and nobody signed in to GitHub. It followed the
 README at [`a7e9c1f`](https://github.com/nickthelegend/jari/commit/a7e9c1f), from a copy of the repository, which was still private.
 Everything worked but `pnpm test:contracts`, which says that it needs `cargo`. This was a Mac, not a clean Linux machine.
