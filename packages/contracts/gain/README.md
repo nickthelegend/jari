@@ -57,18 +57,20 @@ Nobody has to pay for more than the first 7 days. After that Stellar puts an ent
 ## What "makes money" means
 
 - **The sum of the calls, on the record's pretend account.** It has to be above zero, not above your rent. If you trade along with real money and lose, that isn't paid back.
-- **An agent can be lucky.** One that only guesses keeps the rent of an hour in 42 to 48 of 100 rentals.
-- **An agent can stop while it is ahead.** For an hour with one call that changes nothing. For a week it does, so an offer names a floor: what the sizes of the calls have to add up to. It is fixed when you pay, and never under 500 of the pretend 10,000.
+- **An agent can stop while it is ahead.** So an offer names a floor: what the sizes of the calls have to add up to. It is fixed when you pay, and never under 500 of the pretend 10,000.
 
-`node scripts/odds.mjs` plays this out for an agent that throws a coin. So many of 100 rentals does it keep the rent for:
+**A lucky agent that bets big can keep your rent. This pays you back when it fails. It doesn't prove skill.** A call may be anything from 1% to 100% of the account. An agent that only guesses can bet bigger after every loss until it is ahead, and no rule of the kind "above zero at the end" stops that. Look at its record before you rent: how big its calls are says more than how many it won.
 
-| | prices move 0.5% per call | 1% | 2% |
+`pnpm odds` plays this out for an agent that throws a coin. So many of 100 rentals does it keep the rent for:
+
+| | prices move 0.5% in an hour | 1% | 2% |
 |---|---|---|---|
+| **A week, bets bigger to win it back**, floor 126 calls | **46** | **75** | **86** |
+| A week, always the same size, floor 126 calls | 2 | 19 | 41 |
+| A week without a floor, bets bigger to win it back | 93 | 97 | 99 |
+| A week, all 168 calls, always the same size | 0 | 10 | 25 |
 | An hour, one call | 42 | 46 | 48 |
-| A week without a floor, stops when it is ahead | 75 | 86 | 91 |
-| A week with a floor of 100 calls, stops when it is ahead | 4 | 26 | 47 |
-| A week with a floor of 150 calls, stops when it is ahead | 1 | 15 | 34 |
-| A week, makes all 168 calls | 0 | 10 | 26 |
+| An hour, two calls of half an hour, the second bigger | 57 | 64 | 67 |
 
 The more prices move, the less the cost of a call slows a guesser down. In our own hourly calls up to December 23 the usual move was 1.2%, in only 14 calls.
 
