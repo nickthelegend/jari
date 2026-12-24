@@ -13,11 +13,11 @@ import { ago, clock, day, pays, usd, when } from "../data/format";
 import { useChain } from "../data/chain";
 import { D, EXPLORER, txUrl } from "../data/recorded";
 import { terminal } from "../data/firstRun";
-import { ONLY_US, ledger } from "../data/ledger";
+import { ledger } from "../data/ledger";
 import { cameBack, cancelled, sold } from "../data/splitRun";
 import { loadPlans, useSeat } from "../data/seat";
 import { SEATS } from "../data/splits";
-import { traderPath, useCalls, useLists, useTraders, type Trader } from "../data/traders";
+import { traderPath, useLists, useTraders, type Trader } from "../data/traders";
 
 function Hero() {
   const [lit, setLit] = useState(false);
@@ -128,15 +128,14 @@ const over = (calls: Call[] | undefined) => (calls ?? []).find((c) => c.state ==
 function Records() {
   const { traders } = useTraders();
   const now = useNow(30_000);
-  const ours = traders.filter((t) => t.ours);
-  const shown = traders.slice(0, 3);
-  const beside = together(useLists(shown).map((l) => l?.calls));
-  // the two that run now; a third would show here by itself
-  const [a, b, c] = [useCalls(ours[0] ?? null), useCalls(ours[1] ?? null), useCalls(ours[2] ?? null)];
-  const last = [a, b, c].flatMap((l, i) => (over(l?.calls) ? [{ t: ours[i], c: over(l?.calls)! }] : [])).sort((x, y) => y.c.endsAt - x.c.endsAt)[0];
+  const shown = traders.slice(0, 4);
+  // each tile reads its own list
+  const lists = useLists(shown);
+  const beside = together(lists.map((l) => l?.calls));
+  const last = shown.flatMap((t, i) => (t.ours && over(lists[i]?.calls) ? [{ t, c: over(lists[i]?.calls)! }] : [])).sort((x, y) => y.c.endsAt - x.c.endsAt)[0];
   return (
     <>
-      {last ? <Before key={last.t.id + last.c.index} t={last.t} c={last.c} /> : <Locked t={ours.find((t) => t.record.open.length) ?? null} />}
+      {last ? <Before key={last.t.id + last.c.index} t={last.t} c={last.c} /> : <Locked t={shown.find((t) => t.ours && t.record.open.length) ?? null} />}
       <section className="ln-missed wrap">
         <header>
           <h2>A missed call is a loss.</h2>
@@ -255,7 +254,7 @@ function Ledger() {
         ))}
       </ul>
       <p className="j-fine">
-        Test money. {q.data.every((r) => r.at < ONLY_US) ? "All of these are our own tests." : `Everything before ${when(ONLY_US)} is our own tests.`}{" "}
+        Test money, and as far as we know, our own tests.{" "}
         <a className="tx-link mono" href={`${EXPLORER}/contract/${D.contracts.market.contract}`} target="_blank" rel="noreferrer">
           The contract
           <Icon name="ext" size={14} />
