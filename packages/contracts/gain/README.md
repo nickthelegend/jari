@@ -35,6 +35,8 @@ There are two, both in `settle`, and `settle` never sends more than one rental's
 | `rent` | the renter | the price comes in, from the renter only |
 | `settle` | nobody | one price goes out, to one of the two above |
 
+A rental is found under its renter and their own number for it: 0, 1, 2 and so on. Two renters never write the same entry, so any number of them can get into the same ledger.
+
 There is no admin, no fee, no pause, and no way to change this code. One token is named when the contract is made. What it holds is always the sum of the rentals that aren't settled.
 
 ## What each entry costs to keep
@@ -45,7 +47,8 @@ On testnet on 24 December 2026, 1 KB costs 0.043 XLM for 30 days.
 |---|---|---|---|---|---|
 | An agent, with two offers | 560 | 0.006 XLM | 0.024 XLM | its owner | it is no longer rented |
 | A call | 410 | 0.004 XLM | 0.017 XLM | the agent, when it seals | the rentals around it are settled |
-| A rental | 440 | 0.004 XLM | 0.019 XLM | the renter, when they pay | it is settled, and as long as somebody wants to look it up |
+| A rental | 480 | 0.005 XLM | 0.020 XLM | the renter, when they pay | it is settled, and as long as somebody wants to look it up |
+| How many rentals somebody has paid for | 130 | 0.001 XLM | 0.006 XLM | the renter, with their first one | they rent again |
 
 Nobody has to pay for more than the first 7 days. After that Stellar puts an entry away without deleting it, and the next call that needs it wakes it up in the same transaction and pays for that (`the_money_outlives_its_storage`).
 

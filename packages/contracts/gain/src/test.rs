@@ -58,6 +58,9 @@ struct C {
     end: u64,
 }
 
+/// A rental: which of the four people pays, and which of theirs it is.
+type Id = (usize, u32);
+
 struct W {
     env: Env,
     g: GainClient<'static>,
@@ -133,7 +136,7 @@ impl W {
         self.env.ledger().set_timestamp(t);
     }
     /// To the end of a rental, or stay if that is behind us.
-    fn over(&self, id: u64) {
+    fn over(&self, id: Id) {
         self.at(self.now().max(self.rental(id).end));
     }
     fn agent(&self) -> Agent {
@@ -142,14 +145,17 @@ impl W {
     fn kept(&self, i: u32) -> Call {
         self.env.as_contract(&self.g.address, || call(&self.env, &self.owner, 0, i))
     }
-    fn rental(&self, id: u64) -> Rental {
-        self.env.as_contract(&self.g.address, || self.env.storage().persistent().get(&Key::Rental(id))).unwrap()
+    fn rental(&self, id: Id) -> Rental {
+        self.env.as_contract(&self.g.address, || self.env.storage().persistent().get(&self.key(id))).unwrap()
     }
     /// One of the numbers in `record`: 2 calls made, 4 missed, 6 the account, 9 open.
     fn book(&self, i: usize) -> u64 {
         let a: jari_record::Agent = self.env.as_contract(&self.record.address, || self.env.storage().persistent().get(&(self.owner.clone(), 0u32))).unwrap();
         let raw: [u8; BOOK] = a.2.to_array();
         u64::from_le_bytes(raw[i * 8..i * 8 + 8].try_into().unwrap())
+    }
+    fn key(&self, (i, k): Id) -> Key {
+        Key::Rental(self.p[i].clone(), k)
     }
     fn bal(&self, a: &Address) -> i128 {
         TokenClient::new(&self.env, &self.usdc).balance(a)
@@ -222,22 +228,25 @@ impl W {
         self.show(&c);
         c
     }
-    fn rent(&self, i: usize, o: &Offer) -> u64 {
-        self.g.rent(&self.p[i], &self.owner, &0, o)
+    fn rent(&self, i: usize, o: &Offer) -> Id {
+        (i, self.g.rent(&self.p[i], &self.owner, &0, o))
     }
     fn refuse_rent(&self, o: &Offer) -> Error {
         self.g.try_rent(&self.p[3], &self.owner, &0, o).unwrap_err().unwrap()
     }
     /// The first call here that starts at or after a rental's end, or how many there are.
-    fn after(&self, id: u64) -> u32 {
+    fn after(&self, id: Id) -> u32 {
         let (made, end) = (self.agent().made, self.rental(id).end);
         (0..made).find(|i| self.kept(*i).start >= end).unwrap_or(made)
     }
-    fn settle(&self, id: u64) -> bool {
-        self.g.settle(&id, &self.after(id))
+    fn settle(&self, id: Id) -> bool {
+        self.g.settle(&self.p[id.0], &id.1, &self.after(id))
     }
-    fn refuse_settle(&self, id: u64) -> Error {
-        self.g.try_settle(&id, &self.after(id)).unwrap_err().unwrap()
+    fn try_settle(&self, id: Id, next: u32) -> Result<bool, Error> {
+        self.g.try_settle(&self.p[id.0], &id.1, &next).map(|x| x.unwrap()).map_err(|e| e.unwrap())
+    }
+    fn refuse_settle(&self, id: Id) -> Error {
+        self.try_settle(id, self.after(id)).unwrap_err()
     }
 }
 
@@ -409,8 +418,8 @@ fn a_call_that_starts_in_the_second_the_rental_ends_cant_be_slipped_in() {
     w.at(c.end);
     w.show(&c);
     w.call("ETH", true); // number 2
-    assert_eq!(w.g.try_settle(&id, &2).unwrap_err().unwrap(), Error::BadNext);
-    assert!(!w.g.settle(&id, &1));
+    assert_eq!(w.try_settle(id, 2), Err(Error::BadNext));
+    assert_eq!(w.try_settle(id, 1), Ok(false));
 }
 
 #[test]
@@ -712,11 +721,12 @@ fn cheat_settle_with_another_call() {
     w.call("BTC", true); // number 3 is the first after it
     w.call("XLM", true);
     for wrong in [0, 1, 2, 4, 5, 6, u32::MAX] {
-        assert_eq!(w.g.try_settle(&id, &wrong).unwrap_err().unwrap(), Error::BadNext, "{wrong}");
+        assert_eq!(w.try_settle(id, wrong), Err(Error::BadNext), "{wrong}");
     }
-    assert!(!w.g.settle(&id, &3));
-    assert_eq!(w.g.try_settle(&id, &3).unwrap_err().unwrap(), Error::Settled);
-    assert_eq!(w.g.try_settle(&9, &3).unwrap_err().unwrap(), Error::NotFound);
+    assert_eq!(w.try_settle(id, 3), Ok(false));
+    assert_eq!(w.try_settle(id, 3), Err(Error::Settled));
+    // their second one, and somebody's who never rented
+    assert_eq!((w.try_settle((0, 1), 3), w.try_settle((1, 0), 3)), (Err(Error::NotFound), Err(Error::NotFound)));
     assert_eq!((w.spent(0), w.bal(&w.g.address)), (0, 0));
 }
 
@@ -890,7 +900,7 @@ fn only_the_owner_offers_only_the_signer_seals_only_the_renter_pays() {
             sub_invokes: &[MockAuthInvoke { contract: &w.usdc, fn_name: "transfer", args: pay, sub_invokes: &[] }],
         },
     }]);
-    let id = w.g.rent(&w.p[0], &w.owner, &0, &w.hour);
+    let id = w.rent(0, &w.hour);
 
     // showing and settling need nobody's signature
     w.env.mock_auths(&[]);
@@ -925,7 +935,7 @@ fn an_offer_has_to_make_sense() {
 fn the_money_outlives_its_storage() {
     let w = world();
     let id = w.rent(0, &w.week);
-    let k = Key::Rental(id);
+    let k = w.key(id);
     let left = w.env.as_contract(&w.g.address, || w.env.storage().persistent().get_ttl(&k));
     // past the time its storage was paid for. The network wakes it up for whoever asks
     w.env.ledger().with_mut(|l| {
@@ -934,6 +944,36 @@ fn the_money_outlives_its_storage() {
     });
     assert!(!w.settle(id));
     assert_eq!(w.spent(0), 0);
+}
+
+/// The entries that a rental makes or changes, as the ledger names them. Not the signature's own number, which is made by chance.
+fn written(w: &W, i: usize) -> StdVec<std::string::String> {
+    let all = || {
+        let e = w.env.to_ledger_snapshot().ledger_entries.into_iter();
+        e.map(|(k, (e, _))| (std::format!("{k:?}"), std::format!("{e:?}"))).filter(|x| !x.0.contains("Nonce")).collect::<StdVec<_>>()
+    };
+    let before = all();
+    w.rent(i, &w.hour);
+    let mut keys: StdVec<_> = all().into_iter().filter(|x| !before.contains(x)).map(|x| x.0).collect();
+    keys.sort();
+    keys
+}
+
+#[test]
+fn renters_dont_stand_in_each_others_way() {
+    // what a renter writes is named when they sign. Here two sign at the same moment, and one of them comes second
+    let (one, two) = (written(&world(), 0), written(&world(), 1));
+    let w = world();
+    assert_eq!(written(&w, 0), one);
+    assert_eq!(written(&w, 1), two, "the first one changed what the second one writes");
+    // the token's note of what this contract holds is all that they share, and its name never changes
+    let both: StdVec<_> = one.iter().filter(|k| two.contains(k)).collect();
+    assert_eq!((one.len(), two.len(), both.len()), (4, 4, 1), "{both:?}");
+    assert!(both[0].contains("Balance"), "{both:?}");
+    // and what they get is theirs: the same number, and not the same rental
+    let (a, b) = (w.rental((0, 0)), w.rental((1, 0)));
+    assert_eq!((&a.who, &b.who), (&w.p[0], &w.p[1]));
+    assert_eq!(w.rent(0, &w.week), (0, 1));
 }
 
 // ---------------------------------------------------------------- the same numbers as the record
@@ -1029,8 +1069,8 @@ fn anything_in_any_order_and_no_coin_is_lost() {
         let mut facts: StdVec<Fact> = StdVec::new();
         // those that wait to be opened in `record` and those that wait here, oldest first, by their place in `facts`
         let (mut there, mut here): (StdVec<usize>, StdVec<usize>) = Default::default();
-        let mut rentals: StdVec<(u64, usize, Offer, u64)> = StdVec::new();
-        let mut settled: StdVec<(u64, bool)> = StdVec::new();
+        let mut rentals: StdVec<(Id, Offer, u64)> = StdVec::new();
+        let mut settled: StdVec<(Id, bool)> = StdVec::new();
         let gaps = d.chance(40);
         let lazy = d.roll(30);
         for step in 0..140 {
@@ -1092,18 +1132,19 @@ fn anything_in_any_order_and_no_coin_is_lost() {
             }
             if d.chance(25) && step < 120 {
                 let (i, o) = (d.roll(4) as usize, if d.chance(50) { &w.hour } else { &quarter });
-                if let Ok(Ok(id)) = w.g.try_rent(&w.p[i], &w.owner, &0, o) {
-                    rentals.push((id, i, o.clone(), now));
+                if let Ok(Ok(k)) = w.g.try_rent(&w.p[i], &w.owner, &0, o) {
+                    assert_eq!(k as usize, rentals.iter().filter(|r| r.0 .0 == i).count(), "everybody has their own count");
+                    rentals.push(((i, k), o.clone(), now));
                 }
             }
             // anybody tries to settle anything at any time
             if d.chance(30) && !rentals.is_empty() {
                 let (id, ..) = rentals[d.roll(rentals.len() as u64) as usize];
-                if let Ok(Ok(earned)) = w.g.try_settle(&id, &w.after(id)) {
+                if let Ok(earned) = w.try_settle(id, w.after(id)) {
                     settled.push((id, earned));
                 }
             }
-            let waits: i128 = rentals.iter().filter(|r| !settled.iter().any(|s| s.0 == r.0)).map(|r| r.2.price).sum();
+            let waits: i128 = rentals.iter().filter(|r| !settled.iter().any(|s| s.0 == r.0)).map(|r| r.1.price).sum();
             assert_eq!(w.bal(&w.g.address), waits, "seed {seed}: what is here is what is not settled");
         }
         // everything that is left, long after
@@ -1115,13 +1156,13 @@ fn anything_in_any_order_and_no_coin_is_lost() {
             }
         }
         for (id, earned) in &settled {
-            let (_, _, o, start) = rentals.iter().find(|r| r.0 == *id).unwrap();
-            assert_eq!(*earned, verdict(&facts, *start, start + o.secs, o.floor), "seed {seed}, rental {id}");
+            let (_, o, start) = rentals.iter().find(|r| r.0 == *id).unwrap();
+            assert_eq!(*earned, verdict(&facts, *start, start + o.secs, o.floor), "seed {seed}, rental {id:?}");
             *(if *earned { &mut paid } else { &mut back }) += 1;
         }
         // money in is money out: nothing stays here, and every coin is with the owner or with whoever paid it
         assert_eq!((settled.len(), w.bal(&w.g.address)), (rentals.len(), 0));
-        let earned: i128 = settled.iter().filter(|s| s.1).map(|s| rentals.iter().find(|r| r.0 == s.0).unwrap().2.price).sum();
+        let earned: i128 = settled.iter().filter(|s| s.1).map(|s| rentals.iter().find(|r| r.0 == s.0).unwrap().1.price).sum();
         assert_eq!((w.bal(&w.owner), (0..4).map(|i| w.spent(i)).sum::<i128>()), (earned, earned));
         assert_eq!(w.book(2), facts.len() as u64);
     }

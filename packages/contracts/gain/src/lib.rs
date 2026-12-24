@@ -46,8 +46,6 @@ const RECORD: Symbol = symbol_short!("record");
 const BOND: Symbol = symbol_short!("bond");
 const FEED: Symbol = symbol_short!("feed");
 const TOKEN: Symbol = symbol_short!("token");
-/// How many rentals there have been.
-const COUNT: Symbol = symbol_short!("count");
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -164,7 +162,11 @@ pub enum Key {
     Agent(Address, u32),
     /// Owner, agent, and the call's place here.
     Call(Address, u32, u32),
-    Rental(u64),
+    /// Who pays, and which of their own rentals it is. Two renters never write the same entry: a transaction names those it
+    /// writes in advance, so with one count for everybody only one of them could get into a ledger.
+    Rental(Address, u32),
+    /// How many rentals somebody has paid for here.
+    Rentals(Address),
 }
 
 /// Somebody rents an agent, and the rent waits here.
@@ -174,8 +176,8 @@ pub struct Rented {
     pub owner: Address,
     #[topic]
     pub n: u32,
-    pub id: u64,
     pub who: Address,
+    pub k: u32,
     pub price: i128,
     pub floor: u64,
     pub start: u64,
@@ -189,7 +191,8 @@ pub struct Ended {
     pub owner: Address,
     #[topic]
     pub n: u32,
-    pub id: u64,
+    pub who: Address,
+    pub k: u32,
     pub earned: bool,
     pub price: i128,
     pub gain: i128,
@@ -338,8 +341,8 @@ impl Gain {
         Ok(result)
     }
 
-    /// Rent the agent from now on, for exactly this offer. The rent waits here.
-    pub fn rent(env: Env, who: Address, owner: Address, n: u32, offer: Offer) -> Result<u64, Error> {
+    /// Rent the agent from now on, for exactly this offer. The rent waits here. Says which of the renter's rentals it is.
+    pub fn rent(env: Env, who: Address, owner: Address, n: u32, offer: Offer) -> Result<u32, Error> {
         who.require_auth();
         let a = load(&env, &owner, n)?;
         if !a.offers.contains(&offer) {
@@ -355,20 +358,22 @@ impl Gain {
             from -= 1;
         }
         TokenClient::new(&env, &at(&env, &TOKEN)).transfer(&who, &env.current_contract_address(), &offer.price);
-        let s = env.storage().instance();
-        let id: u64 = s.get(&COUNT).unwrap_or(0);
-        s.set(&COUNT, &(id + 1));
+        let s = env.storage().persistent();
+        let count = Key::Rentals(who.clone());
+        let k: u32 = s.get(&count).unwrap_or(0);
+        s.set(&count, &(k + 1));
         let end = start + offer.secs;
-        Rented { owner: owner.clone(), n, id, who: who.clone(), price: offer.price, floor: offer.floor, start, end }.publish(&env);
-        env.storage().persistent().set(&Key::Rental(id), &Rental { who, owner, n, offer, start, end, from, earned: None });
-        Ok(id)
+        Rented { owner: owner.clone(), n, who: who.clone(), k, price: offer.price, floor: offer.floor, start, end }.publish(&env);
+        s.set(&Key::Rental(who.clone(), k), &Rental { who, owner, n, offer, start, end, from, earned: None });
+        Ok(k)
     }
 
-    /// Anyone, once the rental is over and its calls have their results: the rent goes to whom it belongs. `next` is the
+    /// Anyone, once rental `k` of `who` is over and its calls have their results: the rent goes to whom it belongs. `next` is the
     /// first of the agent's calls here that starts at or after the rental's end, or their number if there is none yet.
     /// Says whether the owner got it.
-    pub fn settle(env: Env, id: u64, next: u32) -> Result<bool, Error> {
-        let mut r: Rental = env.storage().persistent().get(&Key::Rental(id)).ok_or(Error::NotFound)?;
+    pub fn settle(env: Env, who: Address, k: u32, next: u32) -> Result<bool, Error> {
+        let key = Key::Rental(who, k);
+        let mut r: Rental = env.storage().persistent().get(&key).ok_or(Error::NotFound)?;
         if r.earned.is_some() {
             return Err(Error::Settled);
         }
@@ -404,10 +409,10 @@ impl Gain {
             };
         }
         r.earned = Some(earned);
-        env.storage().persistent().set(&Key::Rental(id), &r);
+        env.storage().persistent().set(&key, &r);
         store(&env, &r.owner, r.n, &a);
         let price = r.offer.price;
-        Ended { owner: r.owner.clone(), n: r.n, id, earned, price, gain, size }.publish(&env);
+        Ended { owner: r.owner.clone(), n: r.n, who: r.who.clone(), k, earned, price, gain, size }.publish(&env);
         TokenClient::new(&env, &at(&env, &TOKEN)).transfer(&env.current_contract_address(), if earned { &r.owner } else { &r.who }, &price);
         Ok(earned)
     }
