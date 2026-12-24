@@ -40,6 +40,7 @@
     "record:save": "tsx scripts/record-save.ts",
     "record:start": "tsx scripts/record-start.ts",
     "record:rent": "tsx scripts/record-rent.ts",
+    "record:gain": "tsx scripts/record-gain.ts",
     "record:miss": "tsx scripts/record-miss.ts",
     "record:stake": "tsx scripts/record-stake.ts",
     "record:split": "tsx scripts/record-split.ts",
