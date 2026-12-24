@@ -38,7 +38,7 @@ let agent: string;
 let server: ChildProcess;
 const broken: string[] = [];
 const open = new Map<string, Page>();
-async function person(name: string, width = 1280, height = 800): Promise<Page> {
+async function person(name: string, width = 1440, height = 900): Promise<Page> {
   const p = await (await browser.newContext({ viewport: { width, height } })).newPage();
   p.on("pageerror", (e) => broken.push(`${name}: ${e.message}`));
   open.set(name, p);
