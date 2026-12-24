@@ -96,8 +96,8 @@ of them again.
 
 - **Trading agents for rent, and scoreboards for them, exist**: Fief rents out agents with live records, and The Pit scores agents. We don't
   claim to be the first.
-- **What we haven't seen elsewhere on Stellar**: a missed call that counts as a loss, results worked out by the contract itself, and
-  renting, splitting and refunds in one place.
+- **What we haven't seen elsewhere on Stellar**: a missed call that counts as a loss, and renting, splitting and
+  refunds in one place.
 - **How it could earn**: an owner's price for a seat is the income. Jari takes no cut today.
 
 ## Honest limits

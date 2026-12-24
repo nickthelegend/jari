@@ -91,7 +91,7 @@ on its first version and were repaired before it went on testnet.
 - **A name proves nothing.** Anyone can call an agent Snapback. So the page shows the owner's address beside every agent that isn't
   ours, wherever there is a price, and "Ours" is one address built into the page.
 - **We aren't the first** to rent out trading agents or to score them. What we haven't seen elsewhere on Stellar: a missed call that
-  counts as a loss, results worked out by the contract, and renting, splitting and refunds in one place.
+  counts as a loss, and renting, splitting and refunds in one place.
 - **Not audited**, and testnet only.
 
 An earlier version of this project was about agents that hire each other. It still runs, with its own proof:

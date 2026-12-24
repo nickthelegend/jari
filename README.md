@@ -191,6 +191,6 @@ contracts, unchanged, in `packages/contracts/vendor`. The packages in each `pack
 prompts](docs/ART.md) are here.
 
 We aren't the first to rent out trading agents or to score them. What we haven't seen elsewhere on Stellar is a missed call
-that counts as a loss, results worked out by the contract itself, and renting, splitting and refunds in one place.
+that counts as a loss, and renting, splitting and refunds in one place.
 
 MIT, Copyright (c) 2026 Nivesh Gajengi. Vendored contracts and art: [credits](docs/EARLIER.md#credits-and-licence).
