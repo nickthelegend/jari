@@ -7,14 +7,16 @@ import { randomBytes } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
   JariError, RECORD, agentsOf, canSettle, ensureFunded, foldEvents, fromUnits, keep, keptUntil, readAgent, readCalls, sealOf, startOf, tokenBalance,
-  type AgentRecord, type AgentRef, type BondClient, type BondedAgent, type Call, type CallMessage, type Hex, type MarketClient, type RecordClient,
+  type AgentRecord, type AgentRef, type BondClient, type BondedAgent, type Call, type CallMessage, type GainAgent, type GainCall, type GainClient, type GainRental, type Hex, type MarketClient, type RecordClient,
 } from "@jari/sdk";
 import type { Prices } from "./prices.js";
-import { dueAt, type Agent } from "./rules.js";
+import { dueAt, floorOf, type Agent } from "./rules.js";
 import { Store, type Secret } from "./store.js";
 
 /** A call that can't be sealed this long after it was due is left out, and the next one comes at its own time. */
 export const GRACE = 900;
+/** How often it looks for rents that are decided, besides right after a call has its result. */
+const RENTS_EVERY = 300;
 /** The entry's storage is paid for this long at a time, once less than half of it is left. */
 const KEEP_DAYS = 14;
 
@@ -29,6 +31,8 @@ export interface Parts {
   now?: () => number;
   /** For an agent with money behind it: the contract that holds it, the owner's key, which signs for its plans, and those plans. */
   bond?: { client: BondClient; market: MarketClient; owner: Keypair; token: string; plans: () => bigint[] };
+  /** For an agent with "No gain, no rent": the contract its calls pass through, and the owner's key, which signs for its offers. */
+  gain?: { client: GainClient; owner: Keypair };
 }
 /** An agent as the chain has it now. */
 interface Look {
@@ -39,6 +43,8 @@ interface Look {
   waiting: { index: number; seal: Hex; endsAt: number; openBy: number }[];
   /** Missed calls that nobody has posted. */
   unposted: number;
+  /** What the rents hang on, and the calls that still have to be shown there. Null when it isn't offered so, undefined when nobody can tell now. */
+  g: (GainAgent & { waiting: GainCall[] }) | null | undefined;
 }
 
 export class Trader {
@@ -50,7 +56,9 @@ export class Trader {
   /** After which missed call, and when, its bond was last looked after. */
   private lookedFor = -1;
   private lookedAt = 0;
+  private rentsAt = 0;
   private lastSaid = "";
+  private readonly troubles = new Map<string, string>();
   private readonly now: () => number;
   constructor(
     readonly agent: Agent,
@@ -61,6 +69,7 @@ export class Trader {
     if (agent.stake && !p.bond) throw new Error(`${agent.name} needs the bond contract`);
   }
   private readonly bond = () => (this.agent.stake ? this.p.bond! : null);
+  private readonly gain = () => (this.agent.gain && this.p.gain) || null;
 
   /** The owner's agent that this key commits for. */
   async find(): Promise<AgentRef | null> {
@@ -103,6 +112,7 @@ export class Trader {
       l = await this.look(ref);
     }
     while (l.waiting.length && l.waiting[0].endsAt <= this.now() && (await this.reveal(ref, l.waiting[0]))) l = await this.look(ref);
+    await this.show(ref, l);
 
     const { last } = dueAt(this.agent, this.now());
     if (!this.away && (l.a.lastAt ?? 0) < last && this.now() - last <= GRACE && l.waiting.length < RECORD.maxOpen) {
@@ -114,9 +124,10 @@ export class Trader {
       l = await this.look(ref);
     }
     await this.save(ref, l);
-    if (this.away) return l.waiting.some((c) => this.secret(c.seal));
+    if (this.away) return [...l.waiting, ...(l.g?.waiting ?? [])].some((c) => this.secret(c.seal));
     if (l.b && (l.b.missed.length !== this.lookedFor || this.now() - this.lookedAt >= 900)) await this.keepBond(ref, l.b);
     await this.payStorage(ref);
+    if (this.gain() && this.now() - this.rentsAt >= RENTS_EVERY) await this.aside("rents", () => this.keepRents(ref));
     return true;
   }
 
@@ -125,14 +136,32 @@ export class Trader {
     const bond = this.bond()?.client;
     const [a, b] = await Promise.all([readAgent(this.p.record.chain, ref, this.now()), bond ? bond.agent(ref, this.now()) : null]);
     if (!a || (bond && !b)) throw new Error("its record isn't on chain");
-    return { a, b, waiting: b ? b.waiting : a.open, unposted: Math.max(a.unposted, b?.unposted ?? 0) };
+    const gain = this.gain()?.client;
+    const g = gain ? await this.aside("look", async () => {
+      const x = await gain.agent(ref);
+      return x && { ...x, waiting: (await gain.calls(ref, x.done, x.made)).filter((c) => c.openBy >= this.now()) };
+    }) : null;
+    return { a, b, waiting: b ? b.waiting : a.open, unposted: Math.max(a.unposted, b?.unposted ?? 0), g };
+  }
+  /** The record comes first: when anything about the rents fails, it is said, and the agent goes on without it. */
+  private async aside<T>(what: string, job: () => Promise<T>): Promise<T | undefined> {
+    try {
+      const r = await job();
+      this.troubles.delete(what);
+      return r;
+    } catch (e) {
+      const why = (e as Error).message;
+      if (why !== this.troubles.get(what)) this.p.say(`"No gain, no rent" has to wait: ${why}`);
+      this.troubles.set(what, why);
+      return undefined;
+    }
   }
   /** Said once, not at every look. */
   private once(text: string) {
     if (text !== this.lastSaid) this.p.say((this.lastSaid = text));
   }
 
-  private async commit(ref: AgentRef, { a, waiting }: Look) {
+  private async commit(ref: AgentRef, { a, waiting, g }: Look) {
     const { record, prices, store, say } = this.p;
     const size = (a.account * BigInt(this.agent.sizePct)) / 100n;
     if (size === 0n || size > a.account - a.open.reduce((x, c) => x + c.size, 0n)) return this.once("a call is due, but the account has too little free for it");
@@ -147,8 +176,27 @@ export class Trader {
     } catch (e) {
       throw new Error(`IT SEALS NOTHING NEW: ${store.dir} can't be written, and a call without its salt would lose its whole size (${(e as Error).message})`);
     }
-    const r = await (this.bond()?.client ?? record).commit(this.key, { ...ref, index: s.index, seal: s.seal, size, hold: this.agent.hold });
-    say(`sealed call ${s.index}`, r.hash);
+    const call = { ...ref, index: s.index, seal: s.seal, size, hold: this.agent.hold };
+    if (g !== null) {
+      const r = await this.aside("seal", () => this.gain()!.client.commit(this.key, call));
+      if (r) return say(`sealed call ${s.index}`, r.hash);
+      // only the answer may have been lost. Sealed twice it can't be: the record takes each number once
+      if ((await readAgent(record.chain, ref, this.now()))!.made > s.index) return say(`sealed call ${s.index}`);
+    }
+    const r = await (this.bond()?.client ?? record).commit(this.key, call);
+    say(`sealed call ${s.index}${g !== null ? ", past the contract that holds the rents: those of this time go back" : ""}`, r.hash);
+  }
+
+  /** Every call that came through the contract with the rents is shown there too, after the record. */
+  private async show(ref: AgentRef, { g }: Look) {
+    for (const c of g?.waiting ?? []) {
+      const s = this.secret(c.seal);
+      if (!s || c.endsAt > this.now() || (await this.p.prices.last()) < c.endsAt) return;
+      const r = await this.aside("show", () => this.gain()!.client.show(this.key, { ...ref, coin: s.coin, up: s.up, salt: s.salt }));
+      if (!r) return;
+      this.rentsAt = 0; // a rental may have waited for this
+      this.p.say(`call ${c.index} counts ${Number(r.returnValue) / 1e7} for its rents`, r.hash);
+    }
   }
 
   /** Open the oldest call. false: not possible yet. */
@@ -227,6 +275,31 @@ export class Trader {
       }
     }
     [this.lookedFor, this.lookedAt] = [b.missed.length, this.now()];
+  }
+
+  /** Offers the agent as its owner said, and sends every rent that is decided to whom it belongs. Nobody has to ask for it. */
+  private async keepRents(ref: AgentRef) {
+    const { client, owner } = this.gain()!;
+    const offers = this.agent.gain!.map((o) => ({ secs: Math.round(o.hours * 3600), price: BigInt(Math.round(o.price * 1e7)), floor: floorOf(this.agent, o.hours) }));
+    const bonded = !!this.agent.stake;
+    const text = (x: { bonded: boolean; offers: typeof offers }) => [x.bonded, ...x.offers.flatMap((o) => [o.secs, o.price, o.floor])].join();
+    const g = await client.agent(ref);
+    if ((!g || text(g) !== text({ bonded, offers })) && (await this.p.isHome())) this.p.say("offered with \"No gain, no rent\"", (await client.offer(this.key, owner, { n: ref.n, bonded, offers })).hash);
+    if (!g) return;
+    const seen = await client.rentalsOf(ref, this.p.store.rents());
+    const open = (await client.rentals(seen.ids)).filter((r) => r !== null && r.earned === null) as GainRental[];
+    this.p.store.saveRents({ ledger: seen.ledger, ids: open.map(({ who, k }) => ({ who, k })) });
+    this.rentsAt = this.now();
+    for (const r of open) {
+      if (r.endsAt > this.now()) continue;
+      const s = await client.standing(r, this.now());
+      if (s.is !== "earned" && s.is !== "back") continue;
+      // one that can't be paid, because its wallet takes no USDC now, must not hold up the others
+      await this.aside(`rental ${r.who} ${r.k}`, async () => {
+        const tx = await client.settle(this.key, r, s.next);
+        this.p.say(`rental ${r.k} of ${r.who} made ${Number(s.gain) / 1e7}: its ${fromUnits(r.offer.price)} USDC ${tx.returnValue ? "go to the owner" : "go back"}`, tx.hash);
+      });
+    }
   }
 
   private async payStorage(ref: AgentRef) {

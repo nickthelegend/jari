@@ -3,7 +3,7 @@
  * records differ for a reason. The rules are public, so anyone can work out these two agents' calls. An agent whose rule
  * is worth renting keeps it to itself.
  */
-import { RECORD, type Coin } from "@jari/sdk";
+import { GAIN, RECORD, type Coin } from "@jari/sdk";
 import { hunch, laggard } from "./hunch.js";
 import type { History, Prices, Tick } from "./prices.js";
 
@@ -29,7 +29,20 @@ export interface Agent {
   needs?: "ANTHROPIC_API_KEY";
   /** So much USDC does the owner keep behind its calls, in the bond contract. With or without is decided once: a record that is open can't change it. */
   stake?: number;
+  /** "No gain, no rent": what it can be rented for this way, in USDC. Without this it seals past that contract, and with [] through it. */
+  gain?: { hours: number; price: number }[];
   decide(prices: Prices): Promise<Idea>;
+}
+
+/**
+ * What the sizes of its calls have to add up to in a rental, or the rent goes back: three quarters of what it makes at its own pace and size,
+ * from the 10,000 it started with. So it can have lost a fifth of that, and be out for an hour, and still be paid for a good week.
+ */
+export function floorOf(a: Pick<Agent, "name" | "every" | "sizePct">, hours: number): bigint {
+  const calls = BigInt(Math.floor((hours * 3600) / a.every));
+  const floor = (RECORD.account * BigInt(a.sizePct) * calls * 3n) / 400n;
+  if (floor < GAIN.minFloor) throw new Error(`${a.name} makes too few calls in ${hours} hours, or too small ones, to be rented for that long with "No gain, no rent"`);
+  return floor;
 }
 
 const pct = (x: number) => `${(Math.abs(x) * 100).toFixed(2)}%`;
