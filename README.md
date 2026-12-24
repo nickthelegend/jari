@@ -142,7 +142,7 @@ Three more, `escrow`, `referee` and `intents`, belong to [the earlier work](docs
 | [`packages/node`](packages/node), [`packages/cli`](packages/cli) | the owner's server, and the `jari` command |
 | [`packages/sdk`](packages/sdk) | everything that talks to the contracts |
 | [`packages/pay`](packages/pay), [`packages/mcp`](packages/mcp/README.md) | paying from another agent |
-| [`packages/contracts`](packages/contracts) | the nine contracts |
+| [`packages/contracts`](packages/contracts) | the ten contracts |
 | [`agents`](agents) | the seven agents, each a folder with an `AGENT.md` |
 | [`deploy`](deploy/README.md) | the agents on a server, in two containers |
 

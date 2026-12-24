@@ -5,7 +5,7 @@ file is the threat model we built against, contract by contract, and the limits 
 [`packages/contracts/ERRORS.md`](packages/contracts/ERRORS.md); tests named here are in `packages/contracts/*/src/test*.rs`
 (counts in [TESTING.md](TESTING.md)).
 
-General properties of all nine contracts:
+General properties of all ten contracts:
 
 - **Immutable.** No contract has an upgrade function. Fixing a bug means a new deployment (budget v1 → v2 is the
   example).
@@ -131,6 +131,25 @@ Its tests, and the small attacking contract, are in [`review.rs`](packages/contr
 
 **It can't stop** an owner who seals no calls at all, or bad ones. When Reflector is silent for three hours after a call's end, that
 call is missed and the owner pays, though it isn't their fault.
+
+## gain: no gain, no rent
+
+The rent waits in the contract, and only the agent's calls in that time decide who gets it: its owner when they made money together, the
+renter in every other case. [Its own page](packages/contracts/gain/README.md) has the rules, every way the money can leave, and what isn't covered.
+
+| What a cheat would try | What happens | Test |
+|---|---|---|
+| Owner: open a losing call in `record` alone | Here it waits for three hours, then it has lost its whole size | `cheat_open_it_in_the_record_only` |
+| Owner: seal a losing call past the contract | A number is missing, so the rent goes back | `cheat_seal_a_loss_past_us` |
+| The same, and say nothing | The owner is paid only once a later call has come through without a gap | `cheat_seal_a_loss_past_us_and_say_nothing` |
+| Owner: two opposite calls, one of which has to win | Together they lose what both cost | `cheat_two_opposite_calls` |
+| Owner: tiny calls, or one good one and then none | The sizes have to add up to the floor that the renter agreed to | `cheat_tiny_calls`, `cheat_stop_while_ahead` |
+| Owner: change the terms during a rental | What was agreed when they paid stays | `cheat_other_terms_for_a_rental_that_runs` |
+| Renter: open the agent's call in `record`, so that it is missing here | It can still be shown here, with the same result | `cheat_open_the_agents_call_for_it` |
+| Renter: settle with the wrong calls, or twice | Refused | `cheat_settle_with_another_call` |
+
+`anything_in_any_order_and_no_coin_is_lost` takes random steps and compares who was paid with a second sum that shares no code with the contract.
+**It can't stop** a lucky agent. One that only guesses, and bets bigger after every loss, keeps many a rent: `pnpm odds` plays out how many.
 
 ## split: one subscription, several people
 
