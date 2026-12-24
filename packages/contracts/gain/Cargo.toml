@@ -1,0 +1,22 @@
+[package]
+name = "jari-gain"
+description = "Jari gain: rent for a trading agent that waits here, and goes back to the renter unless the agent's calls made money in that time"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+jari-record = { path = "../record" }
+jari-bond = { path = "../bond" }
+pumasi-market = { path = "../market" }
+pumasi-registry = { path = "../registry" }

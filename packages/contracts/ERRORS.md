@@ -218,3 +218,21 @@ A failed check is not an error: `check` returns a `Verdict` with a code (0 pass,
 | 12 | `NothingMissed` | No call's time is over. |
 | 13 | `Running` | The rental still runs, or a call from it still waits, and none was missed. |
 | 14 | `NotHeard` | `record` didn't take the miss. It can't while one of its own calls is running, for instance. |
+
+## gain (`jari-gain`)
+
+| Code | Name | When |
+|---|---|---|
+| 1 | `NotFound` | No agent with this owner and number here, or no rental with this number. |
+| 2 | `BadOffer` | More than four offers, or one with no price, no time, more than 31 days or a floor under 500. |
+| 3 | `NotOffered` | The agent isn't offered like this, or not any more. Nothing was paid. |
+| 4 | `NotReady` | No call has come through here yet, or one that didn't may still be about to start. Ten minutes later it can't. Nothing was paid. |
+| 5 | `TooManyOpen` | Three calls wait to be shown here. |
+| 6 | `NoneOpen` | No call waits. |
+| 7 | `NotEnded` | The oldest call hasn't ended. |
+| 8 | `BadSeal` | This isn't what the oldest call was sealed with. |
+| 9 | `NoPrice` | Reflector doesn't have both prices yet. |
+| 10 | `Running` | The rental hasn't ended, or a call from it still waits. |
+| 11 | `Unproven` | The rental made money, and no call after it proves yet that there was none past us. |
+| 12 | `BadNext` | settle() with a call that isn't the first one to start after the rental. |
+| 13 | `Settled` | The rent has been paid out. |
