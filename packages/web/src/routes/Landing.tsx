@@ -9,7 +9,7 @@ import { signed, together } from "../ui/Curve";
 import { Icon, TxLink, useInView } from "../ui/primitives";
 import { TraderTile } from "./Traders";
 import { useNow } from "./Agent";
-import { ago, clock, day, usd, when } from "../data/format";
+import { ago, clock, day, pays, usd, when } from "../data/format";
 import { useChain } from "../data/chain";
 import { D, EXPLORER, txUrl } from "../data/recorded";
 import { terminal } from "../data/firstRun";
@@ -167,7 +167,7 @@ function Friends() {
         <h2>One seat, four friends.</h2>
         <Pick label="How many" hide big value={picked} onChange={pick} options={SEATS.map((s) => [s, s] as const)} />
       </div>
-      <CutSeat of={n} place={() => "taken"} under={plan ? () => <b>{usd(partOf(plan.pricePerPeriod, 1, n), 2)}</b> : undefined} />
+      <CutSeat of={n} place={() => "taken"} under={plan ? () => <b>{pays(partOf(plan.pricePerPeriod, 1, n))}</b> : undefined} />
       <div className="wrap">
         <p>{plan ? `USDC a week each. Alone: ${usd(plan.pricePerPeriod, 2)}.` : ""}</p>
         <Link to="/split" className="btn btn-primary btn-xl">

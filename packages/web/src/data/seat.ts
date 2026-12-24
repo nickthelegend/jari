@@ -314,7 +314,7 @@ export const seatWith = (s: Seat, r: AgentRow, now = nowSecs()): Sub | null =>
   [...(s.subs ?? [])].reverse().find((x) => x.provider === r.owner.address && r.card.plans.some((p) => p.id === String(x.plan)) && periodAt(x, now) !== null) ?? null;
 export const seatEnds = endOf;
 /** When the next seat is free, for an agent that has none left: the owner's server counts the same way. */
-export function nextSeat(s: Seat, r: AgentRow, now = nowSecs()): number | null {
+export function nextSeat(s: Pick<Seat, "all">, r: AgentRow, now = nowSecs()): number | null {
   const { total } = r.card.seats;
   const ends = seated((s.all ?? []).filter((x) => x.provider === r.owner.address && r.card.plans.some((p) => p.id === String(x.plan))), total).map(endOf).filter((e) => e > now);
   return ends.length >= total ? Math.min(...ends) : null;

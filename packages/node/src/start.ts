@@ -13,6 +13,7 @@ import { LocalModel } from "./local-model.js";
 import { Owner, ownerKey } from "./owner.js";
 import { Proofreader } from "./proofread.js";
 import { serve } from "./server.js";
+import { Waits } from "./waits.js";
 import { WEIGHTS, Weights } from "./weights.js";
 
 export interface StartOptions {
@@ -26,6 +27,8 @@ export interface StartOptions {
   runByTeam?: boolean;
   /** Sell answers by the word only, and list no plans (JARI_PLANS=off). */
   wordOnly?: boolean;
+  /** The agent of which one place in a split always waits, paid by the owner (JARI_WAITS). Default: none. */
+  waits?: string;
   /** false keeps this owner out of the public registry (tests). */
   listed?: boolean;
   /** Fetches the open model (1.28 GB) if an agent needs it and it isn't here. */
@@ -64,6 +67,9 @@ async function open(o: StartOptions, say: Say, free: () => void) {
   });
   const calls = c.record && agents.some((a) => a.trades) ? new Calls(owner.address, (m) => checkCall(c.chain, m)) : undefined;
   const desk = new Desk(c, owner, agents, say, undefined, calls);
+  const waiting = o.waits ?? process.env.JARI_WAITS;
+  const waits = agents.filter((a) => a.id === waiting && c.split).map((a) => new Waits(c.split!, owner, a, say))[0];
+  if (waiting && !waits) say({ kind: "trouble", text: `JARI_WAITS=${waiting}: ${c.split ? "there is no such agent here" : "this deployment has no split contract"}` });
   const server = serve(desk, weights);
   await new Promise<void>((ok, no) => server.once("error", no).listen(port, process.env.JARI_NODE_HOST ?? "127.0.0.1", ok));
   const here = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -112,6 +118,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
     await desk.tick().catch((e) => say({ kind: "trouble", text: `could not read the chain: ${(e as Error).message}` }));
     // a model that was switched on after the start: its plans go up now
     if (!where.wordOnly && !owner.setup) for (const a of agents) if (a.state().state === "online" && !owner.plans(a.id).week) await owner.sell(a).catch((e) => say({ kind: "trouble", text: `${a.name} isn't on sale yet: ${(e as Error).message}` }));
+    if (waits && !owner.setup) void waits.keep(() => desk.room(waits.agent));
     ticking = false;
   }, 30_000);
   void desk.tick().catch(() => {});

@@ -100,6 +100,24 @@ export function seatHolds(s: Split, sub: Sub, now = nowSecs()): SeatHolds | null
   };
 }
 
+/** A place anybody can take now: a free one in a split that waits, or a member's that is for sale. */
+export interface FreePlace {
+  split: Split;
+  price: bigint;
+  /** Who sells it. null: it was never taken. */
+  seller: string | null;
+}
+/** Every place `who` could take, newest split first. A seat that is for sale may hold nothing any more: ask `seatHolds`. */
+export const freePlaces = (all: Split[], who?: string): FreePlace[] =>
+  all
+    .filter((s) => !s.members.some((m) => m.address === who))
+    .flatMap((split): FreePlace[] =>
+      split.state === "waiting" ? [{ split, price: split.part, seller: null }]
+      : split.state === "running" ? split.members.flatMap((m) => (m.asks === null ? [] : [{ split, price: m.asks, seller: m.address }]))
+      : [],
+    )
+    .sort((a, b) => Number(b.split.id - a.split.id));
+
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
 export class SplitClient extends BaseClient {

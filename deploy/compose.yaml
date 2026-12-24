@@ -27,6 +27,8 @@ services:
       JARI_WALLET: ${JARI_WALLET:-moved}
       JARI_LISTED: ${JARI_LISTED:-}
       JARI_PLANS: ${JARI_PLANS:-}
+      # the agent of which one place in a split always waits, paid from the owner's wallet
+      JARI_WAITS: ${JARI_WAITS:-}
     volumes:
       # the owner's wallet key, the books, and the open model (1.28 GB, fetched once)
       - jari-data:/data

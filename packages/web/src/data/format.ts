@@ -47,6 +47,9 @@ export function usd(v: bigint | string | number, dp = 4): string {
   return `${whole}.${part.padEnd(2, "0")}`;
 }
 
+/** What somebody pays: half of 0.05 is 0.025, not 0.02. Rounded up, so nobody pays more than they read. */
+export const pays = (v: bigint) => usd(((v + 999n) / 1000n) * 1000n);
+
 /** "now", "12 min ago", "3 h ago", "5 d ago". `at` is in seconds. */
 export function ago(at: number, now = Date.now() / 1000): string {
   const s = Math.max(0, now - at);

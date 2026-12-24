@@ -3,14 +3,15 @@ html:has(.s-page) { --ground: #0d0d0d; }
 .s-card .j-terms { min-height: 0; align-items: center; }
 .s-card .j-price b { font-size: 34px; }
 .s-card { scroll-margin-top: 104px; }
-.s-home { display: grid; grid-template: auto 1fr / minmax(0, 1.08fr) minmax(0, 1fr); column-gap: clamp(28px, 5vw, 76px); }
+.s-home { display: grid; grid-template: auto auto 1fr / minmax(0, 1.08fr) minmax(0, 1fr); column-gap: clamp(28px, 5vw, 76px); }
 .s-home > :not(.s-parts) { grid-column: 2; }
-.s-parts { grid-area: 1 / 1 / 3 / 2; align-self: start; position: sticky; top: 100px; display: grid; justify-items: center; gap: 12px; --cut: calc((100svh - 330px) * 1.116); }
+.s-parts { grid-area: 1 / 1 / 4 / 2; align-self: start; position: sticky; top: 100px; display: grid; justify-items: center; gap: 12px; --cut: calc((100svh - 330px) * 1.116); }
 .s-parts .j-cut { width: 100%; max-width: var(--cut); }
 .s-parts p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; font-size: 17px; color: var(--ink-2); }
 .s-parts .j-pick { width: min(100%, 340px); margin-top: 8px; background: #1b1b1b; }
 .s-home h2 { margin: 56px 0 0; font-size: 30px; font-weight: 640; letter-spacing: -0.04em; }
 .s-list { list-style: none; margin: clamp(22px, 3vw, 38px) 0 0; padding: 0; display: grid; gap: 10px; }
+.s-home h1 + section h2, .s-home h1 + .s-parts + div > h2 { margin-top: clamp(22px, 3vw, 38px); }
 .s-home h2 + .s-list { margin-top: 18px; }
 .s-list .t-line { grid-template-columns: 96px minmax(0, 1fr) auto 24px; padding-block: 16px; font-size: 17px; }
 .s-list .t-line[data-off] { background: #111; color: #8f8f8f; }
@@ -46,7 +47,7 @@ html:has(.s-page) { --ground: #0d0d0d; }
   .s-side:has(.btn-xl[aria-busy="true"]) > .j-steps { position: absolute; top: calc(100% + 20px); inset-inline: 0; }
 }
 /* the name, and whose it is beside it */
-.s-list .s-name, .s-what .s-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.s-list .s-name, .s-what .s-name, .s-facts .s-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
 .s-what { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 14px; color: var(--ink-2); text-decoration: none; font-size: 16px; }
 .s-what .chair { width: 76px; height: 76px; }
 .s-what b { display: block; font-size: 21px; font-weight: 620; letter-spacing: -0.03em; color: var(--ink); }

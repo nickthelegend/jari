@@ -4,11 +4,11 @@ import { useLocation, useNavigate } from "react-router";
 import { answersEach, partOf, seatsLeft } from "@jari/sdk";
 import { Pick } from "./Seat";
 import { Doing, Progress, useRun } from "./Run";
-import { usd } from "../data/format";
+import { pays } from "../data/format";
 import { useCost } from "../data/chain";
 import type { AgentRow } from "../data/nodes";
 import { seatWith, useSeat } from "../data/seat";
-import { SEATS, splitPath, startOp, startSplit, useAllowed } from "../data/splits";
+import { ANYONE, SEATS, splitPath, startOp, startSplit, useAllowed } from "../data/splits";
 import { outOfReach, useReach } from "../data/reach";
 import { Most, Short, type Terms } from "../routes/Agent";
 
@@ -35,14 +35,14 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
       <div className="j-terms">
         <h2>Split it</h2>
         <p className="j-price">
-          <b>{usd(each!, 2)}</b> USDC each
+          <b>{pays(each!)}</b> USDC each
         </p>
       </div>
       <Pick label="How many of you" hide big value={String(seats)} onChange={pick} options={SEATS.filter((s) => Number(s) <= most).map((s) => [s, Number(s) === seats ? `${s} people` : s] as const)} />
-      <p className="j-fine">{r.card.trades ? "Each of you sees every call." : `${answersEach(plan.callsPerPeriod, seats)} answers each, every ${every}.`}</p>
+      <p className="j-fine">{r.card.trades ? "Each of you sees every call." : `${answersEach(plan.callsPerPeriod, seats)} answers each, every ${every}.`} {ANYONE}</p>
       <Short reach={doing.busy ? null : reach} trades={Boolean(r.card.trades)} />
       <button type="button" className="btn btn-primary btn-xl" aria-busy={doing.busy} disabled={doing.busy || away || outOfReach(reach)} onClick={() => void doing.run(async (step) => go(splitPath(await startSplit(r, plan, n, seats, step))))}>
-        {doing.busy ? <Doing r={doing} or="Starting" /> : away ? "Offline now" : `Start a split, ${usd(each!, 2)} USDC`}
+        {doing.busy ? <Doing r={doing} or="Starting" /> : away ? "Offline now" : `Start a split, ${pays(each!)} USDC`}
       </button>
       <Most fee={fee} />
       <Progress r={doing} />

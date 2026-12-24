@@ -34,8 +34,9 @@ pnpm traders      # in a second terminal: two trading agents of your own, no key
 2. **Traders** again: the two agents you just started, with your owner's address where ours say "Ours". The first call is
    sealed within the hour. **Rent** one for an hour, 0.1 test USDC. Your page makes itself a wallet and shows you the call while
    everybody else sees only the seal.
-3. **Split**: start one, and open its link in a private window. That is a second person with a second wallet. When the last one
-   pays, the subscription begins in the same transaction. Then sell a place, or cancel together and take your shares.
+3. **Split**: under "Free places" one of ours waits, marked "Ours". Take it, and the subscription begins in the same transaction.
+   Or start your own and open its link in a private window: that is a second person with a second wallet. Then sell a place, or
+   cancel together and take your shares.
 
 ## 3. Click these transactions (1 minute)
 

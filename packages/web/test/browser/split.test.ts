@@ -159,9 +159,13 @@ describe("splitting a trading agent", () => {
     await says(eve, "USDC is back");
   }, 300_000);
 
-  it("a friend joins on a phone, and it is full for both", async () => {
+  it("somebody on a phone finds the free place without the link, and it is full for both", async () => {
     ben = await person("ben", 390, 844);
-    await ben.goto(link);
+    await ben.goto(new URL("/split", link).href);
+    const place = ben.locator(`.s-list a[href='${new URL(link).pathname}']`);
+    await place.waitFor({ timeout: 90_000 });
+    expect(await place.innerText()).toMatch(/2 hours, 1 of 2 in\s+0\.10\s+USDC/);
+    await place.click();
     await ben.getByRole("button", { name: /^I'm in/ }).waitFor({ timeout: 90_000 });
     // where a friend pays, too
     const owner = agent.split("/").at(-2)!;
@@ -183,6 +187,8 @@ describe("splitting a trading agent", () => {
     await ana.getByPlaceholder("Price, USDC").fill("0.05");
     await press(ana, "Sell my place");
     await says(cy, "A place is for sale.");
+    await cy.goto(new URL("/split", link).href);
+    await cy.locator(".s-list a", { hasText: "For sale" }).and(cy.locator(`[href='${new URL(link).pathname}']`)).click({ timeout: 90_000 });
     await press(cy, /^Buy it/);
     await says(cy, "Everyone's in.", 180);
     await says(ana, "Sold, 0.05 USDC.");
@@ -223,7 +229,7 @@ describe("splitting a trading agent", () => {
     await says(dan, "Not for rent here");
     expect(await dan.getByText(/computer is off|Offline now/).count()).toBe(0);
     await ben.goto(`${site}/split`);
-    await ben.getByRole("heading", { name: "Pick an agent to split" }).waitFor();
+    await ben.getByRole("heading", { name: "Start your own" }).waitFor();
     // other owners' agents are in this list too, and may be online; his own split with this owner is in the one below it
     const owner = agent.split("/").at(-2)!;
     await ben.locator(".s-list li", { has: ben.getByTitle(owner), hasText: "Offline now" }).first().waitFor({ timeout: 60_000 });

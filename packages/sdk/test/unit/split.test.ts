@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answersEach, partOf, seatHolds, type Split, type Sub } from "../../src/index.js";
+import { answersEach, freePlaces, partOf, seatHolds, type Split, type Sub } from "../../src/index.js";
 
 const WEEK = 604_800;
 const T0 = 1_800_000_000;
@@ -23,6 +23,25 @@ describe("what a seat still holds", () => {
   it("nothing to say about a split that doesn't run, or about another subscription", () => {
     for (const state of ["waiting", "late", "cancelled"] as const) expect(seatHolds(split({ state }), sub(), T0)).toBeNull();
     expect(seatHolds(split(), sub({ id: 8n }), T0)).toBeNull();
+  });
+});
+
+describe("places anybody can take", () => {
+  const m = (address: string, asks: bigint | null = null) => ({ address, asks, wantsOut: false, paidBack: false });
+  const all = [
+    split({ id: 1n, state: "waiting", sub: null, part: 5n, members: [m("ana")] }),
+    split({ id: 2n, members: [m("ana", 7n), m("ben"), m("cy", 9n)] }),
+    split({ id: 3n, state: "late", sub: null, members: [m("ana")] }),
+    split({ id: 4n, state: "cancelled", share: 1n, members: [m("ana", 7n), m("ben"), m("cy")] }),
+    split({ id: 5n, state: "waiting", sub: null, part: 6n, members: [m("dan")] }),
+  ];
+  const say = (who?: string) => freePlaces(all, who).map((p) => [Number(p.split.id), Number(p.price), p.seller]);
+  it("are the free ones of a split that waits, and a member's that is for sale", () => {
+    expect(say()).toEqual([[5, 6, null], [2, 7, "ana"], [2, 9, "cy"], [1, 5, null]]);
+  });
+  it("aren't in a split you are in", () => {
+    expect(say("ana")).toEqual([[5, 6, null]]);
+    expect(say("dan")).toEqual([[2, 7, "ana"], [2, 9, "cy"], [1, 5, null]]);
   });
 });
 

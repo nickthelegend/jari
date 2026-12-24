@@ -160,7 +160,7 @@ export class Desk {
           unitPrice: String(a.unitPrice),
           plans: (["hour", "week"] as const).flatMap((every) => (plans[every] === undefined ? [] : [{ id: plans[every]!, every }])),
           ...(this.owner.o.wordOnly ? { wordOnly: true as const } : {}),
-          seats: { total: a.seats, ...(count ? { taken: seated(this.subsOf(a, count.subs), a.seats).filter((x) => endOf(x) > now()).length, age: count.age } : { taken: null }) },
+          seats: { total: a.seats, ...(count ? { taken: this.takenOf(a, count.subs), age: count.age } : { taken: null }) },
           edits: a.edits,
           maxChars: a.maxChars,
           placeholder: a.placeholder,
@@ -171,6 +171,14 @@ export class Desk {
       }),
     };
   }
+
+  /** Could somebody rent this agent now? No, while nobody knows how many seats are taken. */
+  async room(a: Agent): Promise<boolean> {
+    if (this.state(a).state !== "online") return false;
+    const count = await this.counted();
+    return count !== null && this.takenOf(a, count.subs) < a.seats;
+  }
+  private takenOf = (a: Agent, subs: Sub[]) => seated(this.subsOf(a, subs), a.seats).filter((x) => endOf(x) > now()).length;
 
   /** Runs one question. Throws Refused before anything is written; after that, everything arrives as events. */
   async ask(q: Ask, emit: (e: AnswerEvent) => void, gone: AbortSignal): Promise<void> {
