@@ -74,6 +74,9 @@ export interface GainRental extends RentalId {
   earned: boolean | null;
 }
 
+/** Is this call the renter's? One that started before they paid isn't, though it still runs: it doesn't count, and they don't see it. */
+export const inRental = (r: Pick<GainRental, "startsAt" | "endsAt">, c: { startsAt: number }) => c.startsAt >= r.startsAt && c.startsAt < r.endsAt;
+
 const nowSecs = () => Math.floor(Date.now() / 1000);
 const tag = (name: string, ...rest: xdr.ScVal[]) => sv.vec([sv.symbol(name), ...rest]);
 const agentKey = (a: Pick<AgentRef, "owner" | "n">) => tag("Agent", sv.address(a.owner), sv.u32(a.n));

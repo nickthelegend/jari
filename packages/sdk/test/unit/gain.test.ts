@@ -1,6 +1,6 @@
 /** What a page and the trading program conclude from the ledger about a rent. The contract's own tests are in packages/contracts/gain. */
 import { describe, expect, it } from "vitest";
-import { GAIN, RECORD, standing, type GainAgent, type GainCall, type GainRental } from "../../src/index.js";
+import { GAIN, RECORD, inRental, standing, type GainAgent, type GainCall, type GainRental } from "../../src/index.js";
 
 const T = 1_798_000_200;
 const U = 10_000_000n;
@@ -17,6 +17,13 @@ function calls(results: number[], first = 0, firstStart = T - 3000): GainCall[] 
 /** Two hours, from T on: the calls at places 1 and 2 start in it. */
 const rental = (p: Partial<GainRental> = {}): GainRental => ({ who: "", k: 0, owner: "", n: 0, offer: { secs: 7200, price: U, floor: 500n * U }, startsAt: T, endsAt: T + 7200, from: 1, earned: null, ...p });
 const LATE = T + 7200 + GAIN.proof;
+
+describe("which calls a renter sees", () => {
+  it("those that start from the second they pay until the last second before the end, and no call that runs already", () => {
+    const at = (startsAt: number) => inRental(rental(), { startsAt });
+    expect([at(T - 1), at(T), at(T + 7199), at(T + 7200)]).toEqual([false, true, true, false]);
+  });
+});
 
 describe("where a rent stands", () => {
   it("counts the calls that start inside, and only those", () => {

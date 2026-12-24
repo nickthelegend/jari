@@ -39,6 +39,7 @@ export interface Agent {
  * from the 10,000 it started with. So it can have lost a fifth of that, and be out for an hour, and still be paid for a good week.
  */
 export function floorOf(a: Pick<Agent, "name" | "every" | "sizePct">, hours: number): bigint {
+  if (hours * 3600 < a.every) throw new Error(`${a.name} calls once in ${a.every / 3600} hours, so somebody who rents it for ${hours} could pay and see no call`);
   const calls = BigInt(Math.floor((hours * 3600) / a.every));
   const floor = (RECORD.account * BigInt(a.sizePct) * calls * 3n) / 400n;
   if (floor < GAIN.minFloor) throw new Error(`${a.name} makes too few calls in ${hours} hours, or too small ones, to be rented for that long with "No gain, no rent"`);

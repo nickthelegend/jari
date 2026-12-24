@@ -27,7 +27,9 @@ export const unitsSoFar = (text: string) => Math.floor(wordsArrived(text) / WORD
 export const unitsFinished = (text: string) => Math.ceil(countWords(text) / WORDS_PER_UNIT);
 
 export type PayWith = { channel: string } | { sub: string };
-export const payRef = (p: PayWith) => ("channel" in p ? `channel:${p.channel}` : `sub:${p.sub}`);
+/** What a renter shows for a trading agent's calls: a subscription, or a rental with "No gain, no rent". */
+export type RentWith = { sub: string } | { gain: { who: string; k: number } };
+export const payRef = (p: PayWith | RentWith) => ("channel" in p ? `channel:${p.channel}` : "sub" in p ? `sub:${p.sub}` : `gain:${p.gain.who}:${p.gain.k}`);
 
 export interface Question {
   /** The market contract, so a signature is worth nothing anywhere else. */
@@ -35,7 +37,7 @@ export interface Question {
   /** The agent owner's address. */
   owner: string;
   agent: string;
-  pay: PayWith;
+  pay: PayWith | RentWith;
   /** Milliseconds; each question's number is higher than the last. */
   nonce: number;
   text: string;

@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { StrKey } from "@stellar/stellar-sdk";
-import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub, type DeskJob, type DeskView, type Live, type RentedCalls, type SeatNow, type Split, type AgentRef, SEE_CALLS, agentsOf, answersEach } from "@jari/sdk";
+import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub, type DeskJob, type DeskView, type Live, type RentedCalls, type SeatNow, type Split, type AgentRef, type CallMessage, type GainRental, type RentWith, type RentalId, SEE_CALLS, agentsOf, answersEach, inRental } from "@jari/sdk";
 import type { Agent } from "./agents.js";
 import type { Calls } from "./calls.js";
 import { SPENT } from "./claude.js";
@@ -27,7 +27,7 @@ export interface Ask {
   signed?: Signed;
 }
 /** A renter's signed request to see a trading agent's calls. */
-export type SeeCalls = Pick<Ask, "agent" | "nonce" | "sig"> & { pay: { sub: string } };
+export type SeeCalls = Pick<Ask, "agent" | "nonce" | "sig"> & { pay: RentWith };
 interface Job {
   id: string;
   agent: string;
@@ -374,27 +374,47 @@ export class Desk {
     }
   }
   /** Renters who signed once. In memory only: after a restart the page signs again. */
-  private readonly renters = new Map<string, { agent: Agent; sub: bigint; who: string }>();
+  private readonly renters = new Map<string, () => Promise<Omit<RentedCalls, "key">>>();
   async seeCalls(q: SeeCalls): Promise<RentedCalls> {
     const agent = this.agents.find((a) => a.id === q.agent && a.trades);
     if (!agent) throw new Refused("no_agent", "There is no such trading agent here.", 404);
-    const pay = { sub: String(q.pay?.sub) };
-    const s = await this.subFor(agent, pay.sub);
-    const question = { market: this.c.market.id, owner: this.owner.address, agent: agent.id, pay, nonce: q.nonce, text: SEE_CALLS };
-    const { who } = await this.holder(s, (address) => verifyQuestion(address, question, q.sig));
-    this.subs.nonce(`sub:${pay.sub}:${who}:calls`, q.nonce);
-    const got = await this.callsFor(agent, s.id, who);
+    const gain = q.pay && "gain" in q.pay ? { who: String(q.pay.gain?.who), k: Number(q.pay.gain?.k) } : null;
+    const pay: RentWith = gain ? { gain } : { sub: String((q.pay as { sub: string } | undefined)?.sub) };
+    const signed = (address: string) => verifyQuestion(address, { market: this.c.market.id, owner: this.owner.address, agent: agent.id, pay, nonce: q.nonce, text: SEE_CALLS }, q.sig);
+    let look: () => Promise<Omit<RentedCalls, "key">>;
+    if (gain) {
+      const r = await this.rentalFor(agent, gain);
+      if (!signed(r.who)) throw new Refused("bad_signature", "That isn't signed by the one who pays.", 401);
+      this.subs.nonce(`${payRef(pay)}:calls`, q.nonce);
+      // what a rental is doesn't change, so it is read once
+      look = async () => ({ until: r.endsAt, calls: this.shown(agent, (m) => inRental(r, m)) });
+    } else {
+      const s = await this.subFor(agent, (pay as { sub: string }).sub);
+      const { who } = await this.holder(s, signed);
+      this.subs.nonce(`${payRef(pay)}:${who}:calls`, q.nonce);
+      look = () => this.callsFor(agent, s.id, who);
+    }
+    const got = await look();
     const key = randomBytes(32).toString("hex");
-    this.renters.set(key, { agent, sub: s.id, who });
+    this.renters.set(key, look);
     if (this.renters.size > 5000) this.renters.delete(this.renters.keys().next().value!);
     return { key, ...got };
   }
   /** The same person again, with the key they got. */
   async newCalls(key: string): Promise<RentedCalls> {
-    const r = this.renters.get(key);
-    if (!r) throw new Refused("sign_again", "Sign again to see the calls.", 401);
-    return { key, ...(await this.callsFor(r.agent, r.sub, r.who)) };
+    const look = this.renters.get(key);
+    if (!look) throw new Refused("sign_again", "Sign again to see the calls.", 401);
+    return { key, ...(await look()) };
   }
+  /** A rental with "No gain, no rent", if it is one of this agent's. */
+  private async rentalFor(agent: Agent, id: RentalId): Promise<GainRental> {
+    if (!this.c.gain || !StrKey.isValidEd25519PublicKey(id.who) || !Number.isInteger(id.k) || id.k < 0 || id.k > 0xffffffff) throw new Refused("bad_rental", "That isn't a rental.");
+    const [r, ref] = [await this.c.gain.rental(id), this.recordOf(agent.id)];
+    if (!r || !ref || r.owner !== this.owner.address || r.n !== ref.n) throw new Refused("wrong_agent", `That rental isn't for ${agent.name}.`, 403);
+    return r;
+  }
+  /** The newest of the calls a renter may see. */
+  private shown = (agent: Agent, theirs: (m: CallMessage) => boolean = () => true) => (this.calls?.of(agent.id) ?? []).filter(theirs).slice(0, CALLS_SHOWN);
   private async callsFor(agent: Agent, id: bigint, who: string): Promise<Omit<RentedCalls, "key">> {
     const all = this.subsOf(agent, await this.allSubs(10_000));
     const sub = all.find((s) => s.id === id) ?? (await this.c.market.sub(id));
@@ -402,7 +422,7 @@ export class Desk {
     if (this.c.split && sub.subscriber === this.c.split.id && !(await this.splitOf(id)).members.some((m) => m.address === who)) throw new Refused("no_seat", "Your place in this subscription is someone else's now.", 403);
     const t = now();
     const period = this.subs.admit({ sub, all: all.includes(sub) ? all : [...all, sub], seats: agent.seats, calls: Infinity, now: t });
-    const calls = (this.calls?.of(agent.id) ?? []).slice(0, CALLS_SHOWN);
+    const calls = this.shown(agent);
     // a period is earned only by a call its renter saw before it ended
     for (const m of calls) if (m.endsAt > t && this.subs.sawCall(id, period, m)) this.say({ kind: "answered", text: `${agent.name}  call ${m.index} seen by ${nobody(who)}` });
     return { until: endOf(sub), calls };

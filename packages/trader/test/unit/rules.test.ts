@@ -81,7 +81,9 @@ describe("the schedule", () => {
   it("one call reaches the floor of the shortest rental, and a shorter one can't be offered", () => {
     for (const a of AGENTS) {
       expect((RECORD.account * 8n * BigInt(a.sizePct)) / 1000n).toBeGreaterThanOrEqual(floorOf(a, a.every / 3600));
-      expect(() => floorOf(a, a.every / 3600 - 0.1)).toThrow(/too few calls/);
+      expect(() => floorOf(a, a.every / 3600 - 0.1)).toThrow(/could pay and see no call/);
+      // however much is in each call
+      expect(() => floorOf({ ...a, sizePct: 100 }, a.every / 3600 - 0.1)).toThrow(/could pay and see no call/);
     }
   });
 });
