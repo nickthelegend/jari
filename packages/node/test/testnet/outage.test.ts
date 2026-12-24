@@ -1,10 +1,11 @@
 /**
  * The owner's server when testnet goes away: every answer here is the real testnet's, passed on by a cable that the test pulls.
- * It counts Snapback's seats at 07:36 UTC on Dec 23 2026, when all ten were taken. It only reads, and needs no key.
+ * It counts Snapback's seats at 07:36 UTC on Dec 23 2026, when all ten were taken. It only reads, and needs no key. The ledger has gone
+ * on since: a server whose clock is set back also counts the rentals that came later, so the test counts those on the ledger too.
  */
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { endOf } from "@jari/sdk";
+import { endOf, seated } from "@jari/sdk";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { deployment } from "../../src/index.js";
 import { deskAt } from "../outage.js";
@@ -50,10 +51,12 @@ beforeEach(() => {
 describe.each(["cut", "silent"] as const)("the line is %s", (how) => {
   it("answers from its last count at once, says how old it is, and drops it after ten minutes", async () => {
     const { c, ask } = fresh();
-    expect(await counted(ask)).toEqual({ total: 10, taken: 10, age: 0 });
     // the same count, made here
-    const there = (await c.market.allSubs()).filter((s) => s.provider === SNAPBACK.owner && Object.values(SNAPBACK.plans).includes(String(s.plan)) && Number(s.start) * 1000 <= FULL && endOf(s) * 1000 > FULL);
+    const theirs = (await c.market.allSubs()).filter((s) => s.provider === SNAPBACK.owner && Object.values(SNAPBACK.plans).includes(String(s.plan)));
+    const there = theirs.filter((s) => Number(s.start) * 1000 <= FULL && endOf(s) * 1000 > FULL);
     expect(there.length).toBe(10);
+    const taken = 10 + seated(theirs, 10).filter((s) => Number(s.start) * 1000 > FULL).length;
+    expect(await counted(ask)).toEqual({ total: 10, taken, age: 0 });
 
     cable = how;
     for (const secs of [20, 40, 540, 600]) {
@@ -62,7 +65,7 @@ describe.each(["cut", "silent"] as const)("the line is %s", (how) => {
       expect(state).toBe("online");
       expect(seats).toMatchObject({ total: 10, age: secs });
       expect(ms).toBeLessThan(100); // it doesn't wait for testnet at all
-      if (secs === 540) expect(seats.taken).toBe(10);
+      if (secs === 540) expect(seats.taken).toBe(taken);
     }
     later(601);
     const old = await ask();
