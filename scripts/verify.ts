@@ -68,7 +68,7 @@ const add = (t: RecordedTx) => {
   claims.push(t);
 };
 const contracts: [string, any][] = [
-  ...(["record", "split", "bond", "registry", "escrow", "intents", "market", "referee"] as const).filter((k) => (d.contracts as any)[k]).map((k) => [k, (d.contracts as any)[k]] as [string, any]),
+  ...(["record", "split", "bond", "gain", "registry", "escrow", "intents", "market", "referee"] as const).filter((k) => (d.contracts as any)[k]).map((k) => [k, (d.contracts as any)[k]] as [string, any]),
   ...Object.entries(d.contracts.budgets).map(([n, b]) => [`budget:${n}`, b] as [string, any]),
 ];
 for (const [name, c] of contracts) {
