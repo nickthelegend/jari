@@ -42,7 +42,7 @@ html:has(.s-page) { --ground: #0d0d0d; }
 .s-side .btn-xl { width: 100%; }
 .s-side > .btn-outline { justify-self: center; }
 /* this column is centred, so a list that grows in it would push the pressed button up: it hangs below until the payment is through */
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   .s-side:has(.btn-xl[aria-busy="true"]) { position: relative; }
   .s-side:has(.btn-xl[aria-busy="true"]) > .j-steps { position: absolute; top: calc(100% + 20px); inset-inline: 0; }
 }
@@ -67,14 +67,23 @@ html:has(.s-page) { --ground: #0d0d0d; }
 .s-sell b { font-weight: 560; }
 .s-sell label { flex: 1; min-width: 0; }
 .s-sell input { width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: #0d0d0d; padding: 0 20px; color: var(--ink); font: inherit; }
-@media (max-width: 1099px) {
+@media (min-width: 900px) and (max-width: 1099px) {
+  .s-list .t-line { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 14px; }
+  .s-list .t-line > svg { display: none; }
+  .s-list .t-line .chair { width: 76px; height: 76px; }
+}
+/* one column: the seat takes a third of the window at most, so that the button is in sight */
+@media (max-width: 899px) {
   .s-page { grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; max-width: 720px; }
   .s-cut { position: static; }
+  .s-cut, .s-parts { --cut: max(140px, calc((33svh - 52px) * 1.116)); }
   .s-home { display: block; }
+  .s-parts { position: static; margin-top: 28px; }
 }
 @media (max-width: 767px) {
   .s-page { padding-top: 6px; }
-  .s-cut { --cut: 32svh; }
+  .s-cut { --cut: 28svh; }
+  .s-side { gap: 16px; }
   .s-parts { --cut: 36svh; margin-top: 18px; }
   .s-list .t-line { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px 12px 10px; font-size: 15px; }
   .s-list .t-line > svg { display: none; }
