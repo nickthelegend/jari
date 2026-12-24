@@ -5,6 +5,7 @@ import { answersEach, partOf, seatsLeft, type Split as SplitT } from "@jari/sdk"
 import { Chair, CutSeat, Pick, State, sitter, type Place } from "../ui/Seat";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Doing, Progress, useRun } from "../ui/Run";
+import { signed } from "../ui/Curve";
 import { faceOf } from "./Trader";
 import { Most, Short, useNow } from "./Agent";
 import { useCost } from "../data/chain";
@@ -13,7 +14,7 @@ import { clock, pays, usd, when } from "../data/format";
 import { agentPath, anyRows, chatPath, isOurs, oursFirst, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat, wallet, type Step } from "../data/seat";
 import { ANYONE, PART, SEATS, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useSplit, useSplits, type Free, type Shared } from "../data/splits";
-import { isTrader, leads } from "../data/traders";
+import { isTrader, leads, useTraders } from "../data/traders";
 
 export const pathOf = (r: AgentRow) => (isTrader(r) ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
 /** As on the traders' page: a trading agent with one of our names but another owner doesn't get our face. */
@@ -230,6 +231,22 @@ function Holds({ d, now, mine = false }: { d: Shared; now: number; mine?: boolea
   );
 }
 
+/** What a trading agent has done so far. Whoever is about to pay for a place reads it first, a loss as plainly as a win. */
+function SoFar({ r, owner }: { r: AgentRow; owner: string }) {
+  const { traders } = useTraders(owner);
+  const t = traders.find((x) => x.ref.owner === owner && x.row?.card.id === r.card.id);
+  if (!t) return null;
+  const { finished, resultPct, tooEarly } = t.record;
+  return (
+    <dl className="s-holds">
+      <div>
+        <dt>{finished ? `After ${finished === 1 ? "one call" : `${finished} calls`}${tooEarly ? ". Too early to tell." : ", after costs"}` : "Its first call isn't over"}</dt>
+        <dd>{finished ? signed(resultPct) : "New"}</dd>
+      </div>
+    </dl>
+  );
+}
+
 interface Took {
   usdc: bigint;
   hash: string;
@@ -309,8 +326,9 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
                 {s.members.length} of {s.seats} in
                 {isOurs(s.members[0].address) ? <span className="j-tag">Ours</span> : null}
               </b>
-              {r?.card.trades ? "You see every call." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
+              {r?.card.trades ? "You see every call. It can lose." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
             </p>
+            {r && plan && isTrader(r) ? <SoFar r={r} owner={plan.provider} /> : null}
             <Short reach={busy ? null : reach} trades={Boolean(r?.card.trades)} />
             <Big busy={busy} disabled={!on || outOfReach(reach)} onClick={() => act((step) => joinSplit(s, r, step))}>
               {busy ? <Doing r={doing} or="Paying" /> : away ? "Offline now" : `I'm in, ${pays(s.part)} USDC`}
@@ -360,6 +378,12 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
         {s.state === "running" && !over && !me
           ? forSale.map((m) => (
               <div key={m.address} className="s-buy">
+                {r && plan && isTrader(r) ? (
+                  <>
+                    <p className="s-facts">You see every call. It can lose.</p>
+                    <SoFar r={r} owner={plan.provider} />
+                  </>
+                ) : null}
                 <Holds d={d} now={now} />
                 <Big busy={busy} disabled={!on} onClick={() => act((step) => buyPlace(s, m.address, m.asks!, r, step))}>
                   {busy ? <Doing r={doing} or="Buying" /> : away ? "Offline now" : `Buy it, ${pays(m.asks!)} USDC`}
