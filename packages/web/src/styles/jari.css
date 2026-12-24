@@ -419,6 +419,8 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .ln-missed header h2 { max-width: 9ch; padding-bottom: 18px; }
 .ln-missed header .t-capsule { width: min(460px, 46vw); height: auto; margin-right: -2%; }
 .ln-missed .t-tiles { margin-top: 20px; }
+/* two rows stand in one window under the bar */
+@media (min-width: 768px) { .ln-missed .t-tile { height: clamp(370px, calc(50svh - 60px), 430px); } }
 .ln-friends > .wrap { display: flex; align-items: end; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; }
 .ln-friends .j-pick { width: 240px; background: #1b1b1b; }
 .ln-friends .j-cut { --cut: min(86svh, 860px); --cut-n: clamp(30px, 4.4vw, 68px); margin-block: clamp(20px, 3vw, 44px); }
