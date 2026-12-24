@@ -7,9 +7,9 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **164/164**: record 31, bond 35, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **133/133** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **135/135** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **90/90** |
-| `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all | `pnpm --filter @jari/node test:testnet` | the internet, testnet (read-only) | **6 passed, 8 skipped.** Skipped is not passed; the two rows below are those 8 |
+| `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **10 passed, 8 skipped.** Skipped is not passed; the two rows below are those 8 |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **13/13** |
@@ -19,7 +19,7 @@ file says how and at which ledger).
 | `@jari/trader` live, with money behind it: opened through `bond`, its call sealed there, the stake kept at what the owner said, a rental covered and refused when too little is free, and the record rebuilt from transactions | `npx vitest run test/testnet/bond.test.ts` in `packages/trader` | testnet | **4 passed, 1 skipped**, on Dec 23. The skipped one takes over an hour and runs with `RUN_LONG=1` |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | The same between two installs of the server's containers, each with its own data | `bash deploy/check.sh sealed` | Docker, testnet, 45 minutes | sealed at the first ([`b19692eb`](https://stellar.expert/explorer/testnet/tx/b19692ebb241da285eb22aa8573f0adb126ffef5ba1945f84165075d4afced45)), which then refused to seal another; opened in time at the second ([`366fc34b`](https://stellar.expert/explorer/testnet/tx/366fc34b9dd85beb0c593a7e33c0522ecb20b61e563f0eff103cc761c39cd2ae)); none missed |
-| Three browsers split a trading agent: start, join, open, sell, buy, cancel, share. A fourth finds no count of the free seats, loses its connection while paying, and rents once it is back. For a fifth the faucet never answers: after 20 seconds the page says so, and the second try works. And without Chrome: a missing account or no answer, and when a full agent has a seat again | `pnpm test:browser` | testnet, Chrome | **20/20**, on every push: [`browser.yml`](.github/workflows/browser.yml) |
+| Three browsers split a trading agent: start, find the free place without the link, join, open, sell, buy, cancel, share. A fourth finds no count of the free seats, loses its connection while paying, and rents once it is back. For a fifth the faucet never answers: after 20 seconds the page says so, and the second try works. And without Chrome: a missing account or no answer, and when a full agent has a seat again | `pnpm test:browser` | testnet, Chrome | **20/20**, on every push: [`browser.yml`](.github/workflows/browser.yml) |
 | A stranger rents a trading agent and sees a call before its outcome | `pnpm record:rent` | testnet, both programs running, an hour | [`runs/rent-2026-12-22T18-06-22-570Z.json`](runs/rent-2026-12-22T18-06-22-570Z.json) |
 | A call that is never opened loses its whole size, and somebody else posts that | `pnpm record:miss`, and again with the owner's address after three and a half hours | testnet | [`runs/miss-2026-12-22T23-51-39-395Z.json`](runs/miss-2026-12-22T23-51-39-395Z.json) |
 | An agent with a stake is made to miss a call on purpose, and both its renters get their hour back | `pnpm record:stake`, and again with the two rentals after three and a half hours | testnet | [`runs/stake-2026-12-23T22-41-35-149Z.json`](runs/stake-2026-12-23T22-41-35-149Z.json) |
@@ -45,9 +45,9 @@ file says how and at which ledger).
 
 Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
-the relay's ten and the page's eleven are newer.
-`pnpm test` builds the workspace packages, then runs the seven unit suites (**358** tests). `pnpm test:testnet` runs the eight live
-suites one after the other, goes on when one fails, and says at the end which did. Of its **110** tests, 11 are skipped unless you have
+the relay's ten, the page's eleven and the waiting split's four are newer.
+`pnpm test` builds the workspace packages, then runs the seven unit suites (**360** tests). `pnpm test:testnet` runs the eight live
+suites one after the other, goes on when one fails, and says at the end which did. Of its **114** tests, 11 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more for each (3).
 
 **When Stellar's servers go silent.** On Dec 23 one of our test visits to the public page waited two minutes for a split, and
