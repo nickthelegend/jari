@@ -17,6 +17,8 @@ export interface StartOptions {
   names?: string[];
   dir?: string;
   deployment?: Deployment;
+  /** The agents that can be rented with "No gain, no rent". Default: the ones JARI_GAIN names. */
+  gain?: string[];
   /** Where the owner's server takes calls. */
   url?: string;
   say?: (text: string, tx?: string) => void;
@@ -49,6 +51,9 @@ export async function start(o: StartOptions = {}) {
   const agents = (o.names?.length ? o.names : AGENTS.filter((a) => !a.off).map((a) => a.name)).map((n) => AGENTS.find((a) => a.name === n) ?? unknown(n));
   for (const a of agents) if (a.needs && !process.env[a.needs]) throw new Error(`Setup required: ${a.name} needs ${a.needs}. Nothing was started.`);
   for (const a of agents) if (a.stake && !bond) throw new Error(`${a.name} has money behind its calls, and this deployment has no contract for that. Nothing was started.`);
+  const offered = o.gain ?? (process.env.JARI_GAIN ?? "").split(/\s+/).filter(Boolean);
+  for (const n of offered) if (!AGENTS.find((a) => a.name === n)?.gain) throw new Error(`JARI_GAIN names ${n}, and rules.ts says no price for it. Nothing was started.`);
+  if (offered.length && !gain) throw new Error("this deployment has no contract for \"No gain, no rent\". Nothing was started.");
   const owner = ownerOf(dir);
   const address = owner.publicKey();
   const prices = new Prices(chain, d.contracts.record.feed);
@@ -84,7 +89,7 @@ export async function start(o: StartOptions = {}) {
     const t = new Trader(agent, {
       record, prices, store, owner: address, isHome: () => isHome(chain, address, dir), say: say1,
       ...(bond && { bond: { client: bond, market, owner, token: d.tokens.usdc, plans: () => Object.values(planIds(agent.name, dir)).map(BigInt) } }),
-      ...(gain && { gain: { client: gain, owner } }),
+      ...(gain && { gain: { client: gain, owner, off: !offered.includes(agent.name) } }),
     });
     let done = false;
     try {

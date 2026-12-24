@@ -31,8 +31,11 @@ export interface Parts {
   now?: () => number;
   /** For an agent with money behind it: the contract that holds it, the owner's key, which signs for its plans, and those plans. */
   bond?: { client: BondClient; market: MarketClient; owner: Keypair; token: string; plans: () => bigint[] };
-  /** For an agent with "No gain, no rent": the contract its calls pass through, and the owner's key, which signs for its offers. */
-  gain?: { client: GainClient; owner: Keypair };
+  /**
+   * For an agent with "No gain, no rent": the contract its calls pass through, and the owner's key, which signs for its offers. `off`: it
+   * can't be rented so any more. An agent that never was seals past the contract. One that was goes on through it, and its rents are paid out.
+   */
+  gain?: { client: GainClient; owner: Keypair; off?: boolean };
 }
 /** An agent as the chain has it now. */
 interface Look {
@@ -279,12 +282,13 @@ export class Trader {
 
   /** Offers the agent as its owner said, and sends every rent that is decided to whom it belongs. Nobody has to ask for it. */
   private async keepRents(ref: AgentRef) {
-    const { client, owner } = this.gain()!;
-    const offers = this.agent.gain!.map((o) => ({ secs: Math.round(o.hours * 3600), price: BigInt(Math.round(o.price * 1e7)), floor: floorOf(this.agent, o.hours) }));
+    const { client, owner, off } = this.gain()!;
+    const offers = (off ? [] : this.agent.gain!).map((o) => ({ secs: Math.round(o.hours * 3600), price: BigInt(Math.round(o.price * 1e7)), floor: floorOf(this.agent, o.hours) }));
     const bonded = !!this.agent.stake;
     const text = (x: { bonded: boolean; offers: typeof offers }) => [x.bonded, ...x.offers.flatMap((o) => [o.secs, o.price, o.floor])].join();
     const g = await client.agent(ref);
-    if ((!g || text(g) !== text({ bonded, offers })) && (await this.p.isHome())) this.p.say("offered with \"No gain, no rent\"", (await client.offer(this.key, owner, { n: ref.n, bonded, offers })).hash);
+    if (!g && off) return;
+    if ((!g || text(g) !== text({ bonded, offers })) && (await this.p.isHome())) this.p.say(offers.length ? "offered with \"No gain, no rent\"" : "not offered with \"No gain, no rent\" any more", (await client.offer(this.key, owner, { n: ref.n, bonded, offers })).hash);
     if (!g) return;
     const seen = await client.rentalsOf(ref, this.p.store.rents());
     const open = (await client.rentals(seen.ids)).filter((r) => r !== null && r.earned === null) as GainRental[];
@@ -305,7 +309,12 @@ export class Trader {
   private async payStorage(ref: AgentRef) {
     if (this.now() - this.keptAt < 6 * 3600) return;
     const { record, say } = this.p;
-    const keys = [record.agentKey(ref.owner, ref.n), ...(this.agent.stake ? [this.p.bond!.client.agentKey(ref.owner, ref.n)] : [])];
+    const gain = this.gain()?.client;
+    const keys = [
+      record.agentKey(ref.owner, ref.n),
+      ...(this.agent.stake ? [this.p.bond!.client.agentKey(ref.owner, ref.n)] : []),
+      ...(gain && (await this.aside("storage", () => gain.agent(ref))) ? [gain.agentKey(ref.owner, ref.n)] : []),
+    ];
     const at = new Date(Math.min(...(await keptUntil(record.chain, keys)).map((k) => k.at.getTime())));
     if (at.getTime() / 1000 - this.now() < (KEEP_DAYS / 2) * 86_400) say(`paid for ${KEEP_DAYS} more days of storage`, (await keep(record.chain, this.key, keys, KEEP_DAYS)).hash);
     this.keptAt = this.now();

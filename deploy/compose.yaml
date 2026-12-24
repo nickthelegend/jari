@@ -77,6 +77,8 @@ services:
         required: false
     environment:
       JARI_DAILY_USD: ${JARI_DAILY_USD:-2}
+      # which of them can be rented with "No gain, no rent"
+      JARI_GAIN: ${JARI_GAIN:-}
     # the wallet is made by the agents, and sealed calls are handed over on 127.0.0.1, which nobody outside can reach
     depends_on:
       agents: { condition: service_healthy, restart: true }

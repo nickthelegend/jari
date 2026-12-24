@@ -29,7 +29,10 @@ export interface Agent {
   needs?: "ANTHROPIC_API_KEY";
   /** So much USDC does the owner keep behind its calls, in the bond contract. With or without is decided once: a record that is open can't change it. */
   stake?: number;
-  /** "No gain, no rent": what it can be rented for this way, in USDC. Without this it seals past that contract, and with [] through it. */
+  /**
+   * "No gain, no rent": what it can be rented for this way, in USDC. Without this it seals past that contract, and with [] through it.
+   * `JARI_GAIN` has to name the agent, or it isn't offered.
+   */
   gain?: { hours: number; price: number }[];
   decide(prices: Prices): Promise<Idea>;
 }
@@ -77,7 +80,7 @@ export const AGENTS: Agent[] = [
   // on every even hour, for two hours
   { name: "trend", every: 7_200, offset: 60, hold: 7_200, sizePct: 10, decide: async (p) => followTrend(await p.hourly(12)) },
   // at half past every hour, for one hour
-  { name: "snapback", every: 3_600, offset: 1_860, hold: 3_600, sizePct: 10, decide: async (p) => snapBack(await p.recent()) },
+  { name: "snapback", every: 3_600, offset: 1_860, hold: 3_600, sizePct: 10, gain: [{ hours: 1, price: 0.1 }], decide: async (p) => snapBack(await p.recent()) },
   // on every odd hour, for two hours
   { name: "hunch", every: 7_200, offset: 3_660, hold: 7_200, sizePct: 10, off: true, needs: "ANTHROPIC_API_KEY", decide: hunch },
   // on every hour, for one hour
