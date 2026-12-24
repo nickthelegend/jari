@@ -7,7 +7,7 @@ use jari_record::{RecordBook, RecordBookClient, ACCOUNT, BOOK};
 use pumasi_market::{Market, MarketClient};
 use pumasi_registry::Registry;
 use soroban_sdk::{
-    testutils::{storage::Persistent as _, Address as _, Ledger, MockAuth, MockAuthInvoke},
+    testutils::{storage::Persistent as _, Address as _, IssuerFlags, Ledger, MockAuth, MockAuthInvoke},
     token::StellarAssetClient,
     vec, Map, String,
 };
@@ -88,7 +88,9 @@ fn empty(bonded: bool) -> W {
     let registry = env.register(Registry, (admin.clone(),));
     let market = env.register(Market, (admin.clone(), registry));
     let bond = BondClient::new(&env, &env.register(Bond, (record.address.clone(), market.clone())));
-    let usdc = env.register_stellar_asset_contract_v2(admin).address();
+    let sac = env.register_stellar_asset_contract_v2(admin);
+    sac.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let usdc = sac.address();
     let args = (record.address.clone(), bond.address.clone(), feed.address.clone(), usdc.clone());
     // this crate's code, or the built file that GAIN_WASM names, the one that is deployed
     let id = match std::env::var("GAIN_WASM") {
@@ -527,7 +529,7 @@ fn a_coin_the_record_never_opens_is_a_loss() {
 }
 
 #[test]
-fn without_a_price_a_call_is_a_loss_and_nobody_waits_for_ever() {
+fn without_a_price_a_call_is_a_loss_after_an_hour() {
     // missing at the start, at the end, at both
     for (first, last) in [(true, false), (false, true), (true, true)] {
         let w = world();
@@ -541,12 +543,50 @@ fn without_a_price_a_call_is_a_loss_and_nobody_waits_for_ever() {
                 w.feed.put(&c.coin, &tick, &0);
             }
         }
-        w.at(c.end + OPEN_FOR);
+        w.at(c.end + LATE - 1);
         assert_eq!((w.refuse(&c), w.refuse_settle(id)), (Error::NoPrice, Error::Running));
-        w.at(c.end + OPEN_FOR + 1);
+        w.at(c.end + LATE);
+        let account = w.book(6);
+        assert_eq!(w.show(&c), -(SIZE as i128));
+        assert_eq!((w.book(6), w.book(4), w.book(9)), (account, 0, 0), "in `record` it is opened, and counts nothing");
         assert!(!w.settle(id));
         assert_eq!(w.spent(0), 0);
     }
+}
+
+#[test]
+fn a_missing_price_costs_only_the_calls_it_belongs_to() {
+    // an agent that calls every hour for an hour: one tick is the end of a call and the start of the next
+    let w = world();
+    w.at((w.now() / HOUR + 1) * HOUR);
+    let id = w.rent(0, &w.week);
+    let mut open: StdVec<C> = StdVec::new();
+    let mut results = StdVec::new();
+    for hour in 0..8 {
+        let c = w.seal("SOL", true, SIZE, HOUR);
+        if hour == 2 {
+            w.feed.put(&c.coin, &c.end, &0);
+        }
+        open.push(c);
+        // it looks every ten minutes, and never has to go past us
+        for _ in 0..6 {
+            w.at(w.now() + 600);
+            while let Some(c) = open.first().filter(|c| c.end <= w.now()).cloned() {
+                w.open(&c);
+                match w.g.try_show(&w.owner, &0, &c.coin, &c.up, &c.salt) {
+                    Ok(r) => results.push((c.index, r.unwrap())),
+                    Err(e) => {
+                        assert_eq!(e.unwrap(), Error::NoPrice);
+                        break;
+                    }
+                }
+                open.remove(0);
+            }
+        }
+    }
+    let lost: StdVec<u32> = results.iter().filter(|r| r.1 == -(SIZE as i128)).map(|r| r.0).collect();
+    assert_eq!((results.len() >= 6, lost), (true, StdVec::from([3, 4])), "{results:?}");
+    assert!(w.agent().blind < w.rental(id).start, "no gap");
 }
 
 #[test]
@@ -976,11 +1016,29 @@ fn renters_dont_stand_in_each_others_way() {
     assert_eq!(w.rent(0, &w.week), (0, 1));
 }
 
+#[test]
+fn whoever_closes_their_wallet_to_the_token_waits_alone() {
+    let w = world();
+    let token = StellarAssetClient::new(&w.env, &w.usdc);
+    let (a, b) = (w.rent(0, &w.hour), w.rent(1, &w.hour));
+    w.done("SOL", -PCT);
+    w.over(a);
+    token.set_authorized(&w.p[0], &false);
+    assert!(w.g.try_settle(&w.p[0], &0, &w.after(a)).is_err());
+    assert_eq!((w.rental(a).earned, w.bal(&w.g.address)), (None, U / 5), "it waits, and nothing has changed");
+    assert!(!w.settle(b));
+    // days later they open it again
+    w.at(w.now() + 9 * DAY);
+    token.set_authorized(&w.p[0], &true);
+    assert!(!w.settle(a));
+    assert_eq!((w.spent(0), w.spent(1), w.bal(&w.g.address)), (0, 0, 0));
+}
+
 // ---------------------------------------------------------------- the same numbers as the record
 
 #[test]
 fn the_records_own_numbers() {
-    assert_eq!((TICK, OPEN_FOR, MAX_OPEN, COST), (jari_record::TICK, jari_record::OPEN_FOR, jari_record::MAX_OPEN as u32, jari_record::COST));
+    assert_eq!((TICK, OPEN_FOR, LATE, MAX_OPEN, COST), (jari_record::TICK, jari_record::OPEN_FOR, jari_record::LATE, jari_record::MAX_OPEN as u32, jari_record::COST));
     assert_eq!(MIN_FLOOR, ACCOUNT / 20);
     // the last call that counts starts before the end, lasts so long at most, and is decided so long after that
     assert!(jari_record::MAX_HOLD + OPEN_FOR < PROOF);
@@ -1043,8 +1101,10 @@ fn every_result_is_the_records_own() {
 /// One call as it really was, whether or not it came through here.
 struct Fact {
     here: bool,
+    /// Reflector has no price for its start or its end.
+    unknown: bool,
     c: C,
-    /// By `record`'s rules: shown in time, or the whole size.
+    /// By `record`'s rules, and the whole size when it wasn't shown in time or has no price.
     result: i128,
 }
 
@@ -1078,11 +1138,14 @@ fn anything_in_any_order_and_no_coin_is_lost() {
             let now = w.now();
             // what `record` has: open what can be opened, so that there is room, as our agents do
             while let Some(&i) = there.first() {
-                let c = &facts[i].c;
+                let (c, unknown) = (&facts[i].c, facts[i].unknown);
                 if now < c.end {
                     break;
                 }
-                assert!(w.open(c));
+                if !w.open(c) {
+                    assert!(unknown && now < c.end + LATE);
+                    break;
+                }
                 there.remove(0);
             }
             // show here, or forget to
@@ -1092,6 +1155,10 @@ fn anything_in_any_order_and_no_coin_is_lost() {
                     break;
                 }
                 let got = w.g.try_show(&w.owner, &0, &c.coin, &c.up, &c.salt);
+                if facts[i].unknown && now < c.end + LATE {
+                    assert_eq!(got.unwrap_err().unwrap(), Error::NoPrice);
+                    break;
+                }
                 if now > c.end + OPEN_FOR {
                     assert!(got.is_err() || here.len() > 1);
                     facts[i].result = -(c.size as i128);
@@ -1111,7 +1178,8 @@ fn anything_in_any_order_and_no_coin_is_lost() {
                         let m: Map<(Symbol, u64), i128> = w.env.storage().instance().get(&0).unwrap_or(Map::new(&w.env));
                         !m.contains_key((c.coin.clone(), t))
                     }) {
-                        w.feed.put(&c.coin, &t, &(P - P / 100 + d.roll(P as u64 / 50) as i128));
+                        // now and then Reflector has none
+                        w.feed.put(&c.coin, &t, &(if d.chance(3) { 0 } else { P - P / 100 + d.roll(P as u64 / 50) as i128 }));
                     }
                 }
                 let at = |t: u64| -> i128 {
@@ -1121,10 +1189,11 @@ fn anything_in_any_order_and_no_coin_is_lost() {
                     })
                 };
                 let (a, b) = (at(c.start), at(c.end));
+                let unknown = a == 0 || b == 0;
                 // worked out with plain numbers: the move, rounded down, less the cost
-                let moved = (SIZE as i128 * if up { b - a } else { a - b }).div_euclid(a);
-                let result = (moved - SIZE as i128 / 1_000).max(-(SIZE as i128));
-                facts.push(Fact { here: through, c, result });
+                let moved = (SIZE as i128 * if up { b - a } else { a - b }).div_euclid(a.max(1));
+                let result = if unknown { -(SIZE as i128) } else { (moved - SIZE as i128 / 1_000).max(-(SIZE as i128)) };
+                facts.push(Fact { here: through, unknown, c, result });
                 there.push(facts.len() - 1);
                 if through {
                     here.push(facts.len() - 1);

@@ -5,7 +5,7 @@
 The rent waits in this contract, not with the owner. When the rental is over, the results of the agent's calls in that time are added up. Above zero, the owner gets the rent. At zero or below, and when there was no call, all of it goes back.
 
 - **Which calls count.** Every call that starts inside the rental, from its first second up to the last one before its end. A call that was sealed before you paid and hasn't started is yours too.
-- **What a call is worth.** What [`record`](../record/README.md) would say, to the last digit: Reflector's two prices, less the cost of 0.1% of its size. This contract asks for the prices and works it out itself.
+- **What a call is worth.** What [`record`](../record/README.md) says when it is opened there, to the last digit: Reflector's two prices, less the cost of 0.1% of its size. This contract asks for the prices and works it out itself.
 - **Anybody can settle**, and it doesn't matter who does or when: the same side gets the money.
 - **When.** A rental without a gain is settled as soon as its last call has a result, at most 15 hours after its end. One with a gain needs the proof below, at most 24 hours.
 - **The agent keeps its record and its key.** Its calls go through here to `record`, or to [`bond`](../bond/README.md) for an agent with a stake.
@@ -37,7 +37,9 @@ There are two, both in `settle`, and `settle` never sends more than one rental's
 
 A rental is found under its renter and their own number for it: 0, 1, 2 and so on. Two renters never write the same entry, so any number of them can get into the same ledger.
 
-There is no admin, no fee, no pause, and no way to change this code. One token is named when the contract is made. What it holds is always the sum of the rentals that aren't settled.
+There is no admin, no fee, no pause, and no way to change this code. One token is named when the contract is made. What it holds is never less than the sum of the rentals that aren't settled.
+
+**Whoever is to be paid has to be able to receive USDC.** An owner or a renter whose account is closed to it can't be paid, and `settle` fails until they open it again. Their money waits here, and nobody else is touched by it.
 
 ## What each entry costs to keep
 
@@ -74,7 +76,8 @@ The more prices move, the less the cost of a call slows a guesser down. In our o
 
 - **Other ways to rent.** A rental made on the market, and one shared through `split`, are paid as before.
 - **A call you never got to see.** Passing calls on is up to the owner's server.
-- **No price from Reflector.** `record` counts a call without a price as neither won nor lost. Here nobody can show it, so after three hours it is a loss, and most likely your rent comes back.
+- **No price from Reflector.** `record` counts a call without a price as neither won nor lost. Here it is a loss, an hour after its end, and most likely your rent comes back.
+- **A call that is shown here and never opened in `record`.** There it is missed and loses its whole size. Here its prices count. Our agents open it there first.
 
 ## What its owner has to know
 

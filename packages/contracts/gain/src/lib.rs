@@ -13,7 +13,7 @@
 //!   a gap, at most a day after its end. A rental that made nothing needs no proof: its rent goes back at once.
 //! * **Silence is a loss.** A call that nobody shows here within three hours of its end lost its whole size, the most a
 //!   call can lose. Anyone with its salt may show it, and that it was opened in `record` before changes nothing.
-//! * **No price, no gain.** A call can't be shown without both prices, so it ends as a loss. Nobody's money waits for ever.
+//! * **No price, no gain.** When Reflector still lacks one of the two prices an hour after a call's end, the call is a loss.
 //! * **Enough at stake.** The sizes of the counted calls have to reach the floor of the offer. It is public, and fixed for
 //!   a rental when it is paid, as is everything else about it.
 //! * **Facts decide, not who is quicker.** Whoever settles, and whenever, the same side gets the money.
@@ -32,6 +32,8 @@ use soroban_sdk::{
 /// The same numbers as in `record`. A test compares them.
 pub const TICK: u64 = 300;
 pub const OPEN_FOR: u64 = 3 * 3_600;
+/// After a call's end, how long a price may still turn up.
+pub const LATE: u64 = 3_600;
 pub const MAX_OPEN: u32 = 3;
 pub const COST: u64 = 1_000;
 /// After a rental's end, the time there is for a call to start that proves there was none past us. The last call that counts
@@ -331,11 +333,15 @@ impl Gain {
             return Err(Error::BadSeal);
         }
         let (first, last) = (price(&env, &coin, c.start), price(&env, &coin, c.end));
-        if first == 0 || last == 0 {
+        let result = if first > 0 && last > 0 {
+            // a call for a fall gains what a call for a rise would lose
+            outcome(&env, c.size, first, if up { last } else { 2 * first - last })
+        } else if now(&env) >= c.end + LATE {
+            // lost, as in two hours. Now, because the calls after this one can't be shown before it
+            -(c.size as i128)
+        } else {
             return Err(Error::NoPrice);
-        }
-        // a call for a fall gains what a call for a rise would lose
-        let result = outcome(&env, c.size, first, if up { last } else { 2 * first - last });
+        };
         a.decide(&env, &owner, n, c, result);
         store(&env, &owner, n, &a);
         Ok(result)
