@@ -1,7 +1,7 @@
 /**
  * The trader with "No gain, no rent": against the live gain, record and bond contracts on Stellar testnet, with real test USDC and
- * throwaway accounts. An agent can be rented ten minutes after its first call through the contract, so this takes about a quarter of
- * an hour; a rental that has a call with a result takes at least 50 minutes more, and that part is `RUN_LONG=1`.
+ * throwaway accounts. An agent can be rented ten minutes after its first call through the contract, and a rent goes back once the
+ * calls before it have their results, so this takes about an hour. `RUN_LONG=1` adds the time when nobody can reach the contract.
  *
  * Before the contract is in deployments/testnet.json, `GAIN_WASM=<file>` puts a copy of that file on testnet for this run alone.
  */
@@ -43,6 +43,11 @@ const past = async (secs: number) => {
 };
 const has = (k: Keypair) => tokenBalance(chain, usdc, k.publicKey());
 
+/** Until every call has its result. */
+const opened = async () => {
+  for (const t = new Trader(quiet, parts()); (await book()).open.length || (await seen()).done < (await seen()).made; await pause(20)) await t.step();
+};
+
 beforeAll(async () => {
   await Promise.all([owner, payer, ...renters].map((k) => ensureFunded(chain, k.publicKey())));
   for (const k of [owner, ...renters]) await buyUsdc(chain, k, toUnits("5"));
@@ -54,7 +59,10 @@ beforeAll(async () => {
   gain = new GainClient(chain, Address.fromScVal(made.returnValue).toString());
   console.log(`a copy for this run: ${gain.id}`);
 }, 300_000);
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  console.log(said.filter((s) => /rental|offered|has to wait|past the contract/.test(s)).join("\n"));
+  rmSync(root, { recursive: true, force: true });
+});
 
 describe("an agent with no gain, no rent", () => {
   let first: RentalId[] = [];
@@ -109,26 +117,32 @@ describe("an agent with no gain, no rent", () => {
     expect(said.some((s) => s.startsWith("sealed call 2, past the contract"))).toBe(true);
   }, 240_000);
 
-  it("the rents of that time go back without anybody asking, and the owner's mistake is put right", async () => {
-    const r = (await gain.rental(first[0]))!;
-    await past(r.endsAt);
+  it("over, but a call from before still waits: nobody is paid yet, nobody hears of a trouble, and the owner's mistake is put right", async () => {
+    await past((await gain.rental(first[0]))!.endsAt);
     const had = await Promise.all(renters.map(has));
+    await new Trader(quiet, parts()).step();
+    expect((await gain.rentals(first)).map((x) => x!.earned)).toEqual(Array(5).fill(null));
+    expect(await Promise.all(renters.map(has))).toEqual(had);
+    expect(parts().store.rents()!.ids).toHaveLength(5);
+    expect(said.filter((s) => /rental .*has to wait|has to wait: .*Running/.test(s))).toEqual([]);
+    expect((await seen()).bonded).toBe(false);
+  }, 240_000);
+
+  it("once it has its result, all five rents go back without anybody asking", async () => {
+    const had = await Promise.all(renters.map(has));
+    await opened();
+    expect(await book()).toMatchObject({ made: 3, missed: 0, finished: 3 });
     await new Trader(quiet, parts()).step();
     expect((await gain.rentals(first)).map((x) => x!.earned)).toEqual(Array(5).fill(false));
     expect((await Promise.all(renters.map(has))).map((x, i) => x - had[i])).toEqual(Array(5).fill(offer.price));
-    expect((await seen()).bonded).toBe(false);
+    expect(await tokenBalance(chain, usdc, gain.id)).toBe(0n);
     expect(parts().store.rents()!.ids).toEqual([]);
-    await expect(gain.settle(payer, first[0], 0)).rejects.toMatchObject({ detail: { kind: "gain", name: "Settled" } });
-  }, 240_000);
+    await expect(gain.settle(payer, first[0], 1)).rejects.toMatchObject({ detail: { kind: "gain", name: "Settled" } });
+  }, 5_400_000);
 
   it.runIf(process.env.RUN_LONG)("the contract can't be reached at all: the calls go on, and a gap ends with the next call through it", async () => {
     // its own way to testnet leads nowhere; everything else has the usual one
     const gone = new GainClient(new Chain({ rpcUrl: "http://127.0.0.1:9", readAccount: payer.publicKey() }), gain.id);
-    const opened = async () => {
-      for (const t = new Trader(quiet, parts()); (await book()).open.length || (await seen()).done < (await seen()).made; await pause(20)) await t.step();
-    };
-    await opened();
-    expect(await book()).toMatchObject({ made: 3, missed: 0, finished: 3 });
     await new Trader(agent, parts(gone)).step();
     expect([(await book()).made, (await seen()).made]).toEqual([4, 1]);
     await pause(31);

@@ -7,7 +7,7 @@ The rent waits in this contract, not with the owner. When the rental is over, th
 - **Which calls count.** Every call that starts inside the rental, from its first second up to the last one before its end. A call that was sealed before you paid and hasn't started is yours too.
 - **What a call is worth.** What [`record`](../record/README.md) says when it is opened there, to the last digit: Reflector's two prices, less the cost of 0.1% of its size. This contract asks for the prices and works it out itself.
 - **Anybody can settle**, and it doesn't matter who does or when: the same side gets the money. One exception: if Reflector adds a price later than an hour after a call's end, the call is lost if somebody showed it before that, and counts by its price if nobody did.
-- **When.** A rental without a gain is settled as soon as its last call has a result, at most 15 hours after its end. One with a gain needs the proof below, at most 24 hours.
+- **When.** A rental without a gain is settled as soon as every call that started before its end has a result, at most 15 hours after its end. One with a gain needs the proof below, at most 24 hours.
 - **The agent keeps its record and its key.** Its calls go through here to `record`, or to [`bond`](../bond/README.md) for an agent with a stake.
 
 ## How it knows that no call went past it

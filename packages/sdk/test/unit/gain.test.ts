@@ -38,6 +38,15 @@ describe("where a rent stands", () => {
     // not shown in three hours: its whole size is lost, whether or not somebody has posted it
     expect(standing(rental(), waits, c, c[2].openBy + 1)).toMatchObject({ is: "back", gain: -995n * U, size: 2_000n * U });
   });
+  it("a call from before the rental that has no result yet holds it up, as in the contract", () => {
+    const [none, c] = [agent({ made: 1, done: 0 }), calls([0])];
+    const r = rental({ from: 1 });
+    expect(standing(r, none, c, c[0].openBy)).toEqual({ is: "running", gain: 0n, size: 0n, next: 1 });
+    expect(standing(r, none, c, c[0].openBy + 1).is).toBe("back");
+    expect(standing(r, { ...none, done: 1 }, c, T + 7200).is).toBe("back");
+    // one that started after the rental doesn't
+    expect(standing(rental({ from: 0, endsAt: T }), agent({ made: 2, done: 1 }), calls([5, 0]), T).is).not.toBe("running");
+  });
   it("goes back under the floor, and with no call at all", () => {
     expect(standing(rental({ offer: { secs: 7200, price: U, floor: 2_000n * U + 1n } }), agent(), calls([0, 5, 3, 0]), T + 20_000).is).toBe("back");
     expect(standing(rental({ from: 4 }), agent(), [], T + 7200)).toEqual({ is: "back", gain: 0n, size: 0n, next: 4 });

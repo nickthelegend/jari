@@ -10,7 +10,8 @@
 //! * **No call past us.** `record` numbers an agent's calls and takes only the next number. So a call that comes through
 //!   here with the number after our last one proves that there was none in between. A gap spoils every rental it could touch.
 //! * **The proof is the owner's to bring.** They are paid once a call that starts after the rental has come through without
-//!   a gap, at most a day after its end. A rental that made nothing needs no proof: its rent goes back at once.
+//!   a gap, at most a day after its end. A rental that made nothing needs no proof: its rent goes back once the calls that
+//!   started before its end have their results.
 //! * **Silence is a loss.** A call that nobody shows here within three hours of its end lost its whole size, the most a
 //!   call can lose. Anyone with its salt may show it, and that it was opened in `record` before changes nothing.
 //! * **No price, no gain.** When Reflector still lacks one of the two prices an hour after a call's end, the call is a loss.

@@ -116,7 +116,6 @@ export function standing(r: GainRental, a: GainAgent, calls: GainCall[], now = n
   const counted = mine.filter((c) => c.place < next);
   const before = calls.find((c) => c.place === r.from - 1);
   let [gain, size, sum] = [0n, 0n, { gain: before?.gain ?? 0n, sizes: before?.sizes ?? 0n }];
-  let open = 0;
   for (const c of counted) {
     if (c.place < a.done) {
       gain += c.gain - sum.gain;
@@ -125,8 +124,10 @@ export function standing(r: GainRental, a: GainAgent, calls: GainCall[], now = n
     } else if (now > c.openBy) {
       gain -= c.size;
       size += c.size;
-    } else open++;
+    }
   }
+  // the contract adds up in order, so a call from before the rental that has no result yet holds it up too
+  const open = calls.some((c) => c.place >= a.done && c.place < next && now <= c.openBy);
   const is = (): Standing["is"] => {
     if (now < r.endsAt || open) return "running";
     if (gain <= 0n || size < r.offer.floor) return "back";
@@ -178,7 +179,7 @@ export class GainClient extends BaseClient {
   async standing(r: GainRental, now = nowSecs()): Promise<Standing> {
     const a = await this.agent(r);
     if (!a) throw new Error("the ledger didn't give the agent");
-    return standing(r, a, await this.calls(r, Math.max(0, r.from - 1), a.made), now);
+    return standing(r, a, await this.calls(r, Math.max(0, Math.min(a.done, r.from - 1)), a.made), now);
   }
 
   /** The owner offers agent number n, or changes what it is offered for. `payer` sends and pays; the owner only signs. */
