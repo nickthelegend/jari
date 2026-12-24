@@ -8,7 +8,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -45,6 +45,24 @@ async function person(name: string, width = 1440, height = 900): Promise<Page> {
   return p;
 }
 const press = (p: Page, name: RegExp | string) => p.getByRole("button", { name }).first().click();
+/** The windows in which a visitor has to see where to go without scrolling: a phone, a tablet both ways, a small laptop. */
+const SIZES = [[390, 844], [768, 1024], [1024, 768], [1280, 720]] as const;
+/** At the top of the page, `what` is in sight, and above the bar at the foot of a phone. A picture of each window stays in this run's folder. */
+async function inSight(p: Page, what: Locator, name: string) {
+  const was = p.viewportSize()!;
+  for (const [width, height] of SIZES) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: join(dir, `${name}-${width}.png`) });
+    const box = (await what.boundingBox())!;
+    const bar = await p.locator(".j-tabs").boundingBox();
+    expect(box.y, `${name} at ${width}x${height}`).toBeGreaterThan(0);
+    expect(box.y + box.height, `${name} at ${width}x${height}`).toBeLessThanOrEqual(bar ? bar.y : height);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth), `${name} at ${width}x${height}: nothing sticks out`).toBe(width);
+  }
+  await p.setViewportSize(was);
+}
 const says = (p: Page, text: string, secs = 90) => p.getByText(text).first().waitFor({ timeout: secs * 1000 });
 
 beforeAll(async () => {
@@ -165,12 +183,17 @@ describe("splitting a trading agent", () => {
     const place = ben.locator(`.s-list a[href='${new URL(link).pathname}']`);
     await place.waitFor({ timeout: 90_000 });
     expect(await place.innerText()).toMatch(/2 hours, 1 of 2 in\s+0\.10\s+USDC/);
+    await inSight(ben, ben.locator(".s-list").first().locator("a").first(), "free-places");
     await place.click();
     await ben.getByRole("button", { name: /^I'm in/ }).waitFor({ timeout: 90_000 });
     // where a friend pays, too
     const owner = agent.split("/").at(-2)!;
     expect(await ben.locator(".s-what").getByTitle(owner).innerText()).toBe(`${owner.slice(0, 4)}…${owner.slice(-4)}`);
     await ben.locator(".s-what").getByText("Not listed").waitFor({ timeout: 30_000 }); // once the registry is read
+    // what it has done so far, and that it can lose, before the button
+    await says(ben, "You see every call. It can lose.");
+    await ben.locator(".s-holds dt").getByText(/^(After (one call|\d+ calls)|Its first call isn't over)/).waitFor({ timeout: 60_000 });
+    await inSight(ben, ben.getByRole("button", { name: /^I'm in/ }), "invitation");
     await press(ben, /^I'm in/);
     await says(ben, "Everyone's in.", 180);
     await says(ana, "Everyone's in.");
@@ -187,6 +210,7 @@ describe("splitting a trading agent", () => {
     await ana.getByPlaceholder("Price, USDC").fill("0.05");
     await press(ana, "Sell my place");
     await says(cy, "A place is for sale.");
+    await inSight(cy, cy.getByRole("button", { name: /^Buy it/ }), "for-sale");
     await cy.goto(new URL("/split", link).href);
     await cy.locator(".s-list a", { hasText: "For sale" }).and(cy.locator(`[href='${new URL(link).pathname}']`)).click({ timeout: 90_000 });
     await press(cy, /^Buy it/);
