@@ -3,7 +3,7 @@
  * stable and never reused). A unit test re-reads ERRORS.md and checks this
  * table against it, so the two cannot drift.
  */
-export type ContractKind = "registry" | "escrow" | "intents" | "market" | "budget" | "referee" | "record" | "split" | "bond";
+export type ContractKind = "registry" | "escrow" | "intents" | "market" | "budget" | "referee" | "record" | "split" | "bond" | "gain";
 
 export const ERRORS: Record<ContractKind, Record<number, string>> = {
   registry: { 1: "BadRole", 2: "NotReporter", 3: "BadField", 4: "NegativeAmount", 5: "RoleFull", 6: "BadText" },
@@ -44,6 +44,10 @@ export const ERRORS: Record<ContractKind, Record<number, string>> = {
   bond: {
     1: "NotFound", 2: "BadAmount", 3: "NotFree", 4: "BadPlan", 5: "NoCover", 6: "TooManyOpen", 7: "WornOut",
     8: "NoneOpen", 9: "NotEnded", 10: "BadSeal", 11: "NotOpened", 12: "NothingMissed", 13: "Running", 14: "NotHeard",
+  },
+  gain: {
+    1: "NotFound", 2: "BadOffer", 3: "NotOffered", 4: "NotReady", 5: "TooManyOpen", 6: "NoneOpen", 7: "NotEnded",
+    8: "BadSeal", 9: "NoPrice", 10: "Running", 11: "Unproven", 12: "BadNext", 13: "Settled",
   },
   referee: { 1: "BadTask", 2: "BadAnswer", 3: "NoTask", 4: "NoAnswer", 5: "AlreadyFiled", 6: "HashMismatch", 7: "NotReferee" },
 };

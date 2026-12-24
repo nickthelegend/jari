@@ -2,15 +2,15 @@
 import type { Keypair } from "@stellar/stellar-sdk";
 import { call } from "./ask.js";
 import { RECORD, sealOf, type AgentRef, type CallMessage, type SealedCall } from "./record.js";
-import { SEE_CALLS, signQuestion, type NodeInfo, type RentedCalls, type SavedRecord } from "./seat.js";
+import { SEE_CALLS, signQuestion, type NodeInfo, type RentWith, type RentedCalls, type SavedRecord } from "./seat.js";
 
 const at = (url: string) => url.replace(/\/$/, "");
 /** The events its owner's server keeps for longer than the public ones, and the reasons for calls that are open. Nothing in it has to be believed: readCalls folds it to the hash on chain. */
 export const savedRecord = (url: string, agent: string) => call<SavedRecord>(`${at(url)}/record/${encodeURIComponent(agent)}`, undefined, 8000);
 
-/** `key` signs for the subscription: its holder's, or that of one of the people who split it. */
-export function seeCalls(o: { url: string; info: Pick<NodeInfo, "owner" | "market">; agent: string; sub: string; key: Keypair }): Promise<RentedCalls> {
-  const pay = { sub: o.sub };
+/** `key` signs for what was paid: the holder's of a subscription, that of one of the people who split it, or the renter's. */
+export function seeCalls(o: { url: string; info: Pick<NodeInfo, "owner" | "market">; agent: string; key: Keypair } & RentWith): Promise<RentedCalls> {
+  const pay: RentWith = "gain" in o ? { gain: { who: o.gain.who, k: o.gain.k } } : { sub: o.sub };
   const nonce = Date.now();
   const sig = signQuestion(o.key, { market: o.info.market, owner: o.info.owner, agent: o.agent, pay, nonce, text: SEE_CALLS });
   return call<RentedCalls>(`${at(o.url)}/calls/open`, { agent: o.agent, pay, nonce, sig });

@@ -6,7 +6,7 @@
  * transactions (recall.ts). It doesn't matter which: the contract keeps a running hash of every event, and a list that leaves
  * out a loss, changes one or swaps two doesn't fold to it.
  */
-import { StrKey, scValToNative, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { StrKey, scValToNative, xdr, type Keypair, type rpc } from "@stellar/stellar-sdk";
 import { BaseClient } from "./contracts/base.js";
 import { sha256Hex } from "./horizon.js";
 import { entryKey } from "./keep.js";
@@ -232,20 +232,24 @@ export const eventKey = (e: SavedEvent) => `${e.kind} ${(scValToNative(xdr.ScVal
 
 /** The events of one agent that the public server still has, oldest first. `since` skips the ledgers before it. */
 export async function recordEvents(chain: Chain, ref: AgentRef, since = 0): Promise<SavedEvent[]> {
-  const topic = [sv.symbol("call").toXDR("base64"), "*", sv.address(ref.owner).toXDR("base64"), sv.u32(ref.n).toXDR("base64")];
-  const filters = [{ type: "contract" as const, contractIds: [ref.contract], topics: [topic] }];
+  const { events } = await eventsOf(chain, ref.contract, [sv.symbol("call"), null, sv.address(ref.owner), sv.u32(ref.n)], since);
+  return events.flatMap((e) => {
+    const kind = String(scValToNative(e.topic[1]));
+    return KINDS.has(kind) ? [{ kind: kind as SavedEvent["kind"], data: e.value.toXDR("base64"), tx: e.txHash, ledger: e.ledger }] : [];
+  });
+}
+/** A contract's events under these topics that the public server still has, oldest first, and the ledger it had got to. null: any topic. */
+export async function eventsOf(chain: Chain, contract: string, topics: (xdr.ScVal | null)[], since = 0): Promise<{ events: rpc.Api.EventResponse[]; upTo: number }> {
+  const filters = [{ type: "contract" as const, contractIds: [contract], topics: [topics.map((t) => t?.toXDR("base64") ?? "*")] }];
   const { oldestLedger, latestLedger } = await patient(() => chain.server.getHealth());
-  const out: SavedEvent[] = [];
+  const events: rpc.Api.EventResponse[] = [];
   let cursor: string | undefined;
   // a page can be empty and still not be the last one: the server looks through a limited stretch of ledgers each time
   const startLedger = Math.min(Math.max(oldestLedger + 20, since), latestLedger);
   for (;;) {
     const res = await patient(() => chain.server.getEvents(cursor ? { filters, cursor, limit: 1000 } : { filters, startLedger, limit: 1000 }));
-    for (const e of res.events) {
-      const kind = String(scValToNative(e.topic[1]));
-      if (KINDS.has(kind)) out.push({ kind: kind as SavedEvent["kind"], data: e.value.toXDR("base64"), tx: e.txHash, ledger: e.ledger });
-    }
-    if (!res.cursor || res.cursor === cursor || ledgerOf(res.cursor) >= latestLedger) return out;
+    events.push(...res.events);
+    if (!res.cursor || res.cursor === cursor || ledgerOf(res.cursor) >= latestLedger) return { events, upTo: latestLedger };
     cursor = res.cursor;
   }
 }

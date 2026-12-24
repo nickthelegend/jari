@@ -106,7 +106,10 @@ const wouldSay = (a: AgentRecord, returned: xdr.ScVal, events: Rebuilt[]) =>
     }).toXDR(),
   );
 
-/** Whose transactions hold its calls, and the contract they are sent to. An agent with a stake seals through its bond, with the same arguments. */
+/**
+ * Whose transactions hold its calls, and the contract they are sent to. An agent with a stake seals through its bond, with the same arguments.
+ * One that can be rented with "No gain, no rent" seals through that contract too, with one argument more.
+ */
 async function senderOf(chain: Chain, a: AgentRecord): Promise<{ account: string; contract: string } | null> {
   if (!StrKey.isValidContract(a.signer)) return { account: a.signer, contract: a.contract };
   const b = await new BondClient(chain, a.signer).agent(a).catch(() => null);
@@ -140,6 +143,7 @@ export async function rebuildEvents(chain: Chain, a: AgentRecord, have: SavedEve
 
   const by = await senderOf(chain, a);
   if (!by) return out;
+  const through = [...chain.kinds].flatMap(([id, kind]) => (kind === "gain" ? [id] : []));
 
   for await (const page of pages<Tx>(chain, `/accounts/${by.account}/transactions`, have.at(-1)?.ledger ?? 0)) {
     for (const t of page) {
@@ -149,8 +153,8 @@ export async function rebuildEvents(chain: Chain, a: AgentRecord, have: SavedEve
       if (op.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") continue;
       const call = op.func.invokeContract;
       const [owner, n, ...rest] = call.args.map((v) => scValToNative(v));
-      if (StrKey.encodeContract(call.contractAddress.toXDR().subarray(-32)) !== by.contract || owner !== a.owner || n !== a.n) continue;
-      const [fn, at] = [String(call.functionName), secs(t.created_at)];
+      const [to, fn, at] = [StrKey.encodeContract(call.contractAddress.toXDR().subarray(-32)), String(call.functionName), secs(t.created_at)];
+      if ((to !== by.contract && !(through.includes(to) && fn === "commit")) || owner !== a.owner || n !== a.n) continue;
       feed ??= new FeedHistory(chain, from ?? t.ledger);
       if (fn === "commit" || fn === "miss") {
         const lost = overdue(at);
