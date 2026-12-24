@@ -2,7 +2,7 @@
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import type { CallMessage, Coin, Hex, SavedEvent } from "@jari/sdk";
+import type { CallMessage, Coin, Hex, RentalsSeen, SavedEvent } from "@jari/sdk";
 
 /** A call as it was sealed. Without its salt nobody can open it, so it is on the disk before the commit is sent. */
 export interface Secret {
@@ -68,6 +68,10 @@ export class Store {
 
   events = (): SavedEvent[] => this.read("events.json", []);
   saveEvents = (e: SavedEvent[]) => this.write("events.json", JSON.stringify(e, null, 1));
+
+  /** The rentals with "No gain, no rent" that aren't settled yet. */
+  rents = (): RentalsSeen | undefined => this.read("rents.json", undefined);
+  saveRents = (r: RentalsSeen) => this.write("rents.json", JSON.stringify(r, null, 1));
 
   outbox = (): Outbox => this.read("outbox.json", { next: 0, waiting: [] });
   saveOutbox = (o: Outbox) => this.write("outbox.json", JSON.stringify(o, null, 1));

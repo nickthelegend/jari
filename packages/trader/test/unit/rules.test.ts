@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RECORD, startOf, type Coin } from "@jari/sdk";
-import { AGENTS, dueAt, followTrend, furthest, snapBack, stretch, type History } from "../../src/index.js";
+import { AGENTS, GRACE, dueAt, floorOf, followTrend, furthest, snapBack, stretch, type History } from "../../src/index.js";
 
 const line = (prices: number[]) => prices.map((price, i) => ({ at: i * 3600, price }));
 const flat = line([100, 100.1, 100, 100.1, 100, 100.1, 100, 100.1, 100, 100.1, 100, 100.1, 100]);
@@ -57,6 +57,33 @@ describe("the schedule", () => {
         expect(end).toBeLessThanOrEqual(startOf(day + a.offset + a.every) + a.hold);
         expect(end - (day + a.offset)).toBeLessThan(2 * a.every);
       }
+    }
+  });
+  /** The sizes of an agent's calls that start in a rental, on an account that has lost a fifth, with nothing sealed from `down` on for an hour. */
+  const sizes = (a: (typeof AGENTS)[number], from: number, hours: number, down: number) => {
+    let sum = 0n;
+    for (let { last: due } = dueAt(a, from - 1200); due < from + hours * 3600; due += a.every) {
+      const at = due >= down && due < down + 3600 ? down + 3600 : due;
+      const start = startOf(at);
+      if (at - due <= GRACE && start >= from && start < from + hours * 3600) sum += (RECORD.account * 8n * BigInt(a.sizePct)) / 1000n;
+    }
+    return sum;
+  };
+  it("a normal week reaches the floor, whenever it begins, after a loss of a fifth and an hour of outage", () => {
+    for (const a of AGENTS) {
+      const floor = floorOf(a, 168);
+      for (let from = day; from < day + a.every; from += 60) expect(sizes(a, from, 168, day + 3 * 86_400 + a.offset - 1800)).toBeGreaterThanOrEqual(floor);
+      // and one that makes two thirds of its calls doesn't
+      expect((sizes(a, day, 168, 0) * 10n * 2n) / (8n * 3n)).toBeLessThan(floor);
+    }
+    expect(AGENTS.map((a) => floorOf(a, 168) / 10_000_000n)).toEqual([63_000n, 126_000n, 63_000n, 126_000n]);
+  });
+  it("one call reaches the floor of the shortest rental, and a shorter one can't be offered", () => {
+    for (const a of AGENTS) {
+      expect((RECORD.account * 8n * BigInt(a.sizePct)) / 1000n).toBeGreaterThanOrEqual(floorOf(a, a.every / 3600));
+      expect(() => floorOf(a, a.every / 3600 - 0.1)).toThrow(/could pay and see no call/);
+      // however much is in each call
+      expect(() => floorOf({ ...a, sizePct: 100 }, a.every / 3600 - 0.1)).toThrow(/could pay and see no call/);
     }
   });
 });

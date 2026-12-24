@@ -44,7 +44,7 @@ export async function start(o: StartOptions = {}) {
   const dir = o.dir ?? localDir();
   const d = o.deployment ?? deployment();
   const say = o.say ?? plainSay;
-  const { chain, record, bond, market } = connect(d);
+  const { chain, record, bond, market, gain } = connect(d);
   if (!record || !d.contracts.record) throw new Error("this deployment has no record contract");
   const agents = (o.names?.length ? o.names : AGENTS.filter((a) => !a.off).map((a) => a.name)).map((n) => AGENTS.find((a) => a.name === n) ?? unknown(n));
   for (const a of agents) if (a.needs && !process.env[a.needs]) throw new Error(`Setup required: ${a.name} needs ${a.needs}. Nothing was started.`);
@@ -84,6 +84,7 @@ export async function start(o: StartOptions = {}) {
     const t = new Trader(agent, {
       record, prices, store, owner: address, isHome: () => isHome(chain, address, dir), say: say1,
       ...(bond && { bond: { client: bond, market, owner, token: d.tokens.usdc, plans: () => Object.values(planIds(agent.name, dir)).map(BigInt) } }),
+      ...(gain && { gain: { client: gain, owner } }),
     });
     let done = false;
     try {
