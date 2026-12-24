@@ -35,7 +35,7 @@ There are two, both in `settle`, and `settle` never sends more than one rental's
 | `rent` | the renter | the price comes in, from the renter only |
 | `settle` | nobody | one price goes out, to one of the two above |
 
-A rental is found under its renter and their own number for it: 0, 1, 2 and so on. Two renters never write the same entry, so any number of them can get into the same ledger.
+A rental is found under its renter and their own number for it: 0, 1, 2 and so on. Two renters never write the same entry, so as many of them get into one ledger as it has room for.
 
 There is no admin, no fee, no pause, and no way to change this code. One token is named when the contract is made. What it holds is never less than the sum of the rentals that aren't settled.
 
