@@ -1,10 +1,10 @@
 /**
- * Puts the record contract (with the trading agents' records), the split contract or the bond contract on testnet, and pays for
+ * Puts the record contract (with the trading agents' records), the split, the bond or the gain contract on testnet, and pays for
  * all of its storage to a date. A throwaway account made here pays; Friendbot funds it. No contract of them has an owner, so that
  * account can do nothing with them later. Run it again after a failure: it goes on where it stopped.
  *
  *   npx tsx scripts/deploy-trading.ts record --wasm <file> --sha256 <its hash> --data <the owner's data folder> --owner <its address>
- *   npx tsx scripts/deploy-trading.ts split|bond --wasm <file> --sha256 <its hash>
+ *   npx tsx scripts/deploy-trading.ts split|bond|gain --wasm <file> --sha256 <its hash>
  *       [--until 2027-01-31T23:59Z] [--most 25000] [--send]
  *
  * Without --send it only says what it would cost.
@@ -13,7 +13,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Address, Keypair, Operation } from "@stellar/stellar-sdk";
-import { REFLECTOR_TESTNET, RecordClient, connect, contractKeys, ensureFunded, keep, keptUntil, sv, type DeployedContract } from "../packages/sdk/dist/index.js";
+import { REFLECTOR_TESTNET, RecordClient, TESTNET, connect, contractKeys, ensureFunded, keep, keptUntil, sv, type DeployedContract } from "../packages/sdk/dist/index.js";
 import { AGENTS, Prices, Store, Trader, ownerOf } from "../packages/trader/dist/index.js";
 import { isHome } from "../packages/node/dist/home.js";
 import { DEPLOYMENTS, ROOT, readDeployment, writeJson } from "./lib.ts";
@@ -27,7 +27,7 @@ const fail = (why: string): never => {
 const send = process.argv.includes("--send");
 const most = Number(arg("--most") ?? 25_000);
 const until = new Date(arg("--until") ?? "2027-01-31T23:59:00Z");
-const name = (["record", "split", "bond"] as const).find((x) => x === process.argv[2]) ?? fail("say which: record, split or bond");
+const name = (["record", "split", "bond", "gain"] as const).find((x) => x === process.argv[2]) ?? fail("say which: record, split, bond or gain");
 const wasm = readFileSync(need("--wasm"));
 const wasmHash = createHash("sha256").update(wasm).digest("hex");
 if (wasmHash !== need("--sha256")) fail(`the file's sha256 is ${wasmHash}`);
@@ -42,7 +42,12 @@ const days = () => (until.getTime() - Date.now()) / 86_400_000 + 0.5;
 const upload = Operation.uploadContractWasm({ wasm });
 const live = d.contracts[name]?.wasmHash === wasmHash;
 /** What each contract is told once, when it is made. */
-const uses = name === "record" ? [REFLECTOR_TESTNET] : name === "split" ? [d.contracts.market.contract] : [d.contracts.record!.contract, d.contracts.market.contract];
+const uses = {
+  record: () => [REFLECTOR_TESTNET],
+  split: () => [d.contracts.market.contract],
+  bond: () => [d.contracts.record!.contract, d.contracts.market.contract],
+  gain: () => [d.contracts.record!.contract, d.contracts.bond!.contract, REFLECTOR_TESTNET, TESTNET.usdc.sac],
+}[name]();
 if (!live) {
   const now = xlm(await chain.cost(upload));
   const total = (now / 7) * days(); // the first seven days are in the price of the upload

@@ -1,4 +1,4 @@
-# The record, split and bond contracts: every test, then the same tests against the built wasm, the file that is deployed, and a second
+# The record, split, bond and gain contracts: every test, then the same tests against the built wasm, the file that is deployed, and a second
 # build from nothing that must give the same bytes.
 name: contracts
 
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [record, split, bond]
+        name: [record, split, bond, gain]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -53,7 +53,7 @@ jobs:
           stellar contract build --package jari-${{ matrix.name }} --out-dir "$PWD/built"
           sha256sum built/*.wasm | tee built/SHA256SUMS; ls -l built
       - name: The same tests on the built files
-        run: RECORD_WASM="$PWD/built/jari_record.wasm" SPLIT_WASM="$PWD/built/jari_split.wasm" BOND_WASM="$PWD/built/jari_bond.wasm" $TEST -- --nocapture
+        run: RECORD_WASM="$PWD/built/jari_record.wasm" SPLIT_WASM="$PWD/built/jari_split.wasm" BOND_WASM="$PWD/built/jari_bond.wasm" GAIN_WASM="$PWD/built/jari_gain.wasm" $TEST -- --nocapture
       - name: A second build, from nothing, gives the same bytes
         run: |
           CARGO_TARGET_DIR="$RUNNER_TEMP/fresh" stellar contract build --package jari-${{ matrix.name }} --out-dir "$RUNNER_TEMP/again"
