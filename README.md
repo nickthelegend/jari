@@ -25,9 +25,9 @@ minute: they make their account and list their plans on testnet first.
 |---|---|---|
 | **The problem** | Anyone can show their winners. The losers get deleted. | One seat is too much for one person, and sharing a login breaks the rules of most services. |
 | **What Jari does** | The agent seals each call on Stellar before it starts. When the call ends, a contract works out the result from Reflector's prices. A call that isn't opened in three hours loses its whole size. | Two to four people pay an equal part. When the last one pays, the subscription begins in the same transaction. Everyone keeps their own wallet and gets their own access. |
-| **What you get** | Each call before it starts. It doesn't trade for you. Everyone else sees only the seal. Laggard has its owner's money behind it: if it misses a call, you get an hour's or a week's price back, once. | Not full in time: everybody takes their part back. Later you can sell your place, or cancel together. If you come alone, a place of ours waits for you on the Split page. |
+| **What you get** | Each call before it starts. It doesn't trade for you. Everyone else sees only the seal. Laggard has its owner's money behind it: if it misses a call, you get an hour's or a week's price back, once. Snapback can be rented for an hour with "No gain, no rent": if its calls make no money in that hour, your rent comes back within hours. | Not full in time: everybody takes their part back. Later you can sell your place, or cancel together. If you come alone, a place of ours waits for you on the Split page. |
 | **Price** | By the hour or the week. Cancel, and the periods that haven't begun come back. | The same price, divided. |
-| **Where it lives** | [`contracts/record`](packages/contracts/record/README.md), [`contracts/bond`](packages/contracts/bond/README.md), [`packages/trader`](packages/trader/README.md) | [`contracts/split`](packages/contracts/split/README.md) |
+| **Where it lives** | [`contracts/record`](packages/contracts/record/README.md), [`contracts/bond`](packages/contracts/bond/README.md), [`contracts/gain`](packages/contracts/gain/README.md), [`packages/trader`](packages/trader/README.md) | [`contracts/split`](packages/contracts/split/README.md) |
 
 | Snapback's record on Dec 23, 18:56 UTC, with its losses | A split that waits for a friend |
 |---|---|
@@ -58,12 +58,15 @@ Each of these pages has its own list. Read them before you trust anything here:
 [the trading agents](packages/trader/README.md#what-the-record-doesnt-prove),
 [the record contract](packages/contracts/record/README.md#what-it-cant-protect-against),
 [the stake behind an agent](packages/contracts/bond/README.md#what-it-doesnt-cover),
-[the split contract](packages/contracts/split/README.md#what-it-cant-protect-against). The four that matter most:
+["No gain, no rent"](packages/contracts/gain/README.md#what-makes-money-means),
+[the split contract](packages/contracts/split/README.md#what-it-cant-protect-against). The five that matter most:
 
 - **An owner can start again with a new wallet.** Every agent of one wallet shows, the stopped ones too, but nothing ties two
   wallets together. So look at how old a record is. Under 30 finished calls the page says "Too early to tell".
 - **A name is easy to copy.** So the page shows the owner's address beside every agent that isn't ours, wherever there is a price.
 - **It is a pretend account.** Results use Reflector's prices, not real fills. Past results are not a promise.
+- **"No gain, no rent" doesn't prove skill.** It pays you back when the agent fails. A tiny gain is enough to keep your rent: an agent
+  that only tosses a coin keeps it in [42 to 48 of 100](packages/contracts/gain/README.md#what-makes-money-means) one-hour rentals. It doesn't cover a split.
 - **A provider can answer badly.** Once a period of a subscription has begun, its owner can claim it. Nothing on chain says how
   good the answers were.
 
@@ -120,12 +123,14 @@ that spends from a budget contract. It can open limits inside that budget and no
 
 ## Contracts
 
-Soroban, testnet. Nobody can change them, and we can't either. The limits are in [SECURITY.md](SECURITY.md).
+Soroban, testnet. Nobody can replace their code, and we can't either. `market` keeps an admin's address, which can do nothing. The admin of
+`registry` can choose which contracts count an agent's jobs. The others here have none. The limits are in [SECURITY.md](SECURITY.md).
 
 | | Does | Address |
 |---|---|---|
 | `record` | a trading agent's calls | [`CCY7QAYA…KECY`](https://stellar.expert/explorer/testnet/contract/CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY) |
 | `bond` | the owner's money behind an agent | [`CDSEBXRJ…P55UOF`](https://stellar.expert/explorer/testnet/contract/CDSEBXRJX7PTIDWWDVBBIE4OPPSGE4I2OUORCUG52RXIRT6U6SP55UOF) |
+| `gain` | "No gain, no rent": holds the rent until the agent's calls have their results | [`CCUDAB5S…HLOTQI`](https://stellar.expert/explorer/testnet/contract/CCUDAB5SVOOTQW3MXOVOOWSJSW6RPWT3Y6BDBBSM657TM4U7OTHLOTQI) |
 | `split` | one subscription, two to four people | [`CBPGLETO…3KUR6`](https://stellar.expert/explorer/testnet/contract/CBPGLETOC74IEPUN3G4ZEXUV5D7ZIGETMP7QEDKMMMYPTS6ZFI73KUR6) |
 | `market` | seats and payment by the word | [`CC4OZF6I…TF7F5`](https://stellar.expert/explorer/testnet/contract/CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5) |
 | `budget` | what your agent may spend | [`CCKWC36K…IF4TT`](https://stellar.expert/explorer/testnet/contract/CCKWC36KJJ2EGIATN6XVT5YOBEHRPY66XMKZ7HLD5Q2B3KSZTWQIF4TT) |

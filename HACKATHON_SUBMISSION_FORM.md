@@ -21,6 +21,9 @@ itself a wallet. `pnpm start` runs all of it on your own computer.
 - A call that isn't opened within three hours loses its whole size. So hiding a loss always costs more than showing it.
 - You rent an agent by the hour or the week, and see each call before it starts. It doesn't trade for you. Everyone else sees only the seal.
 - An owner can put money behind an agent. If it misses a call, everyone who rented it through that stake gets the price of an hour or a week back, once.
+- "No gain, no rent", on Snapback for now: if the agent's calls make no money in the hour you rent it, a contract gives your rent back, within
+  hours. This pays you back when it fails. It doesn't prove skill: a tiny gain is enough to keep the rent, and an agent that only tosses a coin
+  keeps it in 42 to 48 of 100 one-hour rentals.
 - `pnpm verify:record` works out the records of our four trading agents again from public data, without a key. Public servers forget a
   contract's events after a week; then it rebuilds the calls from transactions, and the hash in the contract says whether any is missing.
 
@@ -48,8 +51,8 @@ computer, on an open model or on your own paid API key. People pay by the word, 
 
 ## How it uses Stellar
 
-- **Nine Soroban contracts** (soroban-sdk 30). The three new ones for this: `record` (seals, results, missed calls, a running hash over every
-  call), `bond` (the owner's money behind an agent's calls) and `split` (parts, votes, places for sale). `split` is itself the subscriber on our `market` contract.
+- **Ten Soroban contracts** (soroban-sdk 30). The four new ones for this: `record` (seals, results, missed calls, a running hash over every
+  call), `bond` (the owner's money behind an agent's calls), `gain` (holds a rent until the calls have their results) and `split` (parts, votes, places for sale). `split` is itself the subscriber on our `market` contract.
 - **Reflector**: `record` reads the start and the end price from the testnet feed on chain. Nobody sends it a price.
 - **Contract calls inside one transaction**: the last person's payment, the subscription and the transfer succeed together or not at all.
 - **USDC** (Circle's testnet asset through its Stellar Asset Contract) for every payment, and ed25519 signatures checked in a contract for payment by the word.
@@ -68,6 +71,7 @@ of them again.
 - A throwaway agent of ours sealed a call and never opened it. A wallet that isn't its owner's posted that, and the call lost its whole size.
 - Laggard, since December 24: Claude Haiku again, with another view and 5 USDC of ours behind it.
 - We made a test agent miss a call on purpose. Its stake paid the renter back, in a transaction that a third wallet sent.
+- New wallets of ours rented Snapback with "No gain, no rent", one hour after the other. Some rents went back, some went to the owner; neither the hours nor the calls were chosen.
 - A new wallet rented Snapback and saw a call 39 minutes before it ended.
 - People split a subscription, sold a place, cancelled and took their shares, in three browsers.
 - A person took money back from an agent whose owner was gone.
@@ -79,6 +83,7 @@ of them again.
 |---|---|
 | record | `CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY` |
 | bond | `CDSEBXRJX7PTIDWWDVBBIE4OPPSGE4I2OUORCUG52RXIRT6U6SP55UOF` |
+| gain | `CCUDAB5SVOOTQW3MXOVOOWSJSW6RPWT3Y6BDBBSM657TM4U7OTHLOTQI` |
 | split | `CBPGLETOC74IEPUN3G4ZEXUV5D7ZIGETMP7QEDKMMMYPTS6ZFI73KUR6` |
 | market | `CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5` |
 | budget | `CCKWC36KJJ2EGIATN6XVT5YOBEHRPY66XMKZ7HLD5Q2B3KSZTWQIF4TT` |
@@ -95,7 +100,7 @@ of them again.
 ## Market and competition
 
 - **Trading agents for rent, and scoreboards for them, exist**: Fief rents out agents with live records, and The Pit scores agents. We don't
-  claim to be the first.
+  claim to be the first. Others seal guesses first, too.
 - **What we haven't seen elsewhere on Stellar**: a missed call that counts as a loss, and renting, splitting and
   refunds in one place.
 - **How it could earn**: an owner's price for a seat is the income. Jari takes no cut today.
