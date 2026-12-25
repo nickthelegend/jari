@@ -13,9 +13,10 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { chromium, type Browser, type Page, type Route } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { D } from "../../src/data/recorded";
+import { freePort } from "../free-port";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
-const PORT = 5197;
+const PORT = await freePort();
 const base = resolve(ROOT, ".jari/tests");
 mkdirSync(base, { recursive: true });
 const dir = mkdtempSync(join(base, "gain-")); // the built page and a picture of each window
@@ -88,6 +89,8 @@ describe("No gain, no rent", { timeout: 90_000 }, () => {
   it("is only for the length it is made for, and one press leads back to it", async () => {
     await page.locator(".t-side").getByText("Week", { exact: true }).click();
     await page.getByText("USDC / week").waitFor();
+    // the split card comes once the chain has said how many may share a week
+    await page.locator(".t-side").getByText("“No gain, no rent” doesn't cover a split.").waitFor();
     expect(await side()).not.toContain("comes back.");
     expect(await side()).toContain("“No gain, no rent” doesn't cover a split.");
     await press(/^No gain, no rent/);

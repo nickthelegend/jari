@@ -10,9 +10,11 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { freePort } from "../free-port";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
-const [NODE, WEB] = [8796, 5196];
+const NODE = await freePort();
+const WEB = await freePort();
 const base = resolve(ROOT, ".jari/tests");
 mkdirSync(base, { recursive: true });
 const dir = mkdtempSync(join(base, "browser-")); // stays: it holds a throwaway owner's key
