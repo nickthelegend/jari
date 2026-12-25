@@ -33,8 +33,12 @@ export interface Beside {
   lo: number;
   hi: number;
 }
-/** The calls a curve is drawn from: those that moved the account, oldest first. */
-export const moved = (calls: Call[] | undefined) => (calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
+/** The calls a curve is drawn from: those that moved the account, oldest first. Missed ones that nobody has posted yet come last, like in the account. */
+export const moved = (calls: Call[] | undefined) => {
+  const all = (calls ?? []).filter((c) => c.account !== undefined && c.state !== "no price").reverse();
+  const waits = (c: Call) => c.state === "missed" && !c.closeTx;
+  return [...all.filter((c) => !waits(c)), ...all.filter(waits)];
+};
 /** Curves side by side have one scale, so a small loss doesn't look like a large one. They share a width only if they have about as many calls. */
 export function together(lists: (Call[] | undefined)[]): Beside {
   const all = lists.map(moved).filter((l) => l.length);

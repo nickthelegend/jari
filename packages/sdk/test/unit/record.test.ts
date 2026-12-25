@@ -70,6 +70,7 @@ describe("a real record", () => {
     expect([late.missed, late.unposted, late.account]).toEqual([1, 1, intime.account - c.size]);
     expect(late.finished).toBe(intime.finished + 1);
     const shown = toCalls(f.events, c.openBy + 1).find((x) => x.index === c.index)!;
-    expect([shown.state, shown.result]).toEqual(["missed", -c.size]);
+    expect([shown.state, shown.result, shown.closeTx]).toEqual(["missed", -c.size, undefined]);
+    expect(shown.account).toBe(late.account); // so the curve ends where the headline says
   });
 });

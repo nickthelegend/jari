@@ -12,7 +12,7 @@ import { useCost } from "../data/chain";
 import { outOfReach, useReach } from "../data/reach";
 import { clock, pays, usd, when } from "../data/format";
 import { agentPath, anyRows, chatPath, isOurs, oursFirst, rowOfPlan, useNodes, type AgentRow } from "../data/nodes";
-import { loadPlans, useSeat, wallet, type Step } from "../data/seat";
+import { loadPlans, refreshWallet, useSeat, wallet, type Step } from "../data/seat";
 import { ANYONE, PART, SEATS, buyPlace, iAmIn, joinOp, joinSplit, onSplit, price, splitPath, useAllowed, useSplit, useSplits, type Free, type Shared } from "../data/splits";
 import { isTrader, leads, useTraders } from "../data/traders";
 
@@ -285,6 +285,10 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   const asked = useRef<bigint | null>(null);
   if (me) asked.current = me.asks;
   const sold = !me && s.state === "running" ? asked.current : null;
+  // its price has come in, and the amount in the top bar was read before
+  useEffect(() => {
+    if (sold) void refreshWallet();
+  }, [sold]);
 
   // after paying, leaving, a sale or a cancel there is a new page to read, and it starts at the top
   const page = `${s.state}/${Boolean(me)}/${over}`;

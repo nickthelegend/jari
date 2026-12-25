@@ -284,7 +284,8 @@ export function toCalls(events: SavedEvent[], now: number): Call[] {
       Object.assign(c, { coin, up, salt: hex(salt)!, state: void_ ? "no price" : "opened", ...(void_ ? {} : { startPrice: Number(a) / 1e14, endPrice: Number(b) / 1e14 }) });
     }
   }
-  for (const c of calls.values()) if (c.state === "sealed" && now > c.openBy) Object.assign(c, { state: "missed", result: -c.size, resultPct: -100 });
+  // missed, but nobody has posted it yet: it counts already, after everything that was posted
+  for (const c of calls.values()) if (c.state === "sealed" && now > c.openBy) Object.assign(c, { state: "missed", result: -c.size, resultPct: -100, account: (account -= c.size) });
   return [...calls.values()];
 }
 
