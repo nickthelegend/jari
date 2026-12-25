@@ -2,7 +2,7 @@
  * Every transaction of Jari's recorded runs (runs/*.json), with its name and the part of Jari it shows. `pnpm verify` looks each of
  * them up, and the page at /proof lists them: one list for both. No imports, so that a browser can use it too.
  */
-export type JariPart = "Calls" | "Rentals" | "Splits" | "Visits" | "Setup";
+export type JariPart = "Calls" | "Rentals" | "No gain, no rent" | "Splits" | "Visits" | "Setup";
 export interface JariTx {
   file: string;
   label: string;
@@ -42,6 +42,13 @@ export function jariRunTxs(file: string, d: any): JariTx[] {
   add("Calls", `${call}: opened after it ends`, d.call?.openTx);
   add("Calls", `${call}: never opened, and a stranger posts the miss`, d.call?.missTx);
   for (const x of d.kind === "jari-stake" ? d.paid : []) add("Rentals", `Rental ${x.rental}: a call was missed, and the stake pays the hour back`, x.tx);
+  if (d.kind === "jari-gain")
+    d.rentals.forEach((r: any, i: number) => {
+      const it = `No gain, no rent, ${d.agent.name}, rental ${i + 1}`;
+      add("Setup", "A new wallet buys test USDC", r.usdc);
+      add("No gain, no rent", `${it}: paid, and the rent waits in the contract`, r.rentTx);
+      add("No gain, no rent", `${it}: ${r.settled?.earned ? "the calls made money, so the owner gets it" : "no gain, so the renter has it back"}`, r.settled?.tx);
+    });
   add("Visits", `Visit ${channel}: a limit is set`, m?.openTx ?? d.openTx);
   add("Visits", `Visit ${channel}: closed, the unused rest goes back`, m?.closed?.hash ?? d.closeTx);
   add("Rentals", `${seat}: paid`, d.seat?.subscribeTx);

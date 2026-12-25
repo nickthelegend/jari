@@ -11,9 +11,9 @@
  * A stake: the same, and each renter got the hour back out of the owner's money.
  */
 import { pathToFileURL } from "node:url";
-import { BudgetClient, Meter, countWords, fromUnits, horizonTx, readAgent, sealOf, sha256Hex, toUnits, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
+import { BudgetClient, Meter, backBy, countWords, fromUnits, horizonTx, readAgent, recallCalls, sealOf, sha256Hex, toUnits, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
 import { jariRunTxs } from "./jari-txs.ts";
-import { ROOT, jari, readJson } from "./lib.ts";
+import { ROOT, copyOf, jari, readJson } from "./lib.ts";
 import { movedIn } from "./record-split.ts";
 import { runFiles, type RecordedTx } from "./runs.ts";
 
@@ -89,6 +89,23 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
         check((tx as any)?.source_account === d.stranger && d.stranger !== record.owner && still[0] === null, `${file} rental ${x.rental}: a wallet that isn't the owner's asked for it, and it can't be asked for again`);
       }
       check(now?.missed.length === 1 && now.held === 0n && String(now.stake) === d.stake.after && BigInt(d.stake.before) - BigInt(d.stake.after) === d.paid.reduce((n: bigint, x: any) => n + BigInt(x.usdc), 0n), `${file}: that money came out of the owner's stake`);
+    }
+    if (d.kind === "jari-gain") {
+      const { calls } = await recallCalls(p.chain, d.record, copyOf(d.record.owner, d.agent.id));
+      for (const [i, r] of (d.rentals as any[]).entries()) {
+        if (!r.settled) continue;
+        const it = `${file} rental ${i + 1}`;
+        // worked out from the record, which is another contract than the one that paid
+        const mine = calls.filter((c) => c.startsAt >= r.startsAt && c.startsAt < r.endsAt);
+        const sum = mine.reduce((n, c) => n + (c.result ?? 0n), 0n);
+        const size = mine.reduce((n, c) => n + c.size, 0n);
+        check(mine.length > 0 && sum === BigInt(r.settled.gain) && size === BigInt(r.settled.size), `${it}: its ${mine.length === 1 ? "call" : `${mine.length} calls`} made ${fromUnits(sum)} of the pretend 10,000`);
+        check((sum > 0n && size >= BigInt(d.offer.floor)) === r.settled.earned, `${it}: so ${r.settled.earned ? "the owner" : "the renter"} gets the rent`);
+        const [tx, moved] = await Promise.all([horizonTx(r.settled.tx), movedIn(r.settled.tx)]);
+        const to = moved.find((m) => m.who === (r.settled.earned ? d.record.owner : r.who));
+        const at = tx ? Date.parse(tx.created_at) / 1000 : Number.NaN;
+        check(!!to && toUnits(to.usdc) === BigInt(d.offer.price) && at >= r.endsAt && at <= backBy(r.endsAt), `${it}: and got ${usd(d.offer.price)} USDC, ${Math.round((at - r.endsAt) / 60)} minutes after it ended`);
+      }
     }
     if (d.kind === "jari-split") {
       const { split: was } = d;
