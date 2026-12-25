@@ -140,8 +140,16 @@ export async function signAuthEntries(
 
 /** The longest one question to a public server may take. A server that never answers would otherwise hold a page for minutes. */
 export const ANSWER_MS = 12_000;
-/** The public RPC refuses work while its simulation queue is full, and now and then it doesn't answer; that is a wait, not an answer. */
-export const isBusy = (e: unknown) => /queue full|too many requests|timeout of \d+ ?ms|timed out|due to timeout|\b(429|502|503|504)\b|fetch failed|failed to fetch|network error|socket|ECONNRESET/i.test((e as Error)?.message ?? String(e));
+/**
+ * The public RPC refuses work while its queue is full, and now and then it doesn't answer; that is a wait, not an answer. Its own words say
+ * so, or the HTTP status. A number somewhere in a text doesn't, and what a contract answered is an answer: "Error(Contract, #503)".
+ */
+export function isBusy(e: unknown): boolean {
+  const { message, response } = (typeof e === "string" ? { message: e } : (e ?? {})) as { message?: unknown; response?: { status?: unknown } };
+  const text = String(message ?? "");
+  if (/Error\(\w+, /.test(text)) return false;
+  return [429, 502, 503, 504].includes(response?.status as number) || /queue full|queue limit|retry later|too many requests|(status code|HTTP) (429|502|503|504)\b|timeout of \d+ ?ms|timed out|due to timeout|fetch failed|failed to fetch|network error|socket|ECONNRESET/i.test(text);
+}
 
 /** Retry reads that the RPC was too busy to take. Never used for sending a transaction. */
 export async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {

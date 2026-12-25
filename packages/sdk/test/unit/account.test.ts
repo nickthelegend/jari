@@ -25,3 +25,14 @@ describe("no answer about an account", () => {
     asked.mockRestore();
   }, 20_000); // the ledger is asked five times first
 });
+
+describe("busy, or an answer", () => {
+  it("a status of the server or its own words are a reason to ask again", () => {
+    for (const e of [Object.assign(new Error("x"), { response: { status: 503 } }), new Error("Request failed with status code 429"), new Error("Horizon /ledgers: HTTP 502"), new Error("preflight queue full; retry later"), "due to timeout"])
+      expect(isBusy(e), String(e)).toBe(true);
+  });
+  it("what a contract refused isn't, whatever its number, and neither is a number in a text", () => {
+    for (const e of [new Error("HostError: Error(Contract, #503)"), new Error("HostError: Error(Contract, #429) socket"), new Error("call 503 isn't on chain"), new Error("Request failed with status code 404"), null, {}])
+      expect(isBusy(e), String(e)).toBe(false);
+  });
+});
