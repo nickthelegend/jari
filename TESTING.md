@@ -107,8 +107,14 @@ ran everything but Docker and the browser test. Three live tests failed: two cou
 over 130 plans one by one and ran out of time. The rest passed; 16 were skipped, for the reasons above. At
 [`fe62ced`](https://github.com/nickthelegend/jari/commit/fe62ced), with both repaired, the unit tests, the typecheck, the live suites of
 `node`, `agent` and `mcp` and the browser test ran again: all passed, the browser test 20 of 20. The page of that evening,
-[`3a41c38`](https://github.com/nickthelegend/jari/commit/3a41c38), passed the browser test too, 20 of 20. The two were merged after that, and that
-merge has not had a full run yet.
+[`3a41c38`](https://github.com/nickthelegend/jari/commit/3a41c38), passed the browser test too, 20 of 20. The two were merged after that.
+
+On Dec 25 that merge and the page with "No gain, no rent" had their full run, in two clean clones on that Mac. In the one of
+[`8e3d72c`](https://github.com/nickthelegend/jari/commit/8e3d72c) seven live suites passed, all but the SDK's, and the browser test, 28 of 28 in one run. Two things were red there:
+the typecheck, over one line in a script, and one live test of the SDK, which read events that the public server no longer has. With both repaired, the clone of
+[`408a673`](https://github.com/nickthelegend/jari/commit/408a673) ran the other parts: `pnpm start` from an empty store, the three `verify` commands, the unit tests, the
+typecheck, the web build, the contract tests and the SDK's live suite. All passed. Between the two commits only that script, that test and this file
+changed. Together that is 109 of the 125 live tests; the other 16 were skipped, for the reasons above. Docker was not run.
 
 Another run on that Mac had only Node 22 and git: an empty home folder, no pnpm, no Rust and nobody signed in to GitHub. It followed the
 README at [`a7e9c1f`](https://github.com/nickthelegend/jari/commit/a7e9c1f), from a copy of the repository, which was still private.
