@@ -8,12 +8,14 @@ import { Curve, moved, signed, type Beside } from "../ui/Curve";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
 import { clock, day, usd, when } from "../data/format";
-import { refreshSubs, seatWith, useSeat } from "../data/seat";
+import { loadPlans, refreshSubs, seatWith, useSeat } from "../data/seat";
 import { takeBack, useOwed, useStake } from "../data/bond";
 import { Doing, Progress, useRun } from "../ui/Run";
 import { Live, coinLine, price } from "../ui/Live";
 import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
 import { SplitCard } from "../ui/SplitCard";
+import { Ended, NO_GAIN, OfferCard, YoursAfter, YoursNow, theirs } from "../ui/Gain";
+import { nextIn, offerFor, offersIt, runs, useGain, useGains } from "../data/gain";
 import { TakeSeat, useNow, useTerms } from "./Agent";
 
 /** Our agents have a face of their own; a name is easy to copy. */
@@ -236,6 +238,11 @@ export function Stake({ t }: { t: Trader }) {
   const s = useStake(t.ref);
   return s?.stake ? <span className="j-tag t-stake">{usd(s.stake, 2)} USDC at stake</span> : null;
 }
+/** It can be rented so that no gain costs nothing. */
+export function NoGain({ t }: { t: Trader }) {
+  const g = useGain(t.ref);
+  return t.row?.card.state === "online" && offersIt(g, t.row.card.trades) ? <span className="j-tag g-tag">{NO_GAIN}</span> : null;
+}
 /** A call was missed while this visitor rented it, and the owner's program hasn't sent the money yet. */
 function Owed({ t }: { t: Trader }) {
   const doing = useRun();
@@ -257,20 +264,46 @@ function Owed({ t }: { t: Trader }) {
   );
 }
 
-function Rent({ t }: { t: Trader }) {
+const PERIOD = { hour: 3600, week: 7 * 86_400 };
+function Rent({ t, list, now }: { t: Trader; list: List | null; now: number }) {
   const { row } = t;
-  const terms = useTerms(true);
+  const gain = useGain(t.ref);
+  const trades = row?.card.trades;
+  const back = offersIt(gain, trades);
+  const terms = useTerms(true, back ? "hour" : "week");
+  const [plain, setPlain] = useState(false);
+  // both cards need them, and whichever stands first is not always the same one
+  const plans = row?.card.plans.map((p) => p.id).join() ?? "";
+  useEffect(() => void (plans && loadPlans(plans.split(",")).catch(() => {})), [plans]);
   const held = Boolean(seatWith(useSeat(), row ?? NOBODY));
+  const running = useGains(t.ref).find((m) => runs(m, now));
+  if (running) return <YoursNow m={running} now={now} open={t.record.open} />;
   if (row && held) return <TakeSeat r={row} />;
-  if (row?.card.state === "online")
+  if (row?.card.state === "online") {
+    // which of the two cards it is mustn't change under somebody's finger
+    if (gain === undefined) return <div className="j-seat g-wait" aria-busy="true" />;
+    const offer = offerFor(gain, trades, terms.n * PERIOD[terms.every], now);
+    // the way back to it from every other length
+    const other = gain?.offers.map((o) => offerFor(gain, trades, o.secs, now)).find((o) => o && o.secs % 3600 === 0 && o.secs <= 12 * 3600);
+    const ready = t.record.open.some((c) => c.startsAt >= now);
     return (
       <>
         <section className="j-seat" aria-label="Rent it">
-          <TakeSeat r={row} terms={terms} />
+          {offer && !plain ? (
+            <OfferCard t={t} offer={offer} terms={terms} list={list} first={ready ? null : nextCall(trades!, now)} now={now} without={() => setPlain(true)} />
+          ) : (
+            <TakeSeat r={row} terms={terms} />
+          )}
+          {other && !(offer && !plain) ? (
+            <button type="button" className="g-other" onClick={() => (setPlain(false), terms.setEvery("hour"), terms.setN(other.secs / 3600))}>
+              {NO_GAIN}, for {other.secs === 3600 ? "1 hour" : `${other.secs / 3600} hours`}
+            </button>
+          ) : null}
         </section>
-        <SplitCard r={row} terms={terms} />
+        <SplitCard r={row} terms={terms} back={back} />
       </>
     );
+  }
   if (!row && t.listed === null) return null;
   // whether a computer is on can only be said of an owner whose address we have
   const known = Boolean(row || t.listed);
@@ -286,6 +319,7 @@ function Rent({ t }: { t: Trader }) {
     </div>
   );
 }
+const NO_REF = { owner: "", n: 0 };
 const NOBODY = { owner: { address: "" }, card: { plans: [] } } as unknown as NonNullable<Trader["row"]>;
 
 export function TraderPage() {
@@ -297,6 +331,7 @@ export function TraderPage() {
   const list = useCalls(t);
   const seat = useSeat();
   const mine = useRented(t);
+  const gains = useGains(t?.ref ?? NO_REF);
   if (!t)
     return (
       <div className="j-page wrap">
@@ -314,6 +349,9 @@ export function TraderPage() {
   const others = traders.filter((x) => x.ref.owner === owner && x !== t);
   const { record: r, row } = t;
   const sub = row && seatWith(seat, row, now);
+  // rented with "No gain, no rent": only the calls that start in that time are theirs
+  const g = sub ? null : (gains.find((m) => runs(m, now)) ?? null);
+  const rented = sub ? String(sub.id) : g ? `gain${g.rental.k}` : mine.size ? "gain" : null;
   return (
     <div className="t-page wrap">
       <header className="t-head">
@@ -323,6 +361,7 @@ export function TraderPage() {
             {row ? <State s={row.card.state} /> : null}
             {t.ours ? <span className="j-tag">Ours</span> : <Whose owner={owner} link />}
             <Stake t={t} />
+            <NoGain t={t} />
             {r.firstAt ? <span className="j-fine">Since {day(r.firstAt)}</span> : null}
             {row && row.card.model.id !== "own" ? <span className="j-fine">{row.card.model.name}</span> : null}
           </div>
@@ -331,18 +370,22 @@ export function TraderPage() {
         </div>
       </header>
       <div className="t-main">
-        {sub ? <Live key={String(sub.id)} t={t} sub={sub} mine={mine} next={dueAt(t, now)} opening={r.open.length > 0 && row.card.state === "online"} now={now} /> : null}
+        {row && rented ? (
+          <Live key={rented} t={t} id={rented} mine={mine} next={sub ? dueAt(t, now) : g && dueAt(t, now) !== null ? nextIn(g.rental, row.card.trades!, now) : null} opening={row.card.state === "online" && (sub ? r.open.length > 0 : Boolean(g && theirs(g, r.open)))} now={now} />
+        ) : null}
         {r.finished ? <Record t={t} list={list} /> : <First t={t} now={now} />}
         <Figures t={t} />
       </div>
       <aside className="t-side">
         <div>
           <Owed t={t} />
-          <Rent t={t} />
+          <YoursAfter t={t} now={now} />
+          <Rent t={t} list={list} now={now} />
         </div>
       </aside>
       <div className="t-rest">
-        <Calls t={t} list={list} now={now} shown={new Set(sub ? mine.keys() : [])} />
+        <Calls t={t} list={list} now={now} shown={new Set(rented ? mine.keys() : [])} />
+        <Ended t={t} />
         <Check t={t} />
         {others.length ? (
           <section className="t-others">

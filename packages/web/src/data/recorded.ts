@@ -6,6 +6,7 @@
 import { runs, quotes, content, deployment, type RunFile } from "virtual:jari-runs";
 import { jariRunTxs } from "../../../../scripts/jari-txs";
 import ledgers from "../../../../runs/ledgers/jari.json";
+import type { GainEnd } from "@jari/sdk";
 import { parseAmount } from "./format";
 
 export { runs, quotes, content, deployment };
@@ -48,7 +49,7 @@ for (const [k, a] of Object.entries<string>(D.accounts)) {
   NAMES[a] = ACCOUNT_NAMES[k] ?? k;
   TEAM.add(a);
 }
-export const CONTRACT_KEYS = ["record", "split", "bond", "market", "registry", "escrow", "intents", "referee"].filter((k) => D.contracts[k]);
+export const CONTRACT_KEYS = ["record", "split", "bond", "gain", "market", "registry", "escrow", "intents", "referee"].filter((k) => D.contracts[k]);
 for (const k of CONTRACT_KEYS) NAMES[D.contracts[k].contract] = `${k} contract`;
 export const AVA_BUDGET: string = D.contracts.budgets.ava.contract;
 NAMES[AVA_BUDGET] = "Ava's budget";
@@ -63,6 +64,19 @@ NAMES["CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"] = "Blend USDC"
 NAMES[D.external.soroswapRouter] = "Soroswap router";
 NAMES[D.external.soroswapFactory] = "Soroswap factory";
 
+/** Our own test of "No gain, no rent" (`pnpm record:gain`): new wallets of ours, one after the other. */
+export const gainRuns = runs
+  .filter((r) => r.data.kind === "jari-gain")
+  .map(({ data: d }) => ({
+    owner: d.record.owner as string,
+    n: d.record.n as number,
+    ended: (d.rentals as any[]).flatMap((r): GainEnd[] =>
+      r.settled ? [{ who: r.who, k: r.k, earned: r.settled.earned, price: BigInt(d.offer.price), gain: BigInt(r.settled.gain), size: BigInt(r.settled.size), tx: r.settled.tx, at: Date.parse(r.settled.at) / 1000 }] : [],
+    ),
+    wallets: (d.rentals as any[]).map((r) => r.who as string),
+  }));
+for (const w of gainRuns.flatMap((r) => r.wallets)) TEAM.add(w);
+
 export const nameOf = (a: string | null | undefined) => (a ? NAMES[a] : undefined);
 export const tokenName = (a: string) => NAMES[a] ?? "token";
 export const isTeam = (a: string) => TEAM.has(a);
@@ -71,7 +85,7 @@ export const isTeam = (a: string) => TEAM.has(a);
 export const AGENT_BY_ADDRESS: Record<string, any> = Object.fromEntries(Object.entries<any>(D.agents ?? {}).map(([id, a]) => [a.address, { id, ...a }]));
 
 // ------------------------------------------------------------------ proof rows
-export type Area = "Calls" | "Rentals" | "Splits" | "Visits" | "Escrow" | "Swap" | "Plans" | "Budget" | "Paid calls" | "Setup";
+export type Area = "Calls" | "Rentals" | "No gain, no rent" | "Splits" | "Visits" | "Escrow" | "Swap" | "Plans" | "Budget" | "Paid calls" | "Setup";
 export interface ProofRow {
   source: string;
   label: string;
@@ -88,7 +102,7 @@ export interface ProofRow {
 
 function areaOf(label: string): Area {
   const l = label.toLowerCase();
-  if (/^(record|split|bond): /.test(l)) return "Setup";
+  if (/^(record|split|bond|gain): /.test(l)) return "Setup";
   if (/mpp charge|per call with mpp/.test(l)) return "Paid calls";
   if (/wasm upload|deploy |joins the registry|accounts with usdc|trustline|register\(|set_reporter|set_blend|: buy \d/.test(l)) return "Setup";
   if (/revoke|sweep the revoked|funds the budget|budget\.fund|: fund \(/.test(l)) return "Budget";
@@ -104,6 +118,8 @@ function contractFor(area: Area, label: string, runBudget?: string): string | un
       return D.contracts.record.contract;
     case "Splits":
       return D.contracts.split.contract;
+    case "No gain, no rent":
+      return D.contracts.gain.contract;
     case "Rentals":
     case "Visits":
       return D.contracts.market.contract;

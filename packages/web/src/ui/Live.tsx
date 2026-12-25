@@ -1,7 +1,7 @@
 /** What a renter paid for, first on the agent's page: the call that runs now, what it is worth, and when the next one comes. */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { m as motion, useReducedMotion } from "motion/react";
-import type { CallMessage, PriceMark, Sub } from "@jari/sdk";
+import type { CallMessage, PriceMark } from "@jari/sdk";
 import { Capsule } from "./Capsule";
 import { signed } from "./Curve";
 import { Icon, TxLink } from "./primitives";
@@ -102,9 +102,9 @@ function Running({ c, now }: { c: CallMessage; now: number }) {
   );
 }
 
-/** `next`: when the next call is due, or null while the agent isn't running. `opening`: a call is sealed, and its content is on its way here. */
-export function Live({ t, sub, mine, next, opening, now }: { t: Trader; sub: Sub; mine: Map<number, CallMessage>; next: number | null; opening: boolean; now: number }) {
-  const notices = useNotices({ id: `${t.ref.owner}/${t.ref.n}`, name: t.name }, sub.id, t.record.made - 1, mine);
+/** `id`: the rental. `next`: when the next call is due, or null while the agent isn't running, or the rental is over before it. `opening`: a call is sealed, and its content is on its way here. */
+export function Live({ t, id, mine, next, opening, now }: { t: Trader; id: string; mine: Map<number, CallMessage>; next: number | null; opening: boolean; now: number }) {
+  const notices = useNotices({ id: `${t.ref.owner}/${t.ref.n}`, name: t.name }, id, t.record.made - 1, mine);
   // whoever has just paid is taken to what they paid for, if it is out of sight
   const at = useRef<HTMLDivElement>(null);
   const sees = mine.size > 0;

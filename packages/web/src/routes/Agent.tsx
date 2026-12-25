@@ -59,22 +59,41 @@ export function GetModel({ r }: { r: AgentRow }) {
 }
 
 /** How long, picked once for the whole seat and for a part of it. */
-export function useTerms(rent: boolean) {
+export function useTerms(rent: boolean, first: "hour" | "week" = "week") {
   // a trading agent is worth a longer look than an hour
-  const [every, setEvery] = useState<"hour" | "week">(rent ? "week" : "hour");
+  const [picked, setEvery] = useState<"hour" | "week" | null>(null);
+  const every = picked ?? (rent ? first : "hour");
   const [n, setN] = useState(rent ? 1 : 3);
   return { every, n, setN, setEvery: (v: "hour" | "week") => (setEvery(v), setN(v === "hour" && !rent ? 3 : 1)) };
 }
 export type Terms = ReturnType<typeof useTerms>;
+export function HowLong({ terms: { every, setEvery, n, setN } }: { terms: Terms }) {
+  return (
+    <div className="j-when">
+      <Pick label="Pay by the" hide value={every} onChange={setEvery} options={[["hour", "Hour"], ["week", "Week"]]} />
+      <div className="j-count">
+        <button type="button" aria-label={`One ${every} less`} disabled={n <= 1} onClick={() => setN(n - 1)}>
+          −
+        </button>
+        <output>
+          {n} {n === 1 ? every : `${every}s`}
+        </output>
+        <button type="button" aria-label={`One ${every} more`} disabled={n >= 12} onClick={() => setN(n + 1)}>
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
 /** One of our agents that follows a written rule. Anyone can work out its calls alone, so whoever pays for them hears it first. */
-const plainRule = (r: AgentRow) => Boolean(r.card.trades) && r.card.model.id === "own" && isOurs(r.owner.address);
+export const plainRule = (r: AgentRow) => Boolean(r.card.trades) && r.card.model.id === "own" && isOurs(r.owner.address);
 
 export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
   const seat = useSeat();
   const now = useNow();
   const rent = Boolean(r.card.trades);
   const own = useTerms(rent);
-  const { every, setEvery, n, setN } = terms ?? own;
+  const { every, n } = terms ?? own;
   const doing = useRun();
   const { busy, dear, error, run, setError } = doing;
   const [back, setBack] = useState<{ hash: string; back: bigint } | null>(null);
@@ -132,20 +151,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
       </div>
       {!full || busy ? (
         <>
-          <div className="j-when">
-            <Pick label="Pay by the" hide value={every} onChange={setEvery} options={[["hour", "Hour"], ["week", "Week"]]} />
-            <div className="j-count">
-              <button type="button" aria-label={`One ${every} less`} disabled={n <= 1} onClick={() => setN(n - 1)}>
-                −
-              </button>
-              <output>
-                {n} {n === 1 ? every : `${every}s`}
-              </output>
-              <button type="button" aria-label={`One ${every} more`} disabled={n >= 12} onClick={() => setN(n + 1)}>
-                +
-              </button>
-            </div>
-          </div>
+          <HowLong terms={terms ?? own} />
           <p className="j-fine">
             {!good ? (offered ? "Reading the price" : "Its plans are being listed") : rent ? "You see each call before it starts. It doesn't trade for you." : `${plan.callsPerPeriod} answers each ${every}.`}
             {good && plainRule(r) ? (

@@ -322,6 +322,7 @@ export function nextSeat(s: Pick<Seat, "all">, r: AgentRow, now = nowSecs()): nu
 
 /** When this visitor last paid for a seat, so that what they paid for can be shown to them. */
 export let paidAt = 0;
+export const hasPaid = () => void (paidAt = Date.now());
 /** `cover`: the agent in the bond contract, when a missed call pays this rental back. The contract refuses it if that isn't so any more, and then nothing is paid. */
 export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: (s: Step) => void, cover: { owner: string; n: number } | null = null): Promise<string> {
   const trades = Boolean(r.card.trades);
@@ -345,7 +346,7 @@ export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: 
     },
     show: (tx: { hash: string }) => step({ id: "seat", note: trades ? "You rent it" : "Your seat", ok: true, ...(tx.hash && { hash: tx.hash }) }),
   });
-  paidAt = Date.now();
+  hasPaid();
   // it is paid: a server that is silent now mustn't make this look like a payment that failed
   await refreshSubs().catch(() => {});
   void refreshWallet();

@@ -8,6 +8,8 @@ import { clock, short, units, usd } from "../data/format";
 import { addrUrl } from "../data/recorded";
 import { errText } from "../data/chain";
 import { left, loadPlans, nowSecs, refreshLimits, refreshSubs, refreshWallet, seatEnds, sharedBy, takeBack, takeBackAlone, useSeat, wallet, type Limit } from "../data/seat";
+import { runs, useGains } from "../data/gain";
+import { nameAt } from "../data/traders";
 import { PART } from "../data/splits";
 
 function OpenLimit({ l }: { l: Limit }) {
@@ -57,6 +59,7 @@ export function WalletButton() {
   const held = (seat.subs ?? []).filter((s) => seatEnds(s) > nowSecs());
   const plans = held.map((s) => String(s.plan)).join();
   useEffect(() => void (open && plans && loadPlans(plans.split(",")).catch(() => {})), [open, plans]);
+  const gains = useGains().filter((m) => runs(m));
   const limits = seat.limits.filter((l) => !l.closed);
   return (
     <>
@@ -78,7 +81,7 @@ export function WalletButton() {
           <span>{seat.xlm === null ? "Not funded yet" : `${units(seat.xlm, 0)} XLM for fees`}</span>
         </p>
         <p className="j-fine">Made by this browser and kept in it.</p>
-        {held.length ? (
+        {held.length || gains.length ? (
           <section>
             <h3>Seats</h3>
             <ul className="j-purse-l">
@@ -89,6 +92,12 @@ export function WalletButton() {
                     {sharedBy(seat, s) ? `, ${PART[sharedBy(seat, s)!.seats]}` : null}
                   </span>
                   <span>{clock(seatEnds(s) - nowSecs())}</span>
+                </li>
+              ))}
+              {gains.map(({ rental: g }) => (
+                <li key={`gain${g.k}`}>
+                  <span>{nameAt(g)}, no gain, no rent</span>
+                  <span>{clock(g.endsAt - nowSecs())}</span>
                 </li>
               ))}
             </ul>

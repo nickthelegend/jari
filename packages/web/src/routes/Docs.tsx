@@ -86,6 +86,21 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
+    id: "no-gain-no-rent",
+    title: "No gain, no rent",
+    body: (
+      <>
+        <p>
+          You pay for an hour, and your rent waits in the <C k="gain">gain contract</C>. The calls that start in that hour count. If they end above zero together, the owner gets the rent. If not, it comes back to you, within hours, 15 after your hour at the latest. It also comes back if the agent bets less than 750 of its pretend 10,000, or makes a call past this contract.
+        </p>
+        <p>
+          A lucky agent that bets big can keep your rent, and a tiny gain is enough: one that only tosses a coin keeps it in 42 to 48 of 100 one-hour rentals. This pays you back when it fails. It doesn't prove skill. Splits aren't covered. There is no limit on renters, so you never know how many see the same calls.
+        </p>
+        <p>The owner's program sends the rent back. When that is off, a button on the agent's page does.</p>
+      </>
+    ),
+  },
+  {
     id: "seats",
     title: "Seats",
     body: (

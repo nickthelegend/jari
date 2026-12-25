@@ -8,9 +8,10 @@ import { Whose } from "../ui/primitives";
 import { Chair } from "../ui/Seat";
 import { clock, day, when } from "../data/format";
 import { refreshSubs, seatEnds, seatWith, sharedBy, useSeat } from "../data/seat";
+import { runs, useGains } from "../data/gain";
 import { PART } from "../data/splits";
 import { traderPath, useCalls, useLists, useTraders, type Trader } from "../data/traders";
-import { Stake, Story, dueAt, faceOf, stopped } from "./Trader";
+import { NoGain, Stake, Story, dueAt, faceOf, stopped } from "./Trader";
 import { useNow } from "./Agent";
 
 /** `beside`: the scale of the curves in the same row. The first of them says where 0% is. */
@@ -22,6 +23,8 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
   const seat = useSeat();
   const sub = t.row && seatWith(seat, t.row, now);
   const split = sub && sharedBy(seat, sub);
+  const gain = useGains(t.ref).find((m) => runs(m, now));
+  const until = sub ? seatEnds(sub) : gain?.rental.endsAt;
   return (
     <motion.li initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: i * 0.06 }}>
       <Link to={traderPath(t)} className="t-tile" data-off={stopped(t, now) ? "" : undefined}>
@@ -30,7 +33,8 @@ export function TraderTile({ t, now, beside, i = 0, eager = false }: { t: Trader
           <span>
             <span className="j-tile-name">{t.name}</span>
             {t.ours ? null : <Whose owner={t.ref.owner} />}
-            <span className="j-tile-job" data-mine={sub ? "" : undefined}>{sub ? `You ${split ? `have ${PART[split.seats]} of it` : "rent it"}, ${clock(Math.max(0, seatEnds(sub) - now))}` : stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : (t.row?.card.job ?? (r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"))}</span>
+            <span className="j-tile-job" data-mine={until ? "" : undefined}>{until ? `You ${split ? `have ${PART[split.seats]} of it` : "rent it"}, ${clock(Math.max(0, until - now))}` : stopped(t, now) ? `Stopped ${day(r.lastAt!)}` : (t.row?.card.job ?? (r.firstAt ? `Since ${day(r.firstAt)}` : "No calls yet"))}</span>
+            <NoGain t={t} />
           </span>
           {t.ours ? <span className="j-tag">Ours</span> : null}
         </span>

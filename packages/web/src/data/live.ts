@@ -40,15 +40,15 @@ const POSSIBLE = typeof Notification !== "undefined" && !(typeof navigator !== "
  * The browser says when the next call is there, after the renter asks for it, for this rental, and while the agent's page is open in some
  * tab. It doesn't say which coin: a notice also shows on a locked or a shared screen. Kept as "<rental>:<the last call that was told>".
  */
-export function useNotices(agent: { id: string; name: string }, sub: bigint, newest: number, mine: Map<number, CallMessage>) {
+export function useNotices(agent: { id: string; name: string }, rental: string, newest: number, mine: Map<number, CallMessage>) {
   const KEY = `jari.notices/${agent.id}`;
   const [told, setTold] = useState<number | null>(() => {
     const [of, last] = (store.get(KEY) ?? "").split(":");
-    return POSSIBLE && Notification.permission === "granted" && of === String(sub) ? Number(last) : null;
+    return POSSIBLE && Notification.permission === "granted" && of === rental ? Number(last) : null;
   });
   const [blocked, setBlocked] = useState(false);
   const keep = (n: number | null) => {
-    store.set(KEY, n === null ? "" : `${sub}:${n}`);
+    store.set(KEY, n === null ? "" : `${rental}:${n}`);
     setTold(n);
   };
   const on = told !== null;

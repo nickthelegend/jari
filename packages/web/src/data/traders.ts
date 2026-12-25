@@ -4,10 +4,11 @@
  */
 import { StrKey } from "@stellar/stellar-sdk";
 import { useEffect, useSyncExternalStore } from "react";
-import { AskError, agentsOf, foldEvents, matchesSeal, newCalls, readCalls, recallCalls, savedRecord, seeCalls, toCalls, wholeFrom, type AgentRecord, type AgentRef, type Call, type CallMessage, type SavedEvent } from "@jari/sdk";
+import { AskError, agentsOf, foldEvents, matchesSeal, newCalls, payRef, readCalls, recallCalls, savedRecord, seeCalls, toCalls, wholeFrom, type AgentRecord, type AgentRef, type Call, type CallMessage, type RentWith, type SavedEvent } from "@jari/sdk";
 import { JARI, P, errText } from "./chain";
 import { store } from "./local";
 import { findAgent, isListed, isOurs, useNodes, type AgentRow } from "./nodes";
+import { reads, useGains } from "./gain";
 import { nowSecs, seatWith, useSeat, wallet } from "./seat";
 
 export interface List {
@@ -140,6 +141,11 @@ function useEvery(ms: number, job: () => unknown, key: string) {
 
 /** Our agent that no rule stands in for comes first: an AI picks its calls, so they can't be worked out from the outside. */
 export const leads = (owner: string, id: string) => isOurs(owner) && id === "hunch";
+/** What it is called, if this page has read its owner's agents. */
+export const nameAt = (r: Pick<AgentRef, "owner" | "n">) => {
+  const a = state.owners[r.owner]?.find((x) => x.n === r.n);
+  return a ? title(a.name) : `Agent ${r.n + 1}`;
+};
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 export const isTrader = (r: AgentRow) => Boolean(r.card.trades);
 /** An owner can start a second agent under a name they used before. It gets its number, so neither hides the other. */
@@ -182,6 +188,7 @@ export function useLists(traders: Trader[]): (List | null)[] {
 
 // ---------------------------------------------------------------- what a renter sees
 const keys = new Map<string, string>();
+const NOBODY = { owner: "", n: 0 };
 /** The sealed calls of an agent this wallet rents, only those that match the seal on chain. Empty for everyone else. */
 export function useRented(t: Trader | null): Map<number, CallMessage> {
   const s = useTraderState();
@@ -189,25 +196,31 @@ export function useRented(t: Trader | null): Map<number, CallMessage> {
   const row = t?.row ?? null;
   const sub = row && seatWith(seat, row);
   const id = t ? refKey(t.ref) : "";
-  const live = sub && row?.owner.info && row.card.reason !== "Its computer is off";
+  const gains = useGains(t?.ref ?? NOBODY).filter((m) => reads(m));
+  const pays: RentWith[] = [...(sub ? [{ sub: String(sub.id) }] : []), ...gains.map(({ rental: { who, k } }) => ({ gain: { who, k } }))];
+  const live = row?.owner.info && row.card.reason !== "Its computer is off" ? pays.map(payRef).join() : "";
   useEvery(
     8000,
     async () => {
-      const at = `${id}/${sub!.id}`;
-      const sign = () => seeCalls({ url: row!.owner.url, info: row!.owner.info!, agent: t!.id, sub: String(sub!.id), key: wallet() });
-      try {
-        const old = keys.get(at);
-        const got = old ? await newCalls(row!.owner.url, old).catch((e) => (e instanceof AskError && e.code === "sign_again" ? sign() : Promise.reject(e))) : await sign();
-        keys.set(at, got.key);
-        set({ rented: { ...state.rented, [id]: got.calls } });
-      } catch {
-        /* its server is away for a moment: what was seen stays */
+      const seen = new Map((state.rented[id] ?? []).map((m) => [m.index, m]));
+      for (const pay of pays) {
+        const at = `${id}/${payRef(pay)}`;
+        const sign = () => seeCalls({ url: row!.owner.url, info: row!.owner.info!, agent: t!.id, ...pay, key: wallet() });
+        try {
+          const old = keys.get(at);
+          const got = old ? await newCalls(row!.owner.url, old).catch((e) => (e instanceof AskError && e.code === "sign_again" ? sign() : Promise.reject(e))) : await sign();
+          keys.set(at, got.key);
+          for (const m of got.calls) seen.set(m.index, m);
+        } catch {
+          /* its server is away for a moment: what was seen stays */
+        }
       }
+      set({ rented: { ...state.rented, [id]: [...seen.values()] } });
     },
-    live ? `${id}/${sub.id}` : "",
+    live && `${id}/${live}`,
   );
   const out = new Map<number, CallMessage>();
-  if (!t || !sub) return out;
+  if (!t || !pays.length) return out;
   for (const m of s.rented[id] ?? []) {
     const on = t.record.open.find((c) => c.index === m.index);
     if (on && matchesSeal(m, t.ref, on)) out.set(m.index, m);

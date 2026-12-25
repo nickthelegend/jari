@@ -12,7 +12,8 @@ import { ANYONE, SEATS, splitPath, startOp, startSplit, useAllowed } from "../da
 import { outOfReach, useReach } from "../data/reach";
 import { Most, Short, type Terms } from "../routes/Agent";
 
-export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
+/** `back`: the agent can be rented with "No gain, no rent" too, and that doesn't cover a split. */
+export function SplitCard({ r, terms, back = false }: { r: AgentRow; terms: Terms; back?: boolean }) {
   const seat = useSeat();
   const go = useNavigate();
   const doing = useRun();
@@ -39,7 +40,7 @@ export function SplitCard({ r, terms }: { r: AgentRow; terms: Terms }) {
         </p>
       </div>
       <Pick label="How many of you" hide big value={String(seats)} onChange={pick} options={SEATS.filter((s) => Number(s) <= most).map((s) => [s, Number(s) === seats ? `${s} people` : s] as const)} />
-      <p className="j-fine">{r.card.trades ? "Each of you sees every call." : `${answersEach(plan.callsPerPeriod, seats)} answers each, every ${every}.`} {ANYONE}</p>
+      <p className="j-fine">{r.card.trades ? "Each of you sees every call." : `${answersEach(plan.callsPerPeriod, seats)} answers each, every ${every}.`} {ANYONE}{back ? " “No gain, no rent” doesn't cover a split." : null}</p>
       <Short reach={doing.busy ? null : reach} trades={Boolean(r.card.trades)} />
       <button type="button" className="btn btn-primary btn-xl" aria-busy={doing.busy} disabled={doing.busy || away || outOfReach(reach)} onClick={() => void doing.run(async (step) => go(splitPath(await startSplit(r, plan, n, seats, step))))}>
         {doing.busy ? <Doing r={doing} or="Starting" /> : away ? "Offline now" : `Start a split, ${pays(each!)} USDC`}

@@ -6,9 +6,9 @@ import { useMemo, useState } from "react";
 import { Copy, Icon } from "../ui/primitives";
 import { CONTRACT_KEYS, D, AVA_BUDGET, PROOF, PROOF_REFUSALS, nameOf, runs, txUrl, type Area, type ProofRow } from "../data/recorded";
 
-const AREAS: (Area | "All")[] = ["All", "Calls", "Rentals", "Splits", "Visits", "Escrow", "Swap", "Plans", "Budget", "Paid calls", "Setup"];
+const AREAS: (Area | "All")[] = ["All", "Calls", "Rentals", "No gain, no rent", "Splits", "Visits", "Escrow", "Swap", "Plans", "Budget", "Paid calls", "Setup"];
 const AREA_WORD: Partial<Record<Area, string>> = { Visits: "Paid by the word", Escrow: "Jobs", Swap: "Swaps", "Paid calls": "Paid per call" };
-const AREA_CONTRACT: Record<Area, string> = { Calls: "record", Rentals: "market", Splits: "split", Visits: "market", Escrow: "escrow", Swap: "intents", Plans: "market", Budget: "budget", "Paid calls": "USDC", Setup: "setup" };
+const AREA_CONTRACT: Record<Area, string> = { Calls: "record", Rentals: "market", "No gain, no rent": "gain", Splits: "split", Visits: "market", Escrow: "escrow", Swap: "intents", Plans: "market", Budget: "budget", "Paid calls": "USDC", Setup: "setup" };
 const PAGE = 12;
 const CONTRACTS: [string, string][] = [...CONTRACT_KEYS.map((k): [string, string] => [k, D.contracts[k].contract]), ["budget", AVA_BUDGET]];
 const ORDER = [...PROOF].sort((a, b) => (a.ledger || 0) - (b.ledger || 0));
@@ -102,7 +102,7 @@ function Ground() {
             <h3>Live on testnet</h3>
             <ul>
               <li>
-                {["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][CONTRACTS.length]} Soroban contracts of ours: {CONTRACTS.map(([k]) => k).join(", ")}
+                {["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][CONTRACTS.length]} Soroban contracts of ours: {CONTRACTS.map(([k]) => k).join(", ")}
               </li>
               <li>Reflector's prices, Soroswap's router and pairs, and the Blend v2 pool. None of them are ours</li>
               <li>Circle testnet USDC. MPP Charge pays with a 402, then a signed transfer</li>
