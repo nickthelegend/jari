@@ -74,6 +74,18 @@ export interface GainRental extends RentalId {
   earned: boolean | null;
 }
 
+/** A rental that is over: who got the rent, and what the calls that counted made and were worth together. */
+export interface GainEnd extends RentalId {
+  earned: boolean;
+  price: bigint;
+  gain: bigint;
+  size: bigint;
+  tx: string;
+  at: number;
+}
+/** If the agent makes no money, the rent can be taken back by this moment at the latest: its last call may run for 12 hours, and has 3 to be opened. */
+export const backBy = (endsAt: number) => endsAt + RECORD.maxHold + RECORD.openFor;
+
 /** Is this call the renter's? One that started before they paid isn't, though it still runs: it doesn't count, and they don't see it. */
 export const inRental = (r: Pick<GainRental, "startsAt" | "endsAt">, c: { startsAt: number }) => c.startsAt >= r.startsAt && c.startsAt < r.endsAt;
 
@@ -177,6 +189,16 @@ export class GainClient extends BaseClient {
       if (!ids.some((i) => i.who === who && i.k === k)) ids.push({ who, k });
     }
     return { ledger: upTo, ids };
+  }
+  /** An agent's rentals that were settled in the last week or so, newest first: the contract keeps no list of them, only the events do. */
+  async ended(a: Pick<AgentRef, "owner" | "n">): Promise<GainEnd[]> {
+    const { events } = await eventsOf(this.chain, this.id, [sv.symbol("gain"), sv.symbol("settle"), sv.address(a.owner), sv.u32(a.n)]);
+    return events
+      .map((e): GainEnd => {
+        const [who, k, earned, price, gain, size] = native(e.value) as [string, number, boolean, unknown, unknown, unknown];
+        return { who, k, earned, price: big(price), gain: big(gain), size: big(size), tx: e.txHash, at: Math.floor(Date.parse(e.ledgerClosedAt) / 1000) };
+      })
+      .reverse();
   }
   /** Where a rental stands now, from the ledger. */
   async standing(r: GainRental, now = nowSecs()): Promise<Standing> {
