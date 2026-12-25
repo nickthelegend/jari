@@ -32,7 +32,7 @@ async function bought(who: string): Promise<string> {
 }
 
 const [{ events }, ended] = await Promise.all([eventsOf(chain, gain.id, [sv.symbol("gain"), sv.symbol("rent"), sv.address(ref.owner), sv.u32(ref.n)]), gain.ended(ref)]);
-const rentals = [];
+const rentals: Record<string, any>[] = [];
 let offer: { secs: string; price: string; floor: string } | undefined;
 for (const e of events) {
   const [who, k, price, floor, start, end] = native(e.value) as [string, number, bigint, bigint, bigint, bigint];
