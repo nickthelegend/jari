@@ -53,9 +53,9 @@ const HELP = `
         --undo               it never arrived: run here again
 `;
 
-/** The folders to serve: the ones named, or this folder if it is an agent, or the ones that come with Jari. */
 /** "2 of 3 seats free", and how old that is if it isn't new; nothing while its owner's server doesn't know. */
 const seatsFree = (s: AgentCard["seats"]) => (seatsLeft(s) === null ? "" : `, ${seatsLeft(s)} of ${s.total} seats free${(s.age ?? 0) > 90 ? ` ${Math.round(s.age! / 60)} min ago` : ""}`);
+/** The folders to serve: the ones named, or this folder if it is an agent, or the ones that come with Jari. */
 const folders = (named: string[]) => (named.length ? named : existsSync("AGENT.md") ? ["."] : existsSync("agents") ? ["agents"] : [resolve(REPO, "agents")]);
 
 async function main() {

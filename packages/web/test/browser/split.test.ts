@@ -46,7 +46,7 @@ async function person(name: string, width = 1440, height = 900): Promise<Page> {
 }
 const press = (p: Page, name: RegExp | string) => p.getByRole("button", { name }).first().click();
 /** The windows in which a visitor has to see where to go without scrolling: a phone, a tablet both ways, a small laptop. */
-const SIZES = [[390, 844], [768, 1024], [1024, 768], [1280, 720]] as const;
+const SIZES = [[390, 844], [768, 1024], [1024, 768], [1280, 720], [1440, 900]] as const;
 /** At the top of the page, `what` is in sight, and above the bar at the foot of a phone. A picture of each window stays in this run's folder. */
 async function inSight(p: Page, what: Locator, name: string) {
   const was = p.viewportSize()!;
