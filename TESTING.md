@@ -116,6 +116,12 @@ the typecheck, over one line in a script, and one live test of the SDK, which re
 typecheck, the web build, the contract tests and the SDK's live suite. All passed. Between the two commits only that script, that test and this file
 changed. Together that is 109 of the 125 live tests; the other 16 were skipped, for the reasons above. Docker was not run.
 
+Later that day the page changed once more: between a call's end and its last price it shows a renter no result yet. A new clean clone of
+[`64e4e95`](https://github.com/nickthelegend/jari/commit/64e4e95) ran all of the above in one go: `pnpm start` from an empty store, the three `verify` commands, the unit
+tests, the typecheck, the web build, the contract tests and all eight live suites passed, 109 tests with the same 16 skipped. The browser
+test was red: another program had the port it was fixed to, and one check read the page before the chain had answered. With the test
+repaired, the same clone passed it at [`7ba5fcd`](https://github.com/nickthelegend/jari/commit/7ba5fcd), 28 of 28. Between the two commits only that test changed.
+
 Another run on that Mac had only Node 22 and git: an empty home folder, no pnpm, no Rust and nobody signed in to GitHub. It followed the
 README at [`a7e9c1f`](https://github.com/nickthelegend/jari/commit/a7e9c1f), from a copy of the repository, which was still private.
 Everything worked but `pnpm test:contracts`, which says that it needs `cargo`. This was a Mac, not a clean Linux machine.
