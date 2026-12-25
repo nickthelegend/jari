@@ -50,7 +50,7 @@ const missing = args.filter((a) => !rentals.some((r) => r.who === a));
 if (missing.length) throw new Error(`no rental of ${id} by ${missing.join(", ")} in the last week`);
 const file = into ?? `runs/gain-page-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
 writeFileSync(`${ROOT}${file}`, `${JSON.stringify({
-  kind: "jari-gain", network: "testnet", at: new Date(rentals[0].startsAt * 1000).toISOString(),
+  kind: "jari-gain", from: "page", network: "testnet", at: new Date(rentals[0].startsAt * 1000).toISOString(),
   note: "Our own new wallets rented an agent with \"No gain, no rent\" on the page. Read from the chain afterwards by scripts/record-page-rentals.ts.",
   contract: gain.id, agent: like.agent, record: ref, offer, rentals,
 }, null, 1)}\n`);

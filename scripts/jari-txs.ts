@@ -44,7 +44,7 @@ export function jariRunTxs(file: string, d: any): JariTx[] {
   for (const x of d.kind === "jari-stake" ? d.paid : []) add("Rentals", `Rental ${x.rental}: a call was missed, and the stake pays the hour back`, x.tx);
   if (d.kind === "jari-gain")
     d.rentals.forEach((r: any, i: number) => {
-      const it = `No gain, no rent, ${d.agent.name}, rental ${i + 1}`;
+      const it = `No gain, no rent, ${d.agent.name}, ${d.from === "page" ? "rented on the page" : "rental"} ${i + 1}`;
       add("Setup", "A new wallet buys test USDC", r.usdc);
       add("No gain, no rent", `${it}: paid, and the rent waits in the contract`, r.rentTx);
       add("No gain, no rent", `${it}: ${r.settled?.earned ? "the calls made money, so the owner gets it" : "no gain, so the renter has it back"}`, r.settled?.tx);
