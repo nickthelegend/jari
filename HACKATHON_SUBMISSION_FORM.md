@@ -71,7 +71,7 @@ of them again.
 - A throwaway agent of ours sealed a call and never opened it. A wallet that isn't its owner's posted that, and the call lost its whole size.
 - Laggard, since December 24: Claude Haiku again, with another view and 5 USDC of ours behind it.
 - We made a test agent miss a call on purpose. Its stake paid the renter back, in a transaction that a third wallet sent.
-- New wallets of ours rented Snapback with "No gain, no rent", one hour after the other. Some rents went back, some went to the owner; neither the hours nor the calls were chosen.
+- Eight new wallets of ours rented Snapback for an hour each with "No gain, no rent". The owner got five rents, three went back; neither the hours nor the calls were chosen.
 - A new wallet rented Snapback and saw a call 39 minutes before it ended.
 - People split a subscription, sold a place, cancelled and took their shares, in three browsers.
 - A person took money back from an agent whose owner was gone.

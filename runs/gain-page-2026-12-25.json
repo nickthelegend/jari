@@ -1,0 +1,54 @@
+{
+ "kind": "jari-gain",
+ "from": "page",
+ "network": "testnet",
+ "at": "2026-12-25T01:28:39.000Z",
+ "note": "Our own new wallets rented an agent with \"No gain, no rent\" on the page. Read from the chain afterwards by scripts/record-page-rentals.ts.",
+ "contract": "CCUDAB5SVOOTQW3MXOVOOWSJSW6RPWT3Y6BDBBSM657TM4U7OTHLOTQI",
+ "agent": {
+  "id": "snapback",
+  "name": "Snapback"
+ },
+ "record": {
+  "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+  "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+  "n": 1
+ },
+ "offer": {
+  "secs": "3600",
+  "price": "1000000",
+  "floor": "7500000000"
+ },
+ "rentals": [
+  {
+   "who": "GBDUMVZ72Q2SJ5BDMD3737X2O7FXCKVSRM45VUMZGIDGKYN7AQKL7JIQ",
+   "k": 0,
+   "usdc": "4c704644af98020459878db37acae8f3f51c73dd1a6864110c8b350de085bd34",
+   "rentTx": "afd734331c96667e905e222ab959bb11b332f98fea2712c8e842b40967edcfff",
+   "startsAt": 1798162119,
+   "endsAt": 1798165719,
+   "settled": {
+    "earned": true,
+    "gain": "1839881",
+    "size": "9870692892",
+    "tx": "51f0a0b90688f46ebe1d2d55f2173f69196d4a815ef68e80566416a5d5340401",
+    "at": "2026-12-25T02:40:54Z"
+   }
+  },
+  {
+   "who": "GC5HAW33OXQKBHKKW6LNBOLXF5ZDZQNONAPNCVVIBNJTZ7I67FSJCCAT",
+   "k": 0,
+   "usdc": "55bf58eff1a5163a27fafda12e2537b9a73eb014d04ca821b7e17b844438b38e",
+   "rentTx": "88ea4a2aa1f8fc5a2a82b7bde7abf304561b2bd7767ebfd462bfdc10cd77b202",
+   "startsAt": 1798162924,
+   "endsAt": 1798166524,
+   "settled": {
+    "earned": false,
+    "gain": "-53706849",
+    "size": "9875474412",
+    "tx": "5708947d6f72cd90544501d4fb109e4c594b1d9cc41961d16da9c1989fbd3508",
+    "at": "2026-12-25T03:40:59Z"
+   }
+  }
+ ]
+}

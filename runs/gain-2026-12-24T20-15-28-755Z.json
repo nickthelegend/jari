@@ -1,0 +1,171 @@
+{
+ "kind": "jari-gain",
+ "network": "testnet",
+ "at": "2026-12-24T20:15:28.755Z",
+ "note": "Recorded by scripts/record-gain.ts: our own new wallets rented an agent with \"No gain, no rent\", one hour each, one after the other. Neither the hours nor the calls were chosen.",
+ "contract": "CCUDAB5SVOOTQW3MXOVOOWSJSW6RPWT3Y6BDBBSM657TM4U7OTHLOTQI",
+ "agent": {
+  "id": "snapback",
+  "name": "Snapback"
+ },
+ "record": {
+  "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+  "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+  "n": 1
+ },
+ "offer": {
+  "secs": "3600",
+  "price": "1000000",
+  "floor": "7500000000"
+ },
+ "before": {
+  "calls": 52,
+  "missed": 0,
+  "through": 0
+ },
+ "rentals": [
+  {
+   "who": "GCVSRJLD5WWO5FFPBED4RFADAFLL7CFVR5TDH4ADAYDMEK3UU5AARQEM",
+   "k": 0,
+   "usdc": "bfabbd451c5c36136471c0f685e26c6963067de7af9e2e2467345d19f9937321",
+   "rentTx": "1ba5a4e848c5245f09520a97099e3494307d601e5d828319cd17af0ec249542f",
+   "startsAt": 1798144824,
+   "endsAt": 1798148424,
+   "calls": [
+    {
+     "index": 53,
+     "startsAt": 1798148400,
+     "endsAt": 1798152000,
+     "seenAt": "2026-12-24T21:31:32.298Z"
+    }
+   ],
+   "settled": {
+    "earned": true,
+    "gain": "110926875",
+    "size": "9867240498",
+    "tx": "7b03438300aed91085adffa47c26f277d6d1b65e476908e000cecc22854cea77",
+    "at": "2026-12-24T22:40:49Z"
+   }
+  },
+  {
+   "who": "GCSPP2B2XCFWIW5NCJSWH6BG3SNGYP5ERLNE7GVHEETTG4MQIZOKJKRR",
+   "k": 0,
+   "usdc": "f890430db801b46dacb36121305b3d6eb74a70d28f5514cad4262b0cfa7a96ca",
+   "rentTx": "dac88e93c7b3a1ac4818b499a46a8fa0c5b28a4ab679dc11e34d5437f369c40e",
+   "startsAt": 1798148454,
+   "endsAt": 1798152054,
+   "calls": [
+    {
+     "index": 54,
+     "startsAt": 1798152000,
+     "endsAt": 1798155600,
+     "seenAt": "2026-12-24T22:31:41.961Z"
+    }
+   ],
+   "settled": {
+    "earned": false,
+    "gain": "-30322731",
+    "size": "9862240307",
+    "tx": "fc5bebd1cad961a004be8f990b7bf9c2c4ee58e934333b70a9d39521930ee027",
+    "at": "2026-12-24T23:40:54Z"
+   }
+  },
+  {
+   "who": "GBMKP7LLPG7MFU2VDKLTZHEK7TSQNL7ZMPDOM5PFBYQN3UTUNWEA3BJA",
+   "k": 0,
+   "usdc": "11451a028bb032c7678604db157ed31ba9129cc106d8179a7046a1646cfe6d40",
+   "rentTx": "00de13e00f80af117d4f8f681c98d1f54dead6a1c6f39573b8ff9eaa9fd1acb7",
+   "startsAt": 1798152069,
+   "endsAt": 1798155669,
+   "calls": [
+    {
+     "index": 55,
+     "startsAt": 1798155600,
+     "endsAt": 1798159200,
+     "seenAt": "2026-12-24T23:31:38.312Z"
+    }
+   ],
+   "settled": {
+    "earned": true,
+    "gain": "3921712",
+    "size": "9873332994",
+    "tx": "34e3395699d43e68e6b3c3dff9b79d18b8e5f16f6d02b6fb21c1308d395d8581",
+    "at": "2026-12-25T00:40:54Z"
+   }
+  },
+  {
+   "who": "GA33GNBVGQHDRBDGH5Q7EODV47HNGJTQRSDONR2FFEZWSY7QV5RZ5ROZ",
+   "k": 0,
+   "usdc": "47995ba688ebcf552651767bbd71f8ceddd236da159fe08d7129c151aeca84fb",
+   "rentTx": "729619ac13496f6ea5f077c41740fb80eeea4ec212be5c612a16cf201872ff07",
+   "startsAt": 1798155689,
+   "endsAt": 1798159289,
+   "calls": [
+    {
+     "index": 56,
+     "startsAt": 1798159200,
+     "endsAt": 1798162800,
+     "seenAt": "2026-12-25T00:31:38.820Z"
+    }
+   ],
+   "settled": {
+    "earned": true,
+    "gain": "47815201",
+    "size": "9870300721",
+    "tx": "16047552244099c5934efd2d36f38b873f03df105393848933cbaf19b5960ab1",
+    "at": "2026-12-25T01:40:54Z"
+   }
+  },
+  {
+   "who": "GD4PLJEX7MSRJP36BDWD6W3WW2HP6J5AFVGVEIQ5EATNQS7FUKUSE6PY",
+   "k": 0,
+   "usdc": "00b4fb041dd27e4aafae8f0096a01ba526dcf5a291505526c5bcaf99ddf6bc94",
+   "rentTx": "7523eb36ed9ef1245f092fb6549ce2bba6c0985032b8ceb8f9e8e8e771031328",
+   "startsAt": 1798159314,
+   "endsAt": 1798162914,
+   "calls": [
+    {
+     "index": 57,
+     "startsAt": 1798162800,
+     "endsAt": 1798166400,
+     "seenAt": "2026-12-25T01:31:40.168Z"
+    }
+   ],
+   "settled": {
+    "earned": true,
+    "gain": "1839881",
+    "size": "9870692892",
+    "tx": "b895ff45dd395100ce65b40b965935eac3ec3c61b30dc30d8fb8daf1eb76067c",
+    "at": "2026-12-25T02:40:49Z"
+   }
+  },
+  {
+   "who": "GCROSTQTT7FTBBGSJXEMSLV5SVC526PI4SEQWNWQTFPFF7XBKWCI4FAC",
+   "k": 0,
+   "usdc": "64c13bf7c22fb2a0a4594c65a85f3709271ccfb47315fec9db1ce3cecb4ee7d6",
+   "rentTx": "b2ae321c0168cdb70826f689ec5e7496a959707f8a536ddf14038784bbe41003",
+   "startsAt": 1798162934,
+   "endsAt": 1798166534,
+   "calls": [
+    {
+     "index": 58,
+     "startsAt": 1798166400,
+     "endsAt": 1798170000,
+     "seenAt": "2026-12-25T02:31:41.520Z"
+    }
+   ],
+   "settled": {
+    "earned": false,
+    "gain": "-53706849",
+    "size": "9875474412",
+    "tx": "acc8b8978597a45f167efe8ace2f736ee15f2563ab77170f0fe643ea62c11be4",
+    "at": "2026-12-25T03:41:04Z"
+   }
+  }
+ ],
+ "after": {
+  "calls": 60,
+  "missed": 0,
+  "through": 8
+ }
+}
