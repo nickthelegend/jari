@@ -91,24 +91,18 @@ describe("errors come back named", () => {
   });
 });
 
-describe("Horizon and events", () => {
+describe("Horizon", () => {
   it("strict-send quote: best path, raw body and its sha256", async () => {
     const q = await strictSendQuote({ code: TESTNET.usdc.code, issuer: TESTNET.usdc.issuer }, toUnits("1"), "native");
     expect(q.destAmount).toBeGreaterThan(0n);
     expect(q.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.parse(q.raw)._embedded.records.length).toBe(q.paths);
   });
-  it("readEvents decodes the intents contract's swap events", async () => {
-    const evs = await readEvents(p.chain, [p.intents.id], dep.contracts.intents.deployLedger, { names: ["swap.post", "swap.bid", "swap.settled"] });
-    const zero = evs.filter((e) => e.fields.id === 0n);
-    expect(zero.map((e) => e.name)).toEqual(["swap.post", "swap.bid", "swap.bid", "swap.settled"]);
-    // the hero swap was posted through budget v1, retired since (see deployments/testnet.json retired[0])
-    expect(zero[0].fields.user).toBe((dep as any).retired[0].contract);
-  });
 });
 
 describe("a real transaction signed through a V2 auth entry", () => {
   const [sender, owner] = [Keypair.random(), Keypair.random()];
+  let funded: { hash: string; ledger: number } | undefined;
   beforeAll(async () => {
     await Promise.all([sender, owner].map((k) => ensureFunded(p.chain, k.publicKey())));
     await buyUsdc(p.chain, owner, toUnits(1));
@@ -122,7 +116,17 @@ describe("a real transaction signed through a V2 auth entry", () => {
     for (let i = 0; !h && i < 20; i++) h = await new Promise((next) => setTimeout(next, 1000)).then(() => horizonTx(r.hash)); // it can be a ledger behind
     expect(h?.successful).toBe(true);
     expect(h?.ledger).toBe(r.ledger);
+    funded = r;
   }, 90_000);
+  // the public server forgets an event after a week, so this reads the one that the payment above has just made
+  it("readEvents finds the event of that payment and decodes it", async () => {
+    const { hash, ledger } = funded!;
+    const paid = async () => (await readEvents(p.chain, [p.budget().id], ledger, { names: ["budget.fund"] })).filter((e) => e.txHash === hash);
+    let evs = await paid();
+    for (let i = 0; !evs.length && i < 20; i++) evs = await new Promise((next) => setTimeout(next, 1000)).then(paid);
+    expect(evs).toHaveLength(1);
+    expect(evs[0]).toMatchObject({ name: "budget.fund", contract: p.budget().id, ledger, fields: { from: owner.publicKey(), amount: 1n } });
+  }, 60_000);
   it("without the owner's signature it fails loudly before sending", async () => {
     await expect(p.chain.submit(sender, p.budget().op("fund", [ownerAddr(owner), amount(1n)]), { label: "fund" })).rejects.toThrow(`needs a signature from ${owner.publicKey()}`);
   });
