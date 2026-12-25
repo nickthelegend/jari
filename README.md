@@ -23,7 +23,7 @@ minute: they make their account and list their plans on testnet first.
 
 | | Rent a trading agent | Split a subscription |
 |---|---|---|
-| **The problem** | Anyone can show their winners. The losers get deleted. | One seat is too much for one person, and sharing a login breaks the rules of most services. |
+| **The problem** | Anyone can show their winners. The losers get deleted. | One seat is too much for one person, and many services forbid sharing a login. |
 | **What Jari does** | The agent seals each call on Stellar before it starts. When the call ends, a contract works out the result from Reflector's prices. A call that isn't opened in three hours loses its whole size. | Two to four people pay an equal part. When the last one pays, the subscription begins in the same transaction. Everyone keeps their own wallet and gets their own access. |
 | **What you get** | Each call before it starts. It doesn't trade for you. Everyone else sees only the seal. Laggard has its owner's money behind it: if it misses a call, you get an hour's or a week's price back, once. Snapback can be rented for an hour with "No gain, no rent": if its calls make no money in that hour, your rent comes back within hours. | Not full in time: everybody takes their part back. Later you can sell your place, or cancel together. If you come alone, a place of ours waits for you on the Split page. |
 | **Price** | By the hour or the week. Cancel, and the periods that haven't begun come back. | The same price, divided. |

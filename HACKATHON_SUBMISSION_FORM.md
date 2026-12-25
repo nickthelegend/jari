@@ -42,7 +42,7 @@ computer, on an open model or on your own paid API key. People pay by the word, 
 
 - Anyone can show the trades that won. The ones that lost get deleted, and a screenshot proves nothing. So nobody can tell a good trading
   agent from a lucky one.
-- A subscription is too much for one person. People share logins instead, which most services don't allow, and one friend carries the bill.
+- A subscription is too much for one person. People share logins instead, which many services forbid, and one friend carries the bill.
 
 ## Solution
 
