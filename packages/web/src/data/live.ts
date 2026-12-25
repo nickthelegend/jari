@@ -10,6 +10,12 @@ import { keepReading } from "./traders";
 const seen = new Map<string, PriceMark[]>();
 export const worth = (c: Pick<CallMessage, "size" | "up">, marks: PriceMark[]) => (marks.length ? (Number(outcome(BigInt(c.size), c.up, marks[0].price, marks.at(-1)!.price)) / Number(c.size)) * 100 : null);
 
+/** What to show of a call now. Once it is over only the price at its end counts: an earlier one would stand there as a result it isn't. */
+export function standing(c: Pick<CallMessage, "size" | "up" | "endsAt">, marks: PriceMark[], now: number): { price: bigint | null; pct: number | null } {
+  const last = marks.at(-1);
+  return !last || (now >= c.endsAt && last.at !== c.endsAt) ? { price: null, pct: null } : { price: last.price, pct: worth(c, marks) };
+}
+
 /** Oldest first. The first one is the price it started at; empty until Reflector has written that. */
 export function useMarks(c: CallMessage): PriceMark[] {
   const key = `${c.coin}/${c.startsAt}/${c.endsAt}`;

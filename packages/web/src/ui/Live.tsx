@@ -7,7 +7,7 @@ import { signed } from "./Curve";
 import { Icon, TxLink } from "./primitives";
 import { show } from "./Run";
 import { clock, when } from "../data/format";
-import { useMarks, useNotices, worth } from "../data/live";
+import { standing, useMarks, useNotices } from "../data/live";
 import { paidAt } from "../data/seat";
 import type { Trader } from "../data/traders";
 
@@ -61,7 +61,7 @@ function Path({ c, marks }: { c: CallMessage; marks: PriceMark[] }) {
 function Running({ c, now }: { c: CallMessage; now: number }) {
   const marks = useMarks(c);
   const reduce = useReducedMotion();
-  const pct = worth(c, marks);
+  const last = standing(c, marks, now);
   const [began, over] = [now >= c.startsAt, now >= c.endsAt];
   return (
     <motion.section className="t-live" data-mine="" aria-label="The call you rented" initial={reduce ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 280, damping: 30 }}>
@@ -84,11 +84,11 @@ function Running({ c, now }: { c: CallMessage; now: number }) {
             </div>
             <div>
               <dt>{over ? "At the end" : "Now"}</dt>
-              <dd>{marks.length ? price(usd(marks.at(-1)!.price)) : "…"}</dd>
+              <dd>{last.price === null ? "…" : price(usd(last.price))}</dd>
             </div>
             <div>
               <dt>{over ? "Result" : "So far"}, on 10%, after costs</dt>
-              <dd>{pct === null ? "…" : signed(pct)}</dd>
+              <dd>{last.pct === null ? "…" : signed(last.pct)}</dd>
             </div>
           </dl>
         </>

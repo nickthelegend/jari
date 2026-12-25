@@ -32,7 +32,7 @@ file says how and at which ledger).
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale; what the page keeps of a purchase between two tries; when "No gain, no rent" is shown, and that a next call is only named if it still belongs to the rental | `pnpm --filter @jari/web test` | nothing | **16/16** |
+| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale; what the page keeps of a purchase between two tries; no result between a call's end and its last price; when "No gain, no rent" is shown, and that a next call is only named if it still belongs to the rental | `pnpm --filter @jari/web test` | nothing | **20/20** |
 | `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet, our agents running: one test needs a finished call of the last day | **48/48**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
 | `@jari/web` live: "Try again" on a split, a limit and a rental. The first try is dropped at the worst moments, and the ledger shows one payment | `pnpm --filter @jari/web test:testnet` | testnet | **11/11** |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
@@ -50,7 +50,7 @@ Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live sui
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the seven unit suites (**377** tests). `pnpm test:testnet` runs the eight live
+`pnpm test` builds the workspace packages, then runs the seven unit suites (**381** tests). `pnpm test:testnet` runs the eight live
 suites one after the other, goes on when one fails, and says at the end which did. Of its **125** tests, 16 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (8).
 
