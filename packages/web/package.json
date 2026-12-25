@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run test/unit",
     "test:testnet": "vitest run test/testnet",
-    "test:browser": "vitest run test/browser --bail 1"
+    "test:browser": "vitest run test/browser --no-file-parallelism --bail 1"
   },
   "dependencies": {
     "@fontsource/monaspace-xenon": "^5.3.1",

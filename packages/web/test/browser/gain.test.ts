@@ -38,8 +38,11 @@ const offered = () => page.getByText("your rent comes back.").waitFor({ timeout:
 beforeAll(async () => {
   const web = resolve(ROOT, "packages/web");
   const vite = resolve(web, "node_modules/vite/bin/vite.js");
-  const start = (args: string[]) => spawn(process.execPath, [vite, ...args], { cwd: web, env: { ...process.env, VITE_JARI_API: "off", VITE_JARI_NODE: "off" }, stdio: "ignore" });
-  await new Promise<void>((ok, no) => start(["build", "--outDir", join(dir, "web")]).once("exit", (c) => (c === 0 ? ok() : no(new Error("the page doesn't build")))));
+  const start = (args: string[]) => spawn(process.execPath, [vite, ...args], { cwd: web, env: { ...process.env, VITE_JARI_API: "off", VITE_JARI_NODE: "off" }, stdio: ["ignore", "pipe", "pipe"] });
+  const built = start(["build", "--outDir", join(dir, "web"), "--logLevel", "error"]);
+  let log = "";
+  for (const s of [built.stdout!, built.stderr!]) s.on("data", (x) => (log += x));
+  await new Promise<void>((ok, no) => built.once("exit", (c, signal) => (c === 0 ? ok() : no(new Error(`the page doesn't build (${signal ?? c})\n${log.slice(-3000)}`)))));
   site = start(["preview", "--outDir", join(dir, "web"), "--port", String(PORT), "--strictPort"]);
   browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
   page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
