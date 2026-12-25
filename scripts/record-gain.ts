@@ -102,14 +102,21 @@ say(`${card.name}, ${fromUnits(offer.price)} USDC for an hour. ${start.counts.ca
 /** Only in memory: after a restart the calls of that one rental stay unseen, and nothing else is lost. */
 let me: { key: Keypair; rental: GainRental; of: Rented } | null = null;
 
+/** A wallet whose rent was refused is kept for the next try. */
+let ready: { key: Keypair; usdc: string } | null = null;
+
 async function rent() {
-  const key = Keypair.random();
-  await ensureFunded(chain, key.publicKey());
-  const usdc = await buyUsdc(chain, key, toUnits(1));
+  if (!ready) {
+    const key = Keypair.random();
+    await ensureFunded(chain, key.publicKey());
+    ready = { key, usdc: (await buyUsdc(chain, key, toUnits(1))).hash };
+  }
+  const { key, usdc } = ready;
   // a call that may have gone past the contract holds new rentals up, for ten minutes at the most
   const tx = await gain!.rent(key, { owner: ref.owner, n: ref.n, offer: offer! });
+  ready = null;
   const rental = (await gain!.rental({ who: key.publicKey(), k: tx.returnValue }))!;
-  const of: Rented = { who: rental.who, k: rental.k, usdc: usdc.hash, rentTx: tx.hash, startsAt: rental.startsAt, endsAt: rental.endsAt, calls: [] };
+  const of: Rented = { who: rental.who, k: rental.k, usdc, rentTx: tx.hash, startsAt: rental.startsAt, endsAt: rental.endsAt, calls: [] };
   run.rentals.push(of);
   me = { key, rental, of };
   save();
