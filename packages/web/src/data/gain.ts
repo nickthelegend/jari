@@ -39,6 +39,8 @@ const every = (ms: number, job: () => unknown) => {
 
 // ---------------------------------------------------------------- who offers it
 const wanted = new Map<string, Ref>();
+/** A ledger that doesn't answer is asked again and again, for up to a minute. Nobody should wait that long in front of an empty box. */
+const PATIENCE = 8_000;
 let reading: Promise<void> | null = null;
 /** All that are on the page, in one question. */
 const readAgents = (): Promise<void> => {
@@ -56,9 +58,12 @@ export function useGain(ref: Ref | null | undefined): GainAgent | null | undefin
   useEffect(() => {
     if (!ref || !P.gain) return;
     wanted.set(key, ref);
-    const first = setTimeout(() => void readAgents(), 50); // the tiles of one page ask in the same moment
+    // the tiles of one page ask in the same moment; one that comes while an older question is under way asks right after it
+    const first = setTimeout(() => void readAgents().then(() => void (state.agents[key] === undefined && readAgents())), 50);
+    // until then it can be rented the other way
+    const late = setTimeout(() => state.agents[key] === undefined && set({ agents: { ...state.agents, [key]: null } }), PATIENCE);
     const stop = every(15_000, readAgents);
-    return () => (clearTimeout(first), stop());
+    return () => (clearTimeout(first), clearTimeout(late), stop());
   }, [key]);
   return P.gain ? (ref ? agents[key] : undefined) : null;
 }
@@ -75,28 +80,35 @@ export const nextIn = (r: Pick<GainRental, "startsAt" | "endsAt">, trades: Pick<
 };
 
 // ---------------------------------------------------------------- this visitor's own
-export async function refreshGains() {
-  if (!P.gain) return;
+let turn = 0;
+/** Always a new question. Its answer comes back too: the page itself may already have a newer one. */
+export async function refreshGains(): Promise<Mine[]> {
+  if (!P.gain) return [];
+  const my = ++turn;
   const all = (await P.gain.mine(wallet().publicKey())).slice(-8);
-  set({
-    mine: await Promise.all(
-      all.map(async (rental): Promise<Mine> => {
-        if (rental.earned !== null) return { rental, now: null, waits: null };
-        const a = await P.gain!.agent(rental);
-        if (!a) return { rental, now: null, waits: null };
-        const calls = await P.gain!.calls(rental, Math.max(0, Math.min(a.done, rental.from - 1)), a.made);
-        const open = calls.filter((c) => c.place >= a.done && c.startsAt < rental.endsAt);
-        return { rental, now: standing(rental, a, calls), waits: open.length ? Math.max(...open.map((c) => c.endsAt)) : null };
-      }),
-    ),
-  });
+  const mine = await Promise.all(
+    all.map(async (rental): Promise<Mine> => {
+      if (rental.earned !== null) return { rental, now: null, waits: null };
+      const a = await P.gain!.agent(rental);
+      if (!a) return { rental, now: null, waits: null };
+      const calls = await P.gain!.calls(rental, Math.max(0, Math.min(a.done, rental.from - 1)), a.made);
+      const open = calls.filter((c) => c.place >= a.done && c.startsAt < rental.endsAt);
+      return { rental, now: standing(rental, a, calls), waits: open.length ? Math.max(...open.map((c) => c.endsAt)) : null };
+    }),
+  );
+  // one that was asked before a payment and answers after it mustn't bring the old state back
+  if (my === turn) set({ mine });
+  return mine;
 }
+let looking: Promise<unknown> | null = null;
+/** For everything that only looks: the tiles of one page and the clock share the question that is under way, or was answered just now. */
+const look = () => (looking ??= refreshGains().catch(() => {}).finally(() => setTimeout(() => (looking = null), 3000)));
 /** Newest first. `ref`: only those of one agent. */
 export function useGains(ref?: Ref | null): Mine[] {
   const { mine } = useStore();
   const open = mine.some((m) => m.rental.earned === null);
-  useEffect(() => void refreshGains().catch(() => {}), []);
-  useEffect(() => (open ? every(15_000, () => refreshGains().catch(() => {})) : undefined), [open]);
+  useEffect(() => void look(), []);
+  useEffect(() => (open ? every(15_000, look) : undefined), [open]);
   return mine.filter((m) => !ref || same(m.rental, ref)).reverse();
 }
 export const runs = (m: Mine, now = nowSecs()) => now < m.rental.endsAt;
@@ -114,8 +126,7 @@ export async function rentWithOffer(r: AgentRow, ref: Ref, offer: Offer, step: (
       await readyWallet(offer.price, step);
       await stillOnline(r);
       // it is theirs already: an earlier press went through, and this page hadn't heard
-      await refreshGains();
-      if (state.mine.some((m) => same(m.rental, ref) && runs(m))) return { hash: "" };
+      if ((await refreshGains()).some((m) => same(m.rental, ref) && runs(m))) return { hash: "" };
     },
     pay: async (terms) => {
       step({ id: "seat", note: "Renting it" });

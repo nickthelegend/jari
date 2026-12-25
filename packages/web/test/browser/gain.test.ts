@@ -9,7 +9,8 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { backBy, connect, readAgent, toUnits, type AgentRef } from "@jari/sdk";
-import { chromium, type Browser, type Page } from "playwright-core";
+import { StrKey } from "@stellar/stellar-sdk";
+import { chromium, type Browser, type Page, type Route } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { D } from "../../src/data/recorded";
 
@@ -121,6 +122,52 @@ describe("No gain, no rent", { timeout: 90_000 }, () => {
     }
     // the contract's word, worked out again: above zero and enough of it bet, or it went back
     for (const { settled: r, floor } of mine) if (r) expect(r.earned, r.tx).toBe(BigInt(r.gain) > 0n && BigInt(r.size) >= floor);
+  });
+
+  /** The page in a browser of its own. `asked` is called with every question about the offer's contract. */
+  async function visitor(path: string, asked: (route: Route) => unknown) {
+    const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    p.on("pageerror", (e) => broken.push(e.message));
+    const id = Buffer.from(StrKey.decodeContract(gain.id));
+    await p.route("**/*", (route) => {
+      const q = route.request().method() === "POST" ? route.request().postData() ?? "" : "";
+      const keys: string[] = q.includes("getLedgerEntries") ? (JSON.parse(q).params.keys ?? []) : [];
+      return keys.some((k) => Buffer.from(k, "base64").includes(id)) ? asked(route) : route.continue();
+    });
+    await p.goto(`http://localhost:${PORT}${path}`);
+    return p;
+  }
+
+  it("can be rented the other way after eight seconds, when nobody answers what it offers", async () => {
+    let since = 0;
+    const p = await visitor(`/traders/${ref.owner}/${saved[0].agent.id}`, () => void (since ||= Date.now())); // the question stays open for good
+    await p.getByRole("button", { name: /^Rent, / }).waitFor({ timeout: 30_000 });
+    expect(await p.locator(".t-side").innerText()).not.toContain("comes back.");
+    expect(await p.locator(".g-wait").count()).toBe(0);
+    expect(Date.now() - since).toBeLessThan(10_000);
+    await p.context().close();
+  });
+
+  it("doesn't change the card under a finger when the answer comes late, and one press leads to the offer", async () => {
+    let answer = false;
+    const p = await visitor(`/traders/${ref.owner}/${saved[0].agent.id}`, (route) => (answer ? route.continue() : route.abort()));
+    await p.getByText("USDC / week").waitFor({ timeout: 40_000 });
+    answer = true;
+    const way = p.getByRole("button", { name: /^No gain, no rent/ });
+    await way.waitFor({ timeout: 40_000 });
+    expect(await p.locator(".t-side").innerText()).toContain("USDC / week");
+    await way.click();
+    await p.getByText("your rent comes back.").waitFor();
+    await p.context().close();
+  });
+
+  it("the list of agents asks once what they offer, and once for the visitor's own rentals", async () => {
+    const asked: number[] = []; // how many entries each question was about
+    const p = await visitor("/traders", (route) => (asked.push(JSON.parse(route.request().postData()!).params.keys.length), route.continue()));
+    await p.locator(".g-tag").first().waitFor({ timeout: 40_000 });
+    await p.waitForTimeout(2000);
+    expect(asked.length, `questions about ${asked.join(", ")} entries`).toBeLessThanOrEqual(2);
+    await p.context().close();
   });
 
   it("the page broke nowhere", () => expect(broken).toEqual([]));

@@ -270,7 +270,10 @@ function Rent({ t, list, now }: { t: Trader; list: List | null; now: number }) {
   const gain = useGain(t.ref);
   const trades = row?.card.trades;
   const back = offersIt(gain, trades);
-  const terms = useTerms(true, back ? "hour" : "week");
+  // the offer was read after the other card stood there already: then that one stays, and a press leads to the offer
+  const [late, setLate] = useState(false);
+  useEffect(() => void (gain === null && setLate(true)), [gain]);
+  const terms = useTerms(true, back && !late ? "hour" : "week");
   const [plain, setPlain] = useState(false);
   // both cards need them, and whichever stands first is not always the same one
   const plans = row?.card.plans.map((p) => p.id).join() ?? "";
@@ -289,13 +292,13 @@ function Rent({ t, list, now }: { t: Trader; list: List | null; now: number }) {
     return (
       <>
         <section className="j-seat" aria-label="Rent it">
-          {offer && !plain ? (
+          {offer && !plain && !late ? (
             <OfferCard t={t} offer={offer} terms={terms} list={list} first={ready ? null : nextCall(trades!, now)} now={now} without={() => setPlain(true)} />
           ) : (
             <TakeSeat r={row} terms={terms} />
           )}
-          {other && !(offer && !plain) ? (
-            <button type="button" className="g-other" onClick={() => (setPlain(false), terms.setEvery("hour"), terms.setN(other.secs / 3600))}>
+          {other && !(offer && !plain && !late) ? (
+            <button type="button" className="g-other" onClick={() => (setPlain(false), setLate(false), terms.setEvery("hour"), terms.setN(other.secs / 3600))}>
               {NO_GAIN}, for {other.secs === 3600 ? "1 hour" : `${other.secs / 3600} hours`}
             </button>
           ) : null}

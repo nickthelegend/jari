@@ -233,7 +233,7 @@ html:has(.t-page) { --ground: #0d0d0d; }
 .g-deal dd { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 560; font-variant-numeric: tabular-nums; }
 .t-side .j-terms > .j-seats { color: var(--ink-2); }
 .j-most + .g-other { margin-top: -6px; }
-.g-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 44px; padding: 0 4px; }
+.g-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; min-height: 44px; padding: 0 4px; }
 .g-foot .j-most span { margin: 0; }
 .g-foot .g-other { padding: 0; }
 .g-other { justify-self: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }

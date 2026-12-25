@@ -15,8 +15,8 @@ import type { List, Trader } from "../data/traders";
 import { HowLong, Most, Short, plainRule, type Terms } from "../routes/Agent";
 
 export const NO_GAIN = "No gain, no rent";
-/** Of the made-up account: "−3.03 of 10,000". */
-const made = (gain: bigint) => `${gain > 0n ? "+" : ""}${usd(gain, 2)} of ${units(RECORD.account, 0)}`;
+/** Of the made-up account: "−3.03 on a pretend 10,000". */
+const made = (gain: bigint) => `${gain > 0n ? "+" : ""}${usd(gain, 2)} on a pretend ${units(RECORD.account, 0)}`;
 
 /** How much of its account it has put on one call so far. That is what a lucky agent would raise. */
 function bets(list: List | null): string {
