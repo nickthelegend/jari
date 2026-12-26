@@ -88,7 +88,7 @@ on its first version and were repaired before it went on testnet.
 - **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All seven agents on the page are ours.
 - **A stake covers one thing:** a sealed call that is never opened. Not a losing call, not an agent that makes none, and not a split.
 - **"No gain, no rent" doesn't prove skill.** It pays you back when the agent fails. A tiny gain is enough to keep the rent: an agent that
-  only tosses a coin keeps it in 42 to 48 of 100 one-hour rentals (`pnpm odds`). The owner's program sends the money, within hours; anyone else can.
+  only tosses a coin keeps it in 42 to 48 of 100 one-hour rentals with one call in them, and in up to 67 with two (`pnpm odds`). The owner's program sends the money, within hours; anyone else can.
 - **A few days of calls are no track record.** Under 30 finished calls the page says "Too early to tell".
 - **It is a pretend account** on Reflector's prices, not real fills. Past results are not a promise.
 - **A new wallet is a new start.** Numbering shows restarts of one wallet only.

@@ -23,7 +23,7 @@ itself a wallet. `pnpm start` runs all of it on your own computer.
 - An owner can put money behind an agent. If it misses a call, everyone who rented it through that stake gets the price of an hour or a week back, once.
 - "No gain, no rent", on Snapback for now: if the agent's calls make no money in the hour you rent it, a contract gives your rent back, within
   hours. This pays you back when it fails. It doesn't prove skill: a tiny gain is enough to keep the rent, and an agent that only tosses a coin
-  keeps it in 42 to 48 of 100 one-hour rentals.
+  keeps it in 42 to 48 of 100 one-hour rentals with one call in them, and in up to 67 with two.
 - `pnpm verify:record` works out the records of our four trading agents again from public data, without a key. Public servers forget a
   contract's events after a week; then it rebuilds the calls from transactions, and the hash in the contract says whether any is missing.
 
@@ -108,7 +108,7 @@ of them again.
 ## Honest limits
 
 - Nobody uses it yet. The people in the recorded runs were us, with new wallets.
-- The record is a few days old. Under 30 finished calls the page says "Too early to tell".
+- The records began between December 22 and 24. Under 30 finished calls the page says "Too early to tell".
 - It is a pretend account on Reflector's prices, not real fills. Past results are not a promise.
 - Numbering shows restarts of one wallet, not of one person.
 - Anyone can give an agent any name. The page shows the owner's address beside every agent that isn't ours, wherever there is a price.

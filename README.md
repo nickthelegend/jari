@@ -66,7 +66,7 @@ Each of these pages has its own list. Read them before you trust anything here:
 - **A name is easy to copy.** So the page shows the owner's address beside every agent that isn't ours, wherever there is a price.
 - **It is a pretend account.** Results use Reflector's prices, not real fills. Past results are not a promise.
 - **"No gain, no rent" doesn't prove skill.** It pays you back when the agent fails. A tiny gain is enough to keep your rent: an agent
-  that only tosses a coin keeps it in [42 to 48 of 100](packages/contracts/gain/README.md#what-makes-money-means) one-hour rentals. It doesn't cover a split.
+  that only tosses a coin keeps it in [42 to 48 of 100](packages/contracts/gain/README.md#what-makes-money-means) one-hour rentals with one call in them, and in up to 67 with two. It doesn't cover a split.
 - **A provider can answer badly.** Once a period of a subscription has begun, its owner can claim it. Nothing on chain says how
   good the answers were.
 
