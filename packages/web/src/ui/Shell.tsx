@@ -1,4 +1,4 @@
-/** App shell: a floating island nav (logo, three links with a gliding pill, the wallet), a tab bar on a phone, route fade and the footer. */
+/** App shell: a floating island nav (the name, the links with a gliding pill, the wallet), a tab bar on a phone, route fade and the footer. */
 import { useEffect } from "react";
 import { Link, NavLink, useLocation, useOutlet } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
@@ -12,33 +12,11 @@ const LINKS = [
   ["/my-agent", "My agent"],
 ] as const;
 
-/** The mark: a porcelain tile with a seat carved in it, seen from the front. */
-export function Mark({ size = 34 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo-mark">
-      <defs>
-        <linearGradient id="pm-face" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fffffd" />
-          <stop offset="1" stopColor="#c4c4c4" />
-        </linearGradient>
-      </defs>
-      <rect x="3" y="5" width="58" height="56" rx="17" fill="#262626" />
-      <rect x="3" y="3" width="58" height="55" rx="17" fill="url(#pm-face)" />
-      <path d="M15 27.5C15 18.4 21.6 13 32 13s17 5.4 17 14.5V31a6 6 0 0 1-6 6H21a6 6 0 0 1-6-6z" fill="#020202" />
-      <path d="M22 26.5c0-4.3 3.6-7 10-7s10 2.7 10 7V30H22z" fill="#f3f3f1" />
-      <path d="M32 37v8M22.5 47.5h19" stroke="#020202" strokeWidth="4.5" strokeLinecap="round" />
-    </svg>
-  );
-}
-
+/** The name is the logo. The chair on its tile stands alone where there is no room for a word: the browser tab, an app icon. */
 export function Logo() {
   return (
     <Link to="/" className="logo" aria-label="Jari home">
-      <Mark />
-      <span className="logo-word">Jari</span>
-      <span className="logo-ko" lang="ko">
-        자리
-      </span>
+      Jari
     </Link>
   );
 }
