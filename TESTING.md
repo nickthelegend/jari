@@ -59,8 +59,8 @@ nothing came: no request had a time limit. The relay test (`packages/sdk/test/te
 to itself. A split is still paid, once: with any one answer missing, pressed twice at once, after a minute and a half without the
 ledger, and when the payment was never sent. The page's own functions have the same test in `packages/web/test/testnet`.
 
-**GitHub Actions doesn't run while this repository is private.** CI was last green on Dec 22, at
-[`4fccdbf`](https://github.com/nickthelegend/jari/commit/4fccdbf); what is newer was run on our Mac. When it runs,
+**On GitHub's machines** CI passed on Dec 29 2026, at [`ca8b99e`](https://github.com/nickthelegend/jari/commit/ca8b99e). While the repository was private
+it didn't run, so the numbers from Dec 23 to 28 are from our Mac.
 [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build on every push, and
 builds the container, starts it and asks it for the app and its workers. It has no keys, so most live suites run by hand. Without a
 key it can do these: [three people split a trading agent in Chrome](.github/workflows/browser.yml), [the agents in their two

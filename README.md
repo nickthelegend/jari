@@ -159,8 +159,8 @@ pnpm test             # the unit tests, no network
 pnpm test:contracts   # the contract tests; needs Rust: https://rustup.rs
 ```
 
-GitHub Actions did all of this on a clean machine on Dec 22, from this README alone
-([fresh-clone.yml](.github/workflows/fresh-clone.yml)). It doesn't run while this repository is private.
+GitHub Actions did all of this on a clean machine on Dec 29, from this README alone
+([fresh-clone.yml](.github/workflows/fresh-clone.yml)), at [`ca8b99e`](https://github.com/nickthelegend/jari/commit/ca8b99e).
 
 The counts, and how each number was made, are in [TESTING.md](TESTING.md). For judges: [JUDGES.md](JUDGES.md).
 

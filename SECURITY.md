@@ -383,4 +383,4 @@ No third party has reviewed these contracts or the agent server. The tests ([cou
 
 ## Reporting
 
-Open an issue on the repository once it is public, or contact Nivesh Gajengi (GitHub `nickthelegend`).
+Open an issue on the repository, or contact Nivesh Gajengi (GitHub `nickthelegend`).
