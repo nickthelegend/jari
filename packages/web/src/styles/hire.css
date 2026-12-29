@@ -222,7 +222,7 @@
 @media (max-width: 1099px) { .hd-done ul { overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--margin)); padding: 20px var(--margin) 40px; } .hd-done li { flex: none; } }
 @media (max-width: 767px) {
   .app-page { padding-top: 6px; }
-  .hd { min-height: calc(100svh - var(--nav-h) - 54px); }
+  .hd { min-height: calc(100svh - var(--nav-h) - 54px); padding-bottom: 64px; }
   .hd-top { padding-top: 18px; min-height: 0; }
   .hd-top:has([aria-expanded="true"]) { z-index: 50; }
   .say { --t: 34px; gap: 8px 0.24em; }
@@ -284,7 +284,8 @@
   .ct-imp .imp { font-size: 58px; border-width: 6px; padding: 6px 20px 9px; }
   .ct-imp .imp-fail { font-size: 50px; }
 
-  .hd-act { position: fixed; z-index: 30; grid-template-columns: 1fr auto; padding: 26px 14px calc(6px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--ground) 34%); }
+  /* the menu stands at the bottom of the screen: the button and the fee stand above it */
+  .hd-act { position: fixed; z-index: 30; grid-template-columns: 1fr auto; padding: 26px 14px calc(70px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--ground) 24%); }
   .hd-btns { grid-column: 1 / -1; grid-row: 1; gap: 10px; }
   .hd-btns .btn-xl { flex: 1; min-width: 0; min-height: 62px; padding: 0 20px; font-size: 20px; }
   .hd-btns .btn-outline { flex: none; }
@@ -292,7 +293,9 @@
   .hd-money { grid-column: 2; grid-row: 2; gap: 0 14px; margin: 0; padding: 0; background: none; }
   .hd-problem ~ .hd-trail, .hd-problem ~ .hd-money { grid-row: 3; }
   .hd:not([data-phase="draft"]) .hd-wallet { display: none; }
-  .hd-done { padding-top: 40px; padding-bottom: 130px; }
+  .hd-trouble { bottom: 176px; }
+  .hd-done { padding-top: 40px; padding-bottom: 60px; }
+  body:has(.hd-act):has(.j-tabs) footer { padding-bottom: 200px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ct *, .ct { transition: none !important; animation: none !important; }
