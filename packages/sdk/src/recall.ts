@@ -12,17 +12,9 @@
 import { BondClient } from "./bond.js";
 import { StrKey, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { sha256Hex } from "./horizon.js";
-import { RECORD, REFLECTOR_TESTNET, eventKey, foldEvents, listOf, readAgent, readCalls, startOf, toCalls, wholeFrom, type AgentRecord, type AgentRef, type CallList, type SavedEvent } from "./record.js";
+import { RECORD, REFLECTOR_TESTNET, eventKey, foldEvents, listOf, outcome, readAgent, readCalls, startOf, toCalls, wholeFrom, type AgentRecord, type AgentRef, type CallList, type SavedEvent } from "./record.js";
 import { sv } from "./scval.js";
 import { patient, type Chain } from "./tx.js";
-
-/** What a call is worth after costs, by the contract's rule: every part rounded against the agent, never less than minus its size. */
-export function outcome(size: bigint, up: boolean, from: bigint, to: bigint): bigint {
-  const x = size * (up ? to - from : from - to);
-  const gain = x >= 0n ? x / from : -((-x + from - 1n) / from);
-  const net = gain - (size + RECORD.cost - 1n) / RECORD.cost;
-  return net < -size ? -size : net;
-}
 
 const secs = (t: string) => Date.parse(t) / 1000;
 /** Every record behind a Horizon address, oldest first, 200 at a time. `after`: from this ledger on. */

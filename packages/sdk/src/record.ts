@@ -100,6 +100,8 @@ export interface Call extends SealedCall {
   /** After costs. A missed call loses its whole size. */
   result?: bigint;
   resultPct?: number;
+  /** What the other direction would have made, after the same costs. Only for a call with two prices. */
+  flipped?: bigint;
   /** The account after it. */
   account?: bigint;
   /** The transaction that opened it, or posted it as missed. */
@@ -256,6 +258,14 @@ export async function eventsOf(chain: Chain, contract: string, topics: (xdr.ScVa
 /** A cursor starts with ledger << 32. */
 const ledgerOf = (cursor: string) => Number(BigInt(cursor.split("-")[0]) >> 32n);
 
+/** What a call is worth after costs, by the contract's rule: every part rounded against the agent, never less than minus its size. */
+export function outcome(size: bigint, up: boolean, from: bigint, to: bigint): bigint {
+  const x = size * (up ? to - from : from - to);
+  const gain = x >= 0n ? x / from : -((-x + from - 1n) / from);
+  const net = gain - (size + RECORD.cost - 1n) / RECORD.cost;
+  return net < -size ? -size : net;
+}
+
 /** Fold events the way the contract does. */
 export function foldEvents(events: SavedEvent[]): Hex {
   return events.reduce((h, e) => sha256Hex(Buffer.concat([Buffer.from(h, "hex"), Buffer.from(e.data, "base64")])), "00".repeat(32));
@@ -281,7 +291,7 @@ export function toCalls(events: SavedEvent[], now: number): Call[] {
     if (e.kind === "reveal") {
       const [, coin, up, salt, a, b] = d;
       const void_ = big(a) === 0n;
-      Object.assign(c, { coin, up, salt: hex(salt)!, state: void_ ? "no price" : "opened", ...(void_ ? {} : { startPrice: Number(a) / 1e14, endPrice: Number(b) / 1e14 }) });
+      Object.assign(c, { coin, up, salt: hex(salt)!, state: void_ ? "no price" : "opened", ...(void_ ? {} : { startPrice: Number(a) / 1e14, endPrice: Number(b) / 1e14, flipped: outcome(c.size, !up, big(a), big(b)) }) });
     }
   }
   // missed, but nobody has posted it yet: it counts already, after everything that was posted
