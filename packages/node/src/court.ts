@@ -42,8 +42,10 @@ interface Saved {
   /** Jobs and votes that aren't over, and which agent they are for. */
   open: Record<Hex, string>;
   votes: Record<Hex, CourtVote>;
-  /** When votes went against the owner. */
-  lost: number[];
+  /** The jobs whose vote went against the owner in the last day, and when each was asked for. */
+  lost: Record<Hex, number>;
+  /** What was put behind each agent so far, in contract units. An entry that sleeps on the ledger must not look like no stake at all. */
+  put: Record<string, string>;
 }
 
 /** Under this many seconds an agent doesn't begin. */
@@ -75,7 +77,7 @@ export class Court {
   private readonly stop = new AbortController();
   private readonly now: () => number;
   constructor(private readonly on: CourtOn) {
-    this.saved = { ledger: 0, open: {}, votes: {}, lost: [], ...(readJson<Saved>(on.file) ?? {}) };
+    this.saved = { ledger: 0, open: {}, votes: {}, lost: {}, put: {}, ...(readJson<Saved>(on.file) ?? {}) };
     this.now = on.now ?? (() => Math.floor(Date.now() / 1000));
   }
   /** Is there anything to do for this contract? */
@@ -132,7 +134,7 @@ export class Court {
     if (a && can.includes("take")) {
       const { text } = await court.words(j);
       if (text === null) return this.once(`${name}: its words aren't on the public server`);
-      const why = leaves({ price: j.price, due: j.due, text }, a, stake, { now, running: this.busy.size, lost: this.saved.lost.filter((t) => t > now - DAY).length });
+      const why = leaves({ price: j.price, due: j.due, text }, a, stake, { now, running: this.busy.size, lost: Object.values(this.saved.lost).filter((t) => t > now - DAY).length });
       if (why) return this.once(`${name} is left alone: ${why}`);
       const tx = await owner.send((k) => court.take(k, j.id));
       say({ kind: "note", text: `${a.name} takes ${name} for ${fromUnits(j.price)} USDC, with ${fromUnits(j.part)} of its stake behind it`, tx: tx.hash });
@@ -207,7 +209,8 @@ export class Court {
 
   private over(j: CourtJob) {
     if (j.end === "notDone" && j.owner === this.on.owner.address) {
-      this.saved.lost = [...this.saved.lost.filter((t) => t > this.now() - DAY), this.now()];
+      // by the job and by its own time: the last ledger is read twice, and a loss counts once
+      this.saved.lost = Object.fromEntries([...Object.entries(this.saved.lost), [j.id, j.askedAt] as const].filter(([, t]) => t > this.now() - DAY));
       this.once(`the vote about job ${j.id.slice(0, 8)} went against ${j.agent}. It cost ${fromUnits(j.part + j.fee * BigInt(j.ballots.filter((b) => b.done !== null).length))} USDC of its stake`);
     }
     delete this.saved.open[j.id];
@@ -231,15 +234,23 @@ export class Court {
         say({ kind: "note", text: `${a.name}: ${text}`, tx: tx.hash });
       };
       try {
-        const missing = s.stake - ((has?.stake ?? 0n) + (has?.lost ?? 0n));
+        const before = [(has?.stake ?? 0n) + (has?.lost ?? 0n), BigInt(this.saved.put[a.id] ?? 0)].reduce((x, y) => (x > y ? x : y));
+        const missing = s.stake - before;
         if (s.stake === 0n) {
           // the owner wants out: all that no job needs, in a day
-          if (has?.leaving && this.now() >= has.leavesAt) await doing("its stake is back", (k) => court.withdraw(k, owner.address, a.id));
-          else if (has && !has.leaving && has.stake > has.held) await doing("its stake leaves in a day", (k) => court.leave(k, a.id, has.stake - has.held));
+          if (has?.leaving && this.now() >= has.leavesAt) {
+            await doing("its stake is back", (k) => court.withdraw(k, owner.address, a.id));
+            delete this.saved.put[a.id];
+          } else if (has && !has.leaving && has.stake > has.held) await doing("its stake leaves in a day", (k) => court.leave(k, a.id, has.stake - has.held));
           continue;
         }
-        if (missing > 0n && !has?.leaving) await doing(`${fromUnits(missing)} USDC of stake`, (k) => court.stake(k, a.id, missing));
-        const behind = (has?.stake ?? 0n) + (missing > 0n ? missing : 0n) - (has?.held ?? 0n) - (has?.leaving ?? 0n);
+        const add = missing > 0n && !has?.leaving;
+        if (add) {
+          await doing(`${fromUnits(missing)} USDC of stake`, (k) => court.stake(k, a.id, missing));
+          this.saved.put[a.id] = String(s.stake);
+          this.save();
+        }
+        const behind = (has?.stake ?? 0n) + (add ? missing : 0n) - (has?.held ?? 0n) - (has?.leaving ?? 0n);
         if (s.votes && !has?.votes) {
           if (behind < COURT.voterKeeps) this.once(`${a.name} can't vote: less than ${fromUnits(COURT.voterKeeps)} USDC of its stake is free. Write a higher stake into its AGENT.md`);
           else await doing("votes from now on", (k) => court.enlist(k, a.id));
