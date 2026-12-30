@@ -4,7 +4,7 @@
  * loading / ok / error with the RPC error verbatim.
  */
 import { useCallback, useEffect, useState } from "react";
-import { BudgetClient, JariError, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@jari/sdk";
+import { BudgetClient, JariError, OURS, SPEND_KINDS, connect, Role, type AgentInfo, type BudgetStatus, type Channel, type Intent, type Job, type Plan, type Receipt, type Bid, type Rep, type YieldIntent } from "@jari/sdk";
 import { D } from "./recorded";
 
 export const P = connect(D);
@@ -126,7 +126,7 @@ export const JARI = {
   plan: 7n,
   since: BigInt(Date.parse("2026-12-22T12:50:00Z") / 1000),
   /** The owner of our agents. Their trading records are on chain, so those show even when our server is off. */
-  traders: ["GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN"],
+  traders: OURS,
 };
 export const agentsByRole = (role: number) => load(`agents:${role}`, async (): Promise<AgentRow[]> => (await P.registry.agents(role)).filter((a) => a.info.updatedAt < JARI.since));
 
