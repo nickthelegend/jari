@@ -13,9 +13,14 @@ it("never sends a disconnected purchase after going online on another page", asy
     const page = await browser.newPage({ baseURL: `http://localhost:${port}` });
     page.setDefaultTimeout(60_000);
     const sent: string[] = [];
-    await page.route("**/*", (route) => {
+    let hold = false;
+    let resume!: () => void;
+    const gate = new Promise<void>((resolve) => { resume = resolve; });
+    await page.route("**/*", async (route) => {
       const req = route.request();
-      if (req.method() === "POST" && (req.postData()?.includes('"sendTransaction"') || /\/(ask|pay)$/.test(new URL(req.url()).pathname))) {
+      if (hold && req.postData()?.includes('"simulateTransaction"')) await gate;
+      const url = new URL(req.url());
+      if (url.hostname === "friendbot.stellar.org" || (req.method() === "POST" && (req.postData()?.includes('"sendTransaction"') || /\/(ask|pay)$/.test(url.pathname)))) {
         sent.push(new URL(req.url()).pathname);
         return route.abort();
       }
@@ -45,9 +50,29 @@ it("never sends a disconnected purchase after going online on another page", asy
       await page.locator(".nav-links").getByText("Rankings").click();
       await page.waitForURL("**/rankings");
       await page.context().setOffline(false);
-      await page.locator(".rk tbody th a").first().waitFor();
+      await page.waitForFunction(() => navigator.onLine);
+      await page.getByRole("heading", { name: "Bad records stay." }).waitFor();
       expect(sent).toEqual([]);
     }
+    // Start online, hold the balance simulation across navigation, then release it
+    // after reconnecting. No fabricated RPC answer and no wallet funding.
+    await page.goto(`/traders/${owner}/laggard`);
+    const rent = page.getByRole("button", { name: /^Rent, / }).first();
+    await rent.waitFor();
+    hold = true;
+    const preparing = page.waitForRequest((req) => !!req.postData()?.includes('"simulateTransaction"'));
+    await rent.click();
+    await preparing;
+    await page.context().setOffline(true);
+    await page.getByText("You're offline. Nothing was paid.", { exact: true }).waitFor();
+    await page.locator(".nav-links").getByText("Rankings").click();
+    await page.waitForURL("**/rankings");
+    await page.context().setOffline(false);
+    hold = false;
+    resume();
+    await page.waitForFunction(() => navigator.onLine);
+    await page.waitForTimeout(5000);
+    expect(sent).toEqual([]);
   } finally {
     await browser.close();
     await site.close();
