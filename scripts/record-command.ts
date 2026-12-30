@@ -22,7 +22,7 @@ const made = spawnSync(process.execPath, [`${ROOT}packages/cli/dist/main.js`, "c
 if (made.status !== 0) throw new Error(`jari connect: ${made.stderr}`);
 console.log(made.stdout);
 
-const tools = ["list_agents", "budget", "set_limit", "ask", "read_answer", "stop", "take_back"].map((t) => `mcp__jari__${t}`);
+const tools = ["find_agents", "budget", "set_limit", "ask", "read_answer", "stop", "take_back"].map((t) => `mcp__jari__${t}`);
 const claude = spawn("claude", ["-p", ASK, "--model", MODEL, "--mcp-config", ".mcp.json", "--strict-mcp-config", "--allowedTools", tools.join(","), "--max-turns", "16", "--output-format", "stream-json", "--verbose"], { cwd: project, env, stdio: ["ignore", "pipe", "inherit"] });
 let out = "";
 claude.stdout.on("data", (d) => (out += d));

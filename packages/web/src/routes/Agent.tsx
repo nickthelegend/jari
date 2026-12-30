@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { newCallWithin, nextCall, seatsLeft, toUnits, type Plan, type Reach } from "@jari/sdk";
-import { Chair, Composer, Meter, Pick, Seats, State, per100, sitter } from "../ui/Seat";
+import { Chair, Composer, Meter, Pick, Seats, State, priceOf, sitter } from "../ui/Seat";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Past } from "../ui/Past";
 import { Ratings, Score } from "../ui/Ratings";
@@ -242,7 +242,7 @@ function AskOnce({ r }: { r: AgentRow }) {
     <>
       <div className="j-terms">
         <p className="j-price">
-          <b>{per100(card.unitPrice)}</b> USDC / 100 words
+          <b>{priceOf(card)[0]}</b> USDC / {priceOf(card)[1]}
         </p>
       </div>
       {open ? <Meter spent={spent(open)} deposit={BigInt(open.deposit)} /> : null}

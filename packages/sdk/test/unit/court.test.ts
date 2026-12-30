@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { hash } from "@stellar/stellar-sdk";
-import { Chain, COURT, CourtClient, TESTNET, courtJobId, courtNow, courtSeal, courtTerms, drandSignature, drandTime, drawOrder, longSignature, overBy, spendCalls, type CourtBallot, type CourtJob } from "../../src/index.js";
+import { Chain, COURT, CourtClient, TESTNET, courtJobId, courtNow, courtSeal, courtTerms, drandSignature, drandTime, drawOrder, longSignature, noVoters, overBy, spendCalls, type CourtBallot, type CourtJob } from "../../src/index.js";
 
 const testdata = (f: string) => readFileSync(new URL(`../../../contracts/court/testdata/${f}`, import.meta.url), "utf8");
 const T0 = 1_798_000_000;
@@ -108,6 +108,17 @@ describe("whose turn it is", () => {
   });
   it("says when it is over at the latest", () => {
     expect(overBy(job())).toBe(T0 + 2_000 + 3 * 3_600);
+  });
+});
+
+describe("who could vote", () => {
+  const list = ["A", "B", "C", "D"].map((owner) => ({ owner, agent: "voter", from: 100 }));
+  it("three owners who aren't in the case, and were there before", () => {
+    expect(noVoters(list, { owner: "X", person: "Y", payer: "Z" }, 101)).toBeNull();
+    expect(noVoters(list, { owner: "A", person: "Y" }, 101)).toBeNull();
+    expect(noVoters(list, { owner: "A", person: "B", payer: "B" }, 101)).toMatch(/^No voters right now\. .* there are 2\./);
+    expect(noVoters(list, { owner: "X" }, 100)).toMatch(/there are none/);
+    expect(noVoters([list[0]], { owner: "X" }, 101)).toMatch(/there is 1\./);
   });
 });
 

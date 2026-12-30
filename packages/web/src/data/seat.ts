@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { Buffer } from "buffer";
 import {
-  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, wholeSentences, periodAt, endOf, seated, nodeInfo, tokenBalance, toUnits, spendable, topUp,
+  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, wholeSentences, periodAt, endOf, seated, hourPlan, nodeInfo, tokenBalance, toUnits, spendable, topUp,
   type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Split, type Sub,
 } from "@jari/sdk";
 import { P, errText } from "./chain";
@@ -29,6 +29,10 @@ export interface Limit {
   deposit: string;
   /** Ten-word units signed for. */
   calls: number;
+  /** Whether anything was ever asked on it. */
+  asked?: boolean;
+  /** The agent's plan it names on chain. */
+  plan?: string;
   openTx: string;
   closed?: { hash: string; paid: string; back: string };
   /** The person asked the contract itself; it pays out at this second. */
@@ -174,7 +178,7 @@ export const seatOp = (plan: bigint, periods: number, cover: { owner: string; n:
 export const limitOp = (r: AgentRow, usdc: string) => P.market.op("open_channel", P.market.openChannelArgs({ payer: ASKING, ...limitTerms(r, toUnits(usdc), "11".repeat(32)) }));
 
 // ---------------------------------------------------------------- limits (pay as you go)
-export const openLimit = (s: Seat, r: AgentRow) => s.limits.find((l) => l.owner === r.owner.address && l.unitPrice === r.card.unitPrice && !l.closed && !l.closingAt);
+export const openLimit = (s: Seat, r: AgentRow) => s.limits.find((l) => l.owner === r.owner.address && l.unitPrice === r.card.unitPrice && !l.closed && !l.closingAt && (l.plan === undefined || r.card.plans.some((p) => p.id === l.plan)));
 export const spent = (l: Limit) => BigInt(l.calls) * BigInt(l.unitPrice);
 export const left = (l: Limit) => BigInt(l.deposit) - spent(l);
 const patchLimit = (channel: string, p: Partial<Limit>) => set({ limits: state.limits.map((l) => (l.channel === channel ? { ...l, ...p } : l)) });
@@ -187,17 +191,13 @@ export async function stillOnline(r: AgentRow) {
   void refreshNodes();
   throw new Error(`${card?.reason ?? "Its computer is off"}. Nothing was paid.`);
 }
-const hourOf = (r: AgentRow) => {
-  const id = r.card.plans.find((p) => p.every === "hour")?.id;
-  return id === undefined ? null : BigInt(id);
-};
 const limitTerms = (r: AgentRow, deposit: bigint, commitKey: string) => ({
   payee: r.owner.address,
   token: USDC,
   deposit,
   commitKey,
   // the agent's hourly plan: it says on chain which agent this limit is for
-  plan: hourOf(r),
+  plan: hourPlan(r.card),
   pricePerCall: BigInt(r.card.unitPrice),
   refundWait: REFUND_WAIT,
 });
@@ -217,7 +217,7 @@ export function setLimit(r: AgentRow, usdc: string, step: (s: Step) => void): Pr
     pay: async (key) => {
       step({ id: "limit", note: `Setting your ${usdc} USDC limit` });
       const seed = Buffer.from(key).toString("hex");
-      const opening: Opening = { owner: r.owner.address, url: r.owner.url, seed, unitPrice: r.card.unitPrice, deposit: String(deposit), at: Date.now() };
+      const opening: Opening = { owner: r.owner.address, url: r.owner.url, seed, unitPrice: r.card.unitPrice, deposit: String(deposit), at: Date.now(), ...(hourPlan(r.card) === null ? {} : { plan: String(hourPlan(r.card)) }) };
       // only this key can use or close the limit, so it is saved before the money goes
       set({ opening: [opening, ...state.opening.filter((o) => o.seed !== seed)] });
       save();
@@ -234,7 +234,7 @@ export function setLimit(r: AgentRow, usdc: string, step: (s: Step) => void): Pr
 function opened({ at: _, ...o }: Opening, channel: string, openTx: string): Limit {
   // the chain may have told this page before the transaction's own answer came
   const had = state.limits.find((x) => x.channel === channel);
-  const l: Limit = { ...o, channel, calls: 0, ...had, openTx: openTx || had?.openTx || "" };
+  const l: Limit = { ...o, channel, calls: 0, asked: false, ...had, openTx: openTx || had?.openTx || "" };
   set({ limits: [l, ...state.limits.filter((x) => x !== had)], opening: state.opening.filter((x) => x.seed !== o.seed) });
   save();
   return l;
@@ -247,7 +247,7 @@ export async function takeBack(channel: string) {
   if (!l || l.closed) return;
   const url = state.limits.find((x) => x.owner === l.owner)?.url ?? l.url;
   try {
-    const done = await closeChannel(url, commit(payerOf(l), P.market.id, l.calls));
+    const done = await closeChannel(url, commit(payerOf(l), P.market.id, l.calls), l.asked === false ? { commitKey: payerOf(l).commitKey, market: P.market.id } : undefined);
     patchLimit(channel, { closed: done });
   } catch (e) {
     // the chain is the truth: the owner's computer may already have closed it
@@ -291,6 +291,7 @@ export async function refreshLimits() {
   open.forEach((l, i) => {
     if (on[i].status === "Closed") patchLimit(l.channel, { closed: { hash: "", paid: String(on[i].settled), back: String(on[i].refunded) } });
     else if (on[i].status === "Closing" && !l.closingAt) patchLimit(l.channel, { closingAt: Number(on[i].closingAt) });
+    if (l.plan === undefined && on[i].plan !== null) patchLimit(l.channel, { plan: String(on[i].plan) });
   });
 }
 
@@ -392,6 +393,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
       payer = payerOf(limit);
     }
     const base = limit?.calls ?? 0;
+    if (limit) patchLimit(limit.channel, { asked: true });
     patchTurn(key, id, { state: "waiting", limit: limit?.channel });
     const asking = ask({
       url: r.owner.url,
@@ -399,6 +401,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
       agent: r.card.id,
       text,
       payer,
+      bySecond: Boolean(r.card.runs),
       onSigned: (c: Commitment) => {
         patchLimit(c.channel, { calls: c.calls });
         patchTurn(key, id, { cost: String(BigInt(c.calls - base) * BigInt(r.card.unitPrice)) });
@@ -406,6 +409,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
       onEvent: (e) => {
         if (e.type === "start") patchTurn(key, id, { ahead: e.ahead });
         if (e.type === "tool") step({ id: e.id, note: e.denied ? `${e.note}: ${e.denied.replace(/^.*?: (?=[A-Z][^:]*$)/, "")}` : e.note, ok: e.ok, ms: e.ms });
+        if (e.type === "second") patchTurn(key, id, (t) => ({ state: t.state === "stopping" ? "stopping" : "writing" }));
         if (e.type === "part") patchTurn(key, id, (t) => ({ state: "writing", total: e.total, parts: [...(t.parts ?? []), { source: e.source, sep: e.sep, fixed: "" }] }));
         if (e.type === "text")
           patchTurn(key, id, (t) => ({

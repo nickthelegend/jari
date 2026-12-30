@@ -6,9 +6,10 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COURT, courtJobId, courtNow, courtSeal, courtTerms, textHash, type CourtBallot, type CourtJob, type CourtVote, type Hex, type Stake, type Submitted } from "@jari/sdk";
 import { findAgents, parseAgent } from "../../src/agents.js";
+import { SPENT } from "../../src/claude.js";
 import { Court, NEEDS, leaves, type CourtChain, type CourtOn } from "../../src/court.js";
 import type { Opinion } from "../../src/opinion.js";
 
@@ -286,6 +287,18 @@ describe("a vote", () => {
     expect(sealed(j)).toBeNull();
     expect(said.join()).toMatch(/no vote about it/);
   });
+  it("isn't given once the day's money for Claude is used up. The case still ends when its hour is over", async () => {
+    const spent = { ...helper({ stake: 2n * U, votes: true }), think: () => Promise.reject(new Error(SPENT)) };
+    const c = court({ agents: [spent], keeper: true });
+    const [a, b] = [l.vote(), l.vote("Another answer.")];
+    await look(c);
+    expect([sealed(a), sealed(b), l.all.get(a)!.step]).toEqual([null, null, "voting"]);
+    expect(said.join()).toContain(SPENT);
+    l.t += 3_601;
+    await look(c);
+    // nobody voted, so the contract gives each side its own back (no_majority_and_everybody_has_their_own_back)
+    expect([a, b].map((j) => [l.all.get(j)!.step, l.all.get(j)!.end])).toEqual([["over", "undecided"], ["over", "undecided"]]);
+  });
   it("isn't opened by a program that didn't seal it", async () => {
     const j = l.vote();
     l.all.get(j)!.ballots[0].seal = "bb".repeat(32);
@@ -348,6 +361,29 @@ describe("the stake", () => {
     await look(has(2n * U));
     l.book.clear();
     await look(has(2n * U));
+    expect(l.calls).toEqual(["stake"]);
+  });
+  it("isn't put behind an agent that is offline", async () => {
+    let state: "online" | "offline" = "offline";
+    const c = court({ agents: [{ ...helper({ stake: 2n * U, votes: false }), state: () => ({ state }) }] });
+    await look(c);
+    expect(l.calls).toEqual([]);
+    state = "online";
+    await look(c);
+    expect(l.calls).toEqual(["stake"]);
+  });
+  it("is bought first when the wallet is short, and once for each start", async () => {
+    let short = true;
+    const buy = vi.fn(async () => (short ? { hash: "bought" } : null));
+    const c = court({ agents: [helper({ stake: 2n * U, votes: false })], buy });
+    l.before = (what) => {
+      if (what === "stake" && short) throw new Error("not enough USDC");
+    };
+    await look(c);
+    expect(buy).toHaveBeenCalledExactlyOnceWith(2n * U);
+    expect(said.join()).toMatch(/bought test USDC for its stake.*not enough USDC/);
+    short = false;
+    await look(c);
     expect(l.calls).toEqual(["stake"]);
   });
   it("is put into a new contract again, whatever the old one had", async () => {

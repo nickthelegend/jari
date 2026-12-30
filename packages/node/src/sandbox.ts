@@ -87,7 +87,9 @@ export function bubblewrapArgs(box: Box): string[] {
     "--dev", "/dev", "--proc", "/proc", "--size", String(64 << 20), "--tmpfs", "/tmp",
     ...read.flatMap((p) => ["--ro-bind", p, p]),
     ...(box.gpu ? ["/dev/dri", "/dev/kfd", "/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm", "/sys"].filter((p) => existsSync(p)).flatMap((p) => ["--dev-bind", p, p]) : []),
-    "--bind", dir, dir, "--chdir", dir,
+    "--bind", dir, dir,
+    // what bubblewrap made for the rest lies in memory and has no size, so nothing may be written there
+    "--remount-ro", "/dev", "--remount-ro", "/", "--chdir", dir,
   ];
 }
 
@@ -124,7 +126,7 @@ export const RUN_SECS = 30;
 const OUT_MAX = 8000;
 /** Counted once, when the server starts: whatever jobs leave behind can't use up the owner's processes. */
 let processCap = 0;
-const maxProcesses = () => (processCap ||= (spawnSync("/bin/ps", ["-U", String(process.getuid?.() ?? 0), "-o", "pid="], { encoding: "utf8" }).stdout ?? "").split("\n").length + 256);
+export const maxProcesses = () => (processCap ||= (spawnSync("/bin/ps", ["-U", String(process.getuid?.() ?? 0), "-o", "pid="], { encoding: "utf8" }).stdout ?? "").split("\n").length + 256);
 
 export interface Ran {
   out: string;

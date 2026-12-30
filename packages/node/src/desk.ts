@@ -6,12 +6,14 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { StrKey } from "@stellar/stellar-sdk";
-import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub, type DeskJob, type DeskView, type Live, type RentedCalls, type SeatNow, type Split, type AgentRef, type CallMessage, type GainRental, type RentWith, type RentalId, SEE_CALLS, agentsOf, answersEach, inRental } from "@jari/sdk";
+import { Meter, TESTNET, fromUnits, payRef, periodAt, seated, unitsFinished, verifyQuestion, endOf, type AnswerEvent, type AnswerReceipt, type Ending, type Jari, type NodeInfo, type PayWith, type Sub, type DeskJob, type DeskView, type Live, type RentedCalls, type SeatNow, type Split, type AgentRef, type CallMessage, type GainRental, type RentWith, type RentalId, type JobReceipt, SEE_CALLS, agentsOf, answersEach, inRental, neverAsked, readProgram, ranText, signReceipt, textsHash, type Exit } from "@jari/sdk";
+import { AT_ONCE } from "@jari/runner";
 import type { Agent } from "./agents.js";
 import type { Calls } from "./calls.js";
 import { SPENT } from "./claude.js";
-import { Channels, Refused, checkChannel, type Closed, type Signed } from "./channels.js";
+import { Channels, Refused, checkChannel, type Book, type Closed, type Signed } from "./channels.js";
 import { localDir, readJson, sha256, writeJson } from "./files.js";
+import { Jobs } from "./jobs.js";
 import type { Owner } from "./owner.js";
 import { Line } from "./pipe.js";
 import { Sales } from "./sales.js";
@@ -52,7 +54,7 @@ export type Say = (h: Happening) => void;
 
 const PAY_WAIT_MS = 10_000;
 const IDLE_CLOSE_MS = 10 * 60_000;
-const MAX_WAITING = 8;
+const MAX_WAITING = { computer: 8, api: 8, runs: 4 };
 const HISTORY_TURNS = 24;
 /** A renter gets this many of the newest calls. The older ones are open on the ledger, for everyone. */
 const CALLS_SHOWN = 20;
@@ -68,9 +70,13 @@ const nobody = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 export class Desk {
   readonly channels: Channels;
   readonly subs: Subs;
+  /** A signed receipt for every job, for everybody. */
+  readonly receipts: Jobs;
+  /** Who may sign a receipt that was just written, beside the owner. */
+  private readonly payers = new Map<string, string>();
   private readonly jobs = new Map<string, Job>();
   private readonly onChannel = new Map<string, Job>();
-  private readonly lanes = { computer: new Line(1), api: new Line(3) };
+  private readonly lanes = { computer: new Line(1), api: new Line(3), runs: new Line(AT_ONCE) };
   private readonly talks = new Map<string, { at: number; messages: unknown[] }>();
   private readonly recentFile = resolve(localDir(), "node/jobs.json");
   private recent: DeskJob[];
@@ -93,18 +99,19 @@ export class Desk {
   ) {
     this.channels = new Channels(resolve(localDir(), "node/channels.json"), c.market.id);
     this.subs = new Subs(resolve(localDir(), "node/subs.json"));
+    this.receipts = new Jobs(resolve(localDir(), "node/receipts.jsonl"), c.market.id);
     this.recent = readJson<DeskJob[]>(this.recentFile) ?? [];
     this.paused = new Set(readJson<string[]>(this.pausedFile) ?? []);
     if (calls) this.sales = new Sales(c, owner, calls, (a) => this.state(a), say);
   }
 
   private log = (text: string) => this.say({ kind: "note", text });
-  /** An agent's state, as its owner has set it. */
-  state(a: Agent): ReturnType<Agent["state"]> {
+  /** An agent's state, as its owner has set it. `here`: for somebody who sits at this computer. */
+  state(a: Agent, here = false): ReturnType<Agent["state"]> {
     if (this.owner.setup) return { state: "offline", reason: this.owner.setup };
     if (this.leaving) return { state: "offline", reason: "Its owner is closing up" };
     if (this.paused.has(a.id)) return { state: "offline", reason: "Its owner switched it off" };
-    return a.state();
+    return a.state(here);
   }
   /** The owner takes one agent off the market, or puts it back. An answer that is being written is finished. */
   switch(id: string, on: boolean) {
@@ -143,7 +150,7 @@ export class Desk {
     return known() ?? (await Promise.race([read, sleep(COUNT_WAIT_MS, undefined, { ref: false })]).then(known));
   }
 
-  async info(): Promise<NodeInfo> {
+  async info(here = false): Promise<NodeInfo> {
     const count = await this.counted();
     return {
       jari: 1,
@@ -153,7 +160,7 @@ export class Desk {
       token: TESTNET.usdc.sac,
       ...(this.owner.setup ? { setup: this.owner.setup } : {}),
       agents: this.agents.filter((a) => a.here()).map((a) => {
-        const s = this.state(a);
+        const s = this.state(a, here);
         const plans = this.owner.plans(a.id);
         return {
           id: a.id,
@@ -170,6 +177,7 @@ export class Desk {
           placeholder: a.placeholder,
           ...(a.sample ? { sample: a.sample } : {}),
           ...(a.caution ? { caution: a.caution } : {}),
+          ...(a.runs ? { runs: a.runs } : {}),
           ...(a.trades ? { trades: { ...a.trades, record: this.recordOf(a.id) } } : {}),
           ...(a.staked?.task && this.c.court ? { task: String(a.staked.task) } : {}),
         };
@@ -186,25 +194,35 @@ export class Desk {
   private takenOf = (a: Agent, subs: Sub[]) => seated(this.subsOf(a, subs), a.seats).filter((x) => endOf(x) > now()).length;
 
   /** Runs one question. Throws Refused before anything is written; after that, everything arrives as events. */
-  async ask(q: Ask, emit: (e: AnswerEvent) => void, gone: AbortSignal): Promise<void> {
+  async ask(q: Ask, emit: (e: AnswerEvent) => void, gone: AbortSignal, here = false): Promise<void> {
     const agent = this.agents.find((a) => a.id === q.agent);
     if (!agent) throw new Refused("no_agent", "There is no such agent here.", 404);
     if (agent.trades) throw new Refused("no_questions", `${agent.name} makes calls and answers no questions.`);
-    const state = this.state(agent);
+    const state = this.state(agent, here);
     const offline = new Refused("offline", state.reason ?? "This agent is offline.", 503);
-    // someone who holds a seat is let through to the check below, so that this period is never charged
-    if (state.state !== "online" && !(state.reason === SPENT && "sub" in q.pay)) throw offline;
+    // someone who holds a seat is let through to the check below, so that this period is never charged. So is someone who has
+    // set a limit: being turned away with one goes into the agent's record
+    if (state.state !== "online" && !(state.reason === SPENT && "sub" in q.pay) && !("channel" in q.pay)) throw offline;
     if (typeof q.text !== "string" || !q.text.trim()) throw new Refused("empty", "Write something first.");
     if (q.text.length > agent.maxChars) throw new Refused("too_long", `That is ${q.text.length.toLocaleString("en-US")} characters; ${agent.name} takes ${agent.maxChars.toLocaleString("en-US")} at a time.`, 413);
+    if (agent.runs)
+      try {
+        readProgram(q.text, agent.runs.limits);
+      } catch (e) {
+        throw new Refused("asks_too_much", (e as Error).message, 413);
+      }
     const ref = payRef(q.pay);
     const question = { market: this.c.market.id, owner: this.owner.address, agent: q.agent, pay: q.pay, nonce: q.nonce, text: q.text };
     const signedBy = (address: string) => {
       if (!verifyQuestion(address, question, q.sig)) throw new Refused("bad_signature", "The question isn't signed by the one who pays.", 401);
     };
     const lane = this.lanes[agent.lane];
-    if (lane.ahead > MAX_WAITING) throw new Refused("busy", "Too many people are waiting. Try again in a minute.", 503);
+    const busy = lane.ahead > MAX_WAITING[agent.lane] ? new Refused("busy", "Too many people are waiting. Try again in a minute.", 503) : null;
+    if (busy && !("channel" in q.pay)) throw busy;
 
+    const asked = Date.now();
     let who: string;
+    let signer: string;
     let sub: { id: bigint; period: number; seat?: number } | null = null;
     let base = 0;
     let most = Infinity;
@@ -213,7 +231,15 @@ export class Desk {
       if (!/^\d{1,18}$/.test(channel)) throw new Refused("bad_channel", "That isn't a payment channel.");
       const ch = await this.c.market.channel(BigInt(channel));
       checkChannel(ch, this.owner.address, TESTNET.usdc.sac, agent.unitPrice);
-      signedBy(StrKey.encodeEd25519PublicKey(Buffer.from(ch.commitKey, "hex")));
+      const its = ch.plan === null ? null : this.agentOfPlan(ch.plan);
+      if (its && its.id !== agent.id) throw new Refused("wrong_agent", `That limit was set for ${its.name}. Set one for ${agent.name}.`, 409);
+      signer = StrKey.encodeEd25519PublicKey(Buffer.from(ch.commitKey, "hex"));
+      signedBy(signer);
+      if (state.state !== "online" || busy) {
+        const no = state.state !== "online" ? offline : busy!;
+        if (!this.receipts.turnedAway(channel)) this.receipts.add(this.signed(agent, { job: randomBytes(16).toString("hex"), pay: q.pay, words: 0, units: 0, cost: "0", total: this.channels.books[channel]?.signed.cumulative ?? "0", ending: "refused", secs: 0, at: new Date().toISOString() }, { due: 0, wait: 0, texts: textsHash(randomBytes(16).toString("hex"), sha256(q.text), sha256("")) }));
+        throw no;
+      }
       if (this.onChannel.has(channel)) throw new Refused("one_at_a_time", "The last answer is still being written.", 409);
       if (!q.signed || q.signed.channel !== channel) throw new Refused("no_commitment", "The first signature is missing.");
       const known = this.channels.books[channel];
@@ -233,7 +259,7 @@ export class Desk {
         throw new Refused("offline", `${offline.message}. You won't be charged for this ${plan === agent.hour ? "hour" : "week"}.`, 503);
       }
       sub = { id: s.id, period, seat: h.seat };
-      who = h.who;
+      signer = who = h.who;
     }
     // the people who split a subscription each have their own talk and their own numbering
     const line = sub?.seat === undefined ? ref : `${ref}:${who}`;
@@ -248,6 +274,10 @@ export class Desk {
     gone.addEventListener("abort", quit, { once: true });
     const signal = job.abort.signal;
     const meter = new Meter();
+    // a program is counted in seconds, everything else in words
+    let seconds = 0;
+    let exit: Exit | null = null;
+    const units = { soFar: () => (agent.runs ? seconds : meter.soFar), finished: () => (agent.runs ? seconds : meter.finished) };
     let ending = "finished" as Ending;
     let failed: string | null = null;
     let first = 0;
@@ -263,21 +293,32 @@ export class Desk {
           if (signal.aborted) break;
           if (e.type === "part") meter.part();
           if (e.type === "tool") this.step(live, e);
-          if (e.type === "text") {
+          if (e.type === "exit") {
+            const { type: _, ...how } = e;
+            exit = how;
+            if (exit.killed) ending = "killed";
+          }
+          if (e.type === "second" || (e.type === "text" && !agent.runs)) {
+            const next = e.type === "second" ? e.n : unitsFinished(meter.text + e.delta);
             if (channel !== null) {
               const book = this.channels.books[channel];
-              const units = unitsFinished(meter.text + e.delta);
-              if (base + units > most) {
+              if (base + next > most) {
                 ending = "limit";
                 break;
               }
-              const behind = base + meter.soFar - book.signed.calls;
-              if (behind >= book.credit && !(await this.channels.paidUp(channel, base + meter.soFar - book.credit + 1, this.payWaitMs, signal))) {
+              const behind = base + units.soFar() - book.signed.calls;
+              if (behind >= book.credit && !(await this.channels.paidUp(channel, base + units.soFar() - book.credit + 1, this.payWaitMs, signal))) {
                 if (!signal.aborted) ending = "unpaid";
                 break;
               }
-              book.owed = Math.max(book.owed, base + units);
+              book.owed = Math.max(book.owed, base + next);
             }
+            if (e.type === "second") {
+              seconds = e.n;
+              first ||= Date.now();
+            }
+          }
+          if (e.type === "text") {
             meter.add(e.delta);
             live.words = meter.words;
             last = Date.now();
@@ -285,7 +326,7 @@ export class Desk {
           }
           emit(e);
         }
-        if (ending !== "finished") job.abort.abort();
+        if (ending !== "finished" && ending !== "killed") job.abort.abort();
       }, signal);
     } catch (e) {
       if (!signal.aborted) {
@@ -296,20 +337,23 @@ export class Desk {
     try {
       // the person's stop, or their connection going away; a limit or a missing payment set their own ending above
       if (signal.aborted && ending === "finished") ending = "stopped";
-      let units = 0;
+      let paid = 0;
       let total = 0n;
+      let delivered = units.finished();
       if (channel !== null) {
         const book = this.channels.books[channel];
         // at the limit every word sent was a whole one: only the next one was held back
-        const due = Math.min(ending === "finished" || ending === "limit" ? meter.finished : meter.soFar, job.had ?? Infinity);
+        const due = Math.min(ending === "finished" || ending === "limit" ? units.finished() : units.soFar(), job.had ?? Infinity);
+        delivered = due;
         if (ending !== "unpaid" && ending !== "error" && !gone.aborted) {
           emit({ type: "owed", units: base + due });
           await this.channels.paidUp(channel, base + due, this.payWaitMs, gone);
         }
-        units = book.signed.calls - base;
+        paid = book.signed.calls - base;
         total = BigInt(book.signed.cumulative);
-        book.credit = units >= due ? 3 : 1;
-        book.owed = book.signed.calls;
+        book.credit = paid >= due ? 3 : 1;
+        // what was delivered can still be paid: a signature that was on its way when the answer ended isn't turned away
+        book.owed = Math.max(book.signed.calls, base + due);
         book.usedAt = Date.now();
         this.channels.save();
       }
@@ -320,21 +364,28 @@ export class Desk {
         model: agent.model.id,
         pay: q.pay,
         words: meter.words,
-        units,
-        cost: String(BigInt(units) * agent.unitPrice),
+        units: paid,
+        cost: String(BigInt(paid) * agent.unitPrice),
         total: String(total),
         ending,
-        secs: first ? Math.max(1, last - first) / 1000 : 0,
+        secs: exit ? (exit as Exit).secs : first ? Math.max(1, last - first) / 1000 : 0,
         questionHash: sha256(q.text),
-        answerHash: sha256(meter.text),
+        answerHash: sha256(exit ? ranText(meter.text, exit) : meter.text),
         at: new Date().toISOString(),
+        ...(exit ? { exit } : {}),
       };
-      if (sub && meter.words > 0 && ending !== "error")
+      receipt.blind = randomBytes(16).toString("hex");
+      receipt.signed = this.signed(agent, receipt, { due: delivered, wait: (first || Date.now()) - asked, texts: textsHash(receipt.blind, receipt.questionHash, receipt.answerHash) });
+      this.receipts.add(receipt.signed);
+      this.payers.set(job.id, signer);
+      if (this.payers.size > 1000) this.payers.delete(this.payers.keys().next().value!);
+      if (sub && (meter.words > 0 || seconds > 0) && ending !== "error")
         this.subs.add(sub.id, { job: job.id, period: sub.period, words: meter.words, ending, questionHash: receipt.questionHash, answerHash: receipt.answerHash, at: receipt.at, ...(sub.seat === undefined ? {} : { seat: sub.seat }) });
       const denied = live.steps.flatMap((s) => s.denied ?? []).slice(0, 3);
-      this.recent = [{ ...receipt, who, ...(denied.length ? { denied } : {}) }, ...this.recent].slice(0, 200);
+      const { signed: _, blind: __, ...kept } = receipt;
+      this.recent = [{ ...kept, who, ...(denied.length ? { denied } : {}) }, ...this.recent].slice(0, 200);
       writeJson(this.recentFile, this.recent);
-      this.say({ kind: failed ? "trouble" : "answered", job: job.id, text: `${failed ?? ENDED[ending]}  ${meter.words} words${channel !== null ? `, ${fromUnits(receipt.cost)} USDC signed` : ""}` });
+      this.say({ kind: failed ? "trouble" : "answered", job: job.id, text: `${failed ?? ENDED[ending]}  ${agent.runs ? `${seconds} s` : `${meter.words} words`}${channel !== null ? `, ${fromUnits(receipt.cost)} USDC signed` : ""}` });
       if (failed) emit({ type: "error", code: "agent_failed", message: failed });
       emit({ type: "done", receipt });
     } finally {
@@ -345,6 +396,13 @@ export class Desk {
       finished();
     }
   }
+  private signed(a: Agent, r: Pick<AnswerReceipt, "job" | "pay" | "words" | "units" | "cost" | "total" | "ending" | "secs" | "at">, more: Pick<JobReceipt, "due" | "wait" | "texts">): JobReceipt {
+    const { job, pay, words, units, cost, total, ending, secs, at } = r;
+    const x: Omit<JobReceipt, "sig"> = { job, agent: a.id, name: a.name, owner: this.owner.address, model: a.model.id, pay, words, unit: a.runs ? "second" : "ten words", units, cost, total, ending, secs, at, ...more };
+    return { ...x, sig: signReceipt(this.owner.key, this.c.market.id, x) };
+  }
+  /** The person who paid signs the receipt too. */
+  seen = (s: { job: string; by: string; sig: string }) => this.receipts.seen(String(s.job), String(s.by), String(s.sig), this.payers.get(String(s.job)) ?? null);
   private async subFor(agent: Agent, id: string): Promise<Sub> {
     if (!/^\d{1,18}$/.test(id)) throw new Refused("bad_sub", "That isn't a subscription.");
     const s = await this.c.market.sub(BigInt(id));
@@ -483,9 +541,8 @@ export class Desk {
   }
 
   /** Pays the owner what was signed and sends the rest back, in one transaction. */
-  async close(s: Signed): Promise<Closed> {
-    const b = this.channels.books[s.channel];
-    if (!b) throw new Refused("unknown_channel", "This server never saw that limit.", 404);
+  async close(s: Signed & { unused?: string }): Promise<Closed> {
+    const b = this.channels.books[s.channel] ?? (await this.neverUsed(s));
     if (b.closed) return b.closed;
     const job = this.onChannel.get(s.channel);
     if (job) {
@@ -494,6 +551,17 @@ export class Desk {
     }
     this.channels.accept(s);
     return this.settle(s.channel);
+  }
+  /** A limit nothing was asked on: its owner gets all of it back at once, and signs that it is no job this agent left lying. */
+  private async neverUsed(s: Signed & { unused?: string }): Promise<Book> {
+    const unknown = new Refused("unknown_channel", "This server never saw that limit.", 404);
+    if (!/^\d{1,18}$/.test(String(s.channel))) throw unknown;
+    const ch = await this.c.market.channel(BigInt(s.channel)).catch(() => null);
+    if (!ch || ch.payee !== this.owner.address || ch.token !== TESTNET.usdc.sac) throw unknown;
+    if (ch.status !== "Open") throw new Refused("channel_not_open", "This limit is closed.", 409);
+    const agent = ch.plan === null ? null : this.agentOfPlan(ch.plan);
+    if (agent && s.unused && neverAsked(ch.commitKey, this.c.market.id, { channel: s.channel, sig: String(s.unused) })) this.receipts.addUnused(agent.id, { channel: s.channel, sig: s.unused });
+    return this.channels.open(ch, { channel: s.channel, calls: s.calls, cumulative: s.cumulative, sig: s.sig });
   }
   private settle(id: string): Promise<Closed> {
     const running = this.closing.get(id);
@@ -625,4 +693,8 @@ export class Desk {
     };
   }
 }
-const ENDED: Record<Ending, string> = { finished: "finished", stopped: "stopped by the person", limit: "reached their limit", unpaid: "they stopped paying", error: "failed" };
+const ENDED: Record<Ending, string> = {
+  refused: "turned away",
+  killed: "went over the limits",
+  finished: "finished",
+  stopped: "stopped by the person", limit: "reached their limit", unpaid: "they stopped paying", error: "failed" };

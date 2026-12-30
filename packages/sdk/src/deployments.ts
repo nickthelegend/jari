@@ -59,6 +59,9 @@ export interface Deployment {
   voters?: string[];
 }
 
+/** The owner whose agents are Jari's own. What an owner writes about itself in the registry isn't asked. */
+export const OURS: readonly string[] = ["GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN"];
+
 export async function loadDeployment(file: string): Promise<Deployment> {
   const { readFile } = await import("node:fs/promises");
   return JSON.parse(await readFile(file, "utf8")) as Deployment;

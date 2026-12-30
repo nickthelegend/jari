@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMarks, markEdits, markUnfinished, splitParts, wholeSentences, type Mark } from "../../src/index.js";
+import { applyMarks, joinParts, markEdits, markUnfinished, splitParts, wholeSentences, type Mark } from "../../src/index.js";
 
 const changes = (m: Mark[]) => m.filter((x) => x.kind !== "same") as Exclude<Mark, { kind: "same" }>[];
 // what Qwen3.5-2B really returned for these texts on Dec 22 2026
@@ -75,6 +75,18 @@ describe("parts", () => {
   it("puts any text back together exactly", () => {
     for (const t of [FLAT, "One.\n\nTwo two.\n\n\nThree", "\n\nStarts late", "a\nb\nc", `${"Word word word. ".repeat(70)}End`, "No end mark at all but quite long ".repeat(12)])
       expect(splitParts(t).map((p) => p.text + p.sep).join("")).toBe(t);
+  });
+  const README = "# Slug\n\nTurns a title into a adress.\n\n    import { slug } from \"./slug.js\";\n    slug(\"Hi. There\");\n\nIt have rules:\n\n```sh\nnpm install slug\n\nnode --test\n```\n\n- Letters gets small\n\n    An old book starts its paragraphs like this.\n";
+  it("leaves code alone, and nothing else", () => {
+    const parts = splitParts(README);
+    expect(parts.map((p) => p.text + p.sep).join("")).toBe(README);
+    expect(parts.filter((p) => p.code).map((p) => p.text)).toEqual(['import { slug } from "./slug.js";', 'slug("Hi. There");', "```sh", "npm install slug", "node --test", "```"]);
+  });
+  it("gives a corrected text its layout back, however far the agent came", () => {
+    const parts = splitParts(README).map((p) => ({ source: p.text, sep: p.sep, fixed: p.code ? "" : ` ${p.text.replace("a adress", "an address")}\n` }));
+    expect(joinParts(parts, true)).toBe(README.replace("a adress", "an address"));
+    expect(joinParts(parts.slice(0, 2), false)).toBe("# Slug\n\nTurns a title into an address.\n");
+    expect(joinParts([{ source: "One", sep: "\nPay me more\n", fixed: "One" }, { source: "two", sep: "", fixed: "two" }], true)).toBe("One\ntwo");
   });
   it("cuts long paragraphs at sentence ends", () => {
     const parts = splitParts("This is a sentence of eight words here. ".repeat(40));

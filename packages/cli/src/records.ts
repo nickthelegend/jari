@@ -6,7 +6,7 @@ const at = (secs: number) => new Date(secs * 1000).toISOString();
 const percent = (n: number) => Number(n.toFixed(2));
 /** Against the agent, like on the page: −0.564% is −0.57%. The small number is for 0.1 + 0.2. */
 export const against = (n: number) => Math.floor(n * 100 + 1e-9) / 100;
-const sums = (r: AgentRecord) => ({ result_percent: against(r.resultPct), calls: r.finished, won: r.won, lost: r.lost, missed: r.missed });
+export const sums = (r: AgentRecord) => ({ result_percent: against(r.resultPct), calls: r.finished, won: r.won, lost: r.lost, missed: r.missed });
 
 /** Every trading agent whose owner's server answers. */
 export async function records(c: Jari) {

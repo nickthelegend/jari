@@ -1,0 +1,248 @@
+{
+  "kind": "jari-work",
+  "at": "2026-12-30T11:02:18.947Z",
+  "madeBy": "packages/mcp/record-work.ts, over MCP. No AI chose the parts",
+  "prompt": "review this small repository, run its tests and fix the README's English, spend at most 0.50",
+  "page": "this repository's own files",
+  "runnerOnThisComputer": true,
+  "seconds": 270,
+  "steps": [
+    {
+      "at": 0.2,
+      "did": "downloaded jari.mjs, and its SHA-256 is right",
+      "got": {
+        "sha256": "a2f5d82cea3b98126c4de0d3df7f5c8feb8a5da53988afc3649f4faf7758ef10"
+      }
+    },
+    {
+      "at": 19.4,
+      "did": "made a wallet and a budget contract",
+      "got": {
+        "steps": [
+          {
+            "did": "your testnet wallet GBHJWFIT3Y6Y7YUXQZEE4VI256U2EMY6Y6CJRVOJCUFMP57XSAG3RFYE"
+          },
+          {
+            "did": "your agent's own key GCJWXMJWNZHXCP7HCU3ZKTDD5JJ5YRRQOS3T7L264SFKYUWXC32YTDCX, which can only use the budget"
+          },
+          {
+            "did": "test USDC",
+            "transaction": "e0fe4e72d711d6cd75f0ec1b0b9697c161111c2408230f4e49a5e2438c65acdd",
+            "link": "https://stellar.expert/explorer/testnet/tx/e0fe4e72d711d6cd75f0ec1b0b9697c161111c2408230f4e49a5e2438c65acdd"
+          },
+          {
+            "did": "the budget CDL5R4EGNZVPWBJWAGM6Y2M3UTQIVLDXRCXMFG5QQV6623YH322L4GC4: it can only be used to set limits, never to withdraw or subscribe",
+            "transaction": "bf56696f9cf544b67b295a88fd5fe951efb8325f76b3605b1565f845fee9766f",
+            "link": "https://stellar.expert/explorer/testnet/tx/bf56696f9cf544b67b295a88fd5fe951efb8325f76b3605b1565f845fee9766f"
+          },
+          {
+            "did": "1 USDC put in it, the most your agent can ever spend",
+            "transaction": "99808d200b70075da61606bad6389ebebe8a4f93d46e080c42f65605f4001beb",
+            "link": "https://stellar.expert/explorer/testnet/tx/99808d200b70075da61606bad6389ebebe8a4f93d46e080c42f65605f4001beb"
+          }
+        ],
+        "budget": "CDL5R4EGNZVPWBJWAGM6Y2M3UTQIVLDXRCXMFG5QQV6623YH322L4GC4",
+        "in_it_usdc": "1",
+        "revoked": false,
+        "limits": []
+      }
+    },
+    {
+      "at": 59.5,
+      "did": "found Code reviewer, Runner (started on this computer) and Proofreader",
+      "got": [
+        {
+          "agent": "reviewer",
+          "name": "Code reviewer",
+          "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+          "model": "Claude Haiku 5.5",
+          "price": "0.01",
+          "record": {
+            "times_hired": 10,
+            "different_payers": 7,
+            "paid_usdc": "0.643",
+            "came_back_usdc": "1.157",
+            "jobs": "Its receipts can't be read now, so nothing can be said about how its jobs ended"
+          }
+        },
+        {
+          "agent": "runner",
+          "name": "Runner",
+          "owner": "GAXDBQX7WYBHBEKFEDITMHMG5XRJXVV33QCJVRS545UUDYLICQTSSNYP",
+          "model": "No AI",
+          "price": "0.0005",
+          "record": {
+            "times_hired": 0,
+            "different_payers": 0,
+            "paid_usdc": "0",
+            "came_back_usdc": "0",
+            "done": 0,
+            "failed": 0,
+            "turned_away": 0,
+            "no_answer": 0,
+            "stopped_by_the_payer": 0,
+            "done_of_100": "Too early to tell: it takes 10 jobs"
+          }
+        },
+        {
+          "agent": "proofreader",
+          "name": "Proofreader",
+          "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+          "model": "Qwen3.5-2B",
+          "price": "0.01",
+          "record": {
+            "times_hired": 9,
+            "different_payers": 9,
+            "paid_usdc": "0.072",
+            "came_back_usdc": "0.788",
+            "jobs": "Its receipts can't be read now, so nothing can be said about how its jobs ended"
+          }
+        }
+      ]
+    },
+    {
+      "at": 82.8,
+      "did": "gave the work, number 3767138d"
+    },
+    {
+      "at": 82.8,
+      "did": "tests done, review done, readme working"
+    },
+    {
+      "at": 269.9,
+      "did": "finished: 0.0245 USDC paid, 0.4055 back"
+    }
+  ],
+  "parts": [
+    {
+      "name": "tests",
+      "agent": "runner",
+      "run": "node --test"
+    },
+    {
+      "name": "review",
+      "agent": "reviewer",
+      "task": "Review this small JavaScript repository. Its tests were run already, and their output is below. For each real bug: the file and line, the input that breaks it, and the fix.",
+      "send": [
+        "src",
+        "test"
+      ],
+      "reads": [
+        "tests"
+      ],
+      "usdc": "0.30"
+    },
+    {
+      "name": "readme",
+      "agent": "proofreader",
+      "send": [
+        "README.md"
+      ],
+      "usdc": "0.10"
+    }
+  ],
+  "work": {
+    "work_id": "3767138d",
+    "state": "finished",
+    "began": "2026-12-30T11:03:21.505Z",
+    "limit_usdc": "0.5",
+    "paid_usdc": "0.0245",
+    "back_usdc": "0.4055",
+    "parts": [
+      {
+        "name": "tests",
+        "agent": "runner",
+        "agent_name": "Runner",
+        "owner": "GAXDBQX7WYBHBEKFEDITMHMG5XRJXVV33QCJVRS545UUDYLICQTSSNYP",
+        "state": "done",
+        "limit_usdc": "0.03",
+        "channel": "124",
+        "limit_tx": "11aeb5494566f78ddee29bf96a9097d033743c86deadacfb08a7845dab19ce41",
+        "output": "✔ small letters and lines (0.360125ms)\n✖ no line at the end (0.413375ms)\n✖ the second one is 2 (0.079583ms)\nℹ tests 3\nℹ suites 0\nℹ pass 1\nℹ fail 2\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 44.179958\n\n✖ failing tests:\n\ntest at test/slug.test.js:6:1\n✖ no line at the end (0.413375ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 'really-'\n  - 'really'\n           ^\n  \n      at TestContext.<anonymous> (file:///private/tmp/jari-run-dXguyn/in/test/slug.test.js:6:41)\n      at Test.runInAsyncScope (node:async_hooks:226:14)\n      at Test.run (node:internal/test_runner/test:1382:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)\n      at Test.postRun (node:internal/test_runner/test:1522:19)\n      at Test.run (node:internal/test_runner/test:1447:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'really-',\n    expected: 'really',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n\ntest at test/slug.test.js:7:1\n✖ the second one is 2 (0.079583ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  'news-1' !== 'news-2'\n  \n      at TestContext.<anonymous> (file:///private/tmp/jari-run-dXguyn/in/test/slug.test.js:7:42)\n      at Test.runInAsyncScope (node:async_hooks:226:14)\n      at Test.run (node:internal/test_runner/test:1382:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)\n      at Test.postRun (node:internal/test_runner/test:1522:19)\n      at Test.run (node:internal/test_runner/test:1447:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'news-1',\n    expected: 'news-2',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+        "seconds": 0.097,
+        "exit_code": 1,
+        "ended": "Exit 1 after 0.1 s",
+        "receipt": "signed by both sides, and public",
+        "paid_usdc": "0.0005",
+        "back_usdc": "0.0295",
+        "settle_tx": "722c72cfc8e1908ddf5ed12feb6b585e855b053ece4dc3b5714de3f2274e46d6"
+      },
+      {
+        "name": "review",
+        "agent": "reviewer",
+        "agent_name": "Code reviewer",
+        "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+        "state": "done",
+        "limit_usdc": "0.3",
+        "channel": "125",
+        "limit_tx": "85fcd44eafb720210d267093c8dfb9de4a55e9f1473202d78b71c6476656ee5d",
+        "text": "- **src/slug.js, line 3:** `return title.toLowerCase().replace(/[^a-z0-9]+/g, \"-\");` leaves a trailing hyphen when the title ends in punctuation. With input \"Really?\", the regex turns \"?\" into \"-\" and nothing removes it, so slug returns \"really-\" instead of \"really\". The test output confirms this (`+ 'really-'`). Fix: strip leading and trailing hyphens, e.g. `.replace(/^-+|-+$/g, \"\")` after the replace.\n\n- **src/slug.js, line 9:** `let n = 1;` makes the first collision suffix \"-1\", but the doc comment and the test expect \"news-2\" next. With title \"News\" and taken `[\"news\"]`, the loop sets s to \"news-1\", which is not taken, so freeSlug returns \"news-1\" (the test output shows `'news-1' !== 'news-2'`). It also means a taken list containing \"news\" and \"news-2\" would return \"news-1\" and then, on a later check, still never skip past the taken \"news-2\" correctly. Fix: start the counter at 2 with `let n = 2;`. I checked this by hand against both cases, not by running it.\n\nI read only the pasted source and test file. Both failures are the two real bugs; the first test passes.",
+        "words": 177,
+        "model": "claude-haiku-5-5",
+        "paid_usdc": "0.018",
+        "back_usdc": "0.282",
+        "settle_tx": "5864c4ac3bc5fc8ad746bdc7f20e720a2077cca4ce0c4f8625323dade30c3710"
+      },
+      {
+        "name": "readme",
+        "agent": "proofreader",
+        "agent_name": "Proofreader",
+        "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+        "state": "done",
+        "limit_usdc": "0.1",
+        "channel": "126",
+        "limit_tx": "cdcd136d0f48584ea9181369a9f01b382ab942fbfa6f0de2d27e51581fa57b90",
+        "text": "# Slug\n\nTurns a title into an address for a web page.\n\n    import { slug } from \"./src/slug.js\";\n    slug(\"Hello World\"); // \"hello-world\"\n\nIt has two rules: letters must be lowercase, and everything that isn't a letter or a number becomes one line between the words.\n\n## Test it\n\nRun `node --test`. There is no need to install anything.\n",
+        "words": 58,
+        "model": "Qwen3.5-2B-Q4_K_M",
+        "paid_usdc": "0.006",
+        "back_usdc": "0.094",
+        "settle_tx": "3b7d2d192ec2db36bba398fc760bacae7f4e58108c97b91932336fcf840bc8af"
+      }
+    ],
+    "ended": "2026-12-30T11:06:48.593Z",
+    "receipt": {
+      "paid_usdc": "0.0245",
+      "back_usdc": "0.4055",
+      "of_usdc": "0.5",
+      "transactions": [
+        {
+          "part": "tests",
+          "what": "0.03 USDC set aside for Runner",
+          "link": "https://stellar.expert/explorer/testnet/tx/11aeb5494566f78ddee29bf96a9097d033743c86deadacfb08a7845dab19ce41"
+        },
+        {
+          "part": "tests",
+          "what": "0.0005 USDC paid to its owner, 0.0295 back",
+          "link": "https://stellar.expert/explorer/testnet/tx/722c72cfc8e1908ddf5ed12feb6b585e855b053ece4dc3b5714de3f2274e46d6"
+        },
+        {
+          "part": "review",
+          "what": "0.3 USDC set aside for Code reviewer",
+          "link": "https://stellar.expert/explorer/testnet/tx/85fcd44eafb720210d267093c8dfb9de4a55e9f1473202d78b71c6476656ee5d"
+        },
+        {
+          "part": "review",
+          "what": "0.018 USDC paid to its owner, 0.282 back",
+          "link": "https://stellar.expert/explorer/testnet/tx/5864c4ac3bc5fc8ad746bdc7f20e720a2077cca4ce0c4f8625323dade30c3710"
+        },
+        {
+          "part": "readme",
+          "what": "0.1 USDC set aside for Proofreader",
+          "link": "https://stellar.expert/explorer/testnet/tx/cdcd136d0f48584ea9181369a9f01b382ab942fbfa6f0de2d27e51581fa57b90"
+        },
+        {
+          "part": "readme",
+          "what": "0.006 USDC paid to its owner, 0.094 back",
+          "link": "https://stellar.expert/explorer/testnet/tx/3b7d2d192ec2db36bba398fc760bacae7f4e58108c97b91932336fcf840bc8af"
+        }
+      ]
+    }
+  },
+  "budget": {
+    "budget": "CDL5R4EGNZVPWBJWAGM6Y2M3UTQIVLDXRCXMFG5QQV6623YH322L4GC4",
+    "in_it_usdc": "0.9755",
+    "revoked": false,
+    "limits": []
+  }
+}

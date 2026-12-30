@@ -72,6 +72,11 @@ export function jariRunTxs(file: string, d: any): JariTx[] {
     add("Paid calls", `${call}: bought by another program, over x402${s.backTx ? ", and its line broke" : ""}`, s.tx);
     add("Paid calls", `${call}: that program never got it, so the money goes back`, s.backTx);
   }
+  for (const p of d.kind === "jari-work" ? d.work.parts : []) {
+    const it = `Work ${d.work.work_id}, ${p.agent_name}`;
+    add("Visits", `${it}: a limit is set`, p.limit_tx);
+    add("Visits", `${it}: paid for what it did, the rest goes back`, p.settle_tx);
+  }
   add("Visits", `Visit ${channel}: a limit is set`, m?.openTx ?? d.openTx);
   add("Visits", `Visit ${channel}: closed, the unused rest goes back`, m?.closed?.hash ?? d.closeTx);
   add("Rentals", `${seat}: paid`, d.seat?.subscribeTx);

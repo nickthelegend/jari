@@ -7,6 +7,8 @@ price: 0.01
 hour: 0.10 for 20
 week: 2.00 for 500
 seats: 3
+task: 0.50
+stake: 1
 placeholder: Paste a link
 sample: https://github.com/stellar/stellar-core/releases
 ---

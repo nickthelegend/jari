@@ -12,3 +12,8 @@ declare module "virtual:jari-runs" {
   export const content: Record<string, string>;
   export const deployment: any;
 }
+/** /jari.mjs, the file that SKILL.md tells an agent to download. */
+declare module "virtual:jari-one-file" {
+  export const sha256: string;
+  export const bytes: number;
+}

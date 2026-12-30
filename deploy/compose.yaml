@@ -1,4 +1,5 @@
-# Jari's agents on a server behind Traefik: the three that answer, and the two that trade.
+# Jari's agents on a server behind Traefik: the three that answer, the two that trade, and, only with JARI_RUNNER=1, the
+# container in which strangers' programs run.
 #   docker compose -f deploy/compose.yaml up -d --build
 # Its .env (see deploy/env.example) lies outside the checkout, in the folder above it.
 name: jari
@@ -29,9 +30,13 @@ services:
       JARI_PLANS: ${JARI_PLANS:-}
       # the agent of which one place in a split always waits, paid from the owner's wallet
       JARI_WAITS: ${JARI_WAITS:-}
+      # 1: strangers' programs run in the container "runner". Anything else: they don't run at all
+      JARI_RUNNER: ${JARI_RUNNER:-0}
     volumes:
       # the owner's wallet key, the books, and the open model (1.28 GB, fetched once)
       - jari-data:/data
+      # the way to the Runner: a socket file, and nothing else
+      - jari-runner:/run/jari:ro
     tmpfs:
       - /tmp:size=64m,mode=1777
       - /data/node/jobs:size=256m,mode=0700,uid=1000,gid=1000
@@ -141,8 +146,44 @@ services:
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }
+  # Strangers' programs, away from the wallet, the books and the key. It has no network, no data and no setting. A program
+  # goes in through a socket file; output, exit code and seconds come out. Inside, each one runs in bubblewrap, the second wall
+  # (packages/runner). Off unless JARI_RUNNER=1: then there is one, otherwise none.
+  runner:
+    build:
+      context: ..
+      dockerfile: deploy/runner.Dockerfile
+    image: hk-jari-runner
+    platform: linux/amd64
+    deploy: { replicas: "${JARI_RUNNER:-0}" }
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    volumes:
+      - jari-runner:/run/jari
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    read_only: true
+    cap_drop: [ALL]
+    # as for the agents: bubblewrap needs a user namespace and mounts of its own
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./seccomp.json
+      - apparmor=unconfined
+      - systempaths=unconfined
+    # two programs at 256 MB, with 88 MB each for their folders, and what the Runner itself needs
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: ${JARI_RUNNER_CPUS:-1}
+    pids_limit: 320
+    logging:
+      driver: json-file
+      options: { max-size: 1m, max-file: "2" }
 volumes:
   jari-data:
+  # in memory, and just big enough for one socket
+  jari-runner:
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=64k,uid=1000,gid=1000,mode=0700" }
 networks:
   coolify:
     external: true

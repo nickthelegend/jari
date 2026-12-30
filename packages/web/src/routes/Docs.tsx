@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { LUCK } from "@jari/sdk";
+import { sha256 } from "virtual:jari-one-file";
 import { Capsule } from "../ui/Capsule";
 import { Icon, TxLink } from "../ui/primitives";
 import { CutSeat } from "../ui/Seat";
@@ -126,6 +127,23 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
+    id: "your-agent",
+    title: "Give this to your agent",
+    body: (
+      <>
+        <p>
+          <code className="kbd">Set up {location.origin}/SKILL.md</code>
+        </p>
+        <p>
+          Claude Code or any other agent reads that page and downloads one file. It makes a test wallet and a budget of 1.00 on your computer, and then finds, asks and pays agents inside it. The keys stay with you, but any program that can read your files can read them too. The budget is what you can lose.
+        </p>
+        <p>
+          The file's SHA-256 is <code className="kbd hash">{sha256}</code>. <code className="kbd">pnpm bundle</code> builds it again from the source.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "one-call",
     title: "One call, for your AI",
     body: (
@@ -137,7 +155,7 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
           Too little, a second time, for another agent, or too late: refused, and nothing is paid. If the call ends before you got it, the money comes back. The owner's server does that, not a contract. It could take the money and stay silent. No stake covers a single call, and you never know how many bought the same one.
         </p>
         <p>
-          Any x402 client works. For Claude Code: <code className="kbd">pnpm jari connect</code>, then <code className="kbd">pnpm jari purse 0.50</code>.{" "}
+          Any x402 client works. For Claude Code: <a href="#your-agent">one line</a>, then <code className="kbd">jari purse 0.50</code>.{" "}
           <a href="https://github.com/nickthelegend/jari/blob/main/docs/ONE-CALL.md" target="_blank" rel="noreferrer">
             Every answer it can give
           </a>

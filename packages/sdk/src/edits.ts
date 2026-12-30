@@ -12,18 +12,29 @@ export interface Part {
   text: string;
   /** What stood between this part and the next one. */
   sep: string;
+  /** Code in a README: nobody's English, so it isn't corrected and costs nothing. */
+  code?: true;
 }
 
-/** Paragraphs, with long ones cut at sentence ends so a small model stays on track. */
+/** Paragraphs, with long ones cut at sentence ends so a small model stays on track. Code keeps its lines as they are. */
 export function splitParts(text: string, maxWords = 90): Part[] {
   const out: Part[] = [];
   const chunks = text.replace(/\r\n/g, "\n").split(/(\n\s*)/);
+  let fence = "";
   for (let i = 0; i < chunks.length; i += 2) {
     const para = chunks[i];
     const sep = chunks[i + 1] ?? "";
     if (!para.trim()) {
       if (out.length) out[out.length - 1].sep += para + sep;
       else if (para + sep) out.push({ text: "", sep: para + sep });
+      continue;
+    }
+    // between two lines of ```, or indented and written with a program's signs
+    const mark = /^\s*(```|~~~)/.exec(para)?.[1] ?? "";
+    const indented = /(?:^|\n)(?: {4}|\t)[ \t]*$/.test((i ? chunks[i - 1] : "\n") + /^\s*/.exec(para)![0]) && /\w\(|[{}<>=$`|\\]|;$/.test(para);
+    if (fence || mark || indented) {
+      out.push({ text: para, sep, code: true });
+      if (mark && (!fence || fence === mark)) fence = fence ? "" : mark;
       continue;
     }
     let cur = "";
@@ -39,6 +50,13 @@ export function splitParts(text: string, maxWords = 90): Part[] {
     out.push({ text: t, sep: cur.slice(t.length) + sep });
   }
   return out;
+}
+
+/** The corrected text, with the layout of the one it came from: what the agent left out or never reached stays as it was. */
+export function joinParts(parts: { source: string; sep: string; fixed: string }[], whole: boolean): string {
+  // the layout comes from the agent's owner too, so nothing but white space counts as one
+  const sep = (s: string) => (s.trim() ? "\n" : s);
+  return parts.map((p, i) => (whole || i < parts.length - 1 ? (p.fixed.trim() || p.source) + sep(p.sep) : p.fixed.trimStart())).join("");
 }
 
 const tokens = (s: string) => s.match(/\s+|[^\s]+/g) ?? [];

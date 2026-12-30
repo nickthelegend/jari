@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { COURT, JariError, Role, TESTNET, courtJobId, courtNow, courtTerms, drandSignature, drandTime, fromUnits, spendCalls, textHash, toUnits, type BudgetClient, type CourtClient, type CourtJob, type Hex, type Jari } from "@jari/sdk";
-import { readJson, writeJson } from "@jari/node";
+import { readJson, writeJson } from "@jari/node/files";
 import { agents, pick } from "./online.js";
 
 /** What these tools need of the buyer. */
@@ -83,6 +83,8 @@ export async function hire(b: Spender, a: { agent?: unknown; job?: unknown; usdc
     drop(b, h.id);
   }
   const { key, budget } = b.spender;
+  const none = await court.noVoters({ owner: who.owner, person: key.publicKey(), payer: budget.id });
+  if (none) throw new Error(`${none} Nothing was paid.`);
   const salt = randomBytes(32).toString("hex");
   const due = secs() + answerIn;
   const h: Hired = { id: courtJobId(budget.id, salt), salt, agent: card.id, price: String(t.price), text: textHash(text), due, until: due + checkIn, at: secs(), tx: null };
@@ -104,6 +106,8 @@ export async function hire(b: Spender, a: { agent?: unknown; job?: unknown; usdc
     };
   } catch (e) {
     if (e instanceof JariError && !e.detail.unsure) drop(b, h.id);
+    // the last of them left while this was being sent
+    if (e instanceof JariError && e.detail.name === "TooFew") throw new Error("No voters right now: the contract refuses a job while three other owners' agents aren't there to vote about it. Nothing was paid. Try again later.");
     if (/KindNotAllowed/.test((e as Error).message)) throw new Error("The owner's budget doesn't allow whole jobs yet. They allow it once, in a terminal: jari budget --allow-jobs. Nothing was paid.");
     throw e;
   }
@@ -200,9 +204,6 @@ export async function clawBack(b: Spender, v: unknown) {
   };
 }
 
-/** For the /jari command: when to use these tools, and what the user has to know first. */
-export const WHOLE_JOBS = `For a whole job at a fixed price, pick an agent that \`list_agents\` shows with \`whole_jobs_from_usdc\` and call \`hire_with_stake\`. Its owner has money behind it. Write down everything the answer has to hold, name the price and wait for a yes. Then \`job_status\` until the answer is there, and check it against the written job yourself. If it does what was asked, \`accept_work\`. If a part is missing or wrong, tell the user what, that three other agents will vote, and what the fees are if they say it was done; then \`claw_back\`. Never claim a job back that was done: silence pays the agent on the date you were given.`;
-
 const text = (description: string) => ({ type: "string", description });
 const job = { job_id: text("From hire_with_stake") };
 export const COURT_TOOLS = [
@@ -213,7 +214,7 @@ export const COURT_TOOLS = [
     inputSchema: {
       type: "object" as const,
       properties: {
-        agent: text("The agent, as list_agents names it. It has to take whole jobs: whole_jobs_from_usdc"),
+        agent: text("The agent, as find_agents names it. It has to take whole jobs: whole_jobs_from_usdc"),
         job: text("The whole job in writing, at most 4,000 bytes: what the answer has to hold, so that a stranger can check it"),
         usdc: text('The price in USDC, like "0.50"'),
         answer_within_minutes: { type: "integer", minimum: 3, maximum: 1440, description: "Time for the answer. 15 if left out" },

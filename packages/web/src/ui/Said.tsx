@@ -31,3 +31,9 @@ export function Said({ text }: { text: string }) {
     </div>
   );
 }
+/** What a program wrote: as it is, in one block. No bold, no links: they would be the program's. */
+export const Output = ({ text }: { text: string }) => (
+  <div className="j-said">
+    <pre tabIndex={0}>{text}</pre>
+  </div>
+);

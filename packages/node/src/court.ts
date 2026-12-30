@@ -31,6 +31,8 @@ export interface CourtOn {
   agents: Worker[];
   file: string;
   say: Say;
+  /** Buys the test USDC that the wallet is short of for a stake. null: it has enough. */
+  buy?: (needs: bigint) => Promise<{ hash: string } | null>;
   /** Also end jobs of others whose date is over, so that nobody has to come back for their money. */
   keeper?: boolean;
   now?: () => number;
@@ -75,6 +77,7 @@ export class Court {
   private readonly saved: Saved;
   /** Jobs that an agent works on in this program. */
   private readonly busy = new Map<Hex, Promise<void>>();
+  private readonly shopped = new Set<string>();
   private readonly told = new Set<string>();
   private readonly stop = new AbortController();
   private readonly now: () => number;
@@ -249,8 +252,13 @@ export class Court {
         }
         // the owner wanted out, and doesn't any more
         if (has?.leaving) await doing("its stake stays", (k) => court.leave(k, a.id, 0n));
-        const add = missing > 0n;
+        // no money goes behind an agent that can't work, like one without its key
+        const add = missing > 0n && a.state().state === "online";
         if (add) {
+          // once for each start: at a bad price this must not go on until the wallet is empty
+          const bought = this.shopped.has(a.id) ? null : await this.on.buy?.(missing);
+          this.shopped.add(a.id);
+          if (bought) say({ kind: "note", text: `${a.name}: bought test USDC for its stake`, tx: bought.hash });
           await doing(`${fromUnits(missing)} USDC of stake`, (k) => court.stake(k, a.id, missing));
           this.saved.put[a.id] = String(s.stake);
           this.save();

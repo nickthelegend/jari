@@ -9,11 +9,12 @@
   "scripts": {
     "start": "pnpm install --frozen-lockfile --prefer-offline && tsx scripts/start.ts",
     "dev": "pnpm --filter @jari/sdk run build && pnpm --filter @jari/web run dev",
-    "build:node": "pnpm --filter @jari/sdk run build && pnpm --filter @jari/solver-sdk run build && pnpm --filter @jari/node run build && pnpm --filter @jari/trader run build && pnpm --filter @jari/cli run build && pnpm --filter @jari/pay run build && pnpm --filter @jari/agent run build && pnpm --filter @jari/mcp run build",
+    "build:node": "pnpm --filter @jari/sdk run build && pnpm --filter @jari/solver-sdk run build && pnpm --filter @jari/runner run build && pnpm --filter @jari/node run build && pnpm --filter @jari/trader run build && pnpm --filter @jari/cli run build && pnpm --filter @jari/pay run build && pnpm --filter @jari/agent run build && pnpm --filter @jari/mcp run build",
     "build": "pnpm run build:node && pnpm --filter @jari/web run build",
     "build:web": "pnpm --filter @jari/sdk run build && pnpm --filter @jari/web run build",
     "typecheck": "pnpm --filter @jari/sdk run build && pnpm -r run typecheck && tsc -p scripts/tsconfig.json --noEmit",
-    "test": "pnpm run build:node && pnpm --filter @jari/sdk run test && pnpm --filter @jari/solver-sdk run test && pnpm --filter @jari/node run test && pnpm --filter @jari/trader run test && pnpm --filter @jari/cli run test && pnpm --filter @jari/agent run test && pnpm --filter @jari/web run test",
+    "test": "pnpm run build:node && pnpm --filter @jari/sdk run test && pnpm --filter @jari/solver-sdk run test && pnpm --filter @jari/runner run test && pnpm --filter @jari/node run test && pnpm --filter @jari/trader run test && pnpm --filter @jari/cli run test && pnpm --filter @jari/mcp run test && pnpm --filter @jari/agent run test && pnpm --filter @jari/web run test",
+    "test:walls": "pnpm run build:node && pnpm --filter @jari/runner run test:walls && pnpm --filter @jari/node run test:walls",
     "test:counts": "pnpm run build:node >/dev/null && node scripts/test-counts.mjs unit",
     "test:testnet": "pnpm run build:node && pnpm -r --no-bail --workspace-concurrency=1 run test:testnet",
     "test:browser": "pnpm run build:node && pnpm --filter @jari/web run test:browser",
@@ -48,6 +49,7 @@
     "record:court": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-court.ts",
     "record:split": "tsx scripts/record-split.ts",
     "record:one-call": "tsx scripts/record-one-call.ts",
+    "record:work": "pnpm run build:node >/dev/null && tsx packages/mcp/record-work.ts",
     "record:visit": "tsx scripts/record-visit.ts",
     "record:command": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-command.ts",
     "record:alone": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-alone.ts",
@@ -59,7 +61,8 @@
     "traders": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && pnpm --filter @jari/trader run build >/dev/null && node packages/trader/dist/main.js",
     "model": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/main.js --get-model",
     "proof": "pnpm --filter @jari/sdk run build >/dev/null && pnpm --filter @jari/node run build >/dev/null && node packages/node/dist/proof.js",
-    "agent": "pnpm run build:node >/dev/null && node --env-file-if-exists=.env packages/agent/dist/main.js"
+    "agent": "pnpm run build:node >/dev/null && node --env-file-if-exists=.env packages/agent/dist/main.js",
+    "bundle": "node packages/mcp/bundle.mjs"
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

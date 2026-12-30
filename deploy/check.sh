@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What CI checks about the container (.github/workflows/agents.yml). Needs Docker, and the network "coolify".
-#   deploy/check.sh refuses|serves|moves|sealed|speed
+#   deploy/check.sh refuses|serves|runner|moves|sealed|speed
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # a server in CI has its own wallet, and is never put in the public registry or on sale
@@ -67,6 +67,46 @@ for a in d["agents"]: print("  ", a["name"], a["state"], a.get("reason", ""), fi
   docker exec jari-traders-1 node -e "fetch('http://127.0.0.1:8790/health').then((r) => r.json()).then((h) => { if (h.owner !== '$owner') process.exit(1); console.log('they reach the server of', h.owner); }, () => process.exit(1))" || fail "they can't reach the server"
   $C stop traders >/dev/null 2>&1
   ;;
+runner)
+  # the container for strangers' programs: first that it isn't there unless it is asked for, then every wall
+  $C up -d runner
+  [ -z "$($C ps -aq runner)" ] || fail "the Runner is on without JARI_RUNNER=1"
+  export JARI_RUNNER=1
+  $C up -d agents runner
+  R=jari-runner-1
+  for _ in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' $R)" = healthy ] && break; sleep 2; done
+  docker logs $R
+  echo "--- the outer wall: what the container itself has"
+  is() { local got; got=$(docker inspect -f "$2" $R); echo "$1: $got"; [ "$got" = "$3" ] || fail "$1 is $got, not $3"; }
+  is "network" '{{.HostConfig.NetworkMode}}' none
+  is "memory" '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}' "805306368 805306368"
+  is "processes" '{{.HostConfig.PidsLimit}}' 320
+  is "read-only" '{{.HostConfig.ReadonlyRootfs}}' true
+  is "rights" '{{.HostConfig.CapDrop}} {{len .HostConfig.CapAdd}} {{.HostConfig.Privileged}}' "[ALL] 0 false"
+  is "what it can reach on the server" '{{range .Mounts}}{{.Destination}} {{end}}' "/run/jari "
+  is "its settings" '{{range .Config.Env}}{{println .}}{{end}}' "$(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' hk-jari-runner)"
+  docker exec -i $R sh -s <<'IN' || fail "the container has more than it should"
+    set -e
+    [ "$(id -u)" = 1000 ] && [ "$(ls /sys/class/net)" = lo ]
+    grep -q '^CapEff:.0000000000000000$' /proc/self/status && grep -q '^NoNewPrivs:.1$' /proc/self/status
+    for f in /x /etc/x /usr/x /home/node/x; do ! touch $f 2>/dev/null; done
+    [ ! -e /data ] && [ ! -e /app ] && [ ! -e /var/run/docker.sock ]
+    ! node -e 'require("net").connect(80, "169.254.169.254").on("connect", () => process.exit(0)).on("error", () => process.exit(1))'
+    ! node -e 'require("net").connect(8790, "agents").on("connect", () => process.exit(0)).on("error", () => process.exit(1))'
+    echo "no right, no network, nothing to write to, nothing of the owner's"
+IN
+  echo "--- the inner wall: hostile programs, sent from the agents' container"
+  $C exec -T agents node --input-type=module - /run/jari/runner.sock < packages/runner/test/walls/walls.mjs
+  is "times it had to start again" '{{.RestartCount}}' 0
+  [ -z "$(docker exec $R ls /tmp)" ] || fail "programs left files behind"
+  # Docker names a memory kill after the container, also when it was only a program inside
+  docker exec $R sh -c 'grep oom_kill /sys/fs/cgroup/memory.events; ps 2>/dev/null; true'
+  [ "$(docker inspect -f '{{.State.Health.Status}}' jari-agents-1)" = healthy ] || fail "the agents beside it aren't well"
+  echo "--- and off again"
+  export JARI_RUNNER=0
+  $C up -d agents runner
+  [ -z "$($C ps -q runner)" ] || fail "it can't be switched off"
+  ;;
 moves)
   # the wallet goes from one data volume to another, as it does from a laptop to the server through SSH
   $C stop agents >/dev/null 2>&1
@@ -123,5 +163,5 @@ speed)
   echo "--- how good it is there"
   $C run --rm --no-deps -T --entrypoint node agents packages/node/dist/proof.js
   ;;
-*) echo "deploy/check.sh refuses|serves|moves|sealed|speed"; exit 2 ;;
+*) echo "deploy/check.sh refuses|serves|runner|moves|sealed|speed"; exit 2 ;;
 esac

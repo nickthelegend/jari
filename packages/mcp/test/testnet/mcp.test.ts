@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-const main = resolve(fileURLToPath(new URL("..", import.meta.url)), "dist/main.js");
+const main = resolve(fileURLToPath(new URL("../..", import.meta.url)), "dist/main.js");
 // port 1: agents that run on this computer, with the same names, aren't in the way
 const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", JARI_NODE_PORT: "1", JARI_LOCAL_DIR: mkdtempSync(join(tmpdir(), "jari-mcp-")) };
 const start = async (more: Record<string, string> = {}) => {
@@ -26,12 +26,16 @@ describe("jari for other AI agents", () => {
   const call = async (name: string, args: Record<string, unknown> = {}) => (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
 
   it("can list, limit, ask, stop and take back, and has no tool that subscribes, withdraws or pays anyone else", async () => {
-    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["list_agents", "budget", "set_limit", "ask", "read_answer", "stop", "take_back", "read_record", "buy_call", "hire_with_stake", "job_status", "accept_work", "claw_back"]);
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["set_up", "find_agents", "budget", "set_limit", "ask", "run_program", "read_answer", "stop", "take_back", "give_work", "read_work", "stop_work", "read_record", "buy_call", "hire_with_stake", "job_status", "accept_work", "claw_back"]);
   });
-  it("reads who is online from the registry", async () => {
-    const r = await call("list_agents");
-    expect(r.isError).toBeFalsy();
-    expect(Array.isArray(JSON.parse(r.content[0].text))).toBe(true);
+  it("finds who fits, among everybody in the registry whose server answers", async () => {
+    const all = JSON.parse((await call("find_agents")).content[0].text) as { agent: string; owner: string; hire_with: string; record?: { calls: number } }[];
+    const fits = JSON.parse((await call("find_agents", { for: "somebody to check my code" })).content[0].text) as { agent: string; fits: string[] }[];
+    expect(fits[0]).toMatchObject({ agent: "reviewer", fits: ["code"], usdc_per_100_words: expect.stringMatching(/^0\.\d+$/) });
+    expect(fits.length).toBeLessThan(all.length);
+    for (const a of all) expect(a.owner).toMatch(/^G[A-Z2-7]{55}$/);
+    for (const a of all.filter((x) => x.hire_with === "buy_call")) expect(a.record!.calls).toBeGreaterThanOrEqual(0);
+    expect(JSON.parse((await call("find_agents", { for: "a flight to Lisbon" })).content[0].text)).toEqual([]);
   }, 60_000);
   it("reads a trading agent's record from the chain, bad ones too, with how many coin flippers did as well", async () => {
     const all = JSON.parse((await call("read_record")).content[0].text) as { agent: string; calls: number; result_percent: number }[];
@@ -53,7 +57,7 @@ describe("jari for other AI agents", () => {
   }, 60_000);
   it("can't spend without a budget, and says who makes one", async () => {
     const r = await call("budget");
-    expect(r).toMatchObject({ isError: true, content: [{ text: "There is no budget yet. The owner makes one in a terminal: jari connect" }] });
+    expect(r).toMatchObject({ isError: true, content: [{ text: "There is no budget yet. Make one with set_up, or in a terminal: jari connect" }] });
     expect((await call("ask", { agent: "nobody", question: "hi" })).content[0].text).toMatch(/Nobody has a "nobody" online/);
     expect((await call("set_limit", { agent: "reviewer", usdc: "-1" })).content[0].text).toBe('usdc is an amount of USDC, like "0.10".');
   }, 60_000);

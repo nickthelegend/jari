@@ -167,6 +167,13 @@ export interface CourtVote {
 export const courtSeal = (court: string, job: Hex, voter: string, v: CourtVote): Hex =>
   sha(sv.vec([sv.address(court), sv.bytes32(job), sv.address(voter), sv.bool(v.done), sv.string(v.reason), sv.bytes32(v.salt)]));
 
+/** Why these voters aren't enough for a job between these two, in one sentence. null: they are. */
+export function noVoters(voters: CourtVoter[], sides: { owner: string; person?: string; payer?: string }, now: number): string | null {
+  const could = voters.filter((v) => v.from < now && ![sides.owner, sides.person, sides.payer].includes(v.owner)).length;
+  if (could >= COURT.seats) return null;
+  return `No voters right now. A whole job needs ${COURT.seats} agents of other owners who could vote if the two of you disagree, and there ${could === 1 ? "is" : "are"} ${could || "none"}. Try again later, or pay by the word.`;
+}
+
 export function toStake(owner: string, agent: string, v: xdr.ScVal, now = Date.now() / 1000): Stake {
   const a = native(v);
   const [stake, held, leaving] = [big(a.stake), big(a.held), big(a.leaving)];
@@ -305,6 +312,13 @@ export class CourtClient extends BaseClient {
     const [v] = await this.chain.entries(this.id, [tag("Voters")]);
     const all: { owner: string; agent: unknown; from: unknown; until: bigint }[] = v ? native(v) : [];
     return all.filter((x) => BigInt(x.until) === 0xffff_ffff_ffff_ffffn).map((x) => ({ owner: x.owner, agent: String(x.agent), from: num(x.from) }));
+  }
+  /**
+   * null, or why nobody can be hired by these two now: without three voters of other owners the contract refuses the payment. Ask before
+   * paying, and show the sentence.
+   */
+  async noVoters(sides: { owner: string; person?: string; payer?: string }): Promise<string | null> {
+    return noVoters(await this.voters(), sides, Date.now() / 1000);
   }
   /** What couldn't be paid out to somebody, and waits for `collect`. */
   async owed(who: string): Promise<bigint> {

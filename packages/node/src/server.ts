@@ -8,6 +8,8 @@ import { PaymentNeeded } from "./sales.js";
 import type { Weights } from "./weights.js";
 
 const MAX_BODY = 120_000;
+/** A program can be many files. Only where strangers' programs run. */
+const MAX_PROGRAM = 1_500_000;
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 /** A request from this computer: a loopback socket, a loopback Host (so no rebinding), and no foreign page behind it. */
@@ -26,12 +28,12 @@ export function fromHere(req: Pick<IncomingMessage, "headers"> & { socket: { rem
   }
 }
 
-async function body<T>(req: IncomingMessage): Promise<T> {
+async function body<T>(req: IncomingMessage, max = MAX_BODY): Promise<T> {
   const parts: Buffer[] = [];
   let size = 0;
   for await (const b of req) {
     size += (b as Buffer).length;
-    if (size > MAX_BODY) throw new Refused("too_long", "That is too long.", 413);
+    if (size > max) throw new Refused("too_long", "That is too long.", 413);
     parts.push(b as Buffer);
   }
   try {
@@ -52,7 +54,7 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
   const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000, connectionsCheckingInterval: 5_000 }, async (req, res) => {
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader("access-control-expose-headers", "payment-required, payment-response");
-    const path = new URL(req.url ?? "/", "http://x").pathname;
+    const { pathname: path, searchParams } = new URL(req.url ?? "/", "http://x");
     try {
       if (req.method === "OPTIONS") {
         res.writeHead(204, { "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type, payment-signature", "access-control-allow-private-network": "true", "access-control-max-age": "600" });
@@ -62,7 +64,7 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
       if (what === "GET /health") return json(res, 200, { ok: true, owner: desk.owner.address });
       const who = fromHere(req) ? null : visitor(req);
       if (who) gate.call(who);
-      if (what === "GET /agents") return json(res, 200, await desk.info());
+      if (what === "GET /agents") return json(res, 200, await desk.info(!who));
       if (what === "POST /pay") return json(res, 200, desk.pay(await body<Signed>(req)));
       if (what === "POST /stop") {
         const b = await body<{ job: string; units?: number }>(req);
@@ -74,7 +76,9 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
         return json(res, 200, await desk.close(s));
       }
       if (what === "POST /ask") {
-        const q = await body<Ask>(req);
+        const runner = desk.agents.find((a) => a.runs && desk.state(a, !who).state === "online");
+        const q = await body<Ask>(req, runner ? MAX_PROGRAM : MAX_BODY);
+        if (who && runner && q.agent === runner.id) gate.run(who);
         const out = who ? gate.ask(who) : () => {};
         const gone = new AbortController();
         res.on("close", () => gone.abort());
@@ -84,11 +88,21 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
           res.write(`data: ${JSON.stringify(e)}\n\n`);
         };
         try {
-          await desk.ask(q, emit, gone.signal);
+          await desk.ask(q, emit, gone.signal, !who);
         } finally {
           out();
         }
         return void res.end();
+      }
+      // a receipt for every job, signed by the owner, and by the one who paid if it is right
+      if (what === "POST /jobs/seen") {
+        desk.seen(await body(req));
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === "GET" && path.startsWith("/jobs/")) {
+        const a = desk.agents.find((x) => !x.trades && path === `/jobs/${x.id}`);
+        if (!a) throw new Refused("no_agent", "There is no such agent here.", 404);
+        return json(res, 200, desk.receipts.page(a.id, Math.max(0, Math.floor(Number(searchParams.get("from")) || 0))));
       }
       // a trading agent: its record for everyone, its sealed calls for the people who rent it
       if (req.method === "GET" && path.startsWith("/record/")) {

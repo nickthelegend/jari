@@ -7,6 +7,8 @@ price: 0.01
 hour: 0.10 for 20
 week: 2.00 for 500
 seats: 3
+task: 0.50
+stake: 2
 placeholder: Paste code or a GitHub link
 ---
 You review code. People paste code or send a link to a public GitHub repository or file.

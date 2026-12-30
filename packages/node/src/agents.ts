@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync, symlinkSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { COURT, RECORD, courtTerms, fromUnits, toUnits, type AgentCard, type AgentModel, type AgentState, type Trades } from "@jari/sdk";
+import { COURT, RECORD, courtTerms, fromUnits, readProgram, toUnits, type AgentCard, type AgentModel, type AgentState, type Exit, type Trades } from "@jari/sdk";
 import { CLAUDE, SPENT, type Claude } from "./claude.js";
 import type { Staked } from "./court.js";
 import { localDir } from "./files.js";
@@ -12,7 +12,9 @@ import { running } from "./home.js";
 import type { LocalModel, Said } from "./local-model.js";
 import { OpenModel, localAddress } from "./open-model.js";
 import { claudeThinks, openThinks, type Think } from "./opinion.js";
+import { Pipe } from "./pipe.js";
 import type { Proofreader } from "./proofread.js";
+import { Runner } from "./runner.js";
 import { jobBox, sandbox } from "./sandbox.js";
 import { TOOLS, type Job, type Tool } from "./tools.js";
 import { SIZE_LINE, WEIGHTS } from "./weights.js";
@@ -20,7 +22,10 @@ import { SIZE_LINE, WEIGHTS } from "./weights.js";
 export type RunEvent =
   | { type: "tool"; id: string; name: string; note: string; ok?: boolean; ms?: number; denied?: string }
   | { type: "part"; index: number; total: number; source: string; sep: string }
-  | { type: "text"; delta: string };
+  | { type: "text"; delta: string }
+  /** A program's n-th second begins, and how it ended. */
+  | { type: "second"; n: number }
+  | ({ type: "exit" } & Exit);
 
 export interface PlanTerms {
   /** Contract units of USDC. */
@@ -32,7 +37,7 @@ export interface Agent {
   name: string;
   job: string;
   model: AgentModel;
-  /** Contract units of USDC for ten words. */
+  /** Contract units of USDC for ten words, or for one second of a program. */
   unitPrice: bigint;
   hour: PlanTerms;
   week: PlanTerms;
@@ -42,7 +47,7 @@ export interface Agent {
   sample?: string;
   caution?: string;
   /** Which line its questions wait in. */
-  lane: "computer" | "api";
+  lane: "computer" | "api" | "runs";
   maxChars: number;
   /** What it may do besides talk. */
   tools: string[];
@@ -52,9 +57,12 @@ export interface Agent {
   staked?: Staked;
   /** What it says when it is drawn to vote. */
   think?: Think;
+  /** It runs programs instead of answering, and is paid by the second. */
+  readonly runs?: AgentCard["runs"];
   /** false: this computer has nothing of it, so it isn't shown or sold. */
   here(): boolean;
-  state(): { state: AgentState; reason?: string; download?: AgentCard["download"] };
+  /** `here`: for somebody who sits at this computer. */
+  state(here?: boolean): { state: AgentState; reason?: string; download?: AgentCard["download"] };
   /** Looks for a model that runs in another program. */
   look?(): Promise<void>;
   /** `history` is this person's talk with this agent, in the model's own shape; the run adds to it. */
@@ -64,6 +72,7 @@ export interface Engines {
   local: LocalModel;
   proof: Proofreader;
   claude: Claude;
+  runner?: Runner;
 }
 
 export const HOUR = 3600n;
@@ -73,7 +82,9 @@ export const WEEK = 7n * 86400n;
 const KEYS = ["name", "job", "model", "address", "tools", "price", "hour", "week", "seats", "placeholder", "sample", "caution", "edits", "task", "stake", "votes"] as const;
 /** What a trading agent's file says: `kind: trades`, when its calls come, what one call costs if they are sold one by one, and the model that makes them if no plain rule does. */
 const TRADES = ["kind", "name", "job", "model", "every", "hold", "hour", "week", "call", "seats"] as const;
-type Key = (typeof KEYS)[number] | (typeof TRADES)[number];
+/** The Runner's: `kind: runs`, and what a minute of a program costs. */
+const RUNS_KEYS = ["kind", "name", "job", "minute", "hour", "week", "seats", "placeholder", "sample", "caution"] as const;
+type Key = (typeof KEYS)[number] | (typeof TRADES)[number] | (typeof RUNS_KEYS)[number];
 export interface AgentFile {
   id: string;
   dir: string;
@@ -93,6 +104,7 @@ export interface AgentFile {
   instructions: string;
   staked?: Staked;
   trades?: Omit<Trades, "record">;
+  runs?: true;
 }
 /** Every mistake names its file and line, and says what to write instead. */
 export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.md")): AgentFile {
@@ -104,13 +116,14 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
   if (lines[0].trim() !== "---" || end < 0) wrong(1, "it has to begin with its settings between two lines of ---");
   const got: Partial<Record<Key, { v: string; line: number }>> = {};
   const trades = lines.slice(1, end).some((l) => /^kind:\s*trades\s*$/.test(l));
-  const keys: readonly string[] = trades ? TRADES : KEYS;
+  const runs = lines.slice(1, end).some((l) => /^kind:\s*runs\s*$/.test(l));
+  const keys: readonly string[] = trades ? TRADES : runs ? RUNS_KEYS : KEYS;
   for (let i = 1; i < end; i++) {
     const l = lines[i];
     if (!l.trim() || l.startsWith("#")) continue;
     const m = /^([a-z]+):\s*(.*)$/.exec(l);
     if (!m) wrong(i + 1, `"${l.slice(0, 40)}" isn't a setting`);
-    if (!keys.includes(m![1])) wrong(i + 1, m![1] === "kind" ? "the only kind is trades; leave the line out for an agent that answers" : `there is no setting "${m![1]}"${trades ? " for a trading agent" : ""}; there are ${keys.join(", ")}`);
+    if (!keys.includes(m![1])) wrong(i + 1, m![1] === "kind" ? "kind is trades or runs; leave the line out for an agent that answers" : `there is no setting "${m![1]}"${trades ? " for a trading agent" : runs ? " for one that runs programs" : ""}; there are ${keys.join(", ")}`);
     if (m![2].trim()) got[m![1] as Key] = { v: m![2].trim(), line: i + 1 };
   }
   const need = (k: Key, max: number) => {
@@ -151,6 +164,12 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
     const model = got.model?.v ?? "";
     if (model && !CLAUDE[model]) wrong(got.model!.line, `for a trading agent, model is one of ${Object.keys(CLAUDE).join(", ")}; leave the line out if a rule of its own makes the calls`);
     return { id, dir, name: need("name", 32), job: need("job", 60), model, tools: [], unitPrice: 0n, hour: per("hour", 3600), week: per("week", 7 * 86_400), seats, placeholder: "", edits: false, instructions, trades: { every, from, hold, ...(got.call ? { one: String(money(got.call.v, got.call.line, "call")) } : {}) } };
+  }
+  if (runs) {
+    need("minute", 20);
+    const minute = money(got.minute!.v, got.minute!.line, "minute");
+    if (minute % 60n) wrong(got.minute!.line, "minute is the price of 60 seconds, so it has to be 60 times something, like 0.03");
+    return { id, dir, name: need("name", 32), job: need("job", 60), model: "", tools: [], unitPrice: minute / 60n, hour: plan("hour"), week: plan("week"), seats, placeholder: got.placeholder?.v ?? "console.log(1 + 1)", sample: got.sample?.v, caution: got.caution?.v, edits: false, instructions, runs: true };
   }
   need("price", 20);
   const per100 = money(got.price!.v, got.price!.line, "price");
@@ -248,6 +267,62 @@ function trading(f: AgentFile, trades: Omit<Trades, "record">): Agent {
   };
 }
 
+/** A second begins a little late for the one who pays: a program of 1.9 s that is told about at 2.05 s has cost two, not three. */
+const LATE_MS = 250;
+/** No model: a program goes in, its output comes out, and every second is told when it begins, so it can be paid. */
+function runs(f: AgentFile, runner: Runner): Agent {
+  const { id, name, job, unitPrice, hour, week, seats, placeholder, sample, caution } = f;
+  return {
+    id, name, job, unitPrice, hour, week, seats, placeholder, sample, caution,
+    model: { id: "none", name: "No AI", runs: "computer" },
+    edits: false,
+    lane: "runs",
+    // the program as JSON: a quote or a new line in a file takes two characters there
+    maxChars: runner.limits.chars * 2 + 10_000,
+    tools: [],
+    get runs() {
+      return { limits: runner.limits, with: runner.with };
+    },
+    here: () => true,
+    state: (here = false) => runner.state(here),
+    look: () => runner.look(),
+    async *run(text, signal) {
+      const p = readProgram(text, runner.limits);
+      const pipe = new Pipe<RunEvent>();
+      const cut = new AbortController();
+      const quit = () => cut.abort();
+      signal.addEventListener("abort", quit, { once: true });
+      if (signal.aborted) quit();
+      let n = 0;
+      let next: ReturnType<typeof setTimeout> | undefined;
+      const second = () => {
+        pipe.push({ type: "second", n: ++n });
+        next = setTimeout(second, 1000 + (n === 1 ? LATE_MS : 0));
+      };
+      const work = (async () => {
+        for await (const e of runner.run(p, cut.signal)) {
+          if ("begun" in e) second();
+          else if ("out" in e) pipe.push({ type: "text", delta: e.out });
+          else {
+            clearTimeout(next);
+            if (Math.ceil(e.exit.secs) > n) pipe.push({ type: "second", n: Math.min(Math.ceil(e.exit.secs), n + 1) });
+            pipe.push({ type: "exit", ...e.exit });
+          }
+        }
+      })();
+      work.then(() => pipe.end(), (e) => pipe.end(e));
+      try {
+        yield* pipe;
+      } finally {
+        clearTimeout(next);
+        signal.removeEventListener("abort", quit);
+        cut.abort();
+        await work.catch(() => {});
+      }
+    },
+  };
+}
+
 /** The open model sleeps when nobody asks. The first question wakes it, and whoever asked reads that, with the time it took the last time. */
 async function* waking(local: Pick<LocalModel, "awake" | "wake" | "wokeMs">, signal: AbortSignal, work: () => AsyncGenerator<RunEvent>): AsyncGenerator<RunEvent> {
   if (!local.awake) {
@@ -265,6 +340,7 @@ async function* waking(local: Pick<LocalModel, "awake" | "wake" | "wokeMs">, sig
 
 export function makeAgent(f: AgentFile, on: Engines): Agent {
   if (f.trades) return trading(f, f.trades);
+  if (f.runs) return runs(f, on.runner ?? new Runner());
   const knows = knowledge(f.dir);
   const names = [...new Set([...f.tools, ...(knows.long ? ["read_file"] : [])])];
   const tools: Tool[] = names.map((t) => TOOLS[t]);

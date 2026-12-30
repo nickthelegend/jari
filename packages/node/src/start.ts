@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
-import { checkCall, connect, type Deployment } from "@jari/sdk";
+import { buyUsdc, checkCall, connect, toUnits, tokenBalance, type Deployment, type Jari } from "@jari/sdk";
 import { findAgents, makeAgent, type Agent } from "./agents.js";
 import { Calls } from "./calls.js";
 import { Claude, Spend } from "./claude.js";
@@ -12,6 +12,7 @@ import { GoneError, occupy } from "./home.js";
 import { REPO, localDir, readPointedKey, writeSecret } from "./files.js";
 import { LocalModel } from "./local-model.js";
 import { Owner, ownerKey } from "./owner.js";
+import { Runner } from "./runner.js";
 import { Proofreader } from "./proofread.js";
 import { serve } from "./server.js";
 import { Waits } from "./waits.js";
@@ -57,7 +58,8 @@ async function open(o: StartOptions, say: Say, free: () => void) {
   const local = new LocalModel(weights);
   const proof = new Proofreader(local);
   const claude = new Claude(new Spend(resolve(localDir(), "node/spend.json")));
-  const agents: Agent[] = findAgents(o.agents ?? [resolve(REPO, "agents")]).map((f) => makeAgent(f, { local, proof, claude }));
+  const runner = new Runner();
+  const agents: Agent[] = findAgents(o.agents ?? [resolve(REPO, "agents")]).map((f) => makeAgent(f, { local, proof, claude, runner })).filter((a) => !a.runs || runner.possible);
   await Promise.all(agents.map((a) => a.look?.()));
   if (o.getModel && agents.some((a) => a.model.id === WEIGHTS.id)) void weights.settled().then(() => weights.get()).then(() => say(weights.state === "ready" ? { kind: "note", text: `${WEIGHTS.name} is here` } : { kind: "trouble", text: `the model didn't arrive: ${weights.error}` }));
   const port = o.port ?? Number(process.env.JARI_NODE_PORT ?? 8790);
@@ -71,7 +73,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
   const waiting = o.waits ?? process.env.JARI_WAITS;
   const waits = agents.filter((a) => a.id === waiting && c.split).map((a) => new Waits(c.split!, owner, a, say))[0];
   if (waiting && !waits) say({ kind: "trouble", text: `JARI_WAITS=${waiting}: ${c.split ? "there is no such agent here" : "this deployment has no split contract"}` });
-  const court = c.court && Court.wanted(agents) ? new Court({ court: c.court, owner, agents, say, file: resolve(localDir(), "node/court.json") }) : undefined;
+  const court = c.court && Court.wanted(agents) ? new Court({ court: c.court, owner, agents, say, file: resolve(localDir(), "node/court.json"), buy: (needs) => buyFor(c, owner, needs) }) : undefined;
   if (!c.court && Court.wanted(agents)) say({ kind: "trouble", text: "AGENT.md names a stake, and this deployment has no contract for it" });
   const server = serve(desk, weights);
   await new Promise<void>((ok, no) => server.once("error", no).listen(port, process.env.JARI_NODE_HOST ?? "127.0.0.1", ok));
@@ -119,6 +121,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
       owner.setup = "Its wallet runs somewhere else now";
       return leave(await owner.home.look().then(() => owner.setup!, (e: Error) => e.message));
     }
+    await runner.look();
     await desk.tick().catch((e) => say({ kind: "trouble", text: `could not read the chain: ${(e as Error).message}` }));
     // a model that was switched on after the start: its plans go up now
     if (!where.wordOnly && !owner.setup) for (const a of agents) if (a.state().state === "online" && !owner.plans(a.id).week) await owner.sell(a).catch((e) => say({ kind: "trouble", text: `${a.name} isn't on sale yet: ${(e as Error).message}` }));
@@ -159,4 +162,11 @@ async function open(o: StartOptions, say: Say, free: () => void) {
       free();
     },
   };
+}
+
+/** Test USDC for a stake, from Stellar's own test exchange and the wallet's XLM, like everybody's here. null: the wallet has enough. */
+export async function buyFor(c: Jari, owner: Pick<Owner, "address" | "send">, needs: bigint) {
+  if ((await tokenBalance(c.chain, c.deployment.tokens.usdc, owner.address)) >= needs) return null;
+  const xlm = needs * 12n;
+  return owner.send((k) => buyUsdc(c.chain, k, xlm > toUnits(20) ? xlm : toUnits(20)));
 }
