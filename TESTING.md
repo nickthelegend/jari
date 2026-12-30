@@ -7,16 +7,18 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **253/253**: court 45, gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **217/217** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **220/220** |
 | `@jari/runner` unit: a program is stopped at each of its limits, and its output can't move a cursor | `pnpm --filter @jari/runner test` | nothing | **7/7** |
 | `@jari/runner`, what a stranger's program must not be able to do: 28 hostile programs against the sandbox | `pnpm test:walls` | Linux with bubblewrap, so on GitHub's machines in [CI](.github/workflows/ci.yml) | every wall stands |
 | Our voters' container: off by default, stops without a key, five look at the real contract for two minutes, and one that hangs is started again | `bash deploy/check.sh voters` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | 57 MB at most, of 192 |
 | The same programs through the Runner's own container, and what that container itself can reach | `bash deploy/check.sh runner` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | every wall stands |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **161/161** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **170/170** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **13 passed, 8 skipped.** Three of the 13 are the ones of "No gain, no rent" further down. Skipped is not passed; the two rows below are those 8: they need the open model or an owner's key |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
 | `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **35/35** |
+| `@jari/cli` live, the Foreman: it hires two agents at once and pays them out of its own budget contract, the tree says what the ledger says, it can't hire a Runner on its own computer or itself, and a stop ends its hires too. Its model is a script here, so this shows the money and the limits, not how well a model plans | `npx vitest run test/testnet/foreman.test.ts` in `packages/cli` | testnet, two minutes | **4/4** on Dec 30 |
+| The Foreman with its real model, Claude Haiku: one goal in three parts, three tries, all kept. In [the first](runs/foreman-2026-12-30T11-52-26-477Z.json) it left the Page watcher out and said that nobody had checked that part. In [the second](runs/foreman-2026-12-30T11-57-38-661Z.json) it hired all three, and claimed to have checked something by hand. After each we changed what the model is told, never the answer. [The third](runs/foreman-2026-12-30T12-01-32-270Z.json) is right in all three parts, and doubts one date that the Page watcher had read correctly | `pnpm record:foreman`, with `ANTHROPIC_API_KEY` in `.env` | testnet, about $0.0013 of the owner's key a goal, and what the hired agents' owners pay for theirs | three goals on Dec 30, each payment checked by `pnpm verify:jari` |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
 | `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **29/29** |
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **9 passed, 2 skipped**, with a wallet that moves and a key that is refused. The two skipped ones take 40 minutes each and run with `RUN_LONG=1` |
@@ -64,8 +66,8 @@ Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live sui
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the nine unit suites (**576** tests). `pnpm test:testnet` runs the eight live
-suites one after the other, goes on when one fails, and says at the end which did. Of its **159** tests, 17 are skipped unless you have
+`pnpm test` builds the workspace packages, then runs the nine unit suites (**580** tests). `pnpm test:testnet` runs the eight live
+suites one after the other, goes on when one fails, and says at the end which did. Of its **163** tests, 17 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (9).
 
 **When Stellar's servers go silent.** On Dec 23 one of our test visits to the public page waited two minutes for a split, and

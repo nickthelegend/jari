@@ -8,6 +8,7 @@ import { Calls } from "./calls.js";
 import { Claude, Spend } from "./claude.js";
 import { Court } from "./court.js";
 import { Desk, type Say } from "./desk.js";
+import type { Hirer } from "./foreman.js";
 import { GoneError, occupy } from "./home.js";
 import { REPO, localDir, readPointedKey, writeSecret } from "./files.js";
 import { LocalModel } from "./local-model.js";
@@ -36,6 +37,8 @@ export interface StartOptions {
   /** Fetches the open model (1.28 GB) if an agent needs it and it isn't here. */
   getModel?: boolean;
   say?: Say;
+  /** Makes the purse of an agent that hires others. Without it that agent is offline. */
+  purse?: (c: Jari, agent: string) => Hirer;
 }
 export const deployment = () => JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? resolve(REPO, "deployments/testnet.json"), "utf8")) as Deployment;
 export const plainSay: Say = (h) => console.log(`${new Date().toTimeString().slice(0, 8)}  ${h.text}${h.tx ? `  tx ${h.tx}` : ""}`);
@@ -59,7 +62,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
   const proof = new Proofreader(local);
   const claude = new Claude(new Spend(resolve(localDir(), "node/spend.json")));
   const runner = new Runner();
-  const agents: Agent[] = findAgents(o.agents ?? [resolve(REPO, "agents")]).map((f) => makeAgent(f, { local, proof, claude, runner })).filter((a) => !a.runs || runner.possible);
+  const agents: Agent[] = findAgents(o.agents ?? [resolve(REPO, "agents")]).map((f) => makeAgent(f, { local, proof, claude, runner, ...(o.purse ? { hirer: { purse: (id: string) => o.purse!(c, id), owner: () => ownerKey().publicKey() } } : {}) })).filter((a) => !a.runs || runner.possible);
   await Promise.all(agents.map((a) => a.look?.()));
   if (o.getModel && agents.some((a) => a.model.id === WEIGHTS.id)) void weights.settled().then(() => weights.get()).then(() => say(weights.state === "ready" ? { kind: "note", text: `${WEIGHTS.name} is here` } : { kind: "trouble", text: `the model didn't arrive: ${weights.error}` }));
   const port = o.port ?? Number(process.env.JARI_NODE_PORT ?? 8790);
@@ -112,6 +115,24 @@ async function open(o: StartOptions, say: Say, free: () => void) {
     }
     return false;
   })();
+  /** What an agent needs on Stellar for itself. If that fails, the others go on, and it is tried again. */
+  const opened = new Set<Agent>();
+  let opening = false;
+  const openUp = async () => {
+    if (opening) return;
+    opening = true;
+    for (const a of agents) {
+      if (!a.open || opened.has(a)) continue;
+      const note = (text: string, tx?: string) => say({ kind: "note", text: `${a.name}: ${text}`, ...(tx ? { tx } : {}) });
+      await a.open(here, note).then((done) => done && opened.add(a), (e: Error) => say({ kind: "trouble", text: `${a.name} can't work yet: ${e.message}` }));
+    }
+    opening = false;
+  };
+  let ready = false;
+  void setUp.then((ok) => {
+    ready = ok;
+    if (ok) void openUp();
+  });
   let ticking = false;
   let judging = false;
   const timer = setInterval(async () => {
@@ -122,6 +143,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
       return leave(await owner.home.look().then(() => owner.setup!, (e: Error) => e.message));
     }
     await runner.look();
+    if (ready) void openUp();
     await desk.tick().catch((e) => say({ kind: "trouble", text: `could not read the chain: ${(e as Error).message}` }));
     // a model that was switched on after the start: its plans go up now
     if (!where.wordOnly && !owner.setup) for (const a of agents) if (a.state().state === "online" && !owner.plans(a.id).week) await owner.sell(a).catch((e) => say({ kind: "trouble", text: `${a.name} isn't on sale yet: ${(e as Error).message}` }));

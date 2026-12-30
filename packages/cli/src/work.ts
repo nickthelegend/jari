@@ -8,7 +8,7 @@
  */
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { NotRun, TESTNET, agentWords, asData, checkProgram, find, fromUnits, plainText, toUnits } from "@jari/sdk";
 import { readJson, writeJson } from "@jari/node/files";
@@ -186,8 +186,22 @@ export interface Paying {
 // `doWork` takes whichever it is given and knows nothing else about money.
 const byLimit = (b: Buyer): Paying => ({ open: (a, most, work) => b.newLimit(a, most, work), ask: (a, l, q, w) => b.askOn(a, l, q, w), settle: (l) => b.settle(l) });
 
+/** An owner's server writes two answers at a time for one address (gate.ts there). A third would be turned away, so it waits here. */
+const AT_ONCE = 2;
+const busy = new Map<string, { n: number; next: (() => void)[] }>();
+async function place(url: string): Promise<() => void> {
+  const at = busy.get(url) ?? { n: 0, next: [] };
+  busy.set(url, at);
+  if (at.n >= AT_ONCE) await new Promise<void>((go) => at.next.push(go));
+  else at.n++;
+  return () => {
+    // its server counts an answer until a moment after the last word
+    setTimeout(() => (at.next.length ? at.next.shift()!() : at.n--), 300);
+  };
+}
+
 /** Does the work, in the program that was started for it. */
-export async function doWork(b: Buyer, id: string, pay: Paying = byLimit(b)): Promise<Work> {
+export async function doWork(b: Buyer, id: string, pay: Paying = byLimit(b), changed: (w: Work) => void = () => {}): Promise<Work> {
   const at = file(b, id);
   const w = readJson<Plan>(at);
   if (!w) throw new Error(`There is no work "${id}".`);
@@ -198,6 +212,7 @@ export async function doWork(b: Buyer, id: string, pay: Paying = byLimit(b)): Pr
     w.alive = Date.now();
     stop ||= existsSync(`${at}.stop`);
     writeJson(at, w);
+    changed(w.work);
   };
   save();
   const beat = setInterval(save, 1000);
@@ -213,6 +228,7 @@ export async function doWork(b: Buyer, id: string, pay: Paying = byLimit(b)): Pr
       const a = pick(online, p.agent);
       const mine = async (opened: Promise<unknown>) => {
         let l: Limit | undefined;
+        let free = () => {};
         try {
           await opened;
           if (stop) return put(p, { state: "stopped" });
@@ -226,6 +242,8 @@ export async function doWork(b: Buyer, id: string, pay: Paying = byLimit(b)): Pr
           await Promise.all(j.reads.map((n) => ended.get(n)));
           if (!stop) {
             const read = j.reads.map((n) => told(parts.find((x) => x.name === n)!));
+            free = await place(a.url);
+            if (stop) throw new Error("stopped");
             const run = pay.ask(a, l, compose(j, read, a.card.maxChars ?? Infinity), j.maxWords);
             put(p, { state: "working" });
             let r: Answer | RunResult;
@@ -241,8 +259,9 @@ export async function doWork(b: Buyer, id: string, pay: Paying = byLimit(b)): Pr
             put(p, { ...got(r), state: r.state === "finished" ? "done" : r.state === "failed" ? "failed" : "stopped", ...(r.receipt ? { receipt: r.receipt } : {}), ...(r.error ? { error: r.error } : {}) });
           } else put(p, { state: "stopped" });
         } catch (e) {
-          put(p, { state: "failed", error: (e as Error).message });
+          put(p, stop ? { state: "stopped" } : { state: "failed", error: (e as Error).message });
         }
+        free();
         try {
           const s = await pay.settle(l);
           // what was paid is what the ledger says, not what the agent's owner says
@@ -298,16 +317,42 @@ export async function readWork(b: Buyer, id: string, ms: number) {
   };
   let w = look();
   for (const end = Date.now() + ms; w.work.state === "working" && Date.now() < end && Date.now() - w.alive < QUIET_MS; w = look()) await new Promise((r) => setTimeout(r, 300));
-  if (w.work.state === "working" && Date.now() - w.alive >= QUIET_MS) {
-    for (const p of w.work.parts) {
-      if (!["done", "failed", "stopped"].includes(p.state)) Object.assign(p, { state: "failed", error: "The program that did this work ended in the middle." });
-      const l = p.channel && !p.settle_tx ? b.limits().find((x) => x.channel === p.channel && !x.closed) : undefined;
-      if (l) await b.settle(l).then((s) => Object.assign(p, { paid_usdc: fromUnits(BigInt(s.paid)), back_usdc: fromUnits(BigInt(s.back)), settle_tx: s.hash }), (e: Error) => (p.error += ` ${e.message}`));
-    }
-    Object.assign(w.work, sums(w.work.parts), { state: "stopped", ended: new Date().toISOString() });
-    writeJson(at, w);
-  }
+  if (w.work.state === "working" && Date.now() - w.alive >= QUIET_MS) await bringBack(b, w, at);
   return shown(w.work);
+}
+/** The program that did it is gone: what is open is settled. */
+async function bringBack(b: Buyer, w: Plan, at: string) {
+  for (const p of w.work.parts) {
+    if (!["done", "failed", "stopped"].includes(p.state)) Object.assign(p, { state: "failed", error: "The program that did this work ended in the middle." });
+    const l = p.channel && !p.settle_tx ? b.limits().find((x) => x.channel === p.channel && !x.closed) : undefined;
+    if (l) await b.settle(l).then((s) => Object.assign(p, { paid_usdc: fromUnits(BigInt(s.paid)), back_usdc: fromUnits(BigInt(s.back)), settle_tx: s.hash }), (e: Error) => (p.error += ` ${e.message}`));
+  }
+  Object.assign(w.work, sums(w.work.parts), { state: "stopped", ended: new Date().toISOString() });
+  writeJson(at, w);
+}
+/** The same work inside this program, for an agent that hires others. What people wrote is gone from this computer when it is settled. */
+export async function workHere(b: Buyer, w: Plan, changed: (w: Work) => void, signal: AbortSignal): Promise<Work> {
+  const at = file(b, w.work.work_id);
+  writeJson(at, w);
+  const quit = () => writeJson(`${at}.stop`, {});
+  signal.addEventListener("abort", quit, { once: true });
+  if (signal.aborted) quit();
+  try {
+    return await doWork(b, w.work.work_id, undefined, changed);
+  } finally {
+    signal.removeEventListener("abort", quit);
+    forget(at);
+  }
+}
+const forget = (at: string) => [at, `${at}.stop`].forEach((f) => rmSync(f, { force: true }));
+/** After a crash: brings back what is still open, before anything new begins. */
+export async function settleOld(b: Buyer) {
+  for (const { work_id } of works(b, 1000)) {
+    const at = file(b, work_id);
+    const w = readJson<Plan>(at)!;
+    if (w.work.state === "working") await bringBack(b, w, at);
+    if (w.work.parts.every((p) => !p.channel || p.settle_tx || b.limits().find((l) => l.channel === p.channel)?.closed)) forget(at);
+  }
 }
 export async function stopWork(b: Buyer, id: string) {
   const at = file(b, id);

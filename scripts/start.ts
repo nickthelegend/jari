@@ -120,7 +120,7 @@ console.log(`
 
   Your agents are still starting: they make their account and list their plans on Stellar testnet. The site works meanwhile.
 `);
-await build("node", "pay", "trader", "cli", "agent", "mcp");
+await build("runner", "node", "pay", "trader", "cli", "agent", "mcp");
 await Promise.all(release.map((go) => go()));
 run(AGENTS, ["--env-file-if-exists=.env", "packages/cli/dist/main.js", "start"], ROOT, { JARI_NODE_PORT: String(node) }, () => true, () => console.error("The page still opens, but no agent on this computer answers."));
 run("The earlier work's server", ["--env-file-if-exists=.env", "packages/agent/dist/main.js"], ROOT, { PORT: String(api) }, (l) => /error|cannot|failed/i.test(l), () => {});

@@ -49,13 +49,14 @@ describe("moving a wallet to another computer", () => {
   writeJson(join(old, "trader/trend/sealed.json"), [call(3 * 3600)]);
   writeSecret(join(old, "trader/trend/a file nobody told us about.bin"), new Uint8Array([0, 255, 7]));
   writeJson(join(old, "trader/snap/sealed.json"), []);
+  writeSecret(join(old, "hirer/foreman/owner.secret"), "the purse of an agent that hires");
 
   it("takes the key, the books and the trading agents' files, and nothing else", () => {
     const text = pack(old);
     const to = folder();
     expect(unpack(`something a shell printed first\n${text}`, to)).toBe(key.publicKey());
     expect(readFileSync(join(to, "node/owner.secret"), "utf8") === key.secret()).toBe(true);
-    for (const f of ["node/subs.json", "trader/trend/sealed.json", "trader/trend/a file nobody told us about.bin", "trader/snap/sealed.json"]) expect(readFileSync(join(to, f), "utf8")).toBe(readFileSync(join(old, f), "utf8"));
+    for (const f of ["node/subs.json", "trader/trend/sealed.json", "trader/trend/a file nobody told us about.bin", "trader/snap/sealed.json", "hirer/foreman/owner.secret"]) expect(readFileSync(join(to, f), "utf8")).toBe(readFileSync(join(old, f), "utf8"));
     for (const f of ["node/calls.token", "node/jobs"]) expect(existsSync(join(to, f))).toBe(false);
   });
   it("knows about a call that is still sealed on both sides", () => {

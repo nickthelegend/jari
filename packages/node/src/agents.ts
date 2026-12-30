@@ -4,11 +4,12 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync, symlinkSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { COURT, RECORD, courtTerms, fromUnits, readProgram, toUnits, type AgentCard, type AgentModel, type AgentState, type Exit, type Trades } from "@jari/sdk";
+import { COURT, RECORD, courtTerms, fromUnits, readProgram, toUnits, type AgentCard, type AgentModel, type AgentState, type Exit, type HireTree, type PayWith, type Trades } from "@jari/sdk";
 import { CLAUDE, SPENT, type Claude } from "./claude.js";
 import type { Staked } from "./court.js";
 import { localDir } from "./files.js";
 import { running } from "./home.js";
+import { Foreman, type ForemanTerms, type Hirer } from "./foreman.js";
 import type { LocalModel, Said } from "./local-model.js";
 import { OpenModel, localAddress } from "./open-model.js";
 import { claudeThinks, openThinks, type Think } from "./opinion.js";
@@ -25,7 +26,9 @@ export type RunEvent =
   | { type: "text"; delta: string }
   /** A program's n-th second begins, and how it ended. */
   | { type: "second"; n: number }
-  | ({ type: "exit" } & Exit);
+  | ({ type: "exit" } & Exit)
+  /** Whom it has hired, and what each was paid so far. */
+  | { type: "tree"; tree: HireTree };
 
 export interface PlanTerms {
   /** Contract units of USDC. */
@@ -47,7 +50,7 @@ export interface Agent {
   sample?: string;
   caution?: string;
   /** Which line its questions wait in. */
-  lane: "computer" | "api" | "runs";
+  lane: "computer" | "api" | "runs" | "hires";
   maxChars: number;
   /** What it may do besides talk. */
   tools: string[];
@@ -59,20 +62,27 @@ export interface Agent {
   think?: Think;
   /** It runs programs instead of answering, and is paid by the second. */
   readonly runs?: AgentCard["runs"];
+  /** It hires other agents, and these are its last goals. */
+  readonly hires?: AgentCard["hires"];
+  readonly trees?: HireTree[];
   /** false: this computer has nothing of it, so it isn't shown or sold. */
   here(): boolean;
   /** `here`: for somebody who sits at this computer. */
   state(here?: boolean): { state: AgentState; reason?: string; download?: AgentCard["download"] };
+  /** What it has to do on Stellar before it can work, once the server answers at `here`. false: not yet, it has no model. */
+  open?(here: string, say: (text: string, tx?: string) => void): Promise<boolean>;
   /** Looks for a model that runs in another program. */
   look?(): Promise<void>;
-  /** `history` is this person's talk with this agent, in the model's own shape; the run adds to it. */
-  run(text: string, signal: AbortSignal, history: unknown[]): AsyncGenerator<RunEvent>;
+  /** `history` is this person's talk with this agent, in the model's own shape; the run adds to it. `about`: which job this is, and who pays. */
+  run(text: string, signal: AbortSignal, history: unknown[], about?: { job: string; pay: PayWith }): AsyncGenerator<RunEvent>;
 }
 export interface Engines {
   local: LocalModel;
   proof: Proofreader;
   claude: Claude;
   runner?: Runner;
+  /** Pays the agents that an agent of the kind `hires` hires, out of a purse of its own. */
+  hirer?: { purse: (agent: string) => Hirer; owner: () => string };
 }
 
 export const HOUR = 3600n;
@@ -84,7 +94,9 @@ const KEYS = ["name", "job", "model", "address", "tools", "price", "hour", "week
 const TRADES = ["kind", "name", "job", "model", "every", "hold", "hour", "week", "call", "seats"] as const;
 /** The Runner's: `kind: runs`, and what a minute of a program costs. */
 const RUNS_KEYS = ["kind", "name", "job", "minute", "hour", "week", "seats", "placeholder", "sample", "caution"] as const;
-type Key = (typeof KEYS)[number] | (typeof TRADES)[number] | (typeof RUNS_KEYS)[number];
+/** One that hires others: `kind: hires`, what is in its budget contract, and the most that one goal may cost. */
+const HIRES_KEYS = ["kind", "name", "job", "model", "price", "budget", "spends", "hour", "week", "seats", "placeholder", "sample", "caution"] as const;
+type Key = (typeof KEYS)[number] | (typeof TRADES)[number] | (typeof RUNS_KEYS)[number] | (typeof HIRES_KEYS)[number];
 export interface AgentFile {
   id: string;
   dir: string;
@@ -105,6 +117,7 @@ export interface AgentFile {
   staked?: Staked;
   trades?: Omit<Trades, "record">;
   runs?: true;
+  hires?: ForemanTerms;
 }
 /** Every mistake names its file and line, and says what to write instead. */
 export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.md")): AgentFile {
@@ -117,13 +130,14 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
   const got: Partial<Record<Key, { v: string; line: number }>> = {};
   const trades = lines.slice(1, end).some((l) => /^kind:\s*trades\s*$/.test(l));
   const runs = lines.slice(1, end).some((l) => /^kind:\s*runs\s*$/.test(l));
-  const keys: readonly string[] = trades ? TRADES : runs ? RUNS_KEYS : KEYS;
+  const hires = lines.slice(1, end).some((l) => /^kind:\s*hires\s*$/.test(l));
+  const keys: readonly string[] = trades ? TRADES : runs ? RUNS_KEYS : hires ? HIRES_KEYS : KEYS;
   for (let i = 1; i < end; i++) {
     const l = lines[i];
     if (!l.trim() || l.startsWith("#")) continue;
     const m = /^([a-z]+):\s*(.*)$/.exec(l);
     if (!m) wrong(i + 1, `"${l.slice(0, 40)}" isn't a setting`);
-    if (!keys.includes(m![1])) wrong(i + 1, m![1] === "kind" ? "kind is trades or runs; leave the line out for an agent that answers" : `there is no setting "${m![1]}"${trades ? " for a trading agent" : runs ? " for one that runs programs" : ""}; there are ${keys.join(", ")}`);
+    if (!keys.includes(m![1])) wrong(i + 1, m![1] === "kind" ? "kind is trades, runs or hires; leave the line out for an agent that answers" : `there is no setting "${m![1]}"${trades ? " for a trading agent" : runs ? " for one that runs programs" : hires ? " for one that hires others" : ""}; there are ${keys.join(", ")}`);
     if (m![2].trim()) got[m![1] as Key] = { v: m![2].trim(), line: i + 1 };
   }
   const need = (k: Key, max: number) => {
@@ -185,6 +199,17 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
   }
   const model = need("model", 80);
   if (address === undefined && model !== BUILT_IN && !CLAUDE[model]) wrong(got.model!.line, `model is ${BUILT_IN} (built in, no key), one of ${Object.keys(CLAUDE).join(", ")} on your own API key, or any open model with address: http://localhost:11434/v1`);
+  if (hires) {
+    if (!CLAUDE[model]) wrong(got.model!.line, `for an agent that hires others, model is one of ${Object.keys(CLAUDE).join(", ")}`);
+    need("budget", 20);
+    need("spends", 20);
+    const terms = { budget: money(got.budget!.v, got.budget!.line, "budget"), spends: money(got.spends!.v, got.spends!.line, "spends") };
+    if (terms.spends > terms.budget) wrong(got.spends!.line, "spends is for one goal, so it can't be more than budget");
+    const [h, w] = [plan("hour"), plan("week")];
+    // a seat pays once, and every answer in it can cost the owner `spends`
+    for (const [k, p] of [["hour", h], ["week", w]] as const) if (p.price < terms.spends * BigInt(p.calls)) wrong(got[k]!.line, `${k} has to pay for what it can spend: ${p.calls} goals of ${fromUnits(terms.spends)} are ${fromUnits(terms.spends * BigInt(p.calls))} USDC`);
+    return { id, dir, name: need("name", 32), job: need("job", 60), model, tools: [], unitPrice: per100 / 10n, hour: h, week: w, seats, placeholder: got.placeholder?.v ?? "What do you need done?", sample: got.sample?.v, caution: got.caution?.v, edits: false, instructions, hires: terms };
+  }
   const edits = /^(yes|true)$/i.test(got.edits?.v ?? "");
   if (edits && model !== BUILT_IN) wrong(got.edits!.line, `edits works with ${BUILT_IN} only`);
   const staked = ((): Staked | undefined => {
@@ -338,8 +363,35 @@ async function* waking(local: Pick<LocalModel, "awake" | "wake" | "wokeMs">, sig
   yield* work();
 }
 
+/** One goal in, and it hires others for the parts (foreman.ts). Without a purse, as in a program that only looks at agents, it is offline. */
+function hiring(f: AgentFile, terms: ForemanTerms, claude: Claude, hirer: Engines["hirer"]): Agent {
+  const { id, name, job, unitPrice, hour, week, seats, placeholder, sample, caution, model } = f;
+  const purse = hirer?.purse(id);
+  const foreman = purse && new Foreman({ id, model, instructions: f.instructions, terms }, claude, purse, hirer!.owner);
+  return {
+    id, name, job, unitPrice, hour, week, seats, placeholder, sample, caution,
+    model: { id: model, name: CLAUDE[model].name, runs: "api" },
+    edits: false,
+    lane: "hires",
+    maxChars: atMost(12_000),
+    tools: [],
+    get hires() {
+      return purse?.budget ? { budget: purse.budget.contract, spends: String(terms.spends) } : undefined;
+    },
+    get trees() {
+      return foreman?.trees ?? [];
+    },
+    here: () => true,
+    state: () => foreman?.state() ?? { state: "offline", reason: "It can't pay anybody here" },
+    open: purse && (async (here, say) => claude.ready && (await purse.open(terms.budget, here, say), true)),
+    look: async () => void (await purse?.look().catch(() => {})),
+    run: (text, signal, history, about) => foreman!.run(text, signal, history, about!),
+  };
+}
+
 export function makeAgent(f: AgentFile, on: Engines): Agent {
   if (f.trades) return trading(f, f.trades);
+  if (f.hires) return hiring(f, f.hires, on.claude, on.hirer);
   if (f.runs) return runs(f, on.runner ?? new Runner());
   const knows = knowledge(f.dir);
   const names = [...new Set([...f.tools, ...(knows.long ? ["read_file"] : [])])];

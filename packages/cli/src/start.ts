@@ -1,4 +1,5 @@
 /** `jari start`: checks, then sells, then says what happens. Ctrl-C pays everyone out and takes the agents offline. */
+import { Purse } from "./hirer.js";
 import { fromUnits } from "@jari/sdk";
 import { start, type Happening } from "@jari/node";
 import { modelCheck, sandboxCheck, walletCheck } from "./checks.js";
@@ -33,7 +34,7 @@ export async function runStart(f: StartFlags): Promise<void> {
 
   if (!f.json) line();
   const walled = await quiet(f, sandboxCheck);
-  const node = await start({ agents: f.agents, port: f.port, name: f.name, url: f.url, wordOnly: f.wordOnly, getModel: f.getModel, listed: process.env.JARI_LISTED === "off" ? false : undefined, say });
+  const node = await start({ agents: f.agents, port: f.port, name: f.name, url: f.url, wordOnly: f.wordOnly, getModel: f.getModel, listed: process.env.JARI_LISTED === "off" ? false : undefined, purse: (c, agent) => new Purse(c, agent), say });
   const any = await quiet(f, async () => modelCheck(node.agents, node.claude));
   await quiet(f, walletCheck); // says so when testnet doesn't answer; the server keeps trying, so that is no reason to stay offline
   const why = node.open && !walled ? "a public agent needs a sandbox" : !any ? "no agent here can work yet" : null;

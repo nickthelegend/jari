@@ -16,6 +16,8 @@ export interface Tool {
   name: string;
   description: string;
   arg: { name: string; description: string };
+  /** For a tool that takes more than one string: its fields. `run` gets all of it as JSON, of at most `max` characters. */
+  schema?: { max: number; properties: Record<string, unknown> };
   /** What the person sees while it runs. */
   note: (arg: string) => string;
   run: (arg: string, job: Job) => Promise<string | { text: string; denied: string }>;
@@ -141,8 +143,9 @@ export const TOOLS: Record<string, Tool> = Object.fromEntries(LIST.map((t) => [t
 /** Runs one tool call from a model: tells the person what is happening, and gives the model the result as text. */
 export async function* useTool(tools: Tool[], c: { id: string; name: string; input: unknown }, job: Job): AsyncGenerator<RunEvent, { text: string; ok: boolean }> {
   const tool = tools.find((t) => t.name === c.name);
-  const arg = (c.input as Record<string, unknown> | null)?.[tool?.arg.name ?? ""];
-  if (!tool || typeof arg !== "string" || !arg.trim() || arg.length > 4000) return { text: `That call can't run: ${tool ? `${tool.arg.name} has to be one string of at most 4,000 characters` : "there is no such tool"}.`, ok: false };
+  const arg = tool?.schema ? JSON.stringify(c.input ?? {}) : (c.input as Record<string, unknown> | null)?.[tool?.arg.name ?? ""];
+  const max = tool?.schema?.max ?? 4000;
+  if (!tool || typeof arg !== "string" || !arg.trim() || arg.length > max) return { text: `That call can't run: ${tool ? `${tool.arg.name} has to be ${tool.schema ? "" : "one string "}of at most ${max.toLocaleString("en-US")} characters` : "there is no such tool"}.`, ok: false };
   const note = tool.note(arg);
   yield { type: "tool", id: c.id, name: c.name, note };
   const t0 = performance.now();

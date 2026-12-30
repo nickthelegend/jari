@@ -1,0 +1,210 @@
+{
+  "kind": "jari-foreman",
+  "at": "2026-12-30T11:52:26.477Z",
+  "madeBy": "packages/cli/record-foreman.ts. The model chose the agents and wrote their tasks",
+  "goal": "I publish this small npm package tonight. Three things, please:\n1. Find the bugs in the function.\n2. Fix the English of the README.\n3. The README names Node 20 as the minimum. Look at https://nodejs.org/en/about/previous-releases and tell me if Node 20 still gets updates.\n\nshorten.js\n// Shortens a text to at most max characters, with an ellipsis at the end\nexport function shorten(text, max) {\n  if (text.length < max) return text;\n  return text.slice(0, max) + \"…\";\n}\n\nREADME.md\nThis package shorten a long text. It work in every browser and in Node 20 or more newer. When the text are too long, it put a ellipsis in the end, so the reader know that something is missing.",
+  "seconds": 185,
+  "steps": [
+    {
+      "at": 7,
+      "did": "made an account on Stellar testnet"
+    },
+    {
+      "at": 22.4,
+      "did": "Foreman: your testnet wallet GBKL6IUG66PCCEBT3ETAUT7JKPIBOUZ7ZX3TMDUBO6KW5ZNHZZN6IYKV"
+    },
+    {
+      "at": 22.4,
+      "did": "Foreman: your agent's own key GAN5FE5IXCYCK3BNL63W5PAS3ZVTFOTSUABCWIQ7IYL5YBSZXI6C7S4K, which can only use the budget"
+    },
+    {
+      "at": 27.8,
+      "did": "Foreman: test USDC"
+    },
+    {
+      "at": 32.6,
+      "did": "Foreman: the budget CAOKYQOUCYGG2OLT4KNERSZWN4DDIOUNEIXFREN6VI2Z2G5OP5S5WTAN: it can only be used to set limits and to hire for whole jobs, never to withdraw or subscribe"
+    },
+    {
+      "at": 37.2,
+      "did": "Foreman: 5 USDC put in it, the most your agent can ever spend"
+    },
+    {
+      "at": 42.6,
+      "did": "the person: your testnet wallet GBZ3Q3FBK7RNBCIHD2DQ7UBR53E5QE4BNUZX4AMEAVVFSHUE2YGGPFNB"
+    },
+    {
+      "at": 42.6,
+      "did": "the person: your agent's own key GAFIOHOP2RCKUQXWIP2M3UHEKGAWSXUJQJAXWKYTI3ET725HIJJP6WMD, which can only use the budget"
+    },
+    {
+      "at": 46.7,
+      "did": "the person: test USDC"
+    },
+    {
+      "at": 51.7,
+      "did": "the person: the budget CBDABF6GLWUWKPDDPNJII4BFFFU6A7OF4W3OTNRLN7V7WB4ZIOHUWHX6: it can only be used to set limits and to hire for whole jobs, never to withdraw or subscribe"
+    },
+    {
+      "at": 56.3,
+      "did": "the person: 1 USDC put in it, the most your agent can ever spend"
+    },
+    {
+      "at": 66.4,
+      "did": "the person sets a limit of 0.6 USDC"
+    },
+    {
+      "at": 66.6,
+      "did": "Foreman, by the hour: 1 USDC, 5 answers"
+    },
+    {
+      "at": 70.1,
+      "did": "Foreman  CBDA…WHX6, by the word"
+    },
+    {
+      "at": 75.7,
+      "did": "Foreman, by the week: 5 USDC, 25 answers"
+    },
+    {
+      "at": 82.1,
+      "did": "Foreman: up to 4 people can split plan 322"
+    },
+    {
+      "at": 86.5,
+      "did": "Foreman: up to 4 people can split plan 323"
+    },
+    {
+      "at": 89.8,
+      "did": "Code reviewer waiting, Proofreader waiting"
+    },
+    {
+      "at": 92.3,
+      "did": "Code reviewer paying, Proofreader waiting"
+    },
+    {
+      "at": 97.8,
+      "did": "Code reviewer working, Proofreader paying"
+    },
+    {
+      "at": 102.3,
+      "did": "Code reviewer working, Proofreader working"
+    },
+    {
+      "at": 103.8,
+      "did": "Code reviewer done, Proofreader working"
+    },
+    {
+      "at": 244.8,
+      "did": "Code reviewer done, Proofreader done"
+    },
+    {
+      "at": 247.7,
+      "did": "Hiring  163.9 s"
+    },
+    {
+      "at": 251.7,
+      "did": "finished  328 words, 0.33 USDC signed"
+    },
+    {
+      "at": 251.7,
+      "did": "finished: 328 words for 0.33 USDC"
+    },
+    {
+      "at": 256.8,
+      "did": "0.33 USDC by the word, 0.27 back to CBDA…WHX6"
+    }
+  ],
+  "foreman": {
+    "owner": "GARKDJHD7P5LRHVYXFR75NACOX6UVAPZBQ6MRXBILOVSTF4XMQCSL2Z2",
+    "model": "claude-haiku-5-5",
+    "modelUsd": 0.0012593
+  },
+  "person": {
+    "budget": "CBDABF6GLWUWKPDDPNJII4BFFFU6A7OF4W3OTNRLN7V7WB4ZIOHUWHX6",
+    "limit": {
+      "agent": "foreman",
+      "limit_usdc": "0.6",
+      "left_usdc": "0.6",
+      "transaction": "70be7c3c26263dee4dfdd8c4ebecbabb31904a0d36fc6c1d80bd3ba99591f066",
+      "link": "https://stellar.expert/explorer/testnet/tx/70be7c3c26263dee4dfdd8c4ebecbabb31904a0d36fc6c1d80bd3ba99591f066"
+    },
+    "back": {
+      "agent": "Foreman",
+      "paid_usdc": "0.33",
+      "back_usdc": "0.27",
+      "transaction": "889a6940b8df79cef18adf58e0d46074ed40925773f21da8110c7b8e546cfde0",
+      "link": "https://stellar.expert/explorer/testnet/tx/889a6940b8df79cef18adf58e0d46074ed40925773f21da8110c7b8e546cfde0"
+    }
+  },
+  "answer": {
+    "state": "finished",
+    "text": "I'll send the function to the code reviewer and the README to the proofreader, both at once. The page watcher only reports what changed on a page, so it can't tell you Node 20's current support status. I'll leave that part unchecked.\n\nHiring for at most 0.2 USDC: Code reviewer, Proofreader.\n\nTwo agents did the work. The code reviewer found bugs in `shorten.js`, and the proofreader fixed the README. Nobody checked the Node 20 status, so that part is still open.\n\n**1. Bugs in `shorten.js`** (the reviewer confirmed each by running it):\n- **Output can exceed `max`.** The function slices to `max` and then adds the ellipsis, so `shorten(\"hello\", 5)` returns `\"hello…\"` (6 characters). Slice to `max - 1` before adding the ellipsis. Handle `max` of 0 or 1 separately.\n- **Text that already fits gets cut.** `shorten(\"hello\", 5)` adds an ellipsis even though nothing needs cutting. The check should be `<=`, not `<`.\n- **Emoji can be split.** `slice` counts UTF-16 code units, so `shorten(\"😀😀\", 3)` ends in a broken surrogate. Truncate by code points, for example with `Array.from(text)`.\n\n**2. README, corrected by the proofreader:**\n> This package shortens a long text. It works in every browser and in Node 20 or newer. When the text is too long, it puts an ellipsis at the end, so the reader knows that something is missing.\n\nI didn't check the result beyond the proofreader's output, and its own record doesn't show how its past jobs ended.\n\n**3. Node 20 support: not checked.** The page watcher tracks changes on a page, so it isn't suited to reading the current release status, and I didn't hire it for this. I can't open the page myself. From my own knowledge, Node 20 was scheduled to reach end-of-life in April 2026, so it may no longer get updates. Please confirm on the nodejs.org page before you publish. If it has ended, consider naming Node 22 or newer as the minimum in the README.",
+    "words": 328,
+    "paid_usdc": "0.33",
+    "receipt": "signed by both sides, and public"
+  },
+  "asked": [
+    {
+      "name": "Bug review",
+      "agent": "reviewer",
+      "task": "Find real bugs in this JavaScript function. Report only actual bugs, with a short example input that shows each one.\n\n// Shortens a text to at most max characters, with an ellipsis at the end\nexport function shorten(text, max) {\n  if (text.length < max) return text;\n  return text.slice(0, max) + \"…\";\n}"
+    },
+    {
+      "name": "README proofread",
+      "agent": "proofreader",
+      "task": "Fix the English in this README text. Return only the corrected text.\n\nThis package shorten a long text. It work in every browser and in Node 20 or more newer. When the text are too long, it put a ellipsis in the end, so the reader know that something is missing."
+    }
+  ],
+  "came": [
+    {
+      "what": "Bug review, from Code reviewer: done",
+      "text": "Two bugs, both confirmed by running the function.\n\n- Line 3, `return text.slice(0, max) + \"…\";`: the result can be max + 1 characters, which breaks the \"at most max characters\" contract. The ellipsis is added on top of a full max-length slice. Example: shorten(\"hello\", 5) returns \"hello…\" (length 6), and shorten(\"abc\", 2) returns \"ab…\" (length 3). Fix: slice to max - 1 characters before appending the ellipsis, and when max is 0 or 1 return just the ellipsis or an empty string.\n\n- Line 2, `if (text.length < max) return text;`: the check should be `<=`, otherwise text that already fits is still cut and gets an ellipsis. Example: shorten(\"hello\", 5) returns \"hello…\" even though \"hello\" is exactly 5 characters and needs no truncation. Fix: change `<` to `<=`, though this alone does not fix the length overflow above.\n\n- Line 3 again, `text.slice(0, max)`: slice counts UTF-16 code units, so it can split a surrogate pair. Example: shorten(\"😀😀\", 3) returns \"😀\\ud83d…\", which ends in a lone high surrogate and renders as a broken character. Fix: truncate by code points (for example with Array.from(text)) so emoji are never split."
+    },
+    {
+      "what": "README proofread, from Proofreader: done",
+      "text": "Fix the English in this README text. Return only the corrected text.\n\nThis package shortens a long text. It works in every browser and in Node 20 or newer. When the text is too long, it puts an ellipsis at the end, so the reader knows that something is missing."
+    }
+  ],
+  "tree": {
+    "id": "5e0db5784c15ab03f375ad72fa01bfe4",
+    "agent": "foreman",
+    "owner": "GARKDJHD7P5LRHVYXFR75NACOX6UVAPZBQ6MRXBILOVSTF4XMQCSL2Z2",
+    "pay": {
+      "channel": "154"
+    },
+    "budget": "CAOKYQOUCYGG2OLT4KNERSZWN4DDIOUNEIXFREN6VI2Z2G5OP5S5WTAN",
+    "limit_usdc": "0.2",
+    "paid_usdc": "0.024",
+    "state": "finished",
+    "began": "2026-12-30T11:53:36.572Z",
+    "ended": "2026-12-30T11:56:38.157Z",
+    "hires": [
+      {
+        "agent": "reviewer",
+        "agent_name": "Code reviewer",
+        "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+        "state": "done",
+        "limit_usdc": "0.1",
+        "name": "Bug review",
+        "paid_usdc": "0.019",
+        "back_usdc": "0.081",
+        "channel": "155",
+        "limit_tx": "d13b43e2b2caf3ec2bcb03ca2afac8a492b96e8018a6aded83ab989f84458a81",
+        "settle_tx": "ac5ec0bbbea3d9c461b22b206684bb88f16a8993ba4cf45cbfeb45b9be1e1a90"
+      },
+      {
+        "agent": "proofreader",
+        "agent_name": "Proofreader",
+        "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+        "state": "done",
+        "limit_usdc": "0.1",
+        "name": "README proofread",
+        "paid_usdc": "0.005",
+        "back_usdc": "0.095",
+        "channel": "156",
+        "limit_tx": "d1dbbf935b041096197dd8c1034b42647171ddd2adb57c790ec7363881b4bb0b",
+        "settle_tx": "fcdcbd92da949f40535ec92eac8a9c87f33f0e955f233587c29bfe09f131de1a"
+      }
+    ]
+  }
+}

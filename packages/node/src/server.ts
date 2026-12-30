@@ -94,6 +94,8 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
         }
         return void res.end();
       }
+      // whom the agents here have hired, and what those were paid
+      if (what === "GET /hires") return json(res, 200, { trees: desk.agents.flatMap((a) => a.trees ?? []) });
       // a receipt for every job, signed by the owner, and by the one who paid if it is right
       if (what === "POST /jobs/seen") {
         desk.seen(await body(req));

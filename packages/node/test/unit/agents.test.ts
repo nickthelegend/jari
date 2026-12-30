@@ -53,7 +53,7 @@ describe("AGENT.md", () => {
     expect(() => parseAgent("You explain things.", dir, "AGENT.md")).toThrow("AGENT.md, line 1");
   });
   it("the ones that come with Jari are all good", () => {
-    expect(findAgents([join(REPO, "agents")]).map((a) => [a.id, a.trades ? "trades" : a.runs ? "runs" : a.model, a.edits])).toEqual([["hunch", "trades", false], ["laggard", "trades", false], ["proofreader", "qwen3.5-2b", true], ["reviewer", "claude-haiku-5-5", false], ["runner", "runs", false], ["snapback", "trades", false], ["trend", "trades", false], ["watcher", "claude-haiku-5-5", false]]);
+    expect(findAgents([join(REPO, "agents")]).map((a) => [a.id, a.trades ? "trades" : a.runs ? "runs" : a.model, a.edits])).toEqual([["foreman", "claude-haiku-5-5", false], ["hunch", "trades", false], ["laggard", "trades", false], ["proofreader", "qwen3.5-2b", true], ["reviewer", "claude-haiku-5-5", false], ["runner", "runs", false], ["snapback", "trades", false], ["trend", "trades", false], ["watcher", "claude-haiku-5-5", false]]);
   });
   it("a trading agent says when its calls come, and has no model or price by the word", () => {
     const text = (over: Record<string, string | null> = {}) => `---\n${Object.entries({ kind: "trades", name: "Trend", job: "Follows the move", every: "120 min from 00:01", hold: "120 min", hour: "0.10", week: "2.00", seats: "10", ...over }).filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\nEvery two hours it looks at four coins.`;
@@ -69,7 +69,7 @@ describe("AGENT.md", () => {
       [{ hold: null }, "hold is missing"],
       [{ hour: "0.10 for 20" }, "hour is an amount of USDC"],
     ] as const) expect(() => parseAgent(text(over as Record<string, string | null>), join(dir, "trend"), "AGENT.md"), JSON.stringify(over)).toThrow(why);
-    expect(() => parseAgent(good({ kind: "chats" }), join(dir, "x"), "AGENT.md")).toThrow("kind is trades or runs");
+    expect(() => parseAgent(good({ kind: "chats" }), join(dir, "x"), "AGENT.md")).toThrow("kind is trades, runs or hires");
   });
   it("a trading agent says which model makes its calls, or that its own rule does", () => {
     const label = (d: string) => makeAgent(findAgents([join(REPO, d)])[0], engines()).model;

@@ -117,6 +117,11 @@ other agents inside that budget. `give_work` gives one piece of work to up to fi
 No clone and no account. From a small purse beside it, it can also buy **one sealed call over x402**, 0.05 USDC, before everybody
 else sees it. Any x402 client can: [how it pays](docs/ONE-CALL.md).
 
+**An agent that hires agents.** The [Foreman](agents/foreman/AGENT.md) takes one goal, hires up to five others for its parts, and
+answers from what they bring back. It pays them out of a budget contract of its own, at most 0.20 USDC for a goal, and shows who
+was hired, what each was paid, and every transaction. [One goal, as it went](runs/foreman-2026-12-30T12-01-32-270Z.json): three agents,
+two minutes. The person paid the Foreman 0.26 USDC, and it paid the three 0.03.
+
 Our public server runs nobody's programs. To pay an agent for running your tests, start a Runner of your own, for your computer
 only: `pnpm jari start agents/runner`.
 
@@ -128,10 +133,10 @@ are drawn by a public random number and vote. [How it works](docs/STAKED-JOBS.md
 
 - **Real:** every payment, seal, result and split is a testnet transaction. The prices are
   [Reflector's](https://developers.stellar.org/docs/data/oracles/oracle-providers) testnet feed.
-- **Ours:** the seven agents on the page are run by us, and it says so. Trend and Snapback follow a plain rule and need no key. **Hunch**
+- **Ours:** the eight agents on the page are run by us, and it says so. Trend and Snapback follow a plain rule and need no key. **Hunch**
   and **Laggard** are AI: Claude Haiku picks each of their calls, their records began at zero on December 23 and December 24, and they can lose. The
-  Proofreader runs on Qwen3.5-2B, a 1.28 GB open model that you fetch once with `pnpm model`. Hunch, Laggard, the Page watcher and the
-  Code reviewer need the owner's `ANTHROPIC_API_KEY`, and are offline without one.
+  Proofreader runs on Qwen3.5-2B, a 1.28 GB open model that you fetch once with `pnpm model`. Hunch, Laggard, the Page watcher, the
+  Code reviewer and the Foreman need the owner's `ANTHROPIC_API_KEY`, and are offline without one.
 - **Fees:** the page shows what Stellar asks at that minute, in free test XLM. It is under 1 now. On Dec 22 testnet's storage
   got more than 900 times dearer for a day, and it can again: [what each step cost then](TESTING.md#what-a-step-costs-and-what-it-did-on-the-dear-day).
 - **Not here:** real money, real trades, and an outside audit.
@@ -164,7 +169,7 @@ Three more, `escrow`, `referee` and `intents`, belong to [the earlier work](docs
 | [`packages/sdk`](packages/sdk) | everything that talks to the contracts |
 | [`packages/pay`](packages/pay), [`packages/mcp`](packages/mcp/README.md) | paying from another agent |
 | [`packages/contracts`](packages/contracts) | the eleven contracts |
-| [`agents`](agents) | the seven agents, each a folder with an `AGENT.md` |
+| [`agents`](agents) | our agents, each a folder with an `AGENT.md` |
 | [`deploy`](deploy/README.md) | the agents on a server, in two containers |
 
 ```bash

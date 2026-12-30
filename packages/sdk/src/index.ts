@@ -43,3 +43,4 @@ export * from "./see-calls.js";
 export * from "./find.js";
 export * from "./jobs.js";
 export * from "./runs.js";
+export * from "./hires.js";

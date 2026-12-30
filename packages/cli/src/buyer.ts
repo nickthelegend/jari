@@ -16,10 +16,12 @@ import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-
 import {
   BudgetClient, NotRun, TESTNET, ask, buyUsdc, checkProgram, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, exitText, fromUnits, hourPlan, joinParts, toUnits, tokenBalance, trustUsdc,
   type AnswerReceipt, type Asking, type Exit, type Jari, type Program,
+  readTree,
+  type HireTree,
 } from "@jari/sdk";
 import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node/files";
 import { buyCall } from "./one-call.js";
-import { agents, pick, type OnlineAgent } from "./online.js";
+import { HERE, agents, owners, pick, type OnlineAgent } from "./online.js";
 import { ownLine } from "./own-line.js";
 
 const REFUND_WAIT = 3600n;
@@ -58,6 +60,7 @@ interface Running {
   asking: Asking;
   text: string;
   steps: string[];
+  tree?: HireTree;
   /** A program's seconds so far. null: it is no program. */
   seconds: number | null;
   receipt?: AnswerReceipt;
@@ -76,6 +79,8 @@ export interface Answer {
   cost_usdc: string;
   left_usdc: string;
   steps?: string[];
+  /** Whom it hired for this, and what each was paid: its owner's word, until the channels are looked up on Stellar. */
+  hired?: HireTree;
   model?: string;
   receipt?: string;
   error?: string;
@@ -123,6 +128,8 @@ export class Buyer {
   constructor(
     readonly c: Jari,
     readonly dir = resolve(localDir(), "buyer"),
+    /** Where the owner's server on this computer answers. */
+    readonly here = HERE,
   ) {
     this.file = resolve(dir, "buyer.json");
   }
@@ -213,6 +220,11 @@ export class Buyer {
     const fund = await this.contract.fund(this.key("owner"), amount);
     say({ text: `${usd(amount)} USDC put in it, the most your agent can ever spend`, tx: fund.hash });
   }
+  /** The owner's step: more money for a budget that is there. */
+  async add(usdc: string, say: (s: Step) => void) {
+    await this.has(this.key("owner"), toUnits(usdc), say);
+    await this.fill(toUnits(usdc), say);
+  }
   limits = (): Limit[] => this.saved?.limits ?? [];
   async status() {
     const s = await this.contract.status();
@@ -293,7 +305,7 @@ export class Buyer {
   }
 
   // ---------------------------------------------------------------- asking, inside the budget
-  list = () => agents(this.c);
+  list = async () => agents(this.c, false, await owners(this.c, this.here()));
   /** Somebody who runs programs, and whether they would run this one. Asked before any money is set aside. */
   async runnerFor(p: { files: Record<string, string>; run: string; secs?: number }, id?: string): Promise<{ agent: OnlineAgent; program: Program }> {
     const all = (await this.list()).filter((a) => a.card.runs);
@@ -381,6 +393,7 @@ export class Buyer {
       onEvent: (e) => {
         if (e.type === "second" && r.seconds !== null) r.seconds = e.n;
         if (e.type === "tool" && e.ok !== undefined) r.steps.push(e.denied ? `${e.note}: refused, ${e.denied}` : e.note);
+        if (e.type === "tree") r.tree = readTree(e.tree) ?? r.tree;
         if (e.type === "part") parts.push({ source: e.source, sep: e.sep, fixed: "" });
         if (e.type === "text") {
           if (parts.length) parts.at(-1)!.fixed += e.delta;
@@ -431,6 +444,7 @@ export class Buyer {
       cost_usdc: r.receipt ? usd(r.receipt.cost) : usd(BigInt(Math.floor(countWords(r.text) / 10)) * BigInt(l.unitPrice)),
       left_usdc: usd(left(l)),
       ...(r.steps.length ? { steps: r.steps } : {}),
+      ...(r.tree?.hires.length ? { hired: r.tree } : {}),
       ...(r.receipt ? { model: r.receipt.model } : {}),
       ...(r.agreed ? { receipt: "signed by both sides, and public" } : {}),
       ...(r.error ? { error: r.error } : r.receipt && !["finished", "stopped"].includes(r.receipt.ending) ? { error: r.receipt.ending === "limit" ? "Your limit ran out here." : `It ended early: ${r.receipt.ending}` } : {}),
