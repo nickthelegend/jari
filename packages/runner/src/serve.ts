@@ -43,6 +43,7 @@ export function serve(max: RunLimits = RUNS, atOnce = AT_ONCE): Server {
       res.on("close", () => gone.abort());
       try {
         res.writeHead(200, { "content-type": "application/x-ndjson" });
+        res.flushHeaders(); // it has begun, also when it has nothing to say yet
         const line = (l: Line) => void (gone.signal.aborted || res.write(`${JSON.stringify(l)}\n`));
         line({ exit: await run(p, (out) => line({ out }), gone.signal, max) });
       } finally {

@@ -29,8 +29,9 @@ export function boxArgs(files: string, passwd: string, run: string, max: RunLimi
     `ulimit -u ${max.processes}`,
     "ulimit -n 256",
     `ulimit -f ${max.diskMb * 1024}`,
-    // for one process. All of them together are watched (watch.ts), and the container has a limit of its own
-    `ulimit -d ${max.memoryMb * 2 * 1024}`,
+    // For one process, and wide: Node sets 512 MB aside for its code before it begins, and uses little of it. What is really
+    // used by all of them together is watched (watch.ts), and the container has a limit of its own
+    `ulimit -d ${(max.memoryMb * 2 + 1024) * 1024}`,
   ].join(" && ");
   // when memory runs out, the kernel ends the program and not what is beside it. The command is an argument, never part of the script
   const start = `${limits} && echo 1000 >/proc/self/oom_score_adj && cp -R /in/. /work/ && exec /bin/bash -c "$1"`;

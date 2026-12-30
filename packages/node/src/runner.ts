@@ -3,7 +3,7 @@
  * (deploy/compose.yaml, JARI_RUNNER=1), and nowhere else: never onto the computer that holds the owner's wallet. Without that
  * container the Runner works for this computer itself only, in the same sandbox as the other agents' jobs.
  */
-import { request } from "node:http";
+import { request, type IncomingMessage } from "node:http";
 import { StringDecoder } from "node:string_decoder";
 import { hasBubblewrap, layOut, run as inBubblewrap, watch, type Health, type Line } from "@jari/runner";
 import { RUNS, type Exit, type Program, type RunLimits } from "@jari/sdk";
@@ -87,13 +87,13 @@ export class Runner {
   }
   private async *through(socketPath: string, p: Program, signal: AbortSignal): AsyncGenerator<Step> {
     const req = request({ socketPath, path: "/run", method: "POST" });
-    const res = await new Promise<import("node:http").IncomingMessage>((ok, no) => req.once("response", ok).on("error", no).end(JSON.stringify(p))).catch(() => {
-      throw new Refused("offline", "The Runner's container is off. Nothing was paid.", 503);
-    });
-    const quit = () => req.destroy();
+    const quit = () => req.destroy(new Error("stopped"));
     signal.addEventListener("abort", quit, { once: true });
     try {
       if (signal.aborted) return;
+      const res = await new Promise<IncomingMessage>((ok, no) => req.once("response", ok).on("error", no).end(JSON.stringify(p))).catch(() => null);
+      if (signal.aborted) return;
+      if (!res) throw new Refused("offline", "The Runner's container is off. Nothing was paid.", 503);
       const chars = new StringDecoder("utf8");
       let buf = "";
       if (res.statusCode === 200) yield { begun: true };
