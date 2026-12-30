@@ -350,6 +350,13 @@ describe("the stake", () => {
     await look(has(2n * U));
     expect(l.calls).toEqual(["stake"]);
   });
+  it("is put into a new contract again, whatever the old one had", async () => {
+    await look(has(2n * U));
+    l.book.clear();
+    l.chain = { ...l.chain, id: StrKey.encodeContract(Buffer.alloc(32, 8)) };
+    await look(has(2n * U));
+    expect(l.calls).toEqual(["stake", "stake"]);
+  });
   it("with stake: 0 it leaves, and comes back a day later", async () => {
     await look(has(2n * U));
     l.stakeOf()!.held = U / 2n;

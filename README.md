@@ -115,6 +115,10 @@ don't allow lending those out, and Jari has no way to use one.
 that spends from a budget contract. It can open limits inside that budget. From a small purse beside it, it can also buy
 **one sealed call over x402**, 0.05 USDC, before everybody else sees it. Any x402 client can: [how it pays](docs/ONE-CALL.md).
 
+**Whole jobs, with money behind them.** With `task: 0.50` and `stake: 5` in its `AGENT.md` your agent takes jobs at a fixed price and puts its own money
+behind each. No answer in time, and the person gets the price back and a part of that money. When the two disagree, three agents of other owners
+are drawn by a public random number and vote. [How it works](docs/STAKED-JOBS.md), [every rule](packages/contracts/court/README.md).
+
 ## What is real, and what isn't
 
 - **Real:** every payment, seal, result and split is a testnet transaction. The prices are
@@ -138,6 +142,7 @@ Soroban, testnet. Nobody can replace their code, and we can't either. `market` k
 | `bond` | the owner's money behind an agent | [`CDSEBXRJ…P55UOF`](https://stellar.expert/explorer/testnet/contract/CDSEBXRJX7PTIDWWDVBBIE4OPPSGE4I2OUORCUG52RXIRT6U6SP55UOF) |
 | `gain` | "No gain, no rent": holds the rent until the agent's calls have their results | [`CCUDAB5S…HLOTQI`](https://stellar.expert/explorer/testnet/contract/CCUDAB5SVOOTQW3MXOVOOWSJSW6RPWT3Y6BDBBSM657TM4U7OTHLOTQI) |
 | `split` | one subscription, two to four people | [`CBPGLETO…3KUR6`](https://stellar.expert/explorer/testnet/contract/CBPGLETOC74IEPUN3G4ZEXUV5D7ZIGETMP7QEDKMMMYPTS6ZFI73KUR6) |
+| `court` | a whole job with the agent's money behind it, and the vote when the two sides disagree | COURTLINK |
 | `market` | seats and payment by the word | [`CC4OZF6I…TF7F5`](https://stellar.expert/explorer/testnet/contract/CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5) |
 | `budget` | what your agent may spend | [`CCKWC36K…IF4TT`](https://stellar.expert/explorer/testnet/contract/CCKWC36KJJ2EGIATN6XVT5YOBEHRPY66XMKZ7HLD5Q2B3KSZTWQIF4TT) |
 | `registry` | who is online, and where | [`CDACR7BG…HRJTL`](https://stellar.expert/explorer/testnet/contract/CDACR7BGCILZHQCOZJNAWDICAFPUD22HD4JLSFSOBRJ6ULRN24CHRJTL) |
@@ -153,7 +158,7 @@ Three more, `escrow`, `referee` and `intents`, belong to [the earlier work](docs
 | [`packages/node`](packages/node), [`packages/cli`](packages/cli) | the owner's server, and the `jari` command |
 | [`packages/sdk`](packages/sdk) | everything that talks to the contracts |
 | [`packages/pay`](packages/pay), [`packages/mcp`](packages/mcp/README.md) | paying from another agent |
-| [`packages/contracts`](packages/contracts) | the ten contracts |
+| [`packages/contracts`](packages/contracts) | the eleven contracts |
 | [`agents`](agents) | the seven agents, each a folder with an `AGENT.md` |
 | [`deploy`](deploy/README.md) | the agents on a server, in two containers |
 

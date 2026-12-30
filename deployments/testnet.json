@@ -136,13 +136,13 @@
       "deployedAt": "2026-12-24T17:03:40.753Z"
     },
     "court": {
-      "contract": "CDZP5OASKUNTK2S7T2M5VCXZK2JZ7PH645SQK4MTYDYJGMCD3KOMFG2I",
-      "wasmHash": "e9b642ce8345983b529e45dd85bf3e8e28801e9b15284e31db53eba1c6a6f925",
-      "uploadTx": "43022904ee6222f95b1aec86568f6690784ac12791f5d00334851dd018aaf22f",
-      "uploadLedger": 6520447,
-      "deployTx": "c8c7561c15be129d3194aba877405b2e4c0683cbf8b062fad941e576cefff4d0",
-      "deployLedger": 6520448,
-      "deployedAt": "2026-12-30T10:18:22.939Z"
+      "contract": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+      "wasmHash": "9542aebeab93e8df64f003c858cbab77a0f41d2a19dc6d51447fab4bac5ffce3",
+      "uploadTx": "18a7e3b389a84f03ee706af48f5f854ea1f9af93a295611b9d13f2731b71ff8c",
+      "uploadLedger": 6520861,
+      "deployTx": "d506e52fbb2907d7ff4ca1792f96237af89f52cddab4b113508ec4bf1b5d12df",
+      "deployLedger": 6520862,
+      "deployedAt": "2026-12-30T10:52:53.850Z"
     }
   },
   "setup": [
@@ -427,24 +427,44 @@
       "ledger": 6421634
     },
     {
-      "label": "court: upload wasm",
+      "label": "court, first version: upload wasm",
       "hash": "43022904ee6222f95b1aec86568f6690784ac12791f5d00334851dd018aaf22f",
       "ledger": 6520447
     },
     {
-      "label": "court: deploy",
+      "label": "court, first version: deploy",
       "hash": "c8c7561c15be129d3194aba877405b2e4c0683cbf8b062fad941e576cefff4d0",
       "ledger": 6520448
     },
     {
-      "label": "court: keep the contract to 2027-01-31",
+      "label": "court, first version: keep the contract to 2027-01-31",
       "hash": "c31a100fd9b56805d963c69df36201966e941d9294a6a9b657004ad38d1a4acc",
       "ledger": 6520449
     },
     {
-      "label": "court: keep its code to 2027-01-31",
+      "label": "court, first version: keep its code to 2027-01-31",
       "hash": "127c3c398b0ac82fe9a2bfead64fc5351a45bd89a0c985c474cb94f6dc78ac5f",
       "ledger": 6520450
+    },
+    {
+      "label": "court: upload wasm",
+      "hash": "18a7e3b389a84f03ee706af48f5f854ea1f9af93a295611b9d13f2731b71ff8c",
+      "ledger": 6520861
+    },
+    {
+      "label": "court: deploy",
+      "hash": "d506e52fbb2907d7ff4ca1792f96237af89f52cddab4b113508ec4bf1b5d12df",
+      "ledger": 6520862
+    },
+    {
+      "label": "court: keep the contract to 2027-01-31",
+      "hash": "e68517bd740db1a71bfc27d28d9fca4fadac5451921ad4edbca6cee62d59c03a",
+      "ledger": 6520863
+    },
+    {
+      "label": "court: keep its code to 2027-01-31",
+      "hash": "ebfe9e3f9f7d23c49a102303edf89ac3e2657c3b59d66a80f7931ec621812e20",
+      "ledger": 6520864
     }
   ],
   "retired": [

@@ -37,6 +37,8 @@ export interface CourtOn {
   drand?: (round: number) => Promise<Hex>;
 }
 interface Saved {
+  /** The contract that all of this is about. Another one knows none of it. */
+  court: string;
   /** Read the events from here on. */
   ledger: number;
   /** Jobs and votes that aren't over, and which agent they are for. */
@@ -77,7 +79,8 @@ export class Court {
   private readonly stop = new AbortController();
   private readonly now: () => number;
   constructor(private readonly on: CourtOn) {
-    this.saved = { ledger: 0, open: {}, votes: {}, lost: {}, put: {}, ...(readJson<Saved>(on.file) ?? {}) };
+    const was = readJson<Saved>(on.file);
+    this.saved = was?.court === on.court.id ? was : { court: on.court.id, ledger: 0, open: {}, votes: {}, lost: {}, put: {} };
     this.now = on.now ?? (() => Math.floor(Date.now() / 1000));
   }
   /** Is there anything to do for this contract? */

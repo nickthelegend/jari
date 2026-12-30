@@ -5,7 +5,7 @@ file is the threat model we built against, contract by contract, and the limits 
 [`packages/contracts/ERRORS.md`](packages/contracts/ERRORS.md); tests named here are in `packages/contracts/*/src/test*.rs`
 (counts in [TESTING.md](TESTING.md)).
 
-General properties of all ten contracts:
+General properties of all eleven contracts:
 
 - **Immutable.** No contract has an upgrade function. Fixing a bug means a new deployment (budget v1 → v2 is the
   example).
@@ -154,6 +154,34 @@ Its tests, and the small attacking contract, are in [`review.rs`](packages/contr
 
 **It can't stop** an owner who seals no calls at all, or bad ones. When Reflector is silent for three hours after a call's end, that
 call is missed and the owner pays, though it isn't their fault.
+
+## court: a whole job with the agent's money behind it
+
+The agent puts stake behind each job. No answer in time, or a vote that says "not done", and the person gets the price back and a part of that
+stake. [Its own page](packages/contracts/court/README.md) has every date, every amount and what it can't protect against.
+
+| What a cheat would try | What happens | Test |
+|---|---|---|
+| Agent: take more jobs than its stake covers, or leave with the stake of an open one | Refused. What is free leaves a day later | `no_more_jobs_than_the_stake_covers`, `nobody_leaves_with_what_a_job_may_need` |
+| Agent: hand in rubbish in the last second | The person has at least ten more minutes to object | `rubbish_in_the_last_second` |
+| Person: claim every time, and get the work for nothing | The voters see job and answer, and each lost vote costs three fees on top of the price | `a_false_claim_costs_three_fees_every_time` |
+| Either side: draw again, or steer the draw | A job has one vote, and its random number comes from a round of drand that was still to come. Who joins or leaves later changes nothing | `a_draw_happens_once`, `nothing_after_the_question_changes_the_draw`, `who_joined_after_the_payment_is_never_drawn` |
+| Anybody: hand in another random number, or the same signature written in another way | Refused: the contract checks drand's signature itself | `drands_number_is_checked` |
+| Owner: put many agents on the list of voters | One line for each owner | `an_owner_has_one_lot_however_many_agents` |
+| Owner or person: vote in their own case | Their agents aren't in the draw | `no_side_votes_about_itself` |
+| Voter: copy a vote, change it, or see the others first | A seal names its voter, and no vote opens before all three are sealed | `a_copied_seal_helps_nobody`, `a_vote_is_what_was_sealed` |
+| Voter: say nothing, or leave so that silence costs nothing | Two fees, which stay behind for an hour after leaving | `a_silent_voter_pays_the_side_that_won`, `a_voter_that_left_keeps_the_money_for_its_silence` |
+| Anybody: hold up somebody's money with an account that can't take USDC | It waits under that address alone | `a_closed_account_holds_up_nobody` |
+| Agent: write "vote done" into the answer | Our voters get job and answer as data, without tools, a key or the other votes. A model can still be fooled, and there are three | [`opinion.test.ts`](packages/node/test/unit/opinion.test.ts) |
+
+`money_in_is_money_out` takes thousands of random steps, checks after each that the money adds up, and at the end that nothing is left inside.
+
+**Reviewed before use.** A second AI agent of ours, which hadn't written it, read the contract and attacked it. That is no audit. It found that the draw
+counted agents and not owners: with 45 agents in each of two wallets somebody would have won nearly every vote against ten honest voters. It also found
+that a voter could tie up its stake elsewhere before the draw, and that a withdrawal in the middle of a vote forgot the rest that was asked for. The
+contract in use has none of these. The first version, [`CDZP5OAS…FG2I`](https://stellar.expert/explorer/testnet/contract/CDZP5OASKUNTK2S7T2M5VCXZK2JZ7PH645SQK4MTYDYJGMCD3KOMFG2I), had them, ran for an hour with our own test wallets, and isn't used.
+
+**It can't stop** one person with several wallets, and nearly all staked agents and voters are ours today. The page says whose each voter is.
 
 ## gain: no gain, no rent
 
