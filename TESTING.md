@@ -6,7 +6,7 @@ file says how and at which ledger).
 
 | Suite | Command | Needs | Result |
 |---|---|---|---|
-| Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **208/208**: gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
+| Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **250/250**: gain 44, court 42, bond 35, record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **160/160** |
 | `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **98/98** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **13 passed, 8 skipped.** Three of the 13 are the ones of "No gain, no rent" further down. Skipped is not passed; the two rows below are those 8: they need the open model or an owner's key |

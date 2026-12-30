@@ -134,7 +134,7 @@ await tool("job_status", { job_id: ids["not done"] });
 
 await order("late", 150, 600);
 off = ids.late;
-await until("the owner's program to stop", 120, async () => stopping);
+await until("the owner's program to stop", 120, async () => stopping !== null);
 await stopping;
 await ended(ids.late, 400);
 
