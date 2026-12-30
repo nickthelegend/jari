@@ -11,7 +11,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const main = resolve(fileURLToPath(new URL("..", import.meta.url)), "dist/main.js");
-const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", JARI_LOCAL_DIR: mkdtempSync(join(tmpdir(), "jari-mcp-")) };
+// port 1: agents that run on this computer, with the same names, aren't in the way
+const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", JARI_NODE_PORT: "1", JARI_LOCAL_DIR: mkdtempSync(join(tmpdir(), "jari-mcp-")) };
 const start = async (more: Record<string, string> = {}) => {
   const c = new Client({ name: "jari-mcp-test", version: "0.0.0" });
   await c.connect(new StdioClientTransport({ command: process.execPath, args: [main], env: { ...env, ...more } }));
