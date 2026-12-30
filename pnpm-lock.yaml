@@ -72,6 +72,12 @@ importers:
       '@stellar/stellar-sdk':
         specifier: ^17.5.0
         version: 17.5.0
+      '@x402/core':
+        specifier: ^2.35.0
+        version: 2.35.0
+      '@x402/stellar':
+        specifier: ^2.35.0
+        version: 2.35.0
     devDependencies:
       '@types/node':
         specifier: ^25.9.13
@@ -101,6 +107,9 @@ importers:
         specifier: ^17.5.0
         version: 17.5.0
     devDependencies:
+      '@jari/node':
+        specifier: workspace:*
+        version: link:../node
       '@types/node':
         specifier: ^25.9.13
         version: 25.9.13
@@ -122,6 +131,12 @@ importers:
       '@stellar/stellar-sdk':
         specifier: ^17.5.0
         version: 17.5.0
+      '@x402/core':
+        specifier: ^2.35.0
+        version: 2.35.0
+      '@x402/stellar':
+        specifier: ^2.35.0
+        version: 2.35.0
       node-llama-cpp:
         specifier: 3.22.4
         version: 3.22.4(typescript@5.9.3)
@@ -129,6 +144,9 @@ importers:
       '@types/node':
         specifier: ^25.9.13
         version: 25.9.13
+      '@x402/fetch':
+        specifier: ^2.35.0
+        version: 2.35.0
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -891,6 +909,16 @@ packages:
 
   '@vitest/utils@4.1.12':
     resolution: {integrity: sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==}
+
+  '@x402/core@2.35.0':
+    resolution: {integrity: sha512-fvA+vvC+1d5cFoWyq8L0ZFe7iO/jjsqC39u7oLRN2MXDVggoCzi1kOaKaMvjFMXUcxfctnqJb3LgwD4nblttCw==}
+
+  '@x402/fetch@2.35.0':
+    resolution: {integrity: sha512-VUWLdyNaSL6ZUIV3hrcoG70tb+V56EfGAeFkqPCkneqkd+trzL+hFPkKfxKP9gJrZrMX4zGCm2aQ53to9rUg+Q==}
+
+  '@x402/stellar@2.35.0':
+    resolution: {integrity: sha512-q8S/wSXKZWIFSuXlFwlbufN4fs97bUFAi3ndosPBe6kc70s6yMyZFnJgCVoHeqiPDAOffccdkIgJB8TzeqKksA==}
+    engines: {node: '>=22.12.0'}
 
   abitype@1.2.3:
     resolution: {integrity: sha512-Ofer5QUnuUdTFsBRwARMoWKOH1ND5ehwYhJ3OJ/BQO+StkwQjHw0XyVh4vDttzHB7QOFhPHa/o413PJ82gU/Tg==}
@@ -2700,6 +2728,22 @@ snapshots:
       '@vitest/pretty-format': 4.1.12
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.1
+
+  '@x402/core@2.35.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@x402/fetch@2.35.0':
+    dependencies:
+      '@x402/core': 2.35.0
+
+  '@x402/stellar@2.35.0':
+    dependencies:
+      '@stellar/stellar-sdk': 17.5.0
+      '@x402/core': 2.35.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
 
   abitype@1.2.3(typescript@5.9.3)(zod@4.6.7):
     optionalDependencies:

@@ -1,9 +1,10 @@
 /** The owner's HTTP server. Anyone may list agents and ask; only this computer may see the desk or fetch a model. */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { AnswerEvent } from "@jari/sdk";
+import { callPath, type AnswerEvent } from "@jari/sdk";
 import { Refused, type Signed } from "./channels.js";
 import type { Ask, Desk, SeeCalls } from "./desk.js";
 import { Gate, visitor } from "./gate.js";
+import { PaymentNeeded } from "./sales.js";
 import type { Weights } from "./weights.js";
 
 const MAX_BODY = 120_000;
@@ -50,10 +51,11 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
   };
   const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000, connectionsCheckingInterval: 5_000 }, async (req, res) => {
     res.setHeader("access-control-allow-origin", "*");
+    res.setHeader("access-control-expose-headers", "payment-required, payment-response");
     const path = new URL(req.url ?? "/", "http://x").pathname;
     try {
       if (req.method === "OPTIONS") {
-        res.writeHead(204, { "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-allow-private-network": "true", "access-control-max-age": "600" });
+        res.writeHead(204, { "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type, payment-signature", "access-control-allow-private-network": "true", "access-control-max-age": "600" });
         return void res.end();
       }
       const what = `${req.method} ${path}`;
@@ -94,6 +96,17 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
         if (!a || !calls) throw new Refused("no_agent", "There is no such trading agent here.", 404);
         return json(res, 200, calls.saved(a.id));
       }
+      // one sealed call for whoever pays, over x402: the 402 says what it costs, the same request with a payment gets it
+      if (req.method === "GET" && path.startsWith("/calls/next/")) {
+        const a = desk.agents.find((x) => x.trades && x.here() && path === callPath(x.id));
+        if (!a || !desk.sales) throw new Refused("no_agent", "There is no such trading agent here.", 404);
+        const payment = req.headers["payment-signature"];
+        if (payment && who) gate.buy(who);
+        const { sold, header, got } = await desk.sales.next(a, payment === undefined ? undefined : String(payment));
+        res.on("finish", got);
+        res.setHeader("payment-response", header);
+        return json(res, 200, sold);
+      }
       if (what === "POST /calls/open") return json(res, 200, await desk.seeCalls(await body<SeeCalls>(req)));
       if (what === "POST /calls/new") return json(res, 200, await desk.newCalls(String((await body<{ key: string }>(req)).key)));
       if (what === "POST /calls" && calls) {
@@ -120,7 +133,10 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
       if (res.headersSent) {
         res.write(`data: ${JSON.stringify({ type: "error", code: r.code, message: r.message })}\n\n`);
         res.end();
-      } else json(res, r.status, { error: r.message, code: r.code });
+      } else {
+        if (r instanceof PaymentNeeded) res.setHeader("payment-required", r.header);
+        json(res, r.status, { error: r.message, code: r.code });
+      }
     }
   });
   server.maxConnections = 500;

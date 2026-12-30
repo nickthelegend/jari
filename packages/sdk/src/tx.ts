@@ -95,20 +95,27 @@ export interface SubmitOptions<T> {
   feeMargin?: bigint;
 }
 
-/** Address an auth entry authorises for, across every address-credential variant. */
-export function credentialAddress(a: xdr.SorobanAuthorizationEntry): string | null {
+/** Who signs an auth entry and with which number, across every address-credential variant. */
+function credentials(a: xdr.SorobanAuthorizationEntry): xdr.SorobanAddressCredentials | null {
   const c: any = a.credentials;
   switch (c.type) {
     case "sorobanCredentialsAddress":
-      return Address.fromScAddress(c.address.address).toString();
+      return c.address;
     case "sorobanCredentialsAddressV2":
-      return Address.fromScAddress(c.addressV2.address).toString();
+      return c.addressV2;
     case "sorobanCredentialsAddressWithDelegates":
-      return Address.fromScAddress(c.addressWithDelegates.addressCredentials.address).toString();
+      return c.addressWithDelegates.addressCredentials;
     default:
       return null;
   }
 }
+/** Address an auth entry authorises for. */
+export function credentialAddress(a: xdr.SorobanAuthorizationEntry): string | null {
+  const c = credentials(a);
+  return c && Address.fromScAddress(c.address).toString();
+}
+/** Its number: the ledger takes each one once from the same address. */
+export const credentialNonce = (a: xdr.SorobanAuthorizationEntry): bigint | null => credentials(a)?.nonce ?? null;
 
 function isForeign(a: xdr.SorobanAuthorizationEntry, source: string): boolean {
   const who = credentialAddress(a);

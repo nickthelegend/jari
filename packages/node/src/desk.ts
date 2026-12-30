@@ -14,6 +14,7 @@ import { Channels, Refused, checkChannel, type Closed, type Signed } from "./cha
 import { localDir, readJson, sha256, writeJson } from "./files.js";
 import type { Owner } from "./owner.js";
 import { Line } from "./pipe.js";
+import { Sales } from "./sales.js";
 import { Subs } from "./subs.js";
 
 export interface Ask {
@@ -78,6 +79,8 @@ export class Desk {
   readonly live = new Map<string, Live>();
   private readonly pausedFile = resolve(localDir(), "node/paused.json");
   private readonly paused: Set<string>;
+  /** Calls sold one by one, over x402. */
+  readonly sales?: Sales;
 
   constructor(
     readonly c: Jari,
@@ -92,6 +95,7 @@ export class Desk {
     this.subs = new Subs(resolve(localDir(), "node/subs.json"));
     this.recent = readJson<DeskJob[]>(this.recentFile) ?? [];
     this.paused = new Set(readJson<string[]>(this.pausedFile) ?? []);
+    if (calls) this.sales = new Sales(c, owner, calls, (a) => this.state(a), say);
   }
 
   private log = (text: string) => this.say({ kind: "note", text });
@@ -387,7 +391,8 @@ export class Desk {
     const agent = this.agents.find((a) => a.id === q.agent && a.trades);
     if (!agent) throw new Refused("no_agent", "There is no such trading agent here.", 404);
     const gain = q.pay && "gain" in q.pay ? { who: String(q.pay.gain?.who), k: Number(q.pay.gain?.k) } : null;
-    const pay: RentWith = gain ? { gain } : { sub: String((q.pay as { sub: string } | undefined)?.sub) };
+    const one = q.pay && "one" in q.pay ? { who: String(q.pay.one?.who), call: Number(q.pay.one?.call) } : null;
+    const pay: RentWith = gain ? { gain } : one ? { one } : { sub: String((q.pay as { sub: string } | undefined)?.sub) };
     const signed = (address: string) => verifyQuestion(address, { market: this.c.market.id, owner: this.owner.address, agent: agent.id, pay, nonce: q.nonce, text: SEE_CALLS }, q.sig);
     let look: () => Promise<Omit<RentedCalls, "key">>;
     if (gain) {
@@ -396,6 +401,13 @@ export class Desk {
       this.subs.nonce(`${payRef(pay)}:calls`, q.nonce);
       // what a rental is doesn't change, so it is read once
       look = async () => ({ until: r.endsAt, calls: this.shown(agent, (m) => inRental(r, m)) });
+    } else if (one) {
+      if (!this.sales || !StrKey.isValidEd25519PublicKey(one.who) || !Number.isSafeInteger(one.call)) throw new Refused("bad_call", "That isn't a call somebody bought.");
+      if (!signed(one.who)) throw new Refused("bad_signature", "That isn't signed by the one who paid.", 401);
+      this.sales.bought(agent, one.call, one.who); // before anything is kept about them
+      this.subs.nonce(`${agent.id}:${payRef(pay)}:calls`, q.nonce);
+      const m = await this.sales.again(agent, one.call, one.who);
+      look = async () => ({ until: m.endsAt, calls: [m] });
     } else {
       const s = await this.subFor(agent, (pay as { sub: string }).sub);
       const { who } = await this.holder(s, signed);
@@ -519,6 +531,7 @@ export class Desk {
       }
     }
     await this.claim();
+    await this.sales?.tick((what, job) => this.retry(what, job));
     void this.allSubs(COUNT_FRESH_MS).catch(() => {}); // so that the first visitor in a while gets a new count
   }
   private claiming: Promise<number> | null = null;
@@ -581,6 +594,7 @@ export class Desk {
     const today = new Date().toISOString().slice(0, 10);
     const closed = books.filter((b) => b.closed);
     const { claims, uses } = this.subs.state;
+    const sold = this.sales?.sold ?? [];
     const all = await this.allSubs(15_000).catch(() => null);
     const seats: Record<string, SeatNow[]> = {};
     for (const a of this.agents)
@@ -596,9 +610,9 @@ export class Desk {
       jobs: this.recent.slice(0, 30),
       today: {
         answers: this.recent.filter((j) => j.at.startsWith(today)).length,
-        earned: sum([...claims.filter((c) => c.at.startsWith(today)).map((c) => c.amount), ...closed.filter((b) => b.closed!.at.startsWith(today)).map((b) => b.closed!.paid)]),
+        earned: sum([...claims.filter((c) => c.at.startsWith(today)).map((c) => c.amount), ...closed.filter((b) => b.closed!.at.startsWith(today)).map((b) => b.closed!.paid), ...sold.filter((x) => x.at.startsWith(today)).map((x) => x.amount)]),
       },
-      earned: { answers: sum(closed.map((b) => b.closed!.paid)), plans: sum(claims.map((c) => c.amount)) },
+      earned: { answers: sum(closed.map((b) => b.closed!.paid)), plans: sum(claims.map((c) => c.amount)), calls: sum(sold.map((x) => x.amount)) },
       signed: sum(books.filter((b) => !b.closed).map((b) => b.signed.cumulative)),
       seats,
       /** Periods that have ended, were used, and aren't claimed yet. */
@@ -606,6 +620,7 @@ export class Desk {
       answered: Object.values(uses).flat().filter((u) => u.ending !== "seen").length,
       claims: claims.slice(-10).reverse(),
       closed: closed.filter((b) => b.closed!.hash).map((b) => ({ channel: b.signed.channel, ...b.closed! })).slice(-10).reverse(),
+      sold: sold.slice(0, 10),
     };
   }
 }

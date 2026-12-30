@@ -65,8 +65,8 @@ export const WEEK = 7n * 86400n;
 
 // ---------------------------------------------------------------- AGENT.md
 const KEYS = ["name", "job", "model", "address", "tools", "price", "hour", "week", "seats", "placeholder", "sample", "caution", "edits"] as const;
-/** What a trading agent's file says: `kind: trades`, when its calls come, and the model that makes them if no plain rule does. */
-const TRADES = ["kind", "name", "job", "model", "every", "hold", "hour", "week", "seats"] as const;
+/** What a trading agent's file says: `kind: trades`, when its calls come, what one call costs if they are sold one by one, and the model that makes them if no plain rule does. */
+const TRADES = ["kind", "name", "job", "model", "every", "hold", "hour", "week", "call", "seats"] as const;
 type Key = (typeof KEYS)[number] | (typeof TRADES)[number];
 export interface AgentFile {
   id: string;
@@ -143,7 +143,7 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
     const per = (k: "hour" | "week", secs: number): PlanTerms => (need(k, 20), { price: money(got[k]!.v, got[k]!.line, k), calls: Math.max(1, Math.floor(secs / every)) });
     const model = got.model?.v ?? "";
     if (model && !CLAUDE[model]) wrong(got.model!.line, `for a trading agent, model is one of ${Object.keys(CLAUDE).join(", ")}; leave the line out if a rule of its own makes the calls`);
-    return { id, dir, name: need("name", 32), job: need("job", 60), model, tools: [], unitPrice: 0n, hour: per("hour", 3600), week: per("week", 7 * 86_400), seats, placeholder: "", edits: false, instructions, trades: { every, from, hold } };
+    return { id, dir, name: need("name", 32), job: need("job", 60), model, tools: [], unitPrice: 0n, hour: per("hour", 3600), week: per("week", 7 * 86_400), seats, placeholder: "", edits: false, instructions, trades: { every, from, hold, ...(got.call ? { one: String(money(got.call.v, got.call.line, "call")) } : {}) } };
   }
   need("price", 20);
   const per100 = money(got.price!.v, got.price!.line, "price");

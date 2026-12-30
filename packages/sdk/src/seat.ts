@@ -27,9 +27,9 @@ export const unitsSoFar = (text: string) => Math.floor(wordsArrived(text) / WORD
 export const unitsFinished = (text: string) => Math.ceil(countWords(text) / WORDS_PER_UNIT);
 
 export type PayWith = { channel: string } | { sub: string };
-/** What a renter shows for a trading agent's calls: a subscription, or a rental with "No gain, no rent". */
-export type RentWith = { sub: string } | { gain: { who: string; k: number } };
-export const payRef = (p: PayWith | RentWith) => ("channel" in p ? `channel:${p.channel}` : "sub" in p ? `sub:${p.sub}` : `gain:${p.gain.who}:${p.gain.k}`);
+/** What somebody shows for a trading agent's calls: a subscription, a rental with "No gain, no rent", or one call they bought. */
+export type RentWith = { sub: string } | { gain: { who: string; k: number } } | { one: { who: string; call: number } };
+export const payRef = (p: PayWith | RentWith) => ("channel" in p ? `channel:${p.channel}` : "sub" in p ? `sub:${p.sub}` : "gain" in p ? `gain:${p.gain.who}:${p.gain.k}` : `one:${p.one.who}:${p.one.call}`);
 
 export interface Question {
   /** The market contract, so a signature is worth nothing anywhere else. */
@@ -114,6 +114,8 @@ export interface Trades {
   every: number;
   from: number;
   hold: number;
+  /** Contract units of USDC for one sealed call, bought by a program over x402. Left out: it isn't sold that way. */
+  one?: string;
   /** Its record on chain, once it has one. */
   record: AgentRef | null;
 }
@@ -247,7 +249,7 @@ export interface DeskView {
   live: Live[];
   jobs: DeskJob[];
   today: { answers: number; earned: string };
-  earned: { answers: string; plans: string };
+  earned: { answers: string; plans: string; /** Calls sold one by one. A server from before that says nothing. */ calls?: string };
   /** Signed on limits that are still open. */
   signed: string;
   seats: Record<string, SeatNow[]>;
@@ -256,4 +258,5 @@ export interface DeskView {
   answered: number;
   claims: { sub: string; period: number; amount: string; receiptHash: string; hash: string; at: string }[];
   closed: { channel: string; hash: string; paid: string; back: string; at: string }[];
+  sold?: { agent: string; call: number; amount: string; hash: string; at: string }[];
 }

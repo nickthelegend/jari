@@ -55,7 +55,9 @@ export class Owner {
     this.home = new Home(c.chain, this.address, this.send);
     this.saved = readJson<Saved>(this.file) ?? { plans: {} };
   }
-  send = <T>(job: (key: Keypair) => Promise<Submitted<T>>): Promise<Submitted<T>> => this.line.run(() => job(this.key));
+  send = <T>(job: (key: Keypair) => Promise<Submitted<T>>): Promise<Submitted<T>> => this.alone(job);
+  /** The same line, for a transaction that somebody else's code sends. */
+  alone = <T>(job: (key: Keypair) => Promise<T>): Promise<T> => this.line.run(() => job(this.key));
   plans(agent: string): PlanIds {
     return this.saved.plans[agent] ?? {};
   }

@@ -10,6 +10,9 @@ export interface Limits {
   /** Closing a limit makes the owner send a transaction. */
   closes: number;
   closesAll: number;
+  /** Payments for one call. Each is checked on Stellar, and the owner sends it. */
+  buys: number;
+  buysAll: number;
   /** Everything else, per minute. */
   calls: number;
   callsAll: number;
@@ -22,7 +25,7 @@ const whole = (name: string, or: number) => {
   if (!Number.isInteger(n) || n < 1) throw new Error(`${name} is a whole number, at least 1. It is "${process.env[name]}"`);
   return n;
 };
-export const limits = (): Limits => ({ asks: whole("JARI_ASKS", 40), asksAll: whole("JARI_ASKS_ALL", 300), closes: 20, closesAll: 200, calls: 600, callsAll: 6000, atOnce: 2, atOnceAll: 12 });
+export const limits = (): Limits => ({ asks: whole("JARI_ASKS", 40), asksAll: whole("JARI_ASKS_ALL", 300), closes: 20, closesAll: 200, buys: 60, buysAll: 600, calls: 600, callsAll: 6000, atOnce: 2, atOnceAll: 12 });
 
 type Peer = Pick<IncomingMessage, "headers"> & { socket: { remoteAddress?: string } };
 /**
@@ -67,6 +70,11 @@ export class Gate {
   close(who: string) {
     this.count(`close ${who}`, this.max.closes, 3600_000, (m) => `Too many limits closed. Try again in ${m}.`);
     this.count("close", this.max.closesAll, 3600_000, (m) => `Too many limits closed. Try again in ${m}.`);
+  }
+  buy(who: string) {
+    const sorry = (m: string) => `Too many payments. Nothing was paid. Try again in ${m}.`;
+    this.count(`buy ${who}`, this.max.buys, 3600_000, sorry);
+    this.count("buy", this.max.buysAll, 3600_000, sorry);
   }
   /** Lets one question in. Call what it returns when the answer is over. */
   ask(who: string): () => void {
