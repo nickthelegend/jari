@@ -5,6 +5,7 @@ import { Refused, type Signed } from "./channels.js";
 import type { Ask, Desk, SeeCalls } from "./desk.js";
 import { Gate, visitor } from "./gate.js";
 import { PaymentNeeded } from "./sales.js";
+import type { SettlementStore } from "./settlements.js";
 import type { Weights } from "./weights.js";
 
 const MAX_BODY = 120_000;
@@ -45,7 +46,7 @@ async function body<T>(req: IncomingMessage, max = MAX_BODY): Promise<T> {
   throw new Refused("bad_json", "The request isn't JSON.");
 }
 
-export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
+export function serve(desk: Desk, weights: Weights, gate = new Gate(), settlements?: SettlementStore): Server {
   const { calls } = desk;
   const json = (res: ServerResponse, status: number, data: unknown) => {
     res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
@@ -65,6 +66,10 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
       const who = fromHere(req) ? null : visitor(req);
       if (who) gate.call(who);
       if (what === "GET /agents") return json(res, 200, await desk.info(!who));
+      if (what === "GET /settlements" && settlements?.archive) {
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "public, max-age=300" });
+        return void res.end(JSON.stringify(settlements.archive));
+      }
       if (what === "POST /pay") return json(res, 200, desk.pay(await body<Signed>(req)));
       if (what === "POST /stop") {
         const b = await body<{ job: string; units?: number }>(req);
@@ -154,6 +159,11 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
         json(res, r.status, { error: r.message, code: r.code });
       }
     }
+  });
+  if (settlements) server.once("listening", () => {
+    void settlements.refresh();
+    const timer = setInterval(() => void settlements.refresh(), 30 * 60_000).unref();
+    server.once("close", () => clearInterval(timer));
   });
   server.maxConnections = 500;
   // the proxy in front of a public server keeps a connection for 90 s. If ours were the shorter one, it would sometimes send a question down one that is just closing: a 502

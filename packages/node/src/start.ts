@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
-import { buyUsdc, checkCall, connect, toUnits, tokenBalance, type Deployment, type Jari } from "@jari/sdk";
+import { buyUsdc, checkCall, connect, TESTNET, toUnits, tokenBalance, type Deployment, type Jari } from "@jari/sdk";
 import { findAgents, makeAgent, type Agent } from "./agents.js";
 import { Calls } from "./calls.js";
 import { Claude, Spend } from "./claude.js";
@@ -16,6 +16,7 @@ import { Owner, ownerKey } from "./owner.js";
 import { Runner } from "./runner.js";
 import { Proofreader } from "./proofread.js";
 import { serve } from "./server.js";
+import { SettlementStore } from "./settlements.js";
 import { Waits } from "./waits.js";
 import { WEIGHTS, Weights } from "./weights.js";
 
@@ -78,7 +79,8 @@ async function open(o: StartOptions, say: Say, free: () => void) {
   if (waiting && !waits) say({ kind: "trouble", text: `JARI_WAITS=${waiting}: ${c.split ? "there is no such agent here" : "this deployment has no split contract"}` });
   const court = c.court && Court.wanted(agents) ? new Court({ court: c.court, owner, agents, say, file: resolve(localDir(), "node/court.json"), buy: (needs) => buyFor(c, owner, needs) }) : undefined;
   if (!c.court && Court.wanted(agents)) say({ kind: "trouble", text: "AGENT.md names a stake, and this deployment has no contract for it" });
-  const server = serve(desk, weights);
+  const settlements = where.runByTeam && c.chain.net.passphrase === TESTNET.passphrase ? new SettlementStore(c, say) : undefined;
+  const server = serve(desk, weights, undefined, settlements);
   await new Promise<void>((ok, no) => server.once("error", no).listen(port, process.env.JARI_NODE_HOST ?? "127.0.0.1", ok));
   const here = `http://localhost:${(server.address() as AddressInfo).port}`;
   const outside = Boolean(where.endpoint);
