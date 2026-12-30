@@ -57,10 +57,10 @@ export async function uploadBudgetWasm(chain: Chain, deployer: Keypair, known?: 
 
 export async function deployBudget(
   chain: Chain,
-  o: { deployer: Keypair; owner: Keypair; agent: string; token: string; caps: Caps; fund?: bigint; known?: { wasmHash: string; uploadTx: string; uploadLedger: number } },
+  o: { deployer: Keypair; owner: Keypair; agent: string; token: string; caps: Caps; venues?: { market: string; court: string }; fund?: bigint; known?: { wasmHash: string; uploadTx: string; uploadLedger: number } },
 ): Promise<NewBudget> {
   const up = await uploadBudgetWasm(chain, o.deployer, o.known);
-  const dep = await deployBudgetContract(chain, o.deployer, { wasmHash: up.wasmHash, owner: o.owner.publicKey(), agent: o.agent, token: o.token, caps: o.caps });
+  const dep = await deployBudgetContract(chain, o.deployer, { wasmHash: up.wasmHash, owner: o.owner.publicKey(), agent: o.agent, token: o.token, caps: o.caps, venues: o.venues ?? null });
   const contract = dep.returnValue;
   const b: NewBudget = {
     contract,

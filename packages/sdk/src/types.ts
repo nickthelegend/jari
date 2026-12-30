@@ -478,7 +478,36 @@ export interface ChannelRef {
   market: string;
   id: bigint;
 }
+export interface Recipient {
+  owner: string;
+  id: string;
+  plan: bigint | null;
+}
+export interface SpendingRules {
+  perHire: bigint;
+  perDay: bigint;
+  ends: bigint;
+  askAbove: bigint;
+  allowed: Recipient[];
+}
+export interface HireRequest {
+  id: bigint;
+  recipient: Recipient;
+  amount: bigint;
+  kind: "channel" | "job";
+  reason: string;
+  expires: bigint;
+  approved: boolean;
+  digest: string;
+}
+export const toRules = (o: any): SpendingRules => ({
+  perHire: big(o.per_hire), perDay: big(o.per_day), ends: big(o.ends), askAbove: big(o.ask_above),
+  allowed: o.allowed.map((a: Recipient) => ({ ...a, plan: a.plan ?? null })),
+});
 export interface BudgetStatus {
+  /** Absent on the original contracts. */
+  rules?: SpendingRules;
+  paused?: boolean;
   owner: string;
   agent: string;
   token: string;
@@ -495,6 +524,8 @@ export const toCaps = (o: any): Caps => {
   return { perDay: big(o.per_day), perProviderDay: big(o.per_provider_day), perKind };
 };
 export const toBudgetStatus = (o: any): BudgetStatus => ({
+  ...(o.rules?.length ? { rules: toRules(o.rules[0]) } : {}),
+  ...(o.paused === undefined ? {} : { paused: Boolean(o.paused) }),
   owner: o.owner,
   agent: o.agent,
   token: o.token,

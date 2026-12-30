@@ -25,7 +25,7 @@ export { EscrowClient, milestoneScVal, type OpenJobArgs, type PostTaskArgs, type
 export { RefereeClient, type PostArgs } from "./contracts/referee.js";
 export { IntentsClient, legScVal, type PostSwapArgs } from "./contracts/intents.js";
 export { MarketClient, type ListPlanArgs, type OpenChannelArgs } from "./contracts/market.js";
-export { BudgetClient, capsScVal, demoCaps, deployBudgetContract, type SpendCall } from "./contracts/budget.js";
+export { BudgetClient, rulesVal, hireVal, type BudgetHire, capsScVal, demoCaps, deployBudgetContract, type SpendCall } from "./contracts/budget.js";
 export * from "./seat.js";
 export * from "./edits.js";
 export * from "./ask.js";

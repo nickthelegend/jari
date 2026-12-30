@@ -32,6 +32,7 @@ export const ERRORS: Record<ContractKind, Record<number, string>> = {
   budget: {
     1: "Revoked", 2: "CapPerDay", 3: "CapPerProvider", 4: "CapPerKind", 5: "KindNotAllowed", 6: "BadAmount",
     7: "BadCaps", 8: "BadTarget", 9: "NotPulled", 10: "NotRevoked", 11: "TooManyChannels", 12: "BadReturn",
+    13: "Paused", 14: "Ended", 15: "PerHire", 16: "NotAllowed", 17: "AskFirst", 18: "BadRequest", 19: "QueueFull", 20: "NoPlan",
   },
   record: {
     1: "NotFound", 2: "BadNumber", 3: "BadIndex", 4: "BadSize", 5: "BadHold", 6: "TooManyOpen", 7: "NoneOpen",
