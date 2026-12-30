@@ -9,7 +9,7 @@ import type { Candidate, Checked, HireAsked, Hirer } from "@jari/node";
 import { localDir, readJson, writeJson } from "@jari/node/files";
 import { Buyer } from "./buyer.js";
 import { priceOf, recordsOf } from "./find.js";
-import type { OnlineAgent } from "./online.js";
+import { pick, type OnlineAgent } from "./online.js";
 import { plan, settleOld, workHere, type Part } from "./work.js";
 
 export class Purse implements Hirer {
@@ -52,7 +52,13 @@ export class Purse implements Hirer {
   }
   async check(asked: HireAsked[], most: bigint): Promise<Checked> {
     const able = await this.able();
-    for (const h of asked) if (!able.some((a) => a.id === h.agent)) throw new Error(`"${h.agent.slice(0, 40)}" can't be hired. There is: ${able.map((a) => a.id).join(", ") || "nobody"}`);
+    asked = asked.map((h) => {
+      try {
+        return { ...h, agent: pick(able, h.agent).id };
+      } catch (e) {
+        throw new Error(`"${h.agent.slice(0, 40)}" can't be hired. ${(e as Error).message}`);
+      }
+    });
     for (const h of asked) {
       const { card } = able.find((a) => a.id === h.agent)!;
       if (card.edits !== Boolean(h.text)) throw new Error(card.edits ? `${card.name} corrects whatever it gets. Give it only the text, in "text", and no task` : `${card.name} needs a "task" that says what to do. "text" is for agents with corrects_texts`);

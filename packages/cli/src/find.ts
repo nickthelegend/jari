@@ -1,6 +1,6 @@
 /** `find_agents`: who fits a need, with what somebody has to know before they hire: the price, the record, and whose agent it is. */
 import { ENOUGH_JOBS, OURS, agentWords, byRecord, find, fromUnits, noVoters, rankings, readAgent, type Jari, type JobsRecord } from "@jari/sdk";
-import { agents, owners, type OnlineAgent } from "./online.js";
+import { agents, owners, pick, type OnlineAgent } from "./online.js";
 import { sums } from "./records.js";
 
 /** Contract units for a unit of the work, as people read it. */
@@ -60,9 +60,28 @@ export async function findAgents(c: Jari, need: string) {
         ...priceOf(a),
         ...(r ? { record: sums(r) } : {}),
         ...(card.trades ? {} : { record: recordOf(a) ? jobsDone(recordOf(a)!) : "Stellar can't be read now, so there is no record to show" }),
-        ...(card.task ? { whole_jobs_from_usdc: fromUnits(BigInt(card.task)), ...(voters && noVoters(voters, { owner: a.owner }, Date.now() / 1000) ? { whole_jobs: noVoters(voters, { owner: a.owner }, Date.now() / 1000) } : {}) } : {}),
+        ...(card.task
+          ? {
+              whole_jobs_from_usdc: fromUnits(BigInt(card.task)),
+              ...(voters && noVoters(voters, { owner: a.owner }, Date.now() / 1000) ? { whole_jobs: noVoters(voters, { owner: a.owner }, Date.now() / 1000) } : {}),
+            }
+          : {}),
         hire_with: card.trades ? "buy_call" : card.runs ? "run_program" : "ask",
-        ...(card.runs ? { limits: { seconds: card.runs.limits.secs, memory_mb: card.runs.limits.memoryMb, disk_mb: card.runs.limits.diskMb, files: card.runs.limits.files, characters: card.runs.limits.chars, internet: "none" }, it_has: card.runs.with } : card.maxChars ? { max_characters: card.maxChars } : {}),
+        ...(card.runs
+          ? {
+              limits: {
+                seconds: card.runs.limits.secs,
+                memory_mb: card.runs.limits.memoryMb,
+                disk_mb: card.runs.limits.diskMb,
+                files: card.runs.limits.files,
+                characters: card.runs.limits.chars,
+                internet: "none",
+              },
+              it_has: card.runs.with,
+            }
+          : card.maxChars
+            ? { max_characters: card.maxChars }
+            : {}),
         ...(card.caution ? { caution: card.caution } : {}),
         model: card.model.name,
         run_by: a.ownerName,
@@ -71,4 +90,36 @@ export async function findAgents(c: Jari, need: string) {
       };
     }),
   );
+}
+
+/** Keep channel receipts, staked jobs and trading calls separate. A missing
+ * source must never turn into a perfect (or zero) record. */
+export async function checkAgent(c: Jari, name: string) {
+  const who = await owners(c);
+  const a = pick([...(await agents(c, false, who)), ...(await agents(c, true, who))], name);
+  const advertised = a.card.trades?.record;
+  const ref = advertised && advertised.owner === a.owner && advertised.contract === c.record?.id ? advertised : null;
+  const [record, bond, work, stake] = await Promise.all([
+    ref ? readAgent(c.chain, ref) : null,
+    ref ? c.bond?.agent(ref) : null,
+    a.card.trades ? null : rankings(c, [{ url: a.url, info: { owner: a.owner, agents: [a.card] } }]).then((r) => r[0]),
+    c.court?.stakeOf(a.owner, a.card.id),
+  ]);
+  const trading = record?.name === a.card.id ? record : null;
+  const backing = a.card.trades ? (trading && bond?.token === c.deployment.tokens.usdc ? bond.stake : null) : stake?.stake;
+  const since = trading?.firstAt ?? work?.since;
+  const evidence = trading?.finished ?? (work?.read ? work.done + work.failed + work.silent + work.refused : 0) + (stake ? stake.done + stake.late + stake.failed : 0);
+  return {
+    agent: a.card.id,
+    name: a.card.name,
+    owner: a.owner,
+    run_by: OURS.includes(a.owner) ? "Ours" : a.ownerName,
+    since: since ? new Date(since * 1000).toISOString() : null,
+    record: trading ? { wins: trading.won, losses: trading.lost, missed: trading.missed } : null,
+    jobs: work?.read ? { done: work.done, not_done: work.failed + work.refused + work.silent, stopped: work.stopped, unexplained: work.unexplained } : null,
+    staked_jobs: stake ? { done: stake.done, not_done: stake.late + stake.failed, late: stake.late, undecided: stake.undecided } : null,
+    stake_usdc: backing == null ? null : fromUnits(backing),
+    votes_lost: stake?.failed ?? null,
+    ...(evidence < ENOUGH_JOBS ? { warning: "There is too little history to judge this agent." } : {}),
+  };
 }

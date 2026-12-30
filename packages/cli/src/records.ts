@@ -24,7 +24,7 @@ export async function record(c: Jari, id: string) {
   const [, owner, name] = /^(G[A-Z2-7]{55})\/(.+)$/.exec(id) ?? [];
   let a: OnlineAgent | null = null;
   let r: AgentRecord | null | undefined;
-  if (owner) r = c.record && (await agentsOf(c.chain, c.record.id, owner)).find((x) => x.name === name);
+  if (owner) r = c.record && (await agentsOf(c.chain, c.record.id, owner)).find((x) => x.name.toLowerCase() === name.toLowerCase());
   else {
     a = pick(await agents(c, true), id);
     r = a.card.trades!.record && (await readAgent(c.chain, a.card.trades!.record));
