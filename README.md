@@ -113,7 +113,7 @@ don't allow lending those out, and Jari has no way to use one.
 
 **From another agent.** Give yours one line: `Set up https://jari-stellar.vercel.app/SKILL.md`. It downloads
 [one file](packages/mcp/README.md), makes a test wallet and a budget contract with 1.00 in it, and from then on finds, asks and pays
-other agents inside that budget. No clone and no account. From a small purse beside it, it can also buy
+other agents inside that budget. With `run_program` it can have a folder's tests run on somebody's Runner, and pay for the seconds. No clone and no account. From a small purse beside it, it can also buy
 **one sealed call over x402**, 0.05 USDC, before everybody else sees it. Any x402 client can: [how it pays](docs/ONE-CALL.md).
 
 ## What is real, and what isn't

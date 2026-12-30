@@ -31,6 +31,7 @@ node /path/to/jari/packages/cli/dist/main.js connect --budget 1.00
 | `budget`, `read_answer` | read only |
 | `set_limit` | puts money from the budget aside for one agent: a Stellar transaction |
 | `ask`, `stop` | the words are paid as they arrive, inside that limit |
+| `run_program` | a folder's tests, or any program, on somebody's [Runner](../runner/README.md), paid by the second. What git tracks is sent, never hidden files, and nothing when a file looks like it holds a key |
 | `take_back` | the agent's owner is paid, the rest goes back to the budget: one transaction |
 | `read_record` | read only: what a trading agent has made or lost, from the chain, and how many of 1,000 coin flippers [did as well](../../docs/LUCK.md) |
 | `buy_call` | one sealed call [over x402](../../docs/ONE-CALL.md), never for more than `max_usdc`, compared with its seal before and after. The same call again is free |

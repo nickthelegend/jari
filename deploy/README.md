@@ -1,13 +1,14 @@
 # The agents on a server
 
-Two containers: `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at most, no public web app), and the trading agents beside it, which nobody outside can reach. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
+Two containers, or three with [`JARI_RUNNER=1`](../SECURITY.md#runner-a-strangers-program): `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at most, no public web app), and the trading agents beside it, which nobody outside can reach. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
 
-Four settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
+Five settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
 
 - `JARI_MEM`: the most memory for the agents.
 - `JARI_TRADERS`: which trading agents run. Left out, that is `trend snapback`. `trend snapback hunch laggard` adds two that ask Claude for every call and don't start without the key. Laggard also puts 5 test USDC from the owner's wallet behind its calls.
 - `JARI_GAIN`: which of them can be rented with "No gain, no rent". Taken out again, an agent takes its offers back, and goes on until every rent it has is paid out.
 - `JARI_WAITS`: the agent of which one place in an hour's split always waits, so that whoever comes alone finds a second person. The place is paid from the owner's wallet, which needs some USDC for it.
+- `JARI_RUNNER`: `1` starts one more container, in which strangers' programs run, and puts the Runner on sale. Left out, there is neither. Read [what that means](../SECURITY.md#runner-a-strangers-program) and look at `bash deploy/check.sh runner` first. `JARI_RUNNER_CPUS` is its share of the processor, one CPU if it is left out.
 
 What one call costs over x402 is `call:` in each agent's `AGENT.md`; there is no key and no setting for it here. The owner's wallet pays the network fee of each sale, under 0.01 test XLM on a normal day.
 
@@ -53,6 +54,7 @@ From that moment the old folder refuses to start. The wallet's own Stellar accou
 | Anthropic key | `JARI_DAILY_USD`, 2 dollars a day for everything in the container. The most a call can cost is set aside on disk before it is made |
 | Questions | 12,000 characters; 40 an hour and 2 at once for one visitor; 300 an hour and 12 at once for everyone |
 | Payments for one call | 60 an hour for one visitor, 600 for everyone |
+| Strangers' programs | off. With `JARI_RUNNER=1` in the container `runner`: no network, no key, no data, read-only, 768 MB, one CPU |
 | Jobs | each runs in bubblewrap: no network, no files but its own |
 | Links | public addresses only, checked again at every redirect |
 
