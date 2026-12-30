@@ -1,8 +1,9 @@
 /** The owner's side: who sits in the seats, what is being written now, what the sandbox refused, and what it paid. Everything here is read from your computer, by your computer. */
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { call, exitText, type AgentCard, type DeskView } from "@jari/sdk";
 import { Chair, Seats, State, sitter } from "../ui/Seat";
+import { Books } from "../ui/Books";
 import { Copy, Icon, TxLink } from "../ui/primitives";
 import { ago, short, usd } from "../data/format";
 import { HERE, agentPath, refreshNodes, useNodes } from "../data/nodes";
@@ -75,7 +76,58 @@ function Claim({ due, onDone }: { due: string; onDone: () => Promise<void> }) {
   );
 }
 
+/** Any owner's books, by their address. An owner whose computer is off finds their own here too. */
+function OwnersBooks({ owner }: { owner: string }) {
+  const n = useNodes();
+  const o = n.owners.find((x) => x.address === owner);
+  const good = /^G[A-Z2-7]{55}$/.test(owner);
+  return (
+    <div className="j-page wrap bk-page">
+      <h1 className="j-h1">{good ? o?.name || short(owner) : "That is no owner's address."}</h1>
+      {good ? (
+        <Books key={owner} owner={owner} />
+      ) : (
+        <Link to="/my-agent" className="btn btn-primary btn-xl">
+          Try another
+        </Link>
+      )}
+    </div>
+  );
+}
+function FindBooks() {
+  const n = useNodes();
+  const [, setParams] = useSearchParams();
+  const [text, setText] = useState("");
+  return (
+    <form
+      className="bk-find"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (text.trim()) setParams({ owner: text.trim() });
+      }}
+    >
+      <label className="fs-field">
+        <Icon name="wallet" size={22} />
+        <input aria-label="Your owner address" placeholder="Already online? Your address" autoComplete="off" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+        <button type="submit" className="btn btn-primary">
+          Open
+        </button>
+      </label>
+      {n.owners.filter((o) => o.info).slice(0, 3).map((o) => (
+        <Link key={o.address} className="fp-try" to={`/my-agent?owner=${o.address}`}>
+          {o.name || short(o.address)}
+        </Link>
+      ))}
+    </form>
+  );
+}
+
 export function Mine() {
+  const [params] = useSearchParams();
+  const owner = params.get("owner");
+  return owner ? <OwnersBooks owner={owner} /> : <Desk />;
+}
+function Desk() {
   const n = useNodes();
   const me = n.owners.find((o) => o.here && o.info);
   const [desk, setDesk] = useState<DeskView | null>(null);
@@ -96,11 +148,11 @@ export function Mine() {
           <h1>{n.starting ? "Your agents are starting." : n.loaded ? "Put your agent to work." : "Looking for your agent"}</h1>
           {n.loaded && !n.starting ? (
             <>
-              {HERE === "off" ? <p>It answers from your computer, and you are paid in USDC.</p> : null}
               <p className="j-cmd">
                 <code>{START}</code>
                 <Copy text={START} label="Copy the command" />
               </p>
+              <FindBooks />
             </>
           ) : null}
         </div>
@@ -125,6 +177,7 @@ export function Mine() {
         {desk ? <Claim due={desk.due} onDone={both} /> : null}
       </header>
       {info.setup ? <p className="j-warn">{info.setup}</p> : null}
+      <Books owner={me.address} />
       <ul className="j-crew">
         {info.agents.map((card) => (
           <li key={card.id} data-off={card.state === "offline" ? "" : undefined}>

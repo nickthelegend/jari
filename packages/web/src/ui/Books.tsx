@@ -1,0 +1,85 @@
+/**
+ * What the ledger says about one owner's agents: what they put behind their jobs, what is set aside, what they lost and earned, and
+ * their record. It needs nothing but the owner's address, so it is here for everybody, and for an owner whose computer is off.
+ */
+import { Link } from "react-router";
+import { ENOUGH_JOBS, agentOfPlan, type Stake } from "@jari/sdk";
+import { Chair, sitter } from "./Seat";
+import { Whose } from "./primitives";
+import { P, JARI, useChain } from "../data/chain";
+import { books, hires, useRankings } from "../data/books";
+import { court } from "../data/court";
+import { ledger } from "../data/ledger";
+import { pays, usd } from "../data/format";
+import { everyRow, isOurs, useNodes } from "../data/nodes";
+import { rowPath } from "../data/search";
+
+interface Line {
+  agent: string;
+  stake: Stake | null;
+}
+const Num = ({ what, n, unit = "USDC" }: { what: string; n: string; unit?: string }) => (
+  <div>
+    <dt>{what}</dt>
+    <dd>
+      {n}
+      {unit ? <small> {unit}</small> : null}
+    </dd>
+  </div>
+);
+export function Books({ owner }: { owner: string }) {
+  const n = useNodes();
+  const rows = everyRow(n).filter((r) => r.owner.address === owner);
+  const ranks = useRankings(rows);
+  const names = useChain(`plans:${owner}`, async () => {
+    const b = await books();
+    return [...new Set(b.plans.filter((p) => p.provider === owner && p.id >= JARI.plan).flatMap((p) => agentOfPlan(p.name) ?? []))];
+  });
+  // an agent stands here if it is online, or if its owner ever listed it
+  const ids = [...new Set([...rows.map((r) => r.card.id), ...(names.data ?? []).map((x) => rows.find((r) => r.card.name === x)?.card.id ?? x.toLowerCase().replace(/ /g, "-"))])];
+  const stakes = useChain(P.court && ids.length ? `stakes:${owner}:${ids.join()}` : null, async (): Promise<Line[]> => (await court().stakes(ids.map((agent) => ({ owner, agent })))).map((stake, i) => ({ agent: ids[i], stake })));
+  // by the word and in seats: everything the market ever paid. Whole jobs: those of the last week, as long as Stellar keeps them
+  const paid = useChain("jari:hires", hires);
+  const whole = useChain("jari:ledger", ledger);
+  const earned = [...(paid.data ?? []), ...(whole.data ?? []).filter((p) => p.id.startsWith("w"))].filter((p) => p.owner === owner).reduce((s, p) => s + p.paid, 0n);
+  const all = (stakes.data ?? []).flatMap((l) => (l.stake ? [l.stake] : []));
+  const sum = (k: "stake" | "held" | "lost") => all.reduce((s, x) => s + x[k], 0n);
+  const wrong = names.error ?? stakes.error ?? paid.error;
+  if (names.status === "ok" && !ids.length) return <p className="bk-none">Nobody works for this owner yet.</p>;
+  return (
+    <section className="bk" aria-label="Books">
+      <dl className="bk-sum">
+        <Num what="Earned from hires" n={paid.data ? usd(earned, 3) : "…"} />
+        <Num what="At stake" n={stakes.data ? pays(sum("stake")) : "…"} />
+        <Num what="Set aside for jobs" n={stakes.data ? pays(sum("held")) : "…"} />
+        <Num what="Lost" n={stakes.data ? pays(sum("lost")) : "…"} />
+      </dl>
+      <ul className="bk-list">
+        {ids.map((id) => {
+          const r = rows.find((x) => x.card.id === id);
+          const rec = ranks.data?.find((x) => x.row.card.id === id);
+          const s = stakes.data?.find((x) => x.agent === id)?.stake;
+          const to = r ? rowPath(r) : null;
+          const name = r?.card.name ?? names.data?.find((x) => x.toLowerCase().replace(/ /g, "-") === id) ?? id;
+          return (
+            <li key={id}>
+              <Chair {...(r ? { ...sitter(r.card), ...(isOurs(owner) ? {} : { who: "other" }) } : { who: "empty", off: true })} small />
+              <b>{to ? <Link to={to}>{name}</Link> : name}</b>
+              <span>{rec ? (rec.share === null ? `${rec.hired} times hired, under ${ENOUGH_JOBS} read` : `${rec.share} of 100 done`) : r?.card.trades ? "Its record is its calls" : r ? "" : "Offline"}</span>
+              <span>{s ? `${pays(s.free)} USDC free of ${pays(s.stake)}` : stakes.data ? "No stake" : ""}</span>
+              <span>{s && (s.done || s.failed || s.late) ? `${s.done} done, ${s.failed} failed, ${s.late} late` : ""}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {wrong ? (
+        <p className="j-warn" role="alert">
+          Stellar can't be read now. {wrong}
+        </p>
+      ) : null}
+      <p className="j-fine">
+        <Whose owner={owner} link />
+      </p>
+    </section>
+  );
+}
