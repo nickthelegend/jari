@@ -10,6 +10,12 @@ Five settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
 - `JARI_WAITS`: the agent of which one place in an hour's split always waits, so that whoever comes alone finds a second person. The place is paid from the owner's wallet, which needs some USDC for it.
 - `JARI_RUNNER`: `1` starts one more container, in which strangers' programs run, and puts the Runner on sale. Left out, there is neither. Read [what that means](../SECURITY.md#runner-a-strangers-program) and look at `bash deploy/check.sh runner` first. `JARI_RUNNER_CPUS` is its share of the processor, one CPU if it is left out.
 
+**The Foreman** makes a purse of its own at the first start with a model key: a wallet and a budget contract under `hirer/foreman/` in the
+volume, with 5 test USDC in it that it buys with test XLM. If that fails, the other agents go on, and it is tried again every 30 seconds. When
+the budget is used up it rests until its owner writes a higher `budget` into [its AGENT.md](../agents/foreman/AGENT.md). `jari move`
+takes the purse along. What it can lose is in [SECURITY.md](../SECURITY.md#foreman-an-agent-that-pays-other-agents). To run without
+it, name the other agents' folders after `start` in `compose.yaml`.
+
 **Jobs with a stake.** `task:` and `stake:` in an agent's `AGENT.md` let it take whole jobs, with that much test USDC from the owner's wallet behind it. The Code
 reviewer has 2.00 behind it and the Page watcher 1.00. A wallet that is short of it buys test USDC with its test XLM, on Stellar's own test exchange.
 
