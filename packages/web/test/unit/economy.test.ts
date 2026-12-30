@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { toUnits } from "@jari/sdk";
 import { lines, recordedWork } from "../../src/data/work";
 import { MOST, TEAM_LIMITS, shareOf } from "../../src/data/team";
-import { foremanTree } from "../../src/data/foreman";
+import { checked } from "../../src/data/foreman";
+import type { Hire } from "../../src/data/books";
+import type { AgentRow } from "../../src/data/nodes";
 import { PROOF, runs } from "../../src/data/recorded";
 
 describe("the run on the front page", () => {
@@ -25,7 +27,26 @@ describe("a team", () => {
     for (const l of TEAM_LIMITS) for (let n = 1; n <= MOST; n++) expect(toUnits(shareOf(l, n)) * BigInt(n)).toBeLessThanOrEqual(toUnits(l));
   });
 });
-it("the Foreman's tree is hidden until a run of it is recorded", () => expect(Boolean(foremanTree)).toBe(runs.some((r) => r.data.kind === "jari-foreman")));
+describe("who the Foreman hired", () => {
+  const foreman = { owner: { address: "GF" }, card: { id: "foreman", name: "Foreman" } } as unknown as AgentRow;
+  const limit = (id: string, payer: string, owner: string, paid: bigint): Hire => ({ id, kind: "limit", agent: "A", owner, payer, paid, back: 0n, at: Number(id), open: false });
+  const all = [limit("7", "CBUDGET", "GA", 100n), limit("8", "CBUDGET", "GB", 200n), limit("9", "GSOMEBODY", "GA", 900n)];
+  const list = (hires: unknown[], more = {}) => ({ trees: [{ id: "j", agent: "foreman", owner: "GF", budget: "CBUDGET", state: "finished", pay: { channel: "1" }, hires, ...more }] });
+  it("is drawn with what the contract says was paid, not with what the owner says", () => {
+    const [t] = checked(list([{ channel: "7", owner: "GA", paid_usdc: "999" }, { channel: "8", owner: "GB" }]), foreman, all);
+    expect(t.hired.map((h) => h.paid)).toEqual([100n, 200n]);
+    expect(t.first).toBeNull();
+  });
+  it("leaves out what the contract doesn't know, another payer's, another owner's and a second mention", () => {
+    const bad = [{ channel: "12", owner: "GA" }, { channel: "9", owner: "GA" }, { channel: "8", owner: "GA" }, { owner: "GA" }];
+    expect(checked(list(bad), foreman, all)).toEqual([]);
+    expect(checked(list([{ channel: "7", owner: "GA" }, { channel: "7", owner: "GA" }]), foreman, all)[0].hired).toHaveLength(1);
+  });
+  it("is nothing for another agent's tree, or an answer that isn't a list", () => {
+    expect(checked(list([{ channel: "7", owner: "GA" }], { owner: "GX" }), foreman, all)).toEqual([]);
+    for (const x of [null, {}, { trees: 3 }, { trees: [null, 1] }]) expect(checked(x, foreman, all)).toEqual([]);
+  });
+});
 it("every transaction that the search knows is a whole one", () => {
   for (const p of PROOF) expect(p.hash).toMatch(/^[0-9a-f]{64}$/);
 });

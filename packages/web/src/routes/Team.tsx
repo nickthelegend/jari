@@ -1,16 +1,17 @@
 /** One job for up to five agents: they sit in a row, one limit is for all of them, and one receipt says what each was paid. */
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Chair, Pick } from "../ui/Seat";
 import { Field, faceOfRow } from "../ui/Search";
 import { Panel } from "../ui/Drawer";
-import { Icon, TxLink } from "../ui/primitives";
+import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Doing, Progress, useRun } from "../ui/Run";
 import { Most, Short } from "./Agent";
 import { errText, useCost } from "../data/chain";
 import { ago, pays, usd } from "../data/format";
-import { foremanTree, type Hired } from "../data/foreman";
-import { useNodes, type AgentRow } from "../data/nodes";
+import { useTrees, type Tree } from "../data/foreman";
+import { everyRow, useNodes, type AgentRow } from "../data/nodes";
 import { outOfReach, useReach } from "../data/reach";
 import { agentsFor, rowPath } from "../data/search";
 import { limitOp } from "../data/seat";
@@ -141,29 +142,40 @@ function Working({ w, rows, onNew }: { w: Work; rows: AgentRow[]; onNew: () => v
   );
 }
 
-/** An agent that hires agents. Hidden until there is a real tree to show. */
-const Branch = ({ h }: { h: Hired }) => (
-  <li>
-    <div>
-      <b>{h.name}</b>
-      {h.task ? <span>{h.task}</span> : null}
-      {h.paid ? <strong>{usd(BigInt(h.paid), 4)} USDC</strong> : null}
-      {h.tx ? <TxLink hash={h.tx} label="Stellar" /> : null}
-    </div>
-    {h.hired.length ? (
-      <ul>
-        {h.hired.map((x, i) => (
-          <Branch key={i} h={x} />
+/** One job of an agent that hires others: the person paid it, and it paid them. Hidden until there is a real one. */
+function WhoHired({ t, rows }: { t: Tree; rows: AgentRow[] }) {
+  const chair = (owner: string, name: string) => {
+    const r = rows.find((x) => x.owner.address === owner && x.card.name === name);
+    return <Chair {...(r ? faceOfRow(r) : { who: "empty" as const })} small />;
+  };
+  return (
+    <li className="tm-hired">
+      <div>
+        {chair(t.foreman.owner.address, t.foreman.card.name)}
+        <Link to={rowPath(t.foreman)}>{t.foreman.card.name}</Link>
+        <Whose owner={t.foreman.owner.address} />
+        <strong>{t.working ? "Working" : t.first ? `Got ${usd(t.first.paid, 4)}` : ago(t.at)}</strong>
+      </div>
+      <ul aria-label={`Hired by ${t.foreman.card.name}`}>
+        {t.hired.map((h) => (
+          <li key={h.id}>
+            {chair(h.owner, h.agent)}
+            <b>{h.agent}</b>
+            <Whose owner={h.owner} />
+            <strong>{h.open ? "Working" : usd(h.paid, 4)}</strong>
+            {h.tx ? <TxLink hash={h.tx} label="Stellar" /> : null}
+          </li>
         ))}
       </ul>
-    ) : null}
-  </li>
-);
+    </li>
+  );
+}
 
 export function Team() {
   const n = useNodes();
   const rows = canJoin(n);
   const teams = useTeams();
+  const trees = useTrees(everyRow(n));
   const doing = useRun();
   const { busy } = doing;
   const next = useRef(0);
@@ -235,11 +247,13 @@ export function Team() {
           </ul>
         </section>
       ) : null}
-      {foremanTree ? (
+      {trees.length ? (
         <section className="tm-tree">
           <h2>Who hired whom</h2>
           <ul>
-            <Branch h={foremanTree} />
+            {trees.slice(0, 3).map((x) => (
+              <WhoHired key={x.id} t={x} rows={everyRow(n)} />
+            ))}
           </ul>
         </section>
       ) : null}
