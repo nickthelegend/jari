@@ -234,6 +234,7 @@ html:has(.rk) { --ground: #0d0d0d; }
 body:has(.rk) .nav::before { display: none; }
 body:has(.rk) .nav-inner { background: #161616; }
 .rk { padding-bottom: 80px; }
+.dc .kbd { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
 .rk-top { position: relative; margin-top: calc(-1 * var(--nav-h)); padding: calc(var(--nav-h) + clamp(28px, 5vw, 64px)) 0 118px; background: var(--porcelain); color: #020202; overflow: hidden; }
 .rk-top h1 { color: #020202; max-width: 10.5ch; font-size: clamp(48px, 5.8vw, 84px); font-weight: 660; letter-spacing: -0.06em; line-height: 0.9; }
 .rk-tabs { display: inline-flex; margin-top: 24px; padding: 4px; border-radius: 999px; background: #dcdcda; }
