@@ -112,6 +112,7 @@ describe("whose turn it is", () => {
 });
 
 describe("a budget pays", () => {
+  const v = Object.fromEntries(testdata("vectors.txt").split("\n").map((l) => l.split(" ")));
   it("a contract can pay, but nobody could sign for one that decides", () => {
     const court = new CourtClient(new Chain(TESTNET), v.court);
     const args = { payer: v.court, owner: v.voter, agent: "a", price: 10_000_000n, text: "Hi", due: T0, until: T0 + 600, salt: v.salt };
@@ -120,7 +121,6 @@ describe("a budget pays", () => {
     expect(court.hireArgs({ ...args, person: v.payer })).toHaveLength(9);
   });
   it("for the job and the fees, and the key that spends decides about it", () => {
-    const v = Object.fromEntries(testdata("vectors.txt").split("\n").map((l) => l.split(" ")));
     const court = new CourtClient(new Chain({ ...TESTNET, readAccount: v.payer }), v.court);
     const c = spendCalls.hireWithStake(v.court, court, { person: v.payer, owner: v.voter, agent: "a", price: 10_000_000n, text: "Hi", due: T0, until: T0 + 600, salt: v.salt });
     expect(c).toMatchObject({ kind: "job", provider: v.voter, amount: 10_600_000n, target: v.court, func: "hire" });
