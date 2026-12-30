@@ -41,6 +41,7 @@ export const TOOLS: Tool[] = [
         online: a.card.state === "online",
         ...(a.card.state === "online" ? {} : { why: a.card.reason ?? a.card.state }),
         usdc_per_100_words: String((Number(a.card.unitPrice) * 10) / 1e7),
+        ...(a.card.task ? { whole_jobs_from_usdc: String(Number(a.card.task) / 1e7) } : {}),
         max_characters: a.card.maxChars,
         ...(a.card.caution ? { caution: a.card.caution } : {}),
       })),

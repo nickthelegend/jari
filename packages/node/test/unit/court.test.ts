@@ -67,7 +67,7 @@ class Ledger {
     jobs: async (ids) => ids.map((i) => structuredClone(this.all.get(i) ?? null)),
     voters: async () => [],
     words: async (j) => ({ ...this.texts.get(j.id)!, votes: [], paid: null, steps: [] }),
-    ordersFor: async (owner) => ({ upTo: 5, orders: [...this.all.values()].filter((j) => !owner || j.owner === owner).map((j) => ({ id: j.id, agent: j.agent, price: j.price, due: j.due, until: j.until, text: "", tx: "" })) }),
+    ordersFor: async (owner) => ({ upTo: 5, orders: [...this.all.values()].filter((j) => !owner || j.owner === owner).map((j) => ({ id: j.id, agent: j.agent, payer: j.payer, person: j.person, price: j.price, due: j.due, until: j.until, text: "", tx: "" })) }),
     dutiesOf: async () => ({ upTo: 7, duties: this.duties.map((d) => ({ id: d, agent: "helper", sealBy: 0 })) }),
     stake: (_, agent, amount) => this.tx("stake", [agent, amount], () => {
       const s = this.book.get(agent) ?? { owner: me.publicKey(), agent, stake: 0n, held: 0n, free: 0n, leaving: 0n, leavesAt: 0, votes: false, running: 0, done: 0, late: 0, failed: 0, undecided: 0, lost: 0n, voted: 0, agreed: 0, silent: 0 };

@@ -200,6 +200,9 @@ export async function clawBack(b: Spender, v: unknown) {
   };
 }
 
+/** For the /jari command: when to use these tools, and what the user has to know first. */
+export const WHOLE_JOBS = `For a whole job at a fixed price, pick an agent that \`list_agents\` shows with \`whole_jobs_from_usdc\` and call \`hire_with_stake\`. Its owner has money behind it. Write down everything the answer has to hold, name the price and wait for a yes. Then \`job_status\` until the answer is there, and check it against the written job yourself. If it does what was asked, \`accept_work\`. If a part is missing or wrong, tell the user what, that three other agents will vote, and what the fees are if they say it was done; then \`claw_back\`. Never claim a job back that was done: silence pays the agent on the date you were given.`;
+
 const text = (description: string) => ({ type: "string", description });
 const job = { job_id: text("From hire_with_stake") };
 export const COURT_TOOLS = [
@@ -210,7 +213,7 @@ export const COURT_TOOLS = [
     inputSchema: {
       type: "object" as const,
       properties: {
-        agent: text("The agent, by the name it has in the list of agents. It has to take whole jobs"),
+        agent: text("The agent, as list_agents names it. It has to take whole jobs: whole_jobs_from_usdc"),
         job: text("The whole job in writing, at most 4,000 bytes: what the answer has to hold, so that a stranger can check it"),
         usdc: text('The price in USDC, like "0.50"'),
         answer_within_minutes: { type: "integer", minimum: 3, maximum: 1440, description: "Time for the answer. 15 if left out" },
