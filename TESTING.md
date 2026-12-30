@@ -4,10 +4,13 @@ Tests that touch a chain use Stellar testnet. Contract tests use the Soroban hos
 
 ### Spending rules on Dec 30
 
-The contract workspace passed **260/260** with `cargo test --release --workspace -j 1`. The typecheck, Node build, web build and proof check passed.
-The nine unit suites below use full CI targets for the count checker. This Mac ran **579 passing tests, 20 skipped and one failure**.
+**On GitHub's machines everything ran and passed** that evening: the 260 contract tests, the 602 unit tests and the typecheck at
+[`29e581a`](https://github.com/nickthelegend/jari/commit/29e581a), and the 36 browser tests at [`e354287`](https://github.com/nickthelegend/jari/commit/e354287).
+
+Before that we ran it on a Mac, in a sandbox that forbids some things. The contract workspace passed **260/260** with `cargo test --release --workspace -j 1`.
+The typecheck, Node build, web build and proof check passed. Of the 600 unit tests of that hour **579 passed, 20 were skipped or left out and one failed**.
 The Node suite passed 153 with 17 sandbox skips. The CLI passed 38 with one sandbox skip and two packaging cases excluded because
-they create restricted filenames. The Runner passed six. Its process-tree memory test was **BLOCKED** because the sandbox denies
+they create restricted filenames. The Runner passed six. Its process-tree memory test failed because the sandbox denies
 `/bin/ps`, so the time limit fired instead. The other six unit suites passed in full. The CLI command here was
 `pnpm --filter @jari/cli exec vitest run test/unit -t '^(?!.*(is what git tracks|sends nothing at all when something looks like a key))' --maxWorkers=2`.
 
@@ -18,22 +21,22 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | Six lies to our live contracts, each sent and refused | `pnpm cheat` (`--save` records a run) | [6/6 refused](runs/cheat-2026-12-30T19-20-16-021Z.json), about 40 seconds |
 | The same through the page: one press, six refusals read back from the ledger, a reload, a phone, no connection | `pnpm --filter @jari/web exec vitest run test/browser/cheat.test.ts` | 6/6, Chrome, about a minute |
 | Stdio MCP, names, owner refusal and the earlier tools | `pnpm --filter @jari/mcp exec vitest run test/testnet/mcp.test.ts` | 10/10 |
-| Local owner HTTP session on testnet | `pnpm --filter @jari/web exec vitest run test/browser/rules.test.ts -t 'serves the built page'` after building | 1/1 selected |
-| Mobile owner controls, requests, rankings and team refresh | `pnpm run build && pnpm --filter @jari/web exec vitest run test/browser/rules.test.ts --no-file-parallelism` | Chrome case **BLOCKED** in this sandbox. Needs Chrome and an online Foreman |
+| Local owner HTTP session on testnet | `pnpm --filter @jari/web exec vitest run test/browser/rules.test.ts -t 'serves the built page'` after building | 1/1 |
+| Mobile owner controls, requests, rankings and team refresh | `pnpm run build && pnpm --filter @jari/web exec vitest run test/browser/rules.test.ts --no-file-parallelism` | 2/2 in Chrome, on GitHub's machines. Needs an online Foreman |
 
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **260/260**: court 46, gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, budget 16, split 15, market 11, registry 6 |
 | `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **225/225** |
-| `@jari/runner` unit: a program is stopped at each of its limits, and its output can't move a cursor | `pnpm --filter @jari/runner test` | nothing | **7/7** CI target, six passed here |
+| `@jari/runner` unit: a program is stopped at each of its limits, and its output can't move a cursor | `pnpm --filter @jari/runner test` | nothing | **7/7**, on GitHub's machines |
 | `@jari/runner`, what a stranger's program must not be able to do: 28 hostile programs against the sandbox | `pnpm test:walls` | Linux with bubblewrap, so on GitHub's machines in [CI](.github/workflows/ci.yml) | every wall stands |
 | Our voters' container: off by default, stops without a key, five look at the real contract for two minutes, and one that hangs is started again | `bash deploy/check.sh voters` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | 57 MB at most, of 192 |
 | The same programs through the Runner's own container, and what that container itself can reach | `bash deploy/check.sh runner` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | every wall stands |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **170/170** CI target, 153 passed here |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **170/170**, on GitHub's machines |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **13 passed, 8 skipped.** Three of the 13 are the ones of "No gain, no rent" further down. Skipped is not passed; the two rows below are those 8: they need the open model or an owner's key |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
-| `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **41/41** CI target, 38 passed here |
+| `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **41/41**, on GitHub's machines |
 | `@jari/cli` live, the Foreman: it hires two agents at once and pays them out of its own budget contract, the tree says what the ledger says, it can't hire a Runner on its own computer or itself, and a stop ends its hires too. Its model is a script here, so this shows the money and the limits, not how well a model plans | `npx vitest run test/testnet/foreman.test.ts` in `packages/cli` | testnet, two minutes | **4/4** on Dec 30 |
 | The Foreman with its real model, Claude Haiku: one goal in three parts, three tries, all kept. In [the first](runs/foreman-2026-12-30T11-52-26-477Z.json) it left the Page watcher out and said that nobody had checked that part. In [the second](runs/foreman-2026-12-30T11-57-38-661Z.json) it hired all three, and claimed to have checked something by hand. After each we changed what the model is told, never the answer. [The third](runs/foreman-2026-12-30T12-01-32-270Z.json) is right in all three parts, and doubts one date that the Page watcher had read correctly | `pnpm record:foreman`, with `ANTHROPIC_API_KEY` in `.env` | testnet, about $0.0013 of the owner's key a goal, and what the hired agents' owners pay for theirs | three goals on Dec 30, each payment checked by `pnpm verify:jari` |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
@@ -45,7 +48,7 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | `@jari/node` live, with "No gain, no rent": a renter sees the calls of the rental, and nobody else does | `npx vitest run test/testnet/gain.test.ts` in `packages/node` | testnet | **3/3** on Dec 24 |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | The same between two installs of the server's containers, each with its own data | `bash deploy/check.sh sealed` | Docker, testnet, 45 minutes | sealed at the first ([`b19692eb`](https://stellar.expert/explorer/testnet/tx/b19692ebb241da285eb22aa8573f0adb126ffef5ba1945f84165075d4afced45)), which then refused to seal another; opened in time at the second ([`366fc34b`](https://stellar.expert/explorer/testnet/tx/366fc34b9dd85beb0c593a7e33c0522ecb20b61e563f0eff103cc761c39cd2ae)); none missed |
-| Three browsers split a trading agent: start, find the free place without the link, join, open, sell, buy, cancel, share. A fourth finds no count of the free seats, loses its connection while paying, and rents once it is back. For a fifth the faucet never answers: after 20 seconds the page says so, and the second try works. And without Chrome: a missing account or no answer, and when a full agent has a seat again. "No gain, no rent" on the real Snapback, where nothing is paid: the terms, the other way to rent, an hour and a week, the finished rentals, one shared question for a visitor's own rentals, a ledger that doesn't answer | `pnpm test:browser` | testnet, Chrome | **28/28**, one file after the other, on every push: [`browser.yml`](.github/workflows/browser.yml) |
+| Three browsers split a trading agent: start, find the free place without the link, join, open, sell, buy, cancel, share. A fourth finds no count of the free seats, loses its connection while paying, and rents once it is back. For a fifth the faucet never answers: after 20 seconds the page says so, and the second try works. And without Chrome: a missing account or no answer, and when a full agent has a seat again. "No gain, no rent" on the real Snapback, where nothing is paid: the terms, the other way to rent, an hour and a week, the finished rentals, one shared question for a visitor's own rentals, a ledger that doesn't answer | `pnpm test:browser` | testnet, Chrome | **28/28**, one file after the other. With the two rows for the spending rules and the six for "Try to cheat" above it is **36/36**, on every push that changes the page or our programs: [`browser.yml`](.github/workflows/browser.yml) |
 | A stranger rents a trading agent and sees a call before its outcome | `pnpm record:rent` | testnet, both programs running, an hour | [`runs/rent-2026-12-22T18-06-22-570Z.json`](runs/rent-2026-12-22T18-06-22-570Z.json) |
 | A call that is never opened loses its whole size, and somebody else posts that | `pnpm record:miss`, and again with the owner's address after three and a half hours | testnet | [`runs/miss-2026-12-22T23-51-39-395Z.json`](runs/miss-2026-12-22T23-51-39-395Z.json) |
 | An agent with a stake is made to miss a call on purpose, and both its renters get their hour back | `pnpm record:stake`, and again with the two rentals after three and a half hours | testnet | [`runs/stake-2026-12-23T22-41-35-149Z.json`](runs/stake-2026-12-23T22-41-35-149Z.json) |
@@ -92,7 +95,7 @@ nothing came: no request had a time limit. The relay test (`packages/sdk/test/te
 to itself. A split is still paid, once: with any one answer missing, pressed twice at once, after a minute and a half without the
 ledger, and when the payment was never sent. The page's own functions have the same test in `packages/web/test/testnet`.
 
-**On GitHub's machines** CI passed on Dec 29 2026, at [`ca8b99e`](https://github.com/nickthelegend/jari/commit/ca8b99e). While the repository was private
+**On GitHub's machines** CI passed on Dec 30 2026, at [`29e581a`](https://github.com/nickthelegend/jari/commit/29e581a). While the repository was private
 it didn't run, so the numbers from Dec 23 to 28 are from our Mac.
 [CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build on every push, and
 builds the container, starts it and asks it for the app and its workers. It has no keys, so most live suites run by hand. Without a
