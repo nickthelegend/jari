@@ -10,16 +10,17 @@ import { DEPLOYMENTS } from "./lib.ts";
 const d = JSON.parse(readFileSync(DEPLOYMENTS, "utf8"));
 const c = connect(d);
 const usdc = TESTNET.usdc.sac;
-// an owner and a person who both exist on testnet and hold USDC
-const all = await c.market.allSubs();
-const sub = all.at(-1)!;
+// an owner and a person who both exist on testnet and hold USDC; a split or a budget subscribes as a contract ("C…"), and that can't pay a fee
+const sub = (await c.market.allSubs()).findLast((s) => s.subscriber.startsWith("G"));
+if (!sub) throw new Error("No wallet has subscribed on this market yet, so there is nobody to work the costs out for.");
 const plan = await c.market.plan(sub.plan);
 const [owner, person] = [plan.provider, sub.subscriber];
 const channel = { payer: person, payee: owner, token: usdc, deposit: toUnits("0.01"), commitKey: Buffer.from(Keypair.random().rawPublicKey()).toString("hex"), plan: plan.id, pricePerCall: 10_000n, refundWait: 3600n };
+// "be listed" is worked out for the person: an owner who is listed already would only pay for a change
 const steps: { who: "person" | "owner" | "agent"; what: string; op: Parameters<typeof c.chain.cost>[0]; as: string; times: number }[] = [
   { who: "person", what: "set a limit", op: c.market.op("open_channel", c.market.openChannelArgs(channel)), as: person, times: 1 },
   { who: "person", what: "subscribe", op: c.market.op("subscribe", c.market.subscribeArgs(person, plan.id, 1)), as: person, times: 1 },
-  { who: "owner", what: "be listed", op: c.registry.op("register", c.registry.registerArgs(owner, { role: Role.Provider, name: "Jari", endpoint: "https://agents.example.com", model: "Qwen3.5-2B, Claude Haiku 5.5", price: 10_000n, runByTeam: false })), as: owner, times: 1 },
+  { who: "owner", what: "be listed", op: c.registry.op("register", c.registry.registerArgs(person, { role: Role.Provider, name: "Jari", endpoint: "https://agents.example.com", model: "Qwen3.5-2B, Claude Haiku 5.5", price: 10_000n, runByTeam: false })), as: person, times: 1 },
   { who: "owner", what: "list a plan", op: c.market.op("list_plan", c.market.listPlanArgs({ provider: owner, token: usdc, name: "Proofreader, by the hour", callsPerPeriod: 30, pricePerPeriod: 500_000n, periodSecs: 3600n, resale: false, wholesalePerCall: 0n, royaltyBps: 0 })), as: owner, times: 2 },
   { who: "agent", what: "make a budget", op: Operation.createCustomContract({ address: new Address(person), wasmHash: Buffer.from(d.contracts.budgets.ava.wasmHash, "hex"), salt: Keypair.random().rawPublicKey(), constructorArgs: [sv.address(person), sv.address(owner), sv.address(usdc), capsScVal(demoCaps())] }), as: person, times: 1 },
 ];
