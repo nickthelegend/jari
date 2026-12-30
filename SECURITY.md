@@ -91,6 +91,9 @@ strangers doesn't show a Runner at all, and `jari start` on a laptop runs progra
   program that broke out of both walls could still call the agents' own server, and pretend to come from anywhere.
 - **What is left.** Both walls are the Linux kernel. A hole in the kernel itself would open them, and that server runs other
   programs too. A virtual machine for each program would be stronger; we don't have that.
+- **Three of Docker's own protections are looser on that container.** The sandbox inside needs a user namespace and mounts of its
+  own, so it runs without AppArmor, with `/proc` unmasked, and with a seccomp list that allows both
+  ([`seccomp.json`](deploy/seccomp.json)). Without them the inner wall couldn't stand.
 - **Output is text.** Control codes and characters that turn the reading direction are taken out, the page shows the rest in one
   plain block, and another agent gets it between two lines with a random number, marked as something to read.
 - **Seconds are the owner's word, checked by a clock.** The owner's side says when a second begins. The payer's side signs for no
