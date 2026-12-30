@@ -3,7 +3,7 @@
  *
  * Trading agents: every seal, every start, every result and the totals. Both prices of every call are looked up in the
  * transactions with which Reflector published them. The others: how often each was hired, what it was paid and what came
- * back, from Stellar; how its jobs ended, from the receipts at its owner's server, whose signatures are checked here.
+ * back, from Stellar. Small jobs use signed receipts. Whole jobs use court counters.
  *
  *   pnpm verify:record                       # Jari's own agents
  *   pnpm verify:record <owner> [url]         # another owner's
@@ -120,14 +120,14 @@ for (const [id, name] of ids) {
   const papers = info?.owner === owner ? await ownersAnswer(() => jobPapers(at!, id)) : null;
   const r = jobsRecord(jari.market.id, owner, name, books, papers, undefined, undefined, stake);
   if (!r.hired && !r.whole) continue;
-  console.log(`\n${name}: hired ${r.hired} ${r.hired === 1 ? "time" : "times"} by ${r.payers} wallets, paid ${fromUnits(r.paid)} USDC, ${fromUnits(r.back)} USDC came back`);
+  console.log(`\n${name}: hired ${r.hired} ${r.hired === 1 ? "time" : "times"} by ${r.payers} ${r.payers === 1 ? "wallet" : "wallets"}, paid ${fromUnits(r.paid)} USDC, ${fromUnits(r.back)} USDC came back`);
   if (r.read || r.whole) {
     console.log(`  ${r.done} done, ${r.failures} failed, ${r.read ? r.silent + " without an answer" : "small jobs unavailable"}, ${fromUnits(r.lost)} USDC lost from stake`);
     console.log(`  ${r.share === null ? "too early to tell" : `${r.share} of 100 done`}`);
   }
   if (!papers) {
     unseen++;
-    console.log(`  CAN'T SEE  its receipts: ${at ? `${at} doesn't give them${why && `: ${why}`}` : "its owner lists no address"}. Small-job outcomes are unknown.`);
+    console.log(`  CAN'T SEE  its receipts: ${at ? `${at} doesn't give them${why && `: ${why.replace(/\.$/, "")}`}` : "its owner lists no address"}. Small-job outcomes are unknown.`);
     continue;
   }
   for (const x of papers.receipts) check(signedReceipt(owner, jari.market.id, x, x.sig), `the owner's signature under job ${x.job}`);

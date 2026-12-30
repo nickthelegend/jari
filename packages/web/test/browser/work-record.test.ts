@@ -60,6 +60,17 @@ it("agrees on all three pages, including a cold visit without the owner", async 
         expect(layout.bottom).toBeLessThan(Math.min(layout.price, 844));
       }
     }
+    for (const [goal, agent] of [["translate a menu into French", "foreman"], ["check my code for bugs", "reviewer"]]) {
+      await page.goto("/");
+      const field = page.getByRole("searchbox", { name: "What do you need done?" });
+      await field.fill(goal);
+      const expected = `/agents/${OURS[0]}/${agent}`;
+      await page.waitForFunction((href) => document.querySelector(".fp-grid a")?.getAttribute("href") === href, expected);
+      await field.press("Enter");
+      await page.waitForURL("**/agents?goal=1&*");
+      await page.waitForFunction((href) => document.querySelector(".ag-grid a")?.getAttribute("href") === href, expected);
+      expect(await page.title()).toBe("Agents | Jari");
+    }
     await page.goto("/agents/made-up/watcher");
     await page.getByRole("heading", { name: "No such agent." }).waitFor();
     const cold = await browser.newPage();
