@@ -11,6 +11,7 @@
  *   JARI_VOTERS=5 JARI_VOTER_STAKE=2  JARI_VOTER_MODEL=claude-haiku-5-5  JARI_TEAM=1
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { COURT, JariError, Role, buyUsdc, connect, ensureFunded, fromUnits, toUnits, tokenBalance, type Jari } from "@jari/sdk";
@@ -105,7 +106,7 @@ async function main() {
   if (!claude.ready) throw new Error("Setup required: the voters read with Claude and need ANTHROPIC_API_KEY, or ANTHROPIC_ENV_FILE with a file that holds it. An agent on the open model votes without a key: write `votes: yes` into its AGENT.md");
   const of = keys();
   // deploy/compose.yaml starts this again when nothing was written here for five minutes: a vote that isn't given costs stake
-  const alive = () => writeFileSync(resolve(localDir(), "voters/alive"), "");
+  const alive = () => writeFileSync(resolve(tmpdir(), "jari-voters-alive"), "");
   alive();
   const all = await voters({ c: connect(deployment()), keys: of, think: claudeThinks(claude, model), stake, team: process.env.JARI_TEAM === "1", model: CLAUDE[model].name, file: (i) => resolve(localDir(), `voters/${i + 1}.json`) });
   plainSay({ kind: "note", text: `${count} voters look every 20 seconds. ${claude.spend.dailyUsd} dollars a day at most, together with the other agents of this folder` });

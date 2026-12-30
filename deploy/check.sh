@@ -84,6 +84,11 @@ voters)
     echo "with $m: exit $code, killed for memory: $(docker inspect -f '{{.State.OOMKilled}}' "look-$m")"
   done
   [ "$code" = 0 ] || fail "they don't work in $m"
+  echo "--- one that hasn't looked for five minutes is started again, one that only just starts isn't"
+  $C run -d --no-deps --name hung --entrypoint sh voters -c 'sleep 25; touch -d "10 minutes ago" /tmp/jari-voters-alive; sleep 200' >/dev/null
+  sleep 20; [ "$(docker inspect -f '{{.State.Running}}' hung)" = true ] || fail "it was stopped while it started"
+  code=$(timeout 150 docker wait hung) || fail "nobody stopped the one that hangs"
+  echo "stopped with exit $code"; [ "$code" = 143 ] || fail "it ended in another way"
   ;;
 runner)
   # the container for strangers' programs: first that it isn't there unless it is asked for, then every wall
