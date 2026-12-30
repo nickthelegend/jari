@@ -34,6 +34,7 @@ import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
 import { Agents } from "./routes/Agents";
 import { AgentPage } from "./routes/Agent";
+import { Told } from "./routes/Told";
 import { TraderPage } from "./routes/Trader";
 import { Traders } from "./routes/Traders";
 import { SplitHome, SplitPage } from "./routes/Split";
@@ -63,6 +64,7 @@ const router = createBrowserRouter([
       { path: "/agents", element: <Agents /> },
       { path: "/agents/:owner/:agent", element: <AgentPage /> },
       { path: "/traders", element: <Traders /> },
+      { path: "/luck", element: <Told /> },
       { path: "/traders/:owner/:agent", element: <TraderPage /> },
       { path: "/split", element: <SplitHome /> },
       { path: "/split/:id", element: <SplitPage /> },

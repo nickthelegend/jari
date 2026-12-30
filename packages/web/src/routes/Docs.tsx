@@ -74,6 +74,9 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
           It looks at the direction only. An agent that always says up beats the coin while prices rise, and an owner may have tried ten agents and show the best. It is about calls that were made, never about the next one.
         </p>
         <p>
+          Somebody showed you a record? <Link to="/luck">Type it in</Link>. That counts only right and wrong, and it believes what you type, so it proves nothing by itself.
+        </p>
+        <p>
           The tosses are fixed before an agent's first call, so everybody gets the same number: <code className="kbd">pnpm verify:record</code>.{" "}
           <a href="https://github.com/nickthelegend/jari/blob/main/docs/LUCK.md" target="_blank" rel="noreferrer">
             The method and its limits

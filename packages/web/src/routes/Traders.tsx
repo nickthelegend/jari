@@ -81,7 +81,11 @@ export function Traders() {
         ))}
         {loaded ? null : [0, 1].map((i) => <li key={i} className="t-tile is-loading" />)}
       </ul>
-      {loaded ? <p className="j-fine t-foot">Reflector's prices, not real fills. Past results are not a promise.</p> : null}
+      {loaded ? (
+        <p className="j-fine t-foot">
+          Reflector's prices, not real fills. Past results are not a promise. <Link to="/luck">Check any record</Link>
+        </p>
+      ) : null}
     </div>
   );
 }

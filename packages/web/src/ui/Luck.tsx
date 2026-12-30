@@ -6,7 +6,7 @@ import { signed } from "./Curve";
 import { Pic } from "./primitives";
 import { traderPath, type List, type Trader } from "../data/traders";
 
-const OF = LUCK.flippers.toLocaleString("en");
+export const OF = LUCK.flippers.toLocaleString("en");
 const pct = (units: number) => (units / Number(RECORD.account)) * 100;
 
 /** null while the calls are read. Between a new result and the list that has it, the number before stays. */
@@ -157,9 +157,10 @@ export function GoodOrLucky({ t, list, luck }: { t: Trader; list: List | null; l
       </header>
       {speaks ? <Spread luck={luck} name={t.name} /> : null}
       {luck ? (
-        <Link to="/docs#luck" className="t-how">
-          How it is counted
-        </Link>
+        <p className="t-how">
+          <Link to="/docs#luck">How it is counted</Link>
+          <Link to="/luck">Check any record</Link>
+        </p>
       ) : null}
     </section>
   );

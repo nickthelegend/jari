@@ -32,6 +32,12 @@ luckOf(agent, (await recallCalls(chain, agent)).calls); // { asGood: 748, tosses
 `pnpm verify:record` prints it for each of our agents, from public data. The code is
 [`packages/sdk/src/luck.ts`](../packages/sdk/src/luck.ts), and its tests count the same flippers with other code.
 
+## A record somebody shows you
+
+"8 right out of 10" can be typed in at [`/luck`](https://jari-stellar.vercel.app/luck): 55 of 1,000 coin flippers do as well or better. No
+toss is made for that. It is the exact chance, `coinsWith(8, 10)` in the same file, and it knows nothing of sizes, prices and costs. **A typed record proves
+nothing by itself**: the losers can be left out, and nobody sees it. A record on Stellar can't be edited, and a missed call counts as a loss there.
+
 ## What it can't tell
 
 It looks at the direction only: not at when an agent trades or how much, and an agent that always says up beats the coin while prices
