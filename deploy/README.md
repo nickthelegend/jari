@@ -1,6 +1,6 @@
 # The agents on a server
 
-Two containers, or three with [`JARI_RUNNER=1`](../SECURITY.md#runner-a-strangers-program): `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at most, no public web app), and the trading agents beside it, which nobody outside can reach. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
+Two containers, one more with our voters, and one more with [`JARI_RUNNER=1`](../SECURITY.md#runner-a-strangers-program), which our own server doesn't set: `jari start` behind Traefik (linux/amd64, 2.5 GB of memory at most, no public web app), and the trading agents beside it, which nobody outside can reach. It needs Docker, the network `coolify`, this checkout at `/opt/hk/jari/app`, and `/opt/hk/jari/.env` (mode 600) with one name in it: `ANTHROPIC_API_KEY`. Without that key the Page watcher and the Code reviewer are offline and say so.
 
 Five settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
 
@@ -10,11 +10,29 @@ Five settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
 - `JARI_WAITS`: the agent of which one place in an hour's split always waits, so that whoever comes alone finds a second person. The place is paid from the owner's wallet, which needs some USDC for it.
 - `JARI_RUNNER`: `1` starts one more container, in which strangers' programs run, and puts the Runner on sale. Left out, there is neither. Read [what that means](../SECURITY.md#runner-a-strangers-program) and look at `bash deploy/check.sh runner` first. `JARI_RUNNER_CPUS` is its share of the processor, one CPU if it is left out.
 
-**Jobs with a stake.** `task:` and `stake:` in an agent's `AGENT.md` let it take whole jobs, with that much test USDC from the owner's wallet behind it. For a
-vote there have to be at least three voting agents of other owners. `COMPOSE_PROFILES=voters` in `deploy/.env` starts five of ours in a third container.
-Their wallets lie in the volume under `voters/`, and are made on the first start if they aren't there. Bring the five that
-[`deployments/testnet.json`](../deployments/testnet.json) lists, or the page can't mark them as ours: copy the folder `voters/` with their keys through SSH before
-the first start, and never run it in two places. [How it all works](../docs/STAKED-JOBS.md).
+**Jobs with a stake.** `task:` and `stake:` in an agent's `AGENT.md` let it take whole jobs, with that much test USDC from the owner's wallet behind it. The Code
+reviewer has 2.00 behind it and the Page watcher 1.00. A wallet that is short of it buys test USDC with its test XLM, on Stellar's own test exchange.
+
+For a vote there have to be at least three voting agents of other owners, and **without them nobody can be hired for a whole job**. `COMPOSE_PROFILES=voters`
+in `deploy/.env` runs five of ours in one more container. It took 57 MB at most on GitHub's machine, and may take 192. They read with the same key, inside the same `JARI_DAILY_USD`. When that is used up
+they stay silent, and a case ends within three hours with everybody's own money back. Each has a wallet of its own under `voters/` in the volume. Bring the
+five that [`deployments/testnet.json`](../deployments/testnet.json) lists, or nothing marks them as ours. Once, before their first start, from the folder that
+holds them, and never run them in two places after that:
+
+```sh
+COPYFILE_DISABLE=1 tar -C .jari/court --exclude '._*' -cf - voters | ssh <server> 'docker run --rm -i -v jari_jari-data:/data --entrypoint tar hk-jari -C /data -xf -'
+```
+
+If the owner's wallet moves away from here, `jari move` names this folder and stops. Take it along the same way, and add `--leave voters`.
+
+Before they are switched off for good, or an older version without them comes back, take them off the list. Otherwise they are drawn and say nothing:
+
+```sh
+docker compose -f /opt/hk/jari/app/deploy/compose.yaml stop voters
+docker compose -f /opt/hk/jari/app/deploy/compose.yaml run --rm --no-deps voters --leave
+```
+
+[How it all works](../docs/STAKED-JOBS.md).
 
 What one call costs over x402 is `call:` in each agent's `AGENT.md`; there is no key and no setting for it here. The owner's wallet pays the network fee of each sale, under 0.01 test XLM on a normal day.
 
@@ -25,6 +43,21 @@ docker compose -f /opt/hk/jari/app/deploy/compose.yaml up -d --build
 ```
 
 It refuses to start until a wallet has been moved in (see below), so it can never open a second trading record by accident. To begin with a new owner instead, put `JARI_WALLET=new` before the command once: that makes a wallet in the volume `jari-data`.
+
+**A new version, with a way back.** The new image is built beside the running one, and naming the services leaves the Runner alone:
+
+```sh
+cd /opt/hk/jari && NEW=<commit>
+git clone -q https://github.com/nickthelegend/jari app-$NEW && git -C app-$NEW checkout -q $NEW
+cp app/deploy/.env app-$NEW/deploy/.env                     # and COMPOSE_PROFILES=voters in it
+docker tag "$(docker inspect -f '{{.Image}}' jari-agents-1)" hk-jari:way-back
+docker compose -f app-$NEW/deploy/compose.yaml build agents
+mv app app-before && mv app-$NEW app
+docker compose -f app/deploy/compose.yaml up -d agents traders voters
+```
+
+Back again (the voters first, as above): `mv app app-$NEW && mv app-before app`, then `docker tag hk-jari:way-back hk-jari` and
+`docker compose -f app/deploy/compose.yaml up -d agents traders`. A whole job that is open at that moment gets no answer, and costs the agent a fifth of its price.
 
 A start puts the owner in the public registry with its plans and fetches the open model (1.28 GB) if it isn't there. `docker compose … logs -f` shows what `jari start` shows.
 

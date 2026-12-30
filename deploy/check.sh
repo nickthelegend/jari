@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What CI checks about the container (.github/workflows/agents.yml). Needs Docker, and the network "coolify".
-#   deploy/check.sh refuses|serves|runner|moves|sealed|speed
+#   deploy/check.sh refuses|serves|voters|runner|moves|sealed|speed
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # a server in CI has its own wallet, and is never put in the public registry or on sale
@@ -66,6 +66,29 @@ for a in d["agents"]: print("  ", a["name"], a["state"], a.get("reason", ""), fi
   works 2 || fail "they didn't come back: $(docker logs jari-traders-1 2>&1 | tail -5)"
   docker exec jari-traders-1 node -e "fetch('http://127.0.0.1:8790/health').then((r) => r.json()).then((h) => { if (h.owner !== '$owner') process.exit(1); console.log('they reach the server of', h.owner); }, () => process.exit(1))" || fail "they can't reach the server"
   $C stop traders >/dev/null 2>&1
+  ;;
+voters)
+  if $C config --services | grep -qx voters; then fail "the voters are on without COMPOSE_PROFILES=voters"; fi
+  export COMPOSE_PROFILES=voters
+  out=$($C run --rm -T --no-deps voters 2>&1) && fail "they went on without a key: $out"
+  grep "Setup required: the voters read with Claude" <<<"$out" || fail "they stopped for another reason: $out"
+  echo "--- their wallets come in from another computer, as deploy/README.md says"
+  D=$(mktemp -d); mkdir "$D/voters"; (umask 077; echo "not a key" >"$D/voters/check.secret")
+  tar -C "$D" --exclude '._*' -cf - voters | docker run --rm -i -v keys:/data --entrypoint tar hk-jari -C /data -xf -
+  [ "$(docker run --rm -v keys:/data --entrypoint stat hk-jari -c '%U %a' /data/voters/check.secret)" = "node 600" ] || fail "they can't be read there"
+  echo "--- five of them look at the real contract for two minutes"
+  for m in ${VOTERS_TRY:-192m}; do
+    JARI_VOTERS_MEM=$m $C run -d --no-deps --name "look-$m" -v "$PWD/deploy/voters-memory.mjs:/look.mjs:ro" --entrypoint node voters --max-old-space-size=96 --max-semi-space-size=2 /look.mjs >/dev/null
+    code=$(docker wait "look-$m")
+    docker logs "look-$m" 2>&1 | tail -20
+    echo "with $m: exit $code, killed for memory: $(docker inspect -f '{{.State.OOMKilled}}' "look-$m")"
+  done
+  [ "$code" = 0 ] || fail "they don't work in $m"
+  echo "--- one that hasn't looked for five minutes is started again, one that only just starts isn't"
+  $C run -d --no-deps --name hung --entrypoint sh voters -c 'sleep 25; touch -d "10 minutes ago" /tmp/jari-voters-alive; sleep 200' >/dev/null
+  sleep 20; [ "$(docker inspect -f '{{.State.Running}}' hung)" = true ] || fail "it was stopped while it started"
+  code=$(timeout 150 docker wait hung) || fail "nobody stopped the one that hangs"
+  echo "stopped with exit $code"; [ "$code" = 143 ] || fail "it ended in another way"
   ;;
 runner)
   # the container for strangers' programs: first that it isn't there unless it is asked for, then every wall
