@@ -26,7 +26,7 @@ describe("a program that is watched", () => {
     expect(r.out).toHaveLength(1000);
   });
   it("is stopped when it and its children take too much memory", async () => {
-    const r = await node('const { spawn } = require("child_process"); for (let i = 0; i < 3; i++) spawn(process.execPath, ["-e", "const a = Buffer.alloc(9e7, 1); setInterval(() => a, 1000)"]); setInterval(() => {}, 1000)', 20, { ...RUNS, memoryMb: 300 });
+    const r = await node('const { spawn } = require("child_process"); for (let i = 0; i < 5; i++) spawn(process.execPath, ["-e", "const a = Buffer.alloc(9e7, 1); setInterval(() => a, 1000)"]); setInterval(() => {}, 1000)', 20, { ...RUNS, memoryMb: 300 });
     expect(r.exit).toMatchObject({ code: null, killed: "memory" });
   }, 30_000);
   it("is stopped by the person without a limit being blamed", async () => {

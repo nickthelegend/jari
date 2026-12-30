@@ -10,6 +10,7 @@ export { LocalModel, threads } from "./local-model.js";
 export * from "./owner.js";
 export * from "./pipe.js";
 export * from "./proofread.js";
+export * from "./runner.js";
 export * from "./sandbox.js";
 export { fromHere, serve } from "./server.js";
 export * from "./start.js";

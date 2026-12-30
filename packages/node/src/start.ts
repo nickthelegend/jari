@@ -11,6 +11,7 @@ import { GoneError, occupy } from "./home.js";
 import { REPO, localDir, readPointedKey, writeSecret } from "./files.js";
 import { LocalModel } from "./local-model.js";
 import { Owner, ownerKey } from "./owner.js";
+import { Runner } from "./runner.js";
 import { Proofreader } from "./proofread.js";
 import { serve } from "./server.js";
 import { Waits } from "./waits.js";
@@ -56,7 +57,8 @@ async function open(o: StartOptions, say: Say, free: () => void) {
   const local = new LocalModel(weights);
   const proof = new Proofreader(local);
   const claude = new Claude(new Spend(resolve(localDir(), "node/spend.json")));
-  const agents: Agent[] = findAgents(o.agents ?? [resolve(REPO, "agents")]).map((f) => makeAgent(f, { local, proof, claude }));
+  const runner = new Runner();
+  const agents: Agent[] = findAgents(o.agents ?? [resolve(REPO, "agents")]).map((f) => makeAgent(f, { local, proof, claude, runner })).filter((a) => !a.runs || runner.possible);
   await Promise.all(agents.map((a) => a.look?.()));
   if (o.getModel && agents.some((a) => a.model.id === WEIGHTS.id)) void weights.settled().then(() => weights.get()).then(() => say(weights.state === "ready" ? { kind: "note", text: `${WEIGHTS.name} is here` } : { kind: "trouble", text: `the model didn't arrive: ${weights.error}` }));
   const port = o.port ?? Number(process.env.JARI_NODE_PORT ?? 8790);
@@ -115,6 +117,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
       owner.setup = "Its wallet runs somewhere else now";
       return leave(await owner.home.look().then(() => owner.setup!, (e: Error) => e.message));
     }
+    await runner.look();
     await desk.tick().catch((e) => say({ kind: "trouble", text: `could not read the chain: ${(e as Error).message}` }));
     // a model that was switched on after the start: its plans go up now
     if (!where.wordOnly && !owner.setup) for (const a of agents) if (a.state().state === "online" && !owner.plans(a.id).week) await owner.sell(a).catch((e) => say({ kind: "trouble", text: `${a.name} isn't on sale yet: ${(e as Error).message}` }));

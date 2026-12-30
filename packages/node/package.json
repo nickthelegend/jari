@@ -18,11 +18,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/main.js",
     "test": "vitest run test/unit",
+    "test:walls": "vitest run test/walls",
     "test:testnet": "vitest run test/testnet --no-file-parallelism",
     "proof": "node dist/proof.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
+    "@jari/runner": "workspace:*",
     "@jari/sdk": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
     "@x402/core": "^2.35.0",

@@ -124,7 +124,7 @@ export const RUN_SECS = 30;
 const OUT_MAX = 8000;
 /** Counted once, when the server starts: whatever jobs leave behind can't use up the owner's processes. */
 let processCap = 0;
-const maxProcesses = () => (processCap ||= (spawnSync("/bin/ps", ["-U", String(process.getuid?.() ?? 0), "-o", "pid="], { encoding: "utf8" }).stdout ?? "").split("\n").length + 256);
+export const maxProcesses = () => (processCap ||= (spawnSync("/bin/ps", ["-U", String(process.getuid?.() ?? 0), "-o", "pid="], { encoding: "utf8" }).stdout ?? "").split("\n").length + 256);
 
 export interface Ran {
   out: string;

@@ -20,7 +20,8 @@ const SHORT: Record<string, string> = { "list your home folder": "your home fold
 export function modelCheck(agents: Agent[], claude: Claude): boolean {
   let any = false;
   for (const a of agents) {
-    const s = a.state();
+    // the Runner may work for this computer only; that is no trouble
+    const s = a.state(true);
     // one that only waits for its model can go online without it: the owner can fetch it from the page.
     // A trading agent waits for its own program, and that one needs the wallet this server makes
     any ||= s.state !== "offline" || Boolean(a.trades);
