@@ -10,6 +10,7 @@
 import { Keypair, hash } from "@stellar/stellar-sdk";
 import type { JobReceipt } from "./jobs.js";
 import type { Exit, RunLimits } from "./runs.js";
+import type { HireTree } from "./hires.js";
 import type { AgentRef, CallMessage, SavedEvent } from "./record.js";
 
 export const WORDS_PER_UNIT = 10;
@@ -185,6 +186,8 @@ export interface AgentCard {
   task?: string;
   /** It runs programs (runs.ts) and is paid by the second: then `unitPrice` is for one. */
   runs?: { limits: RunLimits; with: string[] };
+  /** It hires other agents, out of this budget contract, for at most so much for one goal. In contract units of USDC. */
+  hires?: { budget: string; spends: string };
 }
 export interface NodeInfo {
   jari: 1;
@@ -234,6 +237,8 @@ export type AnswerEvent =
   /** A program's n-th second begins. */
   | { type: "second"; n: number }
   | ({ type: "exit" } & Exit)
+  /** Whom it has hired for this, and what each was paid so far. */
+  | { type: "tree"; tree: HireTree }
   | { type: "owed"; units: number }
   | { type: "done"; receipt: AnswerReceipt }
   | { type: "error"; code: string; message: string };
