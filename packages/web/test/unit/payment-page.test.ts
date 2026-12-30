@@ -1,0 +1,43 @@
+/** Page lifecycle only. No RPC or chain simulation. */
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { PaymentPage } from "../../src/data/paymentPage";
+
+beforeEach(() => {
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
+  vi.stubGlobal("location", { pathname: "/team" });
+  vi.stubGlobal("navigator", { onLine: true });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it("does not queue an offline click for reconnect", () => {
+  const stopped = vi.fn();
+  const p = new PaymentPage(() => {}, stopped);
+  vi.stubGlobal("navigator", { onLine: false });
+  expect(() => p.check()).toThrow("You're offline. Nothing was paid.");
+  vi.stubGlobal("navigator", { onLine: true });
+  window.dispatchEvent(new Event("online"));
+  expect(() => p.check(["later"])).toThrow();
+  expect(p.hashes.size).toBe(0);
+  expect(stopped).toHaveBeenCalledOnce();
+});
+it.each(["offline", "pagehide", "visibilitychange", "route"])("stops permanently on %s, even mid-preparation", (event) => {
+  const p = new PaymentPage(() => {}, () => {});
+  p.check();
+  if (event === "visibilitychange") {
+    Object.assign(document, { visibilityState: "hidden" });
+    document.dispatchEvent(new Event(event));
+    Object.assign(document, { visibilityState: "visible" });
+  } else if (event === "route") location.pathname = "/agents";
+  else window.dispatchEvent(new Event(event));
+  window.dispatchEvent(new Event("online"));
+  expect(() => p.check(["later"])).toThrow();
+  expect(p.hashes.size).toBe(0);
+});
+it("never claims nothing moved once a transaction might have been sent", () => {
+  const p = new PaymentPage(() => {}, () => {});
+  p.check(["submitted"]);
+  window.dispatchEvent(new Event("offline"));
+  expect(() => p.check()).toThrow("Payment status unknown");
+  expect([...p.hashes]).toEqual(["submitted"]);
+});

@@ -179,7 +179,7 @@ export async function order(o: Order, step: (s: Step) => void): Promise<Hex> {
       const due = (terms.due ||= nowSecs() + o.answerIn);
       const until = (terms.until ||= due + o.sayIn);
       sent.set(what, terms.id);
-      const tx = await paying(step, () => court().hire(wallet(), { owner: row.owner.address, agent: row.card.id, price, text, due, until, salt: terms.salt })).catch(async (e) => {
+      const tx = await paying(step, (P) => P.court!.hire(wallet(), { owner: row.owner.address, agent: row.card.id, price, text, due, until, salt: terms.salt })).catch(async (e) => {
         // sent and not seen, or sent twice: the ledger knows whether this job is there
         if (await court().job(terms.id).catch(() => null)) return { hash: "" };
         if (e instanceof JariError && e.detail.name === "TooFew") throw new Error("Fewer than three voters are there right now, so the contract takes no job. Nothing was paid.");
@@ -214,9 +214,9 @@ export async function move(what: keyof typeof SAY, job: CourtJob, step: (s: Step
         const at = drandTime(job.round) + 3 - nowSecs();
         if (at > 0) await new Promise((r) => setTimeout(r, at * 1000));
         const signature = await drandSignature(job.round);
-        return paying(step, () => c.draw(me, job.id, signature));
+        return paying(step, (P) => P.court!.draw(me, job.id, signature));
       }
-      return paying<{ hash: string }>(step, () => c[what](me, job.id));
+      return paying<{ hash: string }>(step, (P) => P.court![what](me, job.id));
     },
     show: ({ hash }) => step({ id: what, note: SAY[what][1], ok: true, hash }),
   });

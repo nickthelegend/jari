@@ -91,6 +91,11 @@ export interface Jari {
 /** Typed clients for every contract in a deployment. */
 export function connect(deployment: Deployment, net: Partial<NetworkConfig> & { readAccount?: string } = {}): Jari {
   const chain = new Chain({ rpcUrl: deployment.rpc, horizonUrl: deployment.horizon, passphrase: deployment.passphrase, readAccount: deployment.accounts.deployer, ...net });
+  return clients(deployment, chain);
+}
+
+/** Reuse a chain's payment history, with a guard specific to this action. */
+export function clients(deployment: Deployment, chain: Chain): Jari {
   const c = deployment.contracts;
   const budgets = new Map<string, BudgetClient>();
   return {

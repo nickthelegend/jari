@@ -207,13 +207,13 @@ export function Team() {
   const open = teams.find((t) => t.id === look);
   const start = () => {
     if (blank >= 0) return setOn(blank), field.current?.focus();
-    void doing.run(async (step) => setLook(await giveWork(limit, seats.map((s) => ({ row: s.row, task: s.task.trim() })), step)));
+    void doing.run((step) => giveWork(limit, seats.map((s) => ({ row: s.row, task: s.task.trim() })), step, setLook));
   };
   return (
     <div className="j-page wrap tm">
       <h1 className="j-h1">One job, up to five agents.</h1>
       {open ? (
-        <Working key={open.id} w={open} rows={rows} onNew={() => setLook(null)} />
+        <><Working key={open.id} w={open} rows={rows} onNew={() => setLook(null)} />{doing.error ? <p className="j-warn" role="alert">{doing.error}</p> : null}</>
       ) : now ? (
         <>
           <Row seats={seats.map((s) => ({ key: s.key, face: faceOfRow(s.row), name: s.row.card.name }))} on={seats.indexOf(now)} onLook={(i) => (setOn(i), field.current?.focus({ preventScroll: true }))} onAdd={seats.length < MOST && !busy ? () => add(true) : undefined} onDrop={busy ? undefined : (i) => (setSeats(seats.filter((_, j) => j !== i)), setOn(0))} />

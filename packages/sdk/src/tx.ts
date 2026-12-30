@@ -192,6 +192,13 @@ export interface Payment {
 export class Chain {
   /** Payments that are being made, or were sent and not seen since, by what they are for. */
   private readonly payments = new Map<string, Payment>();
+  private beforeSend?: (hashes: string[]) => void;
+  /** Shared RPC and in-flight payment map, separate per-action cancellation and top-up callbacks. */
+  guarded(beforeSend: (hashes: string[]) => void): Chain {
+    const scoped: Chain = Object.create(this);
+    scoped.beforeSend = beforeSend;
+    return scoped;
+  }
   readonly server: rpc.Server;
   readonly net: NetworkConfig;
   /** contract id -> Jari contract kind, for naming errors. */
@@ -407,8 +414,9 @@ export class Chain {
       return { hash, ledger: ok.ledger, returnValue: (opts.decode ? opts.decode(rv) : rv) as T, latencyMs: Date.now() - t0, feeCharged: String((ok.resultXdr as any).feeCharged ?? "") };
     };
     const hashes = hashesOf(tx);
+    this.beforeSend?.(hashes);
     p.sent = { hashes, until: Number(("innerTransaction" in tx ? tx.innerTransaction : tx).timeBounds!.maxTime), read };
-    const { got: res } = await sendOnce(this.server, tx).catch((e) => {
+    const { got: res } = await sendOnce(this.server, tx, undefined, !this.beforeSend).catch((e) => {
       if (e instanceof SentError) throw this.unsure(e, label);
       if (p.sent?.hashes === hashes) p.sent = undefined;
       throw new JariError(`${label}: send refused (${/"(tx_?[a-z_]+)"/i.exec((e as Error).message)?.[1] ?? (e as Error).message})`, { stage: "send" });

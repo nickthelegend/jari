@@ -130,7 +130,7 @@ export async function rentWithOffer(r: AgentRow, ref: Ref, offer: Offer, step: (
     },
     pay: async (terms) => {
       step({ id: "seat", note: "Renting it" });
-      return paying(step, () => P.gain!.rent(wallet(), { owner: ref.owner, n: ref.n, offer: terms })).catch((e) => {
+      return paying(step, (P) => P.gain!.rent(wallet(), { owner: ref.owner, n: ref.n, offer: terms })).catch((e) => {
         throw e instanceof JariError && SAYS[e.detail.name ?? ""] ? new Error(SAYS[e.detail.name!]) : e;
       });
     },
@@ -149,7 +149,7 @@ export async function takeRentBack({ rental, now }: Mine, step: (s: Step) => voi
     },
     pay: async () => {
       step({ id: "back", note: "Getting it back" });
-      return paying(step, () => P.gain!.settle(wallet(), rental, now!.next));
+      return paying(step, (P) => P.gain!.settle(wallet(), rental, now!.next));
     },
     show: (tx: { hash: string }) => step({ id: "back", note: "It's back", ok: true, ...(tx.hash && { hash: tx.hash }) }),
   });

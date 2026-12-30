@@ -1,5 +1,5 @@
 /** The conversation: ask, watch it arrive, stop it, see what it cost, take the rest back. */
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, useParams } from "react-router";
 import { AnimatePresence, m as motion } from "motion/react";
 import { Chair, Composer, Meter, Pick, Receipt, sitter } from "../ui/Seat";
@@ -10,7 +10,7 @@ import { Icon, TxLink, Whose } from "../ui/primitives";
 import { clock, usd } from "../data/format";
 import { errText } from "../data/chain";
 import { agentPath, chatPath, findAgent, rowsOf, useNodes, type AgentRow } from "../data/nodes";
-import { LIMITS, askAgent, chatKey, isBusy, left, loadPlans, openLimit, refreshLimits, refreshSubs, seatWith, spent, stopAnswer, takeBack, takeBackAlone, useSeat, type Limit, type Turn } from "../data/seat";
+import { LIMITS, askAgent, leaveChat, chatKey, isBusy, left, loadPlans, openLimit, refreshLimits, refreshSubs, seatWith, spent, stopAnswer, takeBack, takeBackAlone, useSeat, type Limit, type Turn } from "../data/seat";
 import { GetModel, LIMIT_PICK, useNow, usual } from "./Agent";
 
 function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
@@ -137,6 +137,7 @@ export function Chat() {
   const r = findAgent(n, owner, agent);
   const limit = picked ?? usual(r?.card);
   const key = r ? chatKey(r) : `${owner}/${agent}`;
+  useLayoutEffect(() => () => leaveChat(key), [key]);
   const turns = seat.chats[key] ?? [];
   const busy = isBusy(turns);
   const last = turns.at(-1);

@@ -1,3 +1,4 @@
+import { pageOf } from "../data/paymentPage";
 import { useCallback, useEffect, useState } from "react";
 import { BudgetClient, fromUnits, type BudgetStatus, type HireRequest } from "@jari/sdk";
 import { P, errText } from "../data/chain";
@@ -53,6 +54,8 @@ export function Spending({ id, initial }: { id: string; initial: BudgetStatus })
   const send = (action: string, args: object = {}) =>
     void r.run(async (step) => {
       if (!edit) throw new Error("Use the local owner link.");
+      const page = pageOf(step);
+      if (page) page.committed = true;
       const res = await fetch("/owner", {
         method: "POST",
         headers: { authorization: `Bearer ${session}`, "content-type": "application/json" },

@@ -234,9 +234,9 @@ function AskOnce({ r }: { r: AgentRow }) {
   const { card } = r;
   const fee = useCost(mine || open ? null : `limit:${r.owner.address}/${card.id}:${limit}`, () => limitOp(r, limit));
   const reach = useReach(fee, toUnits(limit));
-  const ask = () => {
-    void askAgent(r, text, limit);
-    void go(chatPath(r));
+  const ask = async () => {
+    await go(chatPath(r));
+    if (location.pathname === chatPath(r)) void askAgent(r, text, limit);
   };
   const box = (
     <Composer value={text} onChange={setText} onSend={ask} placeholder={card.placeholder} sample={card.sample} max={card.maxChars ?? 24000}>

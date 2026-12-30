@@ -1,9 +1,25 @@
 /** One press that takes a few transactions: what it is doing, what went wrong, and that it can't be pressed twice. */
-import { useEffect, useRef, useState } from "react";
-import { errText } from "../data/chain";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { P, errText } from "../data/chain";
+import { PaymentPage } from "../data/paymentPage";
 import { Dropped } from "../data/purchase";
-import { tooDear, type Step } from "../data/seat";
+import { refreshLimits, refreshSubs, refreshWallet, tooDear, type Step } from "../data/seat";
 import { TxLink } from "./primitives";
+
+async function checkSent(hashes: string[]) {
+  for (let i = 0; i < 60; i++) {
+    if (navigator.onLine) {
+      const results = await Promise.all(hashes.map((h) => P.chain.server.getTransaction(h).catch(() => null)));
+      if (results.some((r) => r?.status === "SUCCESS")) {
+        await Promise.allSettled([refreshWallet(), refreshLimits(), refreshSubs()]);
+        return "Stellar confirmed a transaction. Check your wallet before retrying.";
+      }
+      if (results.some((r) => r?.status === "FAILED")) return "Stellar reports a failed transaction. Check your wallet.";
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  return "Payment status unknown. Check Stellar before retrying.";
+}
 
 type Job = (step: (s: Step) => void) => Promise<unknown>;
 export interface Running {
@@ -26,26 +42,50 @@ export function useRun(): Running {
   const [dear, setDear] = useState(false);
   const [slow, setSlow] = useState(false);
   const now = useRef<{ job: Job } | null>(null);
+  const active = useRef<PaymentPage | null>(null);
+  useLayoutEffect(() => () => {
+    now.current = null;
+    active.current?.stop();
+  }, []);
   const run = async (job: Job) => {
     const mine = (now.current = { job });
+    active.current?.stop();
     // a dropped try stops at its next step, before it could pay
     const step = (s: Step) => {
       if (now.current !== mine) throw new Dropped("A newer try has taken over");
+      page.check();
       setSteps((x) => (x.some((y) => y.id === s.id) ? x.map((y) => (y.id === s.id ? s : y)) : [...x, s]));
     };
+    const page: PaymentPage = new PaymentPage(step, (why) => {
+      if (now.current !== mine) return;
+      setBusy(false);
+      setError(why);
+      setSteps([]);
+      if (page.hashes.size) {
+        // Read only. A submitted transaction cannot be recalled, even if we left mid-send.
+        void checkSent([...page.hashes]).then((message) => {
+          if (now.current === mine) setError(message);
+        });
+      }
+    });
+    active.current = page;
     setBusy(true);
     setError(null);
     setDear(false);
     setSteps([]);
     try {
+      page.check();
       await job(step);
     } catch (e) {
-      if (now.current !== mine) return;
+      if (now.current !== mine || page.signal.aborted) return;
       setError(errText(e));
       setDear(tooDear(e));
       setSteps((x) => x.map((s) => (s.ok === undefined ? { ...s, ok: false } : s)));
+    } finally {
+      page.dispose();
+      if (active.current === page) active.current = null;
+      if (now.current === mine) setBusy(false);
     }
-    if (now.current === mine) setBusy(false);
   };
   useEffect(() => {
     setSlow(false);
@@ -121,6 +161,7 @@ export function Progress({ r }: { r: Running }) {
         </ul>
       ) : null}
       <Wrong text={r.error} />
+      {r.error?.endsWith("Nothing was paid.") && !r.busy ? <button type="button" className="btn btn-outline" onClick={r.again}>Try again</button> : null}
     </>
   );
 }

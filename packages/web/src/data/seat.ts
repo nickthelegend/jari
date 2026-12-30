@@ -1,14 +1,15 @@
 /**
  * This browser's side of Jari: its testnet wallet, the limits it has set, the seats it has taken, and what was said.
- * It all lives outside React, so an answer keeps arriving while the person looks at another page.
+ * History lives outside React. A pending payment belongs to the visible page that started it.
  */
 import { useSyncExternalStore } from "react";
 import { Buffer } from "buffer";
 import {
-  AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, wholeSentences, periodAt, endOf, seated, hourPlan, nodeInfo, tokenBalance, toUnits, spendable, topUp,
+  clients, type Jari, AskError, JariError, TESTNET, ask, buyUsdc, call, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, ensureFunded, markEdits, markUnfinished, splitParts, wholeSentences, periodAt, endOf, seated, hourPlan, nodeInfo, tokenBalance, toUnits, spendable, topUp,
   type AnswerReceipt, type Asking, type Commitment, type Mark, type Payer, type Plan, type Split, type Sub,
 } from "@jari/sdk";
 import { P, errText } from "./chain";
+import { PaymentPage, pageOf } from "./paymentPage";
 import { buy } from "./purchase";
 import { localKey, store } from "./local";
 import { D } from "./recorded";
@@ -136,13 +137,16 @@ export const TO_BUY = toUnits(21);
 /** A funded wallet holding at least `need` USDC. Every step it takes is reported, with its transaction. */
 export async function readyWallet(need: bigint, step: (s: Step) => void) {
   const me = wallet();
-  const balance = () => tokenBalance(P.chain, USDC, me.publicKey()).catch(() => 0n);
+  const balance = () => tokenBalance(P.chain, USDC, me.publicKey()).catch((e) => {
+    if (/fetch|network|timeout|timed out|load failed/i.test(errText(e)) || /connection dropped/i.test(errText(e))) throw e;
+    return 0n;
+  });
   if ((await balance()) >= need) return;
   step({ id: "wallet", note: "Making your wallet" });
   await ensureFunded(P.chain, me.publicKey());
   step({ id: "wallet", note: "Your testnet wallet", ok: true });
   step({ id: "usdc", note: "Getting test USDC" });
-  const tx = await paying(step, async () => {
+  const tx = await paying(step, async (P) => {
     const short = TO_BUY - (await spendable(P.chain.server, me.publicKey()));
     if (short > 0n) await topUp(P.chain.server, me.publicKey(), short, { onEach: P.chain.onTopUp, horizon: P.chain.net.horizonUrl });
     return buyUsdc(P.chain, me, SELL);
@@ -152,14 +156,17 @@ export async function readyWallet(need: bigint, step: (s: Step) => void) {
 }
 
 /** A step that Stellar charges for. If the wallet can't pay for it, it gets more test XLM first, and the list of steps says so. */
-export async function paying<T>(step: (s: Step) => void, job: () => Promise<T>): Promise<T> {
+export async function paying<T>(step: (s: Step) => void, job: (client: Jari) => Promise<T>): Promise<T> {
+  const page = pageOf(step);
+  page?.check();
+  const client = page ? clients(P.deployment, P.chain.guarded(page.check)) : P;
   let more = false;
-  const mine = (P.chain.onTopUp = () => {
+  const mine = (client.chain.onTopUp = () => {
     more = true;
     step({ id: "xlm", note: "Getting more test XLM" });
   });
   try {
-    const got = await job();
+    const got = await job(client);
     try {
       if (more) step({ id: "xlm", note: "More test XLM", ok: true });
     } catch {
@@ -167,7 +174,7 @@ export async function paying<T>(step: (s: Step) => void, job: () => Promise<T>):
     }
     return got;
   } finally {
-    if (P.chain.onTopUp === mine) P.chain.onTopUp = undefined;
+    if (client.chain.onTopUp === mine) client.chain.onTopUp = undefined;
   }
 }
 /** Storing it costs more than testnet's faucet gives anyone. Nothing was sent, and trying again won't help for now. */
@@ -186,6 +193,7 @@ const patchLimit = (channel: string, p: Partial<Limit>) => set({ limits: state.l
 /** The last look before money moves: an agent that has gone away, or used up its owner's limit for the day, isn't paid. */
 export async function stillOnline(r: AgentRow) {
   const now = await nodeInfo(r.owner.url, 8000).catch(() => null);
+  if (navigator.onLine === false) throw new Error("You're offline. Nothing was paid.");
   const card = now?.owner === r.owner.address ? now.agents.find((a) => a.id === r.card.id) : undefined;
   if (card?.state === "online") return card;
   void refreshNodes();
@@ -221,7 +229,7 @@ export function setLimit(r: AgentRow, usdc: string, step: (s: Step) => void): Pr
       // only this key can use or close the limit, so it is saved before the money goes
       set({ opening: [opening, ...state.opening.filter((o) => o.seed !== seed)] });
       save();
-      const tx = await paying(step, () => P.market.openChannel(wallet(), limitTerms(r, deposit, commitPublicKeyHex(commitKeyFromSeed(key)))));
+      const tx = await paying(step, (P) => P.market.openChannel(wallet(), limitTerms(r, deposit, commitPublicKeyHex(commitKeyFromSeed(key)))));
       return opened(opening, String(tx.returnValue), tx.hash);
     },
     show: (l) => {
@@ -341,7 +349,7 @@ export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: 
     },
     pay: async (cover) => {
       step({ id: "seat", note: trades ? "Renting it" : "Taking your seat" });
-      return paying(step, () => (cover ? P.bond!.rent(wallet(), { ...cover, plan: plan.id, periods }) : P.market.subscribe(wallet(), plan.id, periods))).catch((e) => {
+      return paying(step, (P) => (cover ? P.bond!.rent(wallet(), { ...cover, plan: plan.id, periods }) : P.market.subscribe(wallet(), plan.id, periods))).catch((e) => {
         throw e instanceof JariError && e.detail.name === "NoCover" ? new Error("Someone was faster, and its stake covers no more rentals now. Nothing was paid.") : e;
       });
     },
@@ -358,7 +366,7 @@ export async function cancelSeat(sub: bigint, step: (s: Step) => void): Promise<
   const tx = await buy(`seat/cancel/${sub}`, {
     pay: async () => {
       step({ id: "cancel", note: "Cancelling" });
-      return paying(step, () => P.market.cancelSub(wallet(), sub));
+      return paying(step, (P) => P.market.cancelSub(wallet(), sub));
     },
     show: ({ hash }) => step({ id: "cancel", note: "Cancelled", ok: true, hash }),
   });
@@ -369,6 +377,8 @@ export async function cancelSeat(sub: bigint, step: (s: Step) => void): Promise<
 
 // ---------------------------------------------------------------- the conversation
 const live = new Map<string, Asking>();
+const conversations = new Map<string, PaymentPage>();
+export function leaveChat(key: string) { conversations.get(key)?.stop(); }
 const patchTurn = (key: string, id: string, p: Partial<Turn> | ((t: Turn) => Partial<Turn>)) =>
   set({ chats: { ...state.chats, [key]: (state.chats[key] ?? []).map((t) => (t.id === id ? { ...t, ...(typeof p === "function" ? p(t) : p) } : t)) } });
 export const isBusy = (turns: Turn[] | undefined) => !!turns?.some((t) => t.state !== "done" && t.state !== "failed");
@@ -382,7 +392,13 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
   const turn: Turn = { id, asked: text, at: Date.now(), state: "preparing", steps: [], text: "", cost: "0", ...(r.card.edits ? { parts: [] } : {}) };
   set({ chats: { ...state.chats, [key]: [...(state.chats[key] ?? []), turn] } });
   const step = (s: Step) => patchTurn(key, id, (t) => ({ steps: t.steps.some((x) => x.id === s.id) ? t.steps.map((x) => (x.id === s.id ? s : x)) : [...t.steps, s] }));
+  const page = new PaymentPage(step, (message) => {
+    patchTurn(key, id, { state: "failed", error: { code: "failed", message } });
+    if (page.hashes.size) void refreshLimits().catch(() => {});
+  });
+  conversations.set(key, page);
   try {
+    page.check();
     const sub = seatWith(state, r);
     let payer: Payer;
     let limit: Limit | undefined;
@@ -392,6 +408,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
       if (!limit || left(limit) < BigInt(limit.unitPrice)) limit = await setLimit(r, limitUsdc, step);
       payer = payerOf(limit);
     }
+    page.check();
     const base = limit?.calls ?? 0;
     if (limit) patchLimit(limit.channel, { asked: true });
     patchTurn(key, id, { state: "waiting", limit: limit?.channel });
@@ -402,7 +419,9 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
       text,
       payer,
       bySecond: Boolean(r.card.runs),
+      signal: page.signal,
       onSigned: (c: Commitment) => {
+        page.committed = true;
         patchLimit(c.channel, { calls: c.calls });
         patchTurn(key, id, { cost: String(BigInt(c.calls - base) * BigInt(r.card.unitPrice)) });
       },
@@ -423,18 +442,21 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
     const { receipt } = await asking.done;
     patchTurn(key, id, { state: "done", receipt, cost: receipt.cost });
   } catch (e) {
+    if (page.signal.aborted) return;
     const code = e instanceof AskError ? e.code : tooDear(e) ? "dear" : "failed";
     // a limit the owner's side has closed is no use any more: say so, and read the chain
     if (code === "channel_not_open" || code === "channel_closed") await refreshLimits().catch(() => {});
     patchTurn(key, id, (t) => ({ state: "failed", error: { code, message: errText(e) }, steps: t.steps.map((s) => (s.ok === undefined ? { ...s, ok: false } : s)) }));
   } finally {
-    live.delete(key);
+    page.dispose();
+    if (conversations.get(key) === page) conversations.delete(key);
+    if (live.get(key) && !conversations.has(key)) live.delete(key);
     save();
     if (state.subs?.length) void refreshNodes();
   }
 }
 /** One part of a piece of work for several: a question on a limit of its own. It isn't kept as a chat; whoever asks keeps the answer. */
-export async function askOn(r: AgentRow, l: Limit, text: string, onText: (text: string) => void): Promise<{ text: string; receipt: AnswerReceipt }> {
+export async function askOn(r: AgentRow, l: Limit, text: string, onText: (text: string) => void, signal?: AbortSignal): Promise<{ text: string; receipt: AnswerReceipt }> {
   let got = "";
   let sep = "";
   patchLimit(l.channel, { asked: true });
@@ -444,6 +466,7 @@ export async function askOn(r: AgentRow, l: Limit, text: string, onText: (text: 
     agent: r.card.id,
     text,
     payer: payerOf(l),
+    signal,
     onSigned: (c: Commitment) => patchLimit(c.channel, { calls: c.calls }),
     onEvent: (e) => {
       if (e.type === "part") [got, sep] = [got + sep, e.sep];

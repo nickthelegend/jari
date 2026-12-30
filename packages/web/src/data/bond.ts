@@ -68,7 +68,7 @@ export async function takeBack(sub: Sub, step: (s: Step) => void): Promise<strin
   const tx = await buy(`bond/${sub.id}`, {
     pay: async () => {
       step({ id: "back", note: "Getting it back" });
-      return paying(step, () => P.bond!.settle(wallet(), sub.id));
+      return paying(step, (P) => P.bond!.settle(wallet(), sub.id));
     },
     show: ({ hash }) => step({ id: "back", note: "It's back", ok: true, hash }),
   });

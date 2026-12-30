@@ -338,7 +338,7 @@ function Rent({ t, list, now }: { t: Trader; list: List | null; now: number }) {
   const known = Boolean(row || t.listed);
   return (
     <div className="j-need">
-      <h2>{known ? (row?.card.reason ?? "Its computer is off") : "Not for rent here"}</h2>
+      <h2>{!navigator.onLine ? "You're offline." : known ? (row?.card.reason ?? "Its computer is off") : "Not for rent here"}</h2>
       <p>Its record is on Stellar.</p>
       {known ? (
         <button type="button" className="btn btn-primary btn-xl" disabled>

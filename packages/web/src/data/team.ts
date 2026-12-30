@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { fromUnits, toUnits } from "@jari/sdk";
+import { pageOf } from "./paymentPage";
 import { errText } from "./chain";
 import { store } from "./local";
 import { anyRows, type AgentRow, type Nodes } from "./nodes";
@@ -83,53 +84,52 @@ export async function place(url: string): Promise<() => void> {
   // its server counts an answer until a moment after the last word
   return () => void setTimeout(() => (at.next.length ? at.next.shift()!() : at.n--), 300);
 }
-/** Returns the work's number once it is on its way; the page follows it with `useTeams`. */
-export function giveWork(limit: string, asked: Asked[], step: (s: Step) => void): Promise<string> {
+/** Show the work as soon as it starts. Keep the page guard until every part stops. */
+export async function giveWork(limit: string, asked: Asked[], step: (s: Step) => void, ready: (id: string) => void): Promise<void> {
+  const page = pageOf(step);
   const id = `${Date.now()}`;
   const share = shareOf(limit, asked.length);
   const team: Team = { id, at: Date.now() / 1000, limit, over: false, parts: asked.map(({ row, task }) => ({ owner: row.owner.address, agent: row.card.id, name: row.card.name, task, state: "waiting", text: "", most: String(toUnits(share)) })) };
-  return new Promise((ready, never) => {
-    void (async () => {
-      const busy: Promise<void>[] = [];
-      for (const [i, { row, task }] of asked.entries()) {
-        try {
-          if (i) patchPart(id, i, { state: "paying" });
-          const l = await setLimit(row, share, i ? () => {} : step);
-          if (!i) {
-            // the first one is paid: from here on the work is there, whatever happens to this page
-            teams = [{ ...team, parts: team.parts.map((p, j) => (j ? p : { ...p, channel: l.channel, limitTx: l.openTx })) }, ...teams];
-            save();
-            ready(id);
-          }
-          patchPart(id, i, { state: "waiting", channel: l.channel, limitTx: l.openTx });
-          save();
-          busy.push(
-            (async () => {
-              try {
-                const free = await place(row.owner.url);
-                patchPart(id, i, { state: "working" });
-                const { text, receipt } = await askOn(row, l, task, (t) => patchPart(id, i, { text: t })).finally(free);
-                patchPart(id, i, { text, words: receipt.words, state: "settling" });
-                await settle(id, i, l.channel);
-                patchPart(id, i, { state: "done" });
-              } catch (e) {
-                patchPart(id, i, { state: "failed", error: errText(e) });
-                // what arrived is paid, and the rest comes back. If that fails too, the button stays
-                await settle(id, i, l.channel).catch(() => {});
-              }
-              save();
-            })(),
-          );
-        } catch (e) {
-          if (!i) return never(e);
-          patchPart(id, i, { state: "failed", error: errText(e) });
-        }
+  const busy: Promise<void>[] = [];
+  for (const [i, { row, task }] of asked.entries()) {
+    try {
+      if (i) patchPart(id, i, { state: "paying" });
+      page?.check();
+      const l = await setLimit(row, share, step);
+      if (!i) {
+        // the first one is paid: from here on the work is there, whatever happens to this page
+        teams = [{ ...team, parts: team.parts.map((p, j) => (j ? p : { ...p, channel: l.channel, limitTx: l.openTx })) }, ...teams];
+        save();
+        ready(id);
       }
-      await Promise.all(busy);
-      patch(id, (t) => ({ ...t, over: true }));
+      patchPart(id, i, { state: "waiting", channel: l.channel, limitTx: l.openTx });
       save();
-    })();
-  });
+      busy.push(
+        (async () => {
+          try {
+            const free = await place(row.owner.url);
+            patchPart(id, i, { state: "working" });
+            const { text, receipt } = await askOn(row, l, task, (t) => patchPart(id, i, { text: t }), page?.signal).finally(free);
+            page?.check();
+            patchPart(id, i, { text, words: receipt.words, state: "settling" });
+            await settle(id, i, l.channel);
+            patchPart(id, i, { state: "done" });
+          } catch (e) {
+            patchPart(id, i, { state: "failed", error: errText(e) });
+            // what arrived is paid, and the rest comes back. If that fails too, the button stays
+            if (!page?.signal.aborted) await settle(id, i, l.channel).catch(() => {});
+          }
+          save();
+        })(),
+      );
+    } catch (e) {
+      if (!i) throw e;
+      patchPart(id, i, { state: "failed", error: errText(e) });
+    }
+  }
+  await Promise.all(busy);
+  patch(id, (t) => ({ ...t, over: true }));
+  save();
 }
 /** For a part whose page was closed, or whose owner didn't answer. */
 export async function settleLate(id: string, i: number) {

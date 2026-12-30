@@ -88,6 +88,8 @@ const STARTS_IN = 30_000;
 
 let running: Promise<void> | null = null;
 export function refreshNodes(): Promise<void> {
+  // A disconnected visitor has learned nothing new about the owners.
+  if (typeof navigator !== "undefined" && navigator.onLine === false && state.loaded) return Promise.resolve();
   running ??= (async () => {
     const here = HERE === "off" ? null : ping(HERE);
     // your own agents don't wait for the chain
@@ -117,6 +119,7 @@ export function refreshNodes(): Promise<void> {
     }
     owners.sort((a, b) => Number(b.here) - Number(a.here) || Number(!!b.info) - Number(!!a.info));
     const starting = !me && Date.now() - startingAt < STARTS_IN;
+    if (navigator.onLine === false && state.loaded) return;
     set({ loaded: true, starting, owners: remember(owners, starting), error });
   })().finally(() => (running = null));
   return running;
@@ -138,8 +141,9 @@ export function useNodes(): Nodes {
   const busy = s.starting || s.owners.some((o) => o.info?.agents.some((a) => a.state === "getting-model") || o.info?.setup);
   useEffect(() => {
     if (!state.loaded) void refreshNodes();
+    window.addEventListener("online", refreshNodes);
     const t = setInterval(() => document.visibilityState === "visible" && void refreshNodes(), busy ? 1500 : 8000);
-    return () => clearInterval(t);
+    return () => { clearInterval(t); window.removeEventListener("online", refreshNodes); };
   }, [busy]);
   return s;
 }

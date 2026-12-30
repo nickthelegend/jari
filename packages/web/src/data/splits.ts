@@ -80,7 +80,7 @@ export async function startSplit(r: AgentRow, plan: Plan, periods: number, seats
     },
     pay: async (until) => {
       step({ id: "split", note: "Paying your part" });
-      return paying(step, () => P.split!.start(wallet(), { plan: plan.id, periods, seats, until }));
+      return paying(step, (P) => P.split!.start(wallet(), { plan: plan.id, periods, seats, until }));
     },
     show: ({ hash }) => step({ id: "split", note: "Your part is paid", ok: true, hash }),
   });
@@ -110,7 +110,7 @@ export async function onSplit(what: string, note: string, did: string, step: (s:
     ready,
     pay: async () => {
       step({ id: "split", note });
-      return paying(step, () => job(P.split!));
+      return paying(step, (P) => job(P.split!));
     },
     show: ({ hash }) => step({ id: "split", note: did, ok: true, hash }),
   });

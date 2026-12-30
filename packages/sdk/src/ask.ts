@@ -67,6 +67,8 @@ export function ask(o: {
   payer: Payer;
   /** Units signed for, each time it goes up. Save it: it is the state of the channel. */
   onSigned?: (c: Commitment) => void;
+  /** A closed browser page cannot sign or post further commitments. */
+  signal?: AbortSignal;
   onEvent?: (e: AnswerEvent) => void;
   /** How the question is sent. A program on Node 26 has to give one that uses a connection of its own, or its payments wait for the end of the answer. */
   send?: typeof fetch;
@@ -82,6 +84,8 @@ export function ask(o: {
   const base = metered?.calls ?? 0;
   const meter = new Meter();
   const cut = new AbortController();
+  o.signal?.throwIfAborted();
+  o.signal?.addEventListener("abort", () => cut.abort(), { once: true });
   let signed = metered ? commit(metered, o.info.market, base) : null;
   let job: string | null = null;
   let had: number | null = null;
@@ -95,6 +99,7 @@ export function ask(o: {
 
   /** Signs for `calls` units and sends it; while one is on its way, only the newest waits. */
   const payFor = (calls: number): Promise<void> => {
+    if (o.signal?.aborted) return Promise.resolve();
     if (!metered || calls <= signed!.calls) return posting ?? Promise.resolve();
     signed = commit(metered, o.info.market, calls);
     o.onSigned?.(signed);
@@ -102,6 +107,7 @@ export function ask(o: {
       let sent = -1;
       while (signed!.calls !== sent) {
         const c = signed!;
+        o.signal?.throwIfAborted();
         await call(`${url}/pay`, c);
         sent = c.calls;
       }

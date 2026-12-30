@@ -79,7 +79,7 @@ export async function follow(s: rpc.Server, hashes: string[], timeoutMs = 90_000
 
 /** Sends a signed transaction and follows it until the ledger answers. Throws a plain Error when the network turned it
  *  down at the door (nothing was sent), and SentError when nobody can tell. */
-export async function sendOnce(s: rpc.Server, tx: Payable, onSent?: (hash: string) => void) {
+export async function sendOnce(s: rpc.Server, tx: Payable, onSent?: (hash: string) => void, retrySend = true) {
   const hashes = hashesOf(tx);
   let sent: rpc.Api.SendTransactionResponse | undefined, unsure = false;
   // If the reply is lost, the network may still have it. The same signed transaction can only land once, so it is offered
@@ -88,6 +88,9 @@ export async function sendOnce(s: rpc.Server, tx: Payable, onSent?: (hash: strin
     try {
       sent = await s.sendTransaction(tx);
     } catch (e) {
+      // A page-bound payment must never be offered again after a connection loss.
+      // Its signed hash is already known, so only follow it.
+      if (!retrySend) return follow(s, hashes);
       if (i === 4) throw new SentError(hashes[0], said(e));
       unsure = true;
       await pause(2000);
