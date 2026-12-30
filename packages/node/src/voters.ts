@@ -10,7 +10,7 @@
  *
  *   JARI_VOTERS=5 JARI_VOTER_STAKE=2  JARI_VOTER_MODEL=claude-haiku-5-5  JARI_TEAM=1
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { COURT, JariError, Role, buyUsdc, connect, ensureFunded, fromUnits, toUnits, tokenBalance, type Jari } from "@jari/sdk";
