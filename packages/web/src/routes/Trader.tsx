@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
-import { RECORD, nextCall, skippedCall, wholeFrom, type Call } from "@jari/sdk";
+import { RECORD, nextCall, skippedCall, wholeFrom, type Call, type Luck } from "@jari/sdk";
 import { Capsule } from "../ui/Capsule";
 import { Curve, moved, signed, type Beside } from "../ui/Curve";
+import { GoodOrLucky, LuckMark, useLuck } from "../ui/Luck";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
 import { clock, day, usd, when } from "../data/format";
@@ -33,13 +34,18 @@ export function Story({ list, beside, zero }: { list: List | null; beside?: Besi
   return cut ? <p className="t-curve t-gap">Not every call can be read now</p> : <div className="t-curve t-gap" aria-busy="true" />;
 }
 
-function Record({ t, list }: { t: Trader; list: List | null }) {
+function Record({ t, list, luck }: { t: Trader; list: List | null; luck: Luck | null }) {
   const { record: r } = t;
   return (
     <section className="t-stage" aria-label="Its record">
       <div className="t-lead">
         <h2 className="t-big">{signed(r.resultPct)}</h2>
         <p>{r.tooEarly ? `after ${r.finished === 1 ? "one call" : `${r.finished} calls`}. Too early to tell.` : "every call, after costs"}</p>
+        {r.tooEarly ? null : (
+          <a href="#luck">
+            <LuckMark luck={luck} />
+          </a>
+        )}
       </div>
       <Story list={list} />
     </section>
@@ -332,6 +338,7 @@ export function TraderPage() {
   useEffect(() => void refreshSubs().catch(() => {}), []);
   const t = traders.find((x) => traderPath(x) === `/traders/${owner}/${agent}`) ?? null;
   const list = useCalls(t);
+  const luck = useLuck(t, list);
   const seat = useSeat();
   const mine = useRented(t);
   const gains = useGains(t?.ref ?? NO_REF);
@@ -376,7 +383,7 @@ export function TraderPage() {
         {row && rented ? (
           <Live key={rented} t={t} id={rented} mine={mine} next={sub ? dueAt(t, now) : g && dueAt(t, now) !== null ? nextIn(g.rental, row.card.trades!, now) : null} opening={row.card.state === "online" && (sub ? r.open.length > 0 : Boolean(g && theirs(g, r.open)))} now={now} />
         ) : null}
-        {r.finished ? <Record t={t} list={list} /> : <First t={t} now={now} />}
+        {r.finished ? <Record t={t} list={list} luck={luck} /> : <First t={t} now={now} />}
         <Figures t={t} />
       </div>
       <aside className="t-side">
@@ -387,6 +394,7 @@ export function TraderPage() {
         </div>
       </aside>
       <div className="t-rest">
+        {r.finished ? <GoodOrLucky t={t} list={list} luck={luck} /> : null}
         <Calls t={t} list={list} now={now} shown={new Set(rented ? mine.keys() : [])} />
         <Ended t={t} />
         <Check t={t} />

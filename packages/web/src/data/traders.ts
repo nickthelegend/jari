@@ -86,11 +86,13 @@ export async function readList(a: AgentRecord, url: string | null) {
   if (reading.has(k)) return;
   reading.add(k);
   try {
-    const was = state.lists[k];
+    let was = state.lists[k];
     const mine = kept(a);
     const whole = was && foldEvents(mine) === a.chain;
     // the first look is often without the server: its address comes from the registry, a moment later
     const asked = `${url} ${a.chain}`;
+    // a call can be missed without anything new on chain: nobody opened it in time, and nobody has posted that yet
+    if (whole && was.calls.filter((c) => c.state === "missed" && !c.closeTx).length !== a.unposted) set({ lists: { ...state.lists, [k]: (was = { ...was, calls: toCalls(mine, nowSecs()).reverse() }) } });
     if (whole && (!url || reasons.get(k) === asked)) return;
     const saved = url ? await savedRecord(url, a.name).catch(() => null) : null;
     // a server that is itself an event behind doesn't have the newest reason yet, and is asked again
@@ -176,7 +178,7 @@ export function useCalls(t: Trader | null): List | null {
   const s = useTraderState();
   const key = t ? refKey(t.ref) : "";
   const url = t?.row?.owner.info ? t.row.owner.url : null;
-  useEvery(15_000, () => t && readList(t.record, url), t ? `${key} ${t.record.chain} ${url}` : "");
+  useEvery(15_000, () => t && readList(t.record, url), t ? `${key} ${t.record.chain} ${t.record.unposted} ${url}` : "");
   return s.lists[key] ?? null;
 }
 

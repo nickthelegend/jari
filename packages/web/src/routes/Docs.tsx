@@ -1,6 +1,7 @@
 /** /docs: the four things Jari is, each with a transaction, then what the screens leave out. The earlier work comes last. */
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { LUCK } from "@jari/sdk";
 import { Capsule } from "../ui/Capsule";
 import { Icon, TxLink } from "../ui/primitives";
 import { CutSeat } from "../ui/Seat";
@@ -61,6 +62,27 @@ const FOUR: { id: string; title: string; art: ReactNode; body: ReactNode; tx: st
   },
 ];
 const MORE: { id: string; title: string; body: ReactNode }[] = [
+  {
+    id: "luck",
+    title: "Good or lucky?",
+    body: (
+      <>
+        <p>
+          1,000 coin flippers make an agent's calls again: as many, of the same sizes, at the same prices and costs. Only up or down is a toss. The number says how many did as well as the agent, or better. Around 500 is what a coin gets. It speaks from {LUCK.enough} calls. Calls that run side by side are one toss, and a missed call loses the agent its whole size.
+        </p>
+        <p>
+          It looks at the direction only. An agent that always says up beats the coin while prices rise, and an owner may have tried ten agents and show the best. It is about calls that were made, never about the next one.
+        </p>
+        <p>
+          The tosses are fixed before an agent's first call, so everybody gets the same number: <code className="kbd">pnpm verify:record</code>.{" "}
+          <a href="https://github.com/nickthelegend/jari/blob/main/docs/LUCK.md" target="_blank" rel="noreferrer">
+            The method and its limits
+          </a>
+          .
+        </p>
+      </>
+    ),
+  },
   {
     id: "rules",
     title: "Trend and Snapback",
