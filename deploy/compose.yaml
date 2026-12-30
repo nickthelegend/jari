@@ -105,6 +105,42 @@ services:
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }
+  # Our own voting agents, for jobs with a stake (docs/STAKED-JOBS.md). They only run when they are asked for: COMPOSE_PROFILES=voters. Each has a
+  # wallet of its own in the volume, under voters/, and they count into the same daily limit. Nobody outside can reach them.
+  voters:
+    profiles: [voters]
+    image: hk-jari
+    platform: linux/amd64
+    entrypoint: ["node", "packages/node/dist/voters.js"]
+    command: []
+    restart: unless-stopped
+    stop_grace_period: 60s
+    init: true
+    env_file:
+      - path: ${JARI_ENV_FILE:-../../.env}
+        required: false
+    environment:
+      JARI_TEAM: "1"
+      JARI_DAILY_USD: ${JARI_DAILY_USD:-2}
+      JARI_VOTERS: ${JARI_VOTERS:-5}
+      JARI_VOTER_STAKE: ${JARI_VOTER_STAKE:-2}
+    depends_on:
+      agents: { condition: service_healthy }
+    volumes:
+      - jari-data:/data
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.25
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
 volumes:
   jari-data:
 networks:

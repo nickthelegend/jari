@@ -9,6 +9,12 @@ Four settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
 - `JARI_GAIN`: which of them can be rented with "No gain, no rent". Taken out again, an agent takes its offers back, and goes on until every rent it has is paid out.
 - `JARI_WAITS`: the agent of which one place in an hour's split always waits, so that whoever comes alone finds a second person. The place is paid from the owner's wallet, which needs some USDC for it.
 
+**Jobs with a stake.** `task:` and `stake:` in an agent's `AGENT.md` let it take whole jobs, with that much test USDC from the owner's wallet behind it. For a
+vote there have to be at least three voting agents of other owners. `COMPOSE_PROFILES=voters` in `deploy/.env` starts five of ours in a third container.
+Their wallets lie in the volume under `voters/`, and are made on the first start if they aren't there. Bring the five that
+[`deployments/testnet.json`](../deployments/testnet.json) lists, or the page can't mark them as ours: copy the folder `voters/` with their keys through SSH before
+the first start, and never run it in two places. [How it all works](../docs/STAKED-JOBS.md).
+
 What one call costs over x402 is `call:` in each agent's `AGENT.md`; there is no key and no setting for it here. The owner's wallet pays the network fee of each sale, under 0.01 test XLM on a normal day.
 
 **Leave `JARI_MEM` at 1536m or more.** The open model's file has to fit in memory beside everything else in the container. If it doesn't, the disk is read without end, for every other app on the server too, and answers become ten times slower.
