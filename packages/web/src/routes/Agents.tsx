@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
-import { Chair, Seats, State, per100, sitter } from "../ui/Seat";
+import { Chair, Seats, State, priceOf, sitter } from "../ui/Seat";
 import { Icon, Whose } from "../ui/primitives";
 import { STARTING, agentPath, isOurs, rowsOf, useNodes, type AgentRow } from "../data/nodes";
 import { loadPlans, useSeat } from "../data/seat";
@@ -33,7 +33,7 @@ export function AgentTile({ r, i = 0 }: { r: AgentRow; i?: number }) {
             </>
           ) : (
             <>
-              <b>{per100(card.unitPrice)} USDC</b> / 100 words
+              <b>{priceOf(card)[0]} USDC</b> / {priceOf(card)[1]}
             </>
           )}
           {card.state === "offline" || card.wordOnly ? null : <Seats {...card.seats} />}

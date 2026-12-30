@@ -1,7 +1,7 @@
 /** The seat, and everything that hangs off it: who sits there, what it costs, what you have spent, and the receipt. */
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { m as motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { seatsLeft, type AgentCard } from "@jari/sdk";
+import { exitText, seatsLeft, type AgentCard } from "@jari/sdk";
 import { Facts } from "./Drawer";
 import { Icon, Pic, TxLink } from "./primitives";
 import { usd } from "../data/format";
@@ -78,6 +78,8 @@ export const State = ({ s, starting = false }: { s: AgentCard["state"]; starting
 
 /** Contract units per ten words, said the way a person thinks of it. */
 export const per100 = (unitPrice: string) => usd(BigInt(unitPrice) * 10n, 4);
+/** What an agent takes for its work, and for how much of it: words, or a program's time. */
+export const priceOf = (card: Pick<AgentCard, "unitPrice" | "runs">): [string, string] => (card.runs ? [usd(BigInt(card.unitPrice) * 60n, 4), "minute"] : [per100(card.unitPrice), "100 words"]);
 
 // ---------------------------------------------------------------- the message box
 export function Composer(p: {
@@ -188,18 +190,18 @@ export function Meter({ spent, deposit }: { spent: bigint; deposit: bigint }) {
 }
 
 // ---------------------------------------------------------------- the receipt under an answer
-const END: Record<string, string> = { finished: "Finished", stopped: "Stopped by you", limit: "Your limit ran out", unpaid: "A payment didn't arrive", error: "It broke off" };
-export function Receipt({ turn, limit, model }: { turn: Turn; limit?: Limit; model: string }) {
+const END: Record<string, string> = { finished: "Finished", stopped: "Stopped by you", limit: "Your limit ran out", unpaid: "A payment didn't arrive", error: "It broke off", refused: "It turned the job away", killed: "It went over the limits" };
+export function Receipt({ turn, limit, model, runs }: { turn: Turn; limit?: Limit; model: string; runs?: AgentCard["runs"] }) {
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const r = turn.receipt!;
   const plan = "sub" in r.pay;
-  const speed = r.secs > 0 && r.words > 5 ? r.words / r.secs : null;
+  const speed = !r.exit && r.secs > 0 && r.words > 5 ? r.words / r.secs : null;
   return (
     <div className="j-slip" ref={box} data-open={open ? "" : undefined}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{r.words} words</span>
+        <span>{r.exit ? `${r.exit.secs.toFixed(1)} s` : `${r.words} words`}</span>
         <b>{plan ? "On your plan" : `${usd(r.cost, 4)} USDC`}</b>
         <Icon name="chevron" size={16} />
       </button>
@@ -208,13 +210,13 @@ export function Receipt({ turn, limit, model }: { turn: Turn; limit?: Limit; mod
           <motion.div className="j-slip-in" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? undefined : { height: 0, opacity: 0 }} onAnimationComplete={() => open && box.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
             <Facts
               rows={[
-                ["Ended", END[r.ending]],
+                ["Ended", r.exit ? exitText(r.exit) : END[r.ending]],
                 ["Model", model],
                 ...(speed ? ([["Speed", `${speed < 10 ? speed.toFixed(1) : Math.round(speed)} words a second`]] as [string, ReactNode][]) : []),
                 ...(plan
                   ? ([["Seat", `Subscription ${(r.pay as { sub: string }).sub}`]] as [string, ReactNode][])
                   : ([
-                      ["Price", `${usd(BigInt(limit?.unitPrice ?? 0) * 10n, 4)} USDC per 100 words`],
+                      ["Price", `${priceOf({ unitPrice: limit?.unitPrice ?? "0", runs }).join(" USDC per ")}`],
                       ["You signed", `${usd(r.total, 4)} USDC so far`],
                       ...(limit?.openTx ? [["Limit set", <TxLink key="o" hash={limit.openTx} />]] : []),
                       ...(limit?.closed

@@ -1,7 +1,7 @@
 /** The owner's side: who sits in the seats, what is being written now, what the sandbox refused, and what it paid. Everything here is read from your computer, by your computer. */
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { call, type AgentCard, type DeskView } from "@jari/sdk";
+import { call, exitText, type AgentCard, type DeskView } from "@jari/sdk";
 import { Chair, Seats, State, sitter } from "../ui/Seat";
 import { Copy, Icon, TxLink } from "../ui/primitives";
 import { ago, short, usd } from "../data/format";
@@ -166,7 +166,7 @@ export function Mine() {
                 <span>{when(j.at)}</span>
               </h3>
               <p>
-                {j.words} words, {"sub" in j.pay ? "from a seat" : `${usd(j.cost, 4)} USDC`}
+                {j.exit ? exitText(j.exit) : `${j.words} words`}, {"sub" in j.pay ? "from a seat" : `${usd(j.cost, 4)} USDC`}
               </p>
               {j.denied?.map((d, i) => (
                 <p key={i} className="j-refused">

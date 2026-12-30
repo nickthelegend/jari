@@ -5,7 +5,7 @@ import { AnimatePresence, m as motion } from "motion/react";
 import { Chair, Composer, Meter, Pick, Receipt, sitter } from "../ui/Seat";
 import { Edits } from "../ui/Edits";
 import { Past } from "../ui/Past";
-import { Said } from "../ui/Said";
+import { Output, Said } from "../ui/Said";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { clock, usd } from "../data/format";
 import { errText } from "../data/chain";
@@ -30,7 +30,7 @@ function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
       ) : null}
       {t.state === "waiting" && !t.steps.some((s) => s.ok === undefined) ? <p className="j-wait">{t.ahead ? `${t.ahead} in front of you` : "Reading"}</p> : null}
       <div aria-live={writing ? "off" : "polite"} data-writing={writing ? "" : undefined}>
-        {t.parts?.length ? <Edits chat={chatKey(r)} turn={t} /> : t.text ? <Said text={t.text} /> : null}
+        {t.parts?.length ? <Edits chat={chatKey(r)} turn={t} /> : t.text ? r.card.runs ? <Output text={t.text} /> : <Said text={t.text} /> : null}
       </div>
       {t.error ? (
         <p className="j-warn" role="alert">
@@ -38,8 +38,8 @@ function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
         </p>
       ) : null}
       {t.error?.code === "dear" ? <Past r={r} /> : null}
-      {t.receipt && !t.receipt.words ? <p className="j-fine">Stopped before the first word. Nothing to pay.</p> : null}
-      {t.receipt && t.receipt.words ? <Receipt turn={t} limit={limit} model={r.card.model.name} /> : null}
+      {t.receipt && !t.receipt.words && !t.receipt.units && !t.receipt.exit ? <p className="j-fine">Stopped before the first {r.card.runs ? "second" : "word"}. Nothing to pay.</p> : null}
+      {t.receipt && (t.receipt.words || t.receipt.units || t.receipt.exit) ? <Receipt turn={t} limit={limit} model={r.card.model.name} runs={r.card.runs} /> : null}
     </li>
   );
 }

@@ -401,6 +401,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
       agent: r.card.id,
       text,
       payer,
+      bySecond: Boolean(r.card.runs),
       onSigned: (c: Commitment) => {
         patchLimit(c.channel, { calls: c.calls });
         patchTurn(key, id, { cost: String(BigInt(c.calls - base) * BigInt(r.card.unitPrice)) });
@@ -408,6 +409,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
       onEvent: (e) => {
         if (e.type === "start") patchTurn(key, id, { ahead: e.ahead });
         if (e.type === "tool") step({ id: e.id, note: e.denied ? `${e.note}: ${e.denied.replace(/^.*?: (?=[A-Z][^:]*$)/, "")}` : e.note, ok: e.ok, ms: e.ms });
+        if (e.type === "second") patchTurn(key, id, (t) => ({ state: t.state === "stopping" ? "stopping" : "writing" }));
         if (e.type === "part") patchTurn(key, id, (t) => ({ state: "writing", total: e.total, parts: [...(t.parts ?? []), { source: e.source, sep: e.sep, fixed: "" }] }));
         if (e.type === "text")
           patchTurn(key, id, (t) => ({
