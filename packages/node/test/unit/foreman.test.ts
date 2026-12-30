@@ -125,7 +125,7 @@ describe("the Foreman", () => {
     expect(f.trees[0]).toMatchObject({ id: "cd".repeat(16), state: "stopped", paid_usdc: "0.01", hires: [{ state: "stopped", paid_usdc: "0.01" }] });
   });
   it("keeps the last goals for everybody, without a word of what they were about", async () => {
-    const file = readFileSync(join(dir, "foreman/trees.json"), "utf8");
+    const file = readFileSync(join(dir, "hirer/foreman/trees.json"), "utf8");
     expect(JSON.parse(file)).toHaveLength(2);
     expect(file).not.toMatch(/part 1|secret|My goal|Done|Half/);
   });
