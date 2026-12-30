@@ -13,6 +13,7 @@ import { LIMITS, askAgent, cancelSeat, getModel, left, limitOp, loadPlans, nextS
 import { PART, splitPath } from "../data/splits";
 import { outOfReach, useReach } from "../data/reach";
 import { coverOf, recordRef, useStake } from "../data/bond";
+import { takesJobs } from "../data/court";
 import { Doing, Progress, Slow, Wrong, useRun } from "../ui/Run";
 import { SplitCard } from "../ui/SplitCard";
 
@@ -340,6 +341,11 @@ export function AgentPage() {
         ) : (
           <GetModel r={r} />
         )}
+        {takesJobs(r) ? (
+          <Link to={`/work?agent=${owner}/${agent}`} className="btn btn-outline">
+            Hire for a whole job
+          </Link>
+        ) : null}
         <Ratings r={r} />
         <Link to="/agents" className="j-quiet j-backlink">
           <Icon name="arrow" size={18} /> All agents

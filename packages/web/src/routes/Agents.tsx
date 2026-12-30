@@ -8,7 +8,7 @@ import { signed } from "../ui/Curve";
 import { Icon, Whose } from "../ui/primitives";
 import { recordFor, useRankings, type Ranked } from "../data/books";
 import { takesJobs } from "../data/court";
-import { short, usd } from "../data/format";
+import { day, short, usd } from "../data/format";
 import { STARTING, everyRow, useNodes, type AgentRow } from "../data/nodes";
 import { agentsFor, rowPath, useSettled } from "../data/search";
 import { loadPlans, useSeat } from "../data/seat";
@@ -32,7 +32,7 @@ export function Said({ r, record, trader }: { r: AgentRow; record?: Ranked; trad
     return (
       <span className="ag-said">
         <b>{t?.finished ? signed(t.resultPct) : "New"}</b>
-        {t?.finished ? `${t.missed} missed` : "no calls yet"}
+        {t?.finished ? `since ${day(t.firstAt!)}, ${t.missed} missed` : "no calls yet"}
       </span>
     );
   }

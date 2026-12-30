@@ -255,6 +255,7 @@ body:has(.rk) .nav::before { display: none; }
 .rk tbody th .chair { flex: none; width: 70px; height: 70px; }
 .rk tbody th b { display: block; font-size: 20px; font-weight: 640; letter-spacing: -0.03em; line-height: 1.2; }
 .rk tbody th a:hover b { text-decoration: underline 2px; text-underline-offset: 5px; }
+.rk-odd { display: block; margin-top: 4px; font-size: 14px; color: var(--ink-2); }
 .rk-share b { font-size: 26px; font-weight: 640; letter-spacing: -0.045em; }
 .rk-days { display: inline-grid; grid-template-columns: repeat(14, 6px); align-items: end; gap: 3px; width: 123px; height: 34px; vertical-align: middle; }
 .rk-days i { height: 2px; border-radius: 2px; background: #3d3d3d; }
@@ -285,6 +286,9 @@ body:has(.rk) .nav::before { display: none; }
 }
 @media (max-width: 767px) {
   .j-tabs { grid-template-columns: repeat(5, auto); }
+  /* what passes under the tabs fades out before it reaches them, so no line is ever half covered; and what is jumped to stops above them */
+  html:has(.j-tabs):not(:has(.j-chat))::after { content: ""; position: fixed; z-index: 39; left: 0; right: 0; bottom: 0; height: calc(112px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, var(--ground) calc(56px + env(safe-area-inset-bottom)), transparent); pointer-events: none; }
+  html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .j-tabs .nav-link { padding: 0 2px; font-size: 15px; }
   .ln-copy { padding-left: 16px; gap: 10px; }
   .ln-copy > span > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -292,12 +296,13 @@ body:has(.rk) .nav::before { display: none; }
   .ln-copy[data-big] { min-height: 64px; padding: 6px 6px 6px 18px; }
   .ln-copy[data-big] code { font-size: 15px; line-height: 1.4; }
   .ln-copy[data-big] > span { padding: 0 17px; }
-  .fp-hero { padding-top: 24px; }
-  .fp-you { width: clamp(120px, 21svh, 190px); }
+  .fp-hero { padding-top: 16px; }
+  .fp-give { margin: 16px 0 10px; }
+  .fp-you { width: clamp(104px, 15.5svh, 170px); }
   .fp-find { min-height: 62px; padding-left: 20px; }
   .fp-find button { width: 48px; height: 48px; }
   .fp-grid { gap: 10px; }
-  .fp-cell { display: flex; flex-direction: column; align-items: flex-start; height: 218px; padding: 12px 14px 14px; border-radius: 22px; }
+  .fp-cell { display: flex; flex-direction: column; align-items: flex-start; height: clamp(160px, 22svh, 200px); padding: 10px 14px 12px; border-radius: 22px; }
   .fp-cell .chair { align-self: center; flex: 1; min-height: 0; width: 100%; height: auto; margin-bottom: 6px; }
   .fp-cell b { font-size: 18px; }
   .fp-cell > span:not(.fp-x) { display: none; }

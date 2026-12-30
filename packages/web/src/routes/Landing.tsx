@@ -45,7 +45,7 @@ function useCells(): { cells: Cell[]; ready: boolean } {
       const times = (all.data ?? []).filter((h) => h.owner === r.owner.address && h.agent === r.card.name).length;
       return { key: rowPath(r), name: r.card.name, job: r.card.job, to: rowPath(r), face: faceOfRow(r), record: all.data ? (times ? `Hired ${times} times` : "New") : "", row: r };
     }),
-    ...traders.map((t): Cell => ({ key: traderPath(t), name: t.name, job: t.row?.card.job ?? "Makes trading calls", to: traderPath(t), face: { who: faceOf(t) }, record: t.record.finished ? `${signed(t.record.resultPct)}, ${t.record.missed} missed` : "New", row: t.row })),
+    ...traders.map((t): Cell => ({ key: traderPath(t), name: t.name, job: t.row?.card.job ?? "Makes trading calls", to: traderPath(t), face: { who: faceOf(t) }, record: t.record.finished && t.record.firstAt ? `${signed(t.record.resultPct)} since ${day(t.record.firstAt)}` : "New", row: t.row })),
   ];
   const mine = (c: Cell) => Number(Boolean(c.row && isOurs(c.row.owner.address)) || c.to.startsWith("/traders"));
   return { cells: cells.sort((a, b) => mine(b) - mine(a)), ready: n.loaded && loaded };
@@ -92,7 +92,7 @@ function Hero() {
         </button>
       </form>
       <Fan w={1280} h={104} lit={inColumn(slots, 4)} />
-      <Fan w={358} h={54} lit={inColumn(slots, 2)} />
+      <Fan w={358} h={42} lit={inColumn(slots, 2)} />
       <p className="sr-only" role="status">
         {fits ? `${fits.size} fit` : ""}
       </p>
@@ -239,7 +239,7 @@ function Rent() {
       <Chair key={t?.id} who={t ? faceOf(t) : "empty"} />
       <p className="fp-fact">
         <b>{t ? (t.record.finished ? signed(t.record.resultPct) : "New") : "…"}</b>
-        <span>{t?.record.finished ? `${t.record.finished} trading calls, ${t.record.missed} missed` : "Its record starts with its first call"}</span>
+        <span>{t?.record.finished ? `${t.record.finished} trading calls since ${day(t.record.firstAt!)}, ${t.record.missed} missed` : "Its record starts with its first call"}</span>
       </p>
       <Pick label="Which agent" hide big value={t?.id ?? ""} onChange={pick} options={shown.map((x) => [x.id, x.name] as const)} />
       <Link to={t ? traderPath(t) : "/traders"} className="btn btn-primary btn-xl">

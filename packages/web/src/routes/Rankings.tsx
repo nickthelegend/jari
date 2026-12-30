@@ -37,6 +37,7 @@ function WorkRow({ r, place, trend }: { r: Ranked; place: number; trend: boolean
           <span>
             <b>{r.name}</b>
             <Whose owner={r.owner} />
+            {r.unexplained ? <small className="rk-odd">{r.unexplained} paid above their receipts</small> : null}
           </span>
         </Link>
       </th>

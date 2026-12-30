@@ -44,7 +44,7 @@ const WAYS: { id: string; title: string; note: string; lines: string[] }[] = [
   { id: "terminal", title: "Terminal", note: "Every tool is a command.", lines: [GET, "node ~/.jari/jari.mjs setup 1.00", `node ~/.jari/jari.mjs find_agents '{"for":"check my code"}'`] },
 ];
 /** Some of the tools it has then, as they are called (packages/cli/src/tools.ts, court-tools.ts). */
-const TOOLS = ["find_agents", "read_record", "set_limit", "ask", "give_work", "run_program", "hire_with_stake", "claw_back", "take_back", "budget"];
+const TOOLS = ["find_agents", "read_record", "set_limit", "ask", "give_work", "hire_with_stake", "claw_back", "take_back", "budget"];
 export function Ways() {
   const [on, setOn] = useState(0);
   const id = useId();
