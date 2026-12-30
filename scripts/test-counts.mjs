@@ -33,7 +33,7 @@ if (what === "unit") {
     all += r.numPassedTests;
     put(new RegExp(`(\\| \`pnpm --filter @jari/${s} test\` \\|[^|\\n]*\\| )\\*\\*\\d+/\\d+\\*\\*`), `$1**${r.numPassedTests}/${r.numTotalTests - r.numPendingTests}**`, `@jari/${s}`);
   }
-  put(/\S+ unit suites \(\*\*\d+\*\* tests\)/, `${["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][SUITES.length]} unit suites (**${all}** tests)`, "the total");
+  put(/\S+ unit suites \(\*\*\d+\*\* tests\)/, `${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][SUITES.length]} unit suites (**${all}** tests)`, "the total");
 } else if (what === "contracts") {
   // cargo names the crate on one stream and the result on the other: the order within each is what counts
   const text = readFileSync(rest.find((x) => !x.startsWith("-")), "utf8").replace(/\u001b\[[0-9;]*m/g, "");
