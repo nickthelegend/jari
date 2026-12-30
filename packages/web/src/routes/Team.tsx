@@ -184,6 +184,10 @@ export function Team() {
   const [adding, add] = useState(false);
   const [limit, setLimit] = useState<(typeof TEAM_LIMITS)[number]>("0.25");
   const [look, setLook] = useState<string | null>(null);
+  // whoever works sits at the top of the page, and the button that started them was at its end
+  useEffect(() => {
+    if (look) window.scrollTo(0, 0);
+  }, [look]);
   const seat = (row: AgentRow): Seat => ({ key: next.current++, row, task: "" });
   // two of them sit there already, so that the page starts as a team
   useEffect(() => {
