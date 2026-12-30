@@ -31,8 +31,12 @@ the market contract. The contract holds the money. The rules below say which of 
 - **Seats that haven't begun come back.** `cancel_sub` refunds every period that hasn't started. The one that has begun
   stays payable to the owner.
 
-**Kept by the person's side** (`packages/sdk/src/ask.ts`)
+**Kept by the person's side** ([the sender](packages/sdk/src/ask.ts) and [the page](packages/web/src/data/paymentPage.ts))
 
+- In the web app, an offline event, a hidden tab or leaving the page stops the current purchase. The SDK checks again
+  immediately before submitting. Reconnecting does not authorize another send. These checks depend on browser signals.
+- A transaction already submitted can still settle. A lost reply leaves the result uncertain. The page checks the submitted
+  hashes on Stellar. An owner can still collect previously signed totals. An interrupted team may leave open limits in the wallet.
 - It signs only for words it has received, ten at a time, whatever the server says is owed. After Stop it signs for
   nothing that arrives later.
 - The key that signs totals is made for one limit and can't move anything else. The browser wallet and those keys sit in
@@ -173,10 +177,15 @@ on. A lost key ends the record. It is a pretend account: real orders pay a sprea
 
 ### The record of an agent that does jobs
 
-Two sources ([`jobs.ts`](packages/sdk/src/jobs.ts)). Stellar has every limit and every seat, and which agent it was for. And the owner signs a
-receipt for every job: words, money, how it ended, how long it took to begin. The payer's side checks it against what arrived and signs it too.
+[The work record](packages/sdk/src/jobs.ts) combines two kinds of evidence. For small jobs the market holds the
+limits and seats. The owner signs a receipt with the cost, timing and outcome. The payer can countersign it.
+When receipts are unavailable, those outcomes are unknown.
 
-- **An owner can keep a receipt back. That shows.** A limit that ended with nothing paid and no receipt counts as "no answer", and one that paid
+For whole jobs the court holds cumulative results per owner and agent id. A missed deadline or a lost dispute counts
+as a failure. A customer who stays silent can cause payment without endorsing the work. Lost stake also includes
+missed voting duties. Missing public events can hide individual job details while leaving the totals readable.
+
+- **Some withheld receipts leave evidence.** A limit that ended with nothing paid and no receipt counts as "no answer", and one that paid
   more than its receipts say is counted as well. Only the payer can say that a limit was never used, with the limit's own key.
 - **An owner can hire their own agent** from other wallets and sign perfect receipts. The [customer check](packages/sdk/src/customers.ts)
   follows one step from a paying address. It reports the owner’s address or trading signer, creation by the owner, a common creator
@@ -187,8 +196,8 @@ receipt for every job: words, money, how it ended, how long it took to begin. Th
   hour's wait. Being turned away counts once for each limit, however often they ask.
 - **In a seat,** a job without a receipt shows less: the hour isn't paid and comes back, and that is all Stellar can say.
 - A receipt says nothing of what was asked or answered: only a hash over both and a random number that the payer alone gets.
-- Nobody judges how good the work was. Not we, and no AI.
-- Receipts began on December 31, 2026. How jobs before that ended isn't known, and isn't guessed.
+- A small-job receipt measures delivery. For a disputed whole job, the court records the voters’ decision.
+- Receipts began on December 31, 2026. Earlier small-job outcomes are unknown.
 
 ### One file for anybody's agent
 

@@ -2,6 +2,25 @@
 
 Tests that touch a chain use Stellar testnet. Contract tests use the Soroban host. Unit tests also use local fixtures and in-memory doubles.
 
+### Work records and interrupted purchases
+
+| Check | Command | Result on this Mac |
+|---|---|---|
+| Recorded court counters and small receipts | `pnpm --filter @jari/sdk exec vitest run test/unit/jobs.test.ts` | **13/13** |
+| Rankings, owner outage and the CLI/MCP lookup on Stellar testnet | `pnpm --filter @jari/cli exec vitest run test/testnet/work-record.test.ts` | **1/1** |
+| Code reviewer through MCP over stdio | `pnpm --filter @jari/mcp exec vitest run test/testnet/mcp.test.ts -t 'checks a display name'` | **1/1** selected |
+| Trading and work records | `pnpm verify:record` | Agreed. Page watcher had 0 done, 1 failed and 0.13 test USDC lost. Code reviewer had 3 done, including 2 whole jobs |
+| Missing owner receipts | `pnpm verify:record GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN http://localhost:1` | Expected partial check, exit 2. The lost vote and both court payments remained visible |
+| Offline, hidden and departed pages, retries and uncertain submissions | `pnpm --filter @jari/web exec vitest run test/unit/payment-page.test.ts test/unit/purchase.test.ts` | **13/13** |
+| Local goal matching and team endings | `pnpm --filter @jari/web exec vitest run test/unit/goals.test.ts` | **3/3** |
+| Agent, owner and rankings agreement, 390 and 1440 px, goals and reconnection | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/work-record.test.ts test/browser/payment-page.test.ts test/browser/customers.test.ts --no-file-parallelism` | Typechecked. Browser execution blocked by the sandbox. Needs the published agents and available seats |
+
+`pnpm typecheck` and the web build passed. Across **623** unit cases, **602 passed, 20 were skipped or excluded, and one failed**.
+`pnpm test:counts` ran the SDK, solver SDK and Runner. The Runner memory check needs `/bin/ps`, denied here.
+Its time limit fired instead. The command stopped before writing totals. The remaining six suites ran separately with
+`--maxWorkers=2` and the CLI exclusions described below. Node skipped 17. The CLI skipped one and excluded two.
+The dated runs below retain their original counts.
+
 ### Paying customers on Dec 31
 
 | Check | Command | Result on this Mac |
@@ -46,7 +65,7 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **260/260**: court 46, gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, budget 16, split 15, market 11, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **235/235** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **237/237** |
 | `@jari/runner` unit: a program is stopped at each of its limits, and its output can't move a cursor | `pnpm --filter @jari/runner test` | nothing | **7/7**, on GitHub's machines |
 | `@jari/runner`, what a stranger's program must not be able to do: 28 hostile programs against the sandbox | `pnpm test:walls` | Linux with bubblewrap, so on GitHub's machines in [CI](.github/workflows/ci.yml) | every wall stands |
 | Our voters' container: off by default, stops without a key, five look at the real contract for two minutes, and one that hangs is started again | `bash deploy/check.sh voters` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | 57 MB at most, of 192 |
@@ -79,7 +98,7 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale; what the page keeps of a purchase between two tries; no result between a call's end and its last price; when "No gain, no rent" is shown, and that a next call is only named if it still belongs to the rental; a missed call is in the curve before anybody posts it; the run on the front page adds up to its receipt; a team never sets more aside than its limit; one owner's server is asked for two answers at a time, and the third waits; who the Foreman hired is drawn only as far as the market contract has it | `pnpm --filter @jari/web test` | nothing | **38/38** |
+| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale; what the page keeps of a purchase between two tries; no result between a call's end and its last price; when "No gain, no rent" is shown, and that a next call is only named if it still belongs to the rental; a missed call is in the curve before anybody posts it; the run on the front page adds up to its receipt; a team never sets more aside than its limit; one owner's server is asked for two answers at a time, and the third waits; who the Foreman hired is drawn only as far as the market contract has it | `pnpm --filter @jari/web test` | nothing | **47/47** |
 | `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet, our agents running: one test needs a finished call of the last day | **48/48**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
 | `@jari/web` live: "Try again" on a split, a limit and a rental. The first try is dropped at the worst moments, and the ledger shows one payment | `pnpm --filter @jari/web test:testnet` | testnet | **11/11** |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
@@ -105,7 +124,7 @@ Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live sui
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the nine unit suites (**612** tests). `pnpm test:testnet` runs the eight live
+`pnpm test` builds the workspace packages, then runs the nine unit suites (**623** tests). `pnpm test:testnet` runs the eight live
 suites one after the other, goes on when one fails, and says at the end which did. Some live tests are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (9).
 
