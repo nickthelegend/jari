@@ -903,18 +903,18 @@ fn a_vote_only_delays_what_the_owner_asked_for() {
         w.join(a, "voter");
     }
     let (v, name) = (w.v[0].clone(), w.s("voter"));
-    w.at(drand_at(0).0 - DAY - 1_000);
+    w.at(drand_at(80).0 - DAY - 1_000);
     w.c.leave(&v, &name, &U);
-    w.at(drand_at(0).0 - 1_000);
+    w.at(drand_at(80).0 - 1_000);
     let ids = [0, 1].map(|i| w.try_hire(i, MAX_PRICE).unwrap());
     for id in &ids {
         w.c.take(id);
         w.deliver(id);
     }
-    w.at(drand_at(0).0);
+    w.at(drand_at(80).0);
     ids.each_ref().map(|id| w.c.claw_back(id));
     w.at(w.now() + 30);
-    ids.each_ref().map(|id| w.draw(id, 0));
+    ids.each_ref().map(|id| w.draw(id, 80));
     // its day is over, and both cases need all it has. A stranger who presses now takes nothing away from it
     assert_eq!((w.agent(&v, "voter").held, w.c.withdraw(&v, &name)), (2 * U, 0));
     assert_eq!((w.agent(&v, "voter").leaving, w.has(&v)), (U, 0));
@@ -1236,7 +1236,7 @@ fn told(w: &W) -> StdVec<(Text, StdVec<ScVal>, StdVec<ScVal>)> {
             ScVal::Symbol(s) => s.to_utf8_string_lossy(),
             _ => panic!("{v:?}"),
         };
-        assert_eq!((word(&b.topics[0]).as_str(), b.topics.len()), ("court", if word(&b.topics[1]) == "stake" { 3 } else { 4 }));
+        assert_eq!((word(&b.topics[0]).as_str(), b.topics.len()), ("court", if ["stake", "owed", "collect"].contains(&word(&b.topics[1]).as_str()) { 3 } else { 4 }));
         (word(&b.topics[1]), b.topics[2..].to_vec(), list(&b.data))
     };
     all.events().iter().map(read).collect()
