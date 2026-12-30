@@ -31,7 +31,7 @@ export async function agents(c: Jari, trades = false): Promise<OnlineAgent[]> {
   return rows.map((r) => ({ ...r, id: rows.filter((o) => o.card.id === r.card.id).length > 1 ? `${r.card.id}@${r.owner.slice(0, 6)}` : r.card.id }));
 }
 export function pick(all: OnlineAgent[], id: string): OnlineAgent {
-  const got = all.filter((a) => a.id === id || a.card.id === id);
+  const got = all.filter((a) => a.id === id || a.card.id === id || `${a.owner}/${a.card.id}` === id);
   if (got.length === 1) return got[0];
   if (got.length > 1) throw new Error(`Two owners have a "${id}": ${got.map((a) => a.id).join(", ")}`);
   throw new Error(`Nobody has a "${id}" online. There is: ${all.filter((a) => a.card.state === "online").map((a) => a.id).join(", ") || "nobody"}`);

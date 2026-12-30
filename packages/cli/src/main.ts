@@ -17,7 +17,7 @@ import { parseArgs } from "node:util";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { TESTNET, connect, fromUnits, seatsLeft, tokenBalance, type AgentCard } from "@jari/sdk";
-import { Claude, Home, LocalModel, Proofreader, REPO, Spend, Weights, deployment, findAgents, jobBox, localDir, makeAgent, occupy, ownerKey, pack, readPointedKey, runInBox, sealedCalls, sealedLine, unpack } from "@jari/node";
+import { Claude, Home, LocalModel, Proofreader, REPO, Spend, Weights, deployment, findAgents, jobBox, localDir, makeAgent, occupy, ownerKey, pack, readPointedKey, runInBox, sealedCalls, sealedLine, soldCalls, unpack } from "@jari/node";
 import { modelCheck, sandboxCheck, walletCheck } from "./checks.js";
 import { Buyer, type Step } from "./buyer.js";
 import { install } from "./connect.js";
@@ -202,7 +202,7 @@ async function main() {
       const show = (o: unknown) => console.log(JSON.stringify(o, null, 2));
       if (v.json) return show(await (positionals[0] ? record(c, positionals[0]) : records(c)));
       if (!positionals[0]) {
-        for (const r of await records(c)) line(`${bold(r.agent)}  ${dim(`${r.job}. ${r.calls} calls${"result_percent" in r ? `, ${r.result_percent}%` : ""}${"usdc_per_call" in r ? `, ${r.usdc_per_call} USDC for one call` : ""}`)}`);
+        for (const r of await records(c)) line(`${bold(r.agent)}  ${dim(`${r.job.replace(/\.$/, "")}. ${r.calls} calls${"result_percent" in r ? `, ${r.result_percent}%` : ""}${"usdc_per_call" in r ? `, ${r.usdc_per_call} USDC for one call` : ""}`)}`);
         return;
       }
       const r = await record(c, positionals[0]);
@@ -243,7 +243,8 @@ async function main() {
       const seats = subs.filter((s) => s.provider === me).reduce((sum, s) => sum + s.pricePerPeriod * BigInt(Object.keys(s.claimed).length), 0n);
       const channels = (await c.market.channels(Array.from({ length: Number(n) }, (_, i) => i))).filter((ch) => ch.payee === me);
       const words = channels.reduce((sum, ch) => sum + ch.settled, 0n);
-      line(`${bold(`${fromUnits(seats + words)} USDC`)}  ${dim(`${fromUnits(seats)} from seats, ${fromUnits(words)} by the word`)}`);
+      const single = soldCalls().reduce((sum, s) => sum + BigInt(s.amount), 0n);
+      line(`${bold(`${fromUnits(seats + words + single)} USDC`)}  ${dim(`${fromUnits(seats)} from seats, ${fromUnits(words)} by the word, ${fromUnits(single)} for single calls`)}`);
       line(dim(`${short(me)} holds ${fromUnits(await tokenBalance(c.chain, TESTNET.usdc.sac, me).catch(() => 0n))} USDC`));
       return;
     }

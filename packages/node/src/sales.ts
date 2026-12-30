@@ -85,8 +85,12 @@ const REASONS: Record<string, string> = {
   unexpected_verify_error: "Stellar can't be read now. Try again in a minute.",
 };
 
+const file = () => resolve(localDir(), "node/sales.json");
+/** The payments that stayed with this folder's owner. They are ordinary payments on Stellar, so only this book says what for, and only of the last 2,000. */
+export const soldCalls = () => (readJson<Sale[]>(file()) ?? []).filter((s) => s.state === "paid");
+
 export class Sales {
-  private readonly file = resolve(localDir(), "node/sales.json");
+  private readonly file = file();
   private readonly book: Sale[];
   /** Sales that this very process is working on. */
   private readonly busy = new Set<Sale>();
