@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { readCustomers, type CustomerAgent, type CustomerLink, type CustomerReport } from "@jari/sdk";
 import { books } from "../data/books";
 import { P, useChain } from "../data/chain";
@@ -25,39 +24,65 @@ function summary(r: CustomerReport) {
   return count + links + ours;
 }
 
-/** Rankings don't start a read until the visitor opens this row. The agent page
- * starts immediately. Both reuse the market books and the same cached report. */
-export function Customers({ agent, row = false }: { agent: CustomerAgent; row?: boolean }) {
-  const [opened, setOpened] = useState(!row);
-  const key = JSON.stringify([agent.owner, agent.id, agent.name, agent.trading?.n]);
-  const { data, status } = useChain(opened ? "customers:" + key : null, () => readCustomers(P, { ...agent, books: books() }));
-  const label = !opened ? "Check customers" : data ? summary(data) : status === "loading" ? "Checking customers…" : "Customers · Not checked";
+function Details({ data }: { data: CustomerReport }) {
+  return (
+    <>
+      <div className="j-facts">
+        {data.biggest_share_pct !== null ? <p>Largest customer paid {data.biggest_share_pct}%.</p> : null}
+        {!data.complete ? <p>Not checked. Some history is missing.</p> : null}
+        <p>Payments naming this agent count.</p>
+        {data.details.length ? <p>Each paying address counts once.</p> : null}
+      </div>
+      <ul>
+        {[...data.details].sort((a, b) => Number(b.paid_usdc) - Number(a.paid_usdc)).map((d) => (
+          <li key={d.address}>
+            <a className="mono" href={addrUrl(d.address)} target="_blank" rel="noreferrer" title={d.address}>{short(d.address, 6, 5)}</a>
+            {" "}{d.paid_usdc} USDC
+            {d.evidence.map((e) => (
+              <div key={e.kind}>{reason[e.kind]} {e.transactions.map((tx) => <TxLink key={tx} hash={tx} />)}</div>
+            ))}
+            {!d.complete ? <div>Not checked</div> : !d.evidence.length ? <div>No link found</div> : null}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+const useReport = (agent: CustomerAgent) => {
+  const { data, status } = useChain("customers:" + JSON.stringify([agent.owner, agent.id, agent.name, agent.trading?.n]), () => readCustomers(P, { ...agent, books: books() }));
+  return { data, label: data ? summary(data) : status === "loading" ? "Checking customers…" : "Customers · Not checked" };
+};
+
+/** On an agent's page: read at once. */
+export function Customers({ agent }: { agent: CustomerAgent }) {
+  const { data, label } = useReport(agent);
   return (
     <div className="j-customers">
-      <details onToggle={(e) => e.currentTarget.open && setOpened(true)}>
+      <details>
         <summary aria-live="polite">{label}</summary>
-        {data ? (
-          <>
-            {data.biggest_share_pct !== null ? <p>Largest customer paid {data.biggest_share_pct}%.</p> : null}
-            {!data.complete ? <p>Not checked. Some history is missing.</p> : null}
-            <p>Payments naming this agent count.</p>
-            {data.details.length ? <p>Each paying address counts once.</p> : null}
-            <ul>
-              {data.details.map((d) => (
-                <li key={d.address}>
-                  <a className="mono" href={addrUrl(d.address)} target="_blank" rel="noreferrer" title={d.address}>{short(d.address, 6, 5)}</a>
-                  {" "}{d.paid_usdc} USDC
-                  {d.evidence.map((e) => (
-                    <div key={e.kind}>{reason[e.kind]} {e.transactions.map((tx) => <TxLink key={tx} hash={tx} />)}</div>
-                  ))}
-                  {!d.complete ? <div>Not checked</div> : !d.evidence.length ? <div>No link found</div> : null}
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
+        {data ? <Details data={data} /> : null}
       </details>
-      {!row ? <p>{caution}</p> : null}
+      <p>{caution}</p>
     </div>
   );
 }
+
+/** In the rankings: a row of its own under the agent's. Nothing is read before a visitor opens it; both places share one cached report. */
+export function CustomerRow({ agent }: { agent: CustomerAgent }) {
+  const { data, label } = useReport(agent);
+  return (
+    <tr className="rk-more">
+      <td colSpan={99}>
+        <div className="j-customers">
+          <b role="status">{label}</b>
+          {data ? <Details data={data} /> : null}
+        </div>
+      </td>
+    </tr>
+  );
+}
+export const CustomerButton = ({ name, open, set }: { name: string; open: boolean; set: (open: boolean) => void }) => (
+  <button type="button" className="rk-check" aria-expanded={open} onClick={() => set(!open)}>
+    {open ? "Hide" : "Check"} customers<span className="sr-only"> of {name}</span>
+  </button>
+);

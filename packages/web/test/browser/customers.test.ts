@@ -23,17 +23,21 @@ it("opens customer evidence on demand without changing rank, then checks the sam
       if (new URL(r.url()).pathname === `/accounts/${agent.owner}/payments`) calls.push(r.url());
     });
     await page.goto(`http://localhost:${port}/rankings`);
-    const check = row.getByText("Check customers", { exact: true });
+    const check = row.getByRole("button", { name: /^Check customers/ });
+    const more = page.locator("tr.rk-more");
     await check.waitFor();
     const before = await order();
     expect(calls).toHaveLength(0);
+    const tall = (await row.boundingBox())!.height;
     await check.click();
     const expected = await readCustomers(connect(D), agent);
     expect(expected.customers).toBeGreaterThan(0);
     const proof = expected.details.flatMap((d) => d.evidence).find((e) => e.kind === "ours")!;
     const evidence = `.j-customers a[href="${txUrl(proof.transactions[0])}"]`;
-    await row.locator(evidence).waitFor();
-    await row.getByText(`Largest customer paid ${expected.biggest_share_pct}%.`).waitFor();
+    await more.locator(evidence).waitFor();
+    // The agent's own numbers stay where they were, right above.
+    expect(Math.abs((await row.boundingBox())!.height - tall)).toBeLessThan(2);
+    await more.getByText(`Largest customer paid ${expected.biggest_share_pct}%.`).waitFor();
     expect(await order()).toEqual(before);
     await fits();
     await row.locator(`a[href="${href}"]`).click();

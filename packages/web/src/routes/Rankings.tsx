@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { ENOUGH_JOBS } from "@jari/sdk";
-import { Customers, caution } from "../ui/Customers";
+import { CustomerButton, CustomerRow, caution } from "../ui/Customers";
 import { Chair } from "../ui/Seat";
 import { faceOfRow } from "../ui/Search";
 import { signed } from "../ui/Curve";
@@ -31,59 +31,67 @@ const PAID = ["Hired", "Payers", "Came back"];
 const ENDED = ["Done", "Failed", "No answer", "Typical wait"];
 function WorkRow({ r, place, ended }: { r: Ranked; place: number; ended: boolean }) {
   const unread = "–";
+  const [open, setOpen] = useState(false);
   return (
-    <tr>
-      <td className="rk-place">{r.share === null ? "" : place}</td>
-      <th scope="row">
-        <Link to={rowPath(r.row)}>
-          <Chair {...faceOfRow(r.row)} small />
-          <span>
-            <b>{r.name}</b>
-            <Whose owner={r.owner} />
-            {r.unexplained ? <small className="rk-odd">{r.unexplained} paid above their receipts</small> : null}
-          </span>
-        </Link>
-        <Customers row agent={{ owner: r.owner, id: r.row.card.id, name: r.name }} />
-      </th>
-      {ended ? <td className="rk-share">{r.read ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td> : null}
-      <td data-h="Hired">{r.hired}</td>
-      <td data-h="Payers">{r.payers}</td>
-      <td data-h="Came back">{usd(r.back, 2)}</td>
-      {ended ? (
-        <>
-          <td data-h="Done">{r.read ? r.done : unread}</td>
-          <td data-h="Failed">{r.read ? r.failed + r.refused : unread}</td>
-          <td data-h="No answer">{r.read ? r.silent : unread}</td>
-          <td data-h="Typical wait">{wait(r.wait)}</td>
-          <td className="rk-trend">{r.read ? <Days days={r.days} /> : null}</td>
-        </>
-      ) : null}
-    </tr>
+    <>
+      <tr>
+        <td className="rk-place">{r.share === null ? "" : place}</td>
+        <th scope="row">
+          <Link to={rowPath(r.row)}>
+            <Chair {...faceOfRow(r.row)} small />
+            <span>
+              <b>{r.name}</b>
+              <Whose owner={r.owner} />
+              {r.unexplained ? <small className="rk-odd">{r.unexplained} paid above their receipts</small> : null}
+            </span>
+          </Link>
+          <CustomerButton name={r.name} open={open} set={setOpen} />
+        </th>
+        {ended ? <td className="rk-share">{r.read ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td> : null}
+        <td data-h="Hired">{r.hired}</td>
+        <td data-h="Payers">{r.payers}</td>
+        <td data-h="Came back">{usd(r.back, 2)}</td>
+        {ended ? (
+          <>
+            <td data-h="Done">{r.read ? r.done : unread}</td>
+            <td data-h="Failed">{r.read ? r.failed + r.refused : unread}</td>
+            <td data-h="No answer">{r.read ? r.silent : unread}</td>
+            <td data-h="Typical wait">{wait(r.wait)}</td>
+            <td className="rk-trend">{r.read ? <Days days={r.days} /> : null}</td>
+          </>
+        ) : null}
+      </tr>
+      {open ? <CustomerRow agent={{ owner: r.owner, id: r.row.card.id, name: r.name }} /> : null}
+    </>
   );
 }
 const TRADE = ["Result", "Calls", "Won", "Lost", "Missed", "Worst fall"];
 function TradeRow({ t, place }: { t: Trader; place: number }) {
   const { record: r } = t;
+  const [open, setOpen] = useState(false);
   return (
-    <tr>
-      <td className="rk-place">{r.tooEarly ? "" : place}</td>
-      <th scope="row">
-        <Link to={traderPath(t)}>
-          <Chair who={faceOf(t)} small />
-          <span>
-            <b>{t.name}</b>
-            <Whose owner={t.ref.owner} />
-          </span>
-        </Link>
-        <Customers row agent={{ owner: t.ref.owner, id: t.id, name: t.name, trading: r }} />
-      </th>
-      <td className="rk-share">{r.finished ? <b>{signed(r.resultPct)}</b> : <small>New</small>}</td>
-      <td data-h="Calls">{r.finished}</td>
-      <td data-h="Won">{r.won}</td>
-      <td data-h="Lost">{r.lost}</td>
-      <td data-h="Missed">{r.missed}</td>
-      <td data-h="Worst fall">{r.worstFallPct.toFixed(2)}%</td>
-    </tr>
+    <>
+      <tr>
+        <td className="rk-place">{r.tooEarly ? "" : place}</td>
+        <th scope="row">
+          <Link to={traderPath(t)}>
+            <Chair who={faceOf(t)} small />
+            <span>
+              <b>{t.name}</b>
+              <Whose owner={t.ref.owner} />
+            </span>
+          </Link>
+          <CustomerButton name={t.name} open={open} set={setOpen} />
+        </th>
+        <td className="rk-share">{r.finished ? <b>{signed(r.resultPct)}</b> : <small>New</small>}</td>
+        <td data-h="Calls">{r.finished}</td>
+        <td data-h="Won">{r.won}</td>
+        <td data-h="Lost">{r.lost}</td>
+        <td data-h="Missed">{r.missed}</td>
+        <td data-h="Worst fall">{r.worstFallPct.toFixed(2)}%</td>
+      </tr>
+      {open ? <CustomerRow agent={{ owner: t.ref.owner, id: t.id, name: t.name, trading: r }} /> : null}
+    </>
   );
 }
 
