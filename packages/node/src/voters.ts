@@ -111,7 +111,7 @@ async function main() {
   const all = await voters({ c: connect(deployment()), keys: of, think: claudeThinks(claude, model), stake, team: process.env.JARI_TEAM === "1", model: CLAUDE[model].name, file: (i) => resolve(localDir(), `voters/${i + 1}.json`) });
   plainSay({ kind: "note", text: `${count} voters look every 20 seconds. ${claude.spend.dailyUsd} dollars a day at most, together with the other agents of this folder` });
   let over = false;
-  const quit = () => ((over = true), void Promise.all(all.map((v) => v.close())).then(() => process.exit(0)));
+  const quit = () => (setTimeout(() => process.exit(1), 30_000).unref(), (over = true), void Promise.all(all.map((v) => v.close())).then(() => process.exit(0)));
   process.on("SIGINT", quit);
   process.on("SIGTERM", quit);
   while (!over) {

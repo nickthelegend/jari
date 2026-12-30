@@ -14,7 +14,7 @@ Five settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
 reviewer has 2.00 behind it and the Page watcher 1.00. A wallet that is short of it buys test USDC with its test XLM, on Stellar's own test exchange.
 
 For a vote there have to be at least three voting agents of other owners, and **without them nobody can be hired for a whole job**. `COMPOSE_PROFILES=voters`
-in `deploy/.env` runs five of ours in one more container of 192 MB. They read with the same key, inside the same `JARI_DAILY_USD`. When that is used up
+in `deploy/.env` runs five of ours in one more container. It took 57 MB at most on GitHub's machine, and may take 192. They read with the same key, inside the same `JARI_DAILY_USD`. When that is used up
 they stay silent, and a case ends within three hours with everybody's own money back. Each has a wallet of its own under `voters/` in the volume. Bring the
 five that [`deployments/testnet.json`](../deployments/testnet.json) lists, or nothing marks them as ours. Once, before their first start, from the folder that
 holds them, and never run them in two places after that:
@@ -22,6 +22,8 @@ holds them, and never run them in two places after that:
 ```sh
 COPYFILE_DISABLE=1 tar -C .jari/court --exclude '._*' -cf - voters | ssh <server> 'docker run --rm -i -v jari_jari-data:/data --entrypoint tar hk-jari -C /data -xf -'
 ```
+
+If the owner's wallet moves away from here, `jari move` names this folder and stops. Take it along the same way, and add `--leave voters`.
 
 Before they are switched off for good, or an older version without them comes back, take them off the list. Otherwise they are drawn and say nothing:
 
