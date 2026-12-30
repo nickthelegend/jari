@@ -1,7 +1,8 @@
 /** /budget: one dial and one stop button. Pick a limit and the dial turns to what Ava may still spend on it, read live from the contract. */
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { budget, budgetSpentBy, useChain } from "../data/chain";
+import { Spending } from "./Spending";
 import { Broken, Details, plain } from "../ui/Broken";
 import { Dial } from "../ui/Dial";
 import { Drawer, Facts } from "../ui/Drawer";
@@ -76,12 +77,14 @@ export function Budget() {
   const health = useHealth();
   // the server on this machine may have made a budget of its own
   const up = health.state === "up" ? health.health : null;
-  const id = up?.contracts?.budget ?? AVA_BUDGET;
+  const [params] = useSearchParams();
+  const id = params.get("budget") || up?.contracts?.budget || AVA_BUDGET;
   const providers = PROVIDER_IDS.map((k, i) => up?.agents?.[k]?.address ?? PROVIDERS[i]);
   const q = useChain(`budget:${id}`, () => budget(id));
   const [pick, setPick] = useState("day");
   if (q.status === "error") return <Broken error={q.error} retry={q.retry} />;
   const s = q.data?.status;
+  if (s?.rules) return <Spending key={id} id={id} initial={s} />;
   const day = s ? (s.revoked ? 0n : s.caps.perDay - s.spentToday) : 0n;
   const limits: { k: string; label: string; left: bigint; cap: bigint }[] = s
     ? [
@@ -123,6 +126,12 @@ export function Budget() {
         </div>
       </section>
       <nav className="sv-more" aria-label="More about the budget">
+        <Drawer label="Spending rules" title="Spending rules">
+          <p>This budget uses the original caps.</p>
+          <p>Open your own budget locally.</p>
+          <code>jari budget --page</code>
+          {D.contracts.budgets.rules ? <p><Link to={`/budget?budget=${D.contracts.budgets.rules.contract}`}>See our closed test budget</Link></p> : null}
+        </Drawer>
         <Drawer label="Per agent" title="Per agent">
           {s ? <PerAgent id={id} providers={providers} cap={s.caps.perProviderDay} /> : null}
         </Drawer>

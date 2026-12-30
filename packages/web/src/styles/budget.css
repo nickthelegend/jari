@@ -54,3 +54,19 @@
   .stop { width: 132px; }
   .per-agent > li { grid-template-columns: 44px 58px minmax(0, 1fr) auto; gap: 10px; }
 }
+
+.bd-rules { max-width: 760px; margin-inline: auto; padding-block: clamp(32px, 6vw, 92px); }
+.bd-rules, .bd-form { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bd-rules .j-h1 { margin: 12px 0 36px; }
+.bd-track { height: 32px; overflow: hidden; border-radius: 16px; background: #333; }
+.bd-track .rail { --rh: 32px; }
+.bd-rules p, .bd-form label { font-size: 17px; color: var(--ink-2); }
+.bd-rules b { color: var(--ink); }
+.bd-rules section { margin-block: 40px; }
+.bd-rules article { border-top: 1px solid #333; padding-block: 20px; }
+.bd-actions, .bd-agent { display: flex; align-items: center; gap: 10px; }
+.bd-actions { flex-wrap: wrap; margin-top: 22px; }
+.bd-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.bd-form label > input:not([type=checkbox],[type=radio]) { width: 100%; min-width: 0; display: block; margin-top: 6px; border: 1px solid #444; border-radius: 14px; background: #1b1b1b; color: var(--ink); padding: 12px; font: inherit; color-scheme: dark; }
+.bd-form .bd-agent { font-size: 15px; }
+.bd-agent input { width: 20px; height: 20px; flex: none; }

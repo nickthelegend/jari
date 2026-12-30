@@ -25,6 +25,9 @@ import { init } from "./init.js";
 import { owners } from "./online.js";
 import { pack as packFolder } from "./pack.js";
 import { record, records } from "./records.js";
+import { budgetPage } from "./budget-page.js";
+import { TOOLS } from "./tools.js";
+import { doWork } from "./work.js";
 import { runStart } from "./start.js";
 import { bold, dim, line, red, short, txLink } from "./term.js";
 
@@ -55,6 +58,14 @@ const HELP = `
   jari budget                what is left; --revoke ends it, --sweep brings back what was in open limits,
                              --allow-jobs lets an older budget pay for whole jobs too
 
+  jari check_agent <name>    calls, jobs, stake and ownership
+  jari budget --page         open the local owner controls
+  jari my_rules              limits and today’s spending
+  jari set_rules <json>      per_hire, per_day, ask_above, ends and allowed
+  jari waiting_requests      requests and approvals
+  jari approve_request <n>   approve one exact hire, or reject_request <n>
+  jari pause | close         stop new hires or return the balance
+  jari <tool> <json>         hire, ask_owner, hire_with_stake, give_work and other MCP tools
   jari record [agent]        what a trading agent has made or lost, and how many coin flippers did as well
   jari purse <usdc>          money for single trading calls; --back returns it
   jari call <agent>          buy the call it has sealed now, before it is opened for everyone
@@ -96,8 +107,22 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     args: argv.slice(1),
     allowPositionals: true,
-    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, secs: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" }, "allow-jobs": { type: "boolean" }, back: { type: "boolean" } },
+    options: { page: { type: "boolean" }, url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, secs: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" }, "allow-jobs": { type: "boolean" }, back: { type: "boolean" } },
   });
+  if (cmd === "work") return void (await doWork(new Buyer(connect(deployment())), positionals[0]));
+  const tool = TOOLS.find((t) => t.name === cmd);
+  if (tool && cmd !== "budget" && cmd !== "ask") {
+    const value = positionals.join(" ");
+    let args;
+    try {
+      args = !value ? {} : value.startsWith("{") ? JSON.parse(value) : cmd === "check_agent" ? { agent: value } : /^(approve|reject)_request$/.test(cmd) ? { request: value } : JSON.parse(value);
+    } catch {
+      throw new Error(`Give ${cmd} its arguments as JSON.`);
+    }
+    const b = new Buyer(connect(deployment()), undefined, undefined, true);
+    console.log(JSON.stringify(await tool.run(b, args), null, 2));
+    return;
+  }
   switch (cmd) {
     case "start": {
       const port = v.port === undefined ? undefined : Number(v.port);
@@ -225,6 +250,11 @@ async function main() {
       }
     }
     case "budget": {
+      if (v.page) {
+        const { url } = await budgetPage(new Buyer(connect(deployment()), undefined, undefined, true));
+        console.log(`Open this private link locally. Stop with Ctrl+C.\n${url}`);
+        return;
+      }
       const b = new Buyer(connect(deployment()));
       if (v.revoke || v.sweep) {
         const s = await (v.revoke ? b.revoke() : b.sweep());
