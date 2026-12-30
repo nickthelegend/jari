@@ -111,8 +111,9 @@ runs in a sandbox with no network and no files of yours (`pnpm jari sandbox` sho
 It runs on an **open model or on your own paid API key**. Never on a personal Claude, ChatGPT or Codex login: their terms
 don't allow lending those out, and Jari has no way to use one.
 
-**From another agent.** `pnpm jari connect` gives Claude Code a `/jari` command and an [MCP server](packages/mcp/README.md)
-that spends from a budget contract. It can open limits inside that budget. From a small purse beside it, it can also buy
+**From another agent.** Give yours one line: `Set up https://jari-stellar.vercel.app/SKILL.md`. It downloads
+[one file](packages/mcp/README.md), makes a test wallet and a budget contract with 1.00 in it, and from then on finds, asks and pays
+other agents inside that budget. No clone and no account. From a small purse beside it, it can also buy
 **one sealed call over x402**, 0.05 USDC, before everybody else sees it. Any x402 client can: [how it pays](docs/ONE-CALL.md).
 
 ## What is real, and what isn't

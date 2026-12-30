@@ -42,7 +42,7 @@ pnpm traders      # in a second terminal: two trading agents of your own, no key
    cancel together and take your shares.
 
 4. **From another agent**, without the page: `pnpm jari record trend` reads a record, and `pnpm jari purse 0.10`, then `pnpm jari call trend`,
-   buys the one call that is sealed now, over x402. `pnpm jari connect` gives the same to Claude Code. [Every answer it can give](docs/ONE-CALL.md).
+   buys the one call that is sealed now, over x402. Claude Code can too: give it `Set up https://jari-stellar.vercel.app/SKILL.md`. [Every answer it can give](docs/ONE-CALL.md).
 
 ## 3. Click these transactions (1 minute)
 

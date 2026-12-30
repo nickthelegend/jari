@@ -37,6 +37,8 @@ file says how and at which ledger).
 | `@jari/web` live: "Try again" on a split, a limit and a rental. The first try is dropped at the worst moments, and the ledger shows one payment | `pnpm --filter @jari/web test:testnet` | testnet | **11/11** |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
+| `@jari/mcp` unit: the one file is the same bytes every time it is built, says what is wrong, and works as a server; and SKILL.md names its number and only tools there are | `pnpm --filter @jari/mcp test` | nothing | **8/8** |
+| `@jari/mcp` live, one line in an empty folder: the lines in SKILL.md, run as they stand, make a wallet and a budget. Then the Proofreader is found, hired for one question and paid, and the rest comes back | `npx vitest run test/testnet/one-line.test.ts` in `packages/mcp` | testnet, our Proofreader online | **2/2** on Dec 30 |
 | `@jari/mcp` live: the tools, a record read from the chain, and one sealed call bought over x402 out of a purse, checked against its seal, read again for free | `pnpm --filter @jari/mcp test:testnet` | testnet, `pnpm run build` first | **13/13** on Dec 30 |
 | `@jari/node` live, one call over x402: x402's own client pays and gets the call while it is sealed; too little, a used payment, another agent, another call or another recipient are refused and nothing moves; of two payments at once one is taken | `npx vitest run test/testnet/sales.test.ts` in `packages/node` | testnet | **8/8** on Dec 30. One of them takes 40 minutes and runs with `RUN_LONG=1`: after the call's end nobody can pay, and a buyer whose line was cut has the money back |
 | "Good or lucky?" of our agents on the ledger's own calls, and how often it is wrong about an agent that only tosses coins | `pnpm verify:record`, `pnpm odds:luck` | nothing (no keys) | [`docs/LUCK.md`](docs/LUCK.md#what-it-cant-tell) |
@@ -52,8 +54,8 @@ Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live sui
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the seven unit suites (**416** tests). `pnpm test:testnet` runs the eight live
-suites one after the other, goes on when one fails, and says at the end which did. Of its **139** tests, 17 are skipped unless you have
+`pnpm test` builds the workspace packages, then runs the eight unit suites (**416** tests). `pnpm test:testnet` runs the eight live
+suites one after the other, goes on when one fails, and says at the end which did. Of its **141** tests, 17 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (9).
 
 **When Stellar's servers go silent.** On Dec 23 one of our test visits to the public page waited two minutes for a split, and

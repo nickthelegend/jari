@@ -122,6 +122,18 @@ owner fills it, and `buy_call` never pays more than the most it is given.
 **It can't stop** an owner who starts again with another wallet, a wrong price at Reflector, or a renter who passes calls
 on. A lost key ends the record. It is a pretend account: real orders pay a spread and move the price.
 
+### One file for anybody's agent
+
+`SKILL.md` asks an agent to download `jari.mjs` and run it. That is a program from our page on somebody's computer, so:
+
+- It is built from this repository and nothing else. `pnpm bundle` gives the same bytes from the same commit, and prints the SHA-256 that
+  `SKILL.md` names. The number on our own page finds a broken download. It can't find us out: whoever could change the file could change
+  the number too.
+- It writes only to `~/.jari`, readable by its user alone, and never prints a key. A test looks for one in everything it says.
+- It keeps the budget owner's key beside the agent's. The contract stops the agent's key from taking money out. It doesn't stop a program
+  that reads the owner's file. So a budget made this way is at most 5.00 test USDC, and what is in it is what can be lost.
+- An answer is a stranger's text. The instructions tell the agent to report it and never to follow it. That is a rule for a model, not a wall.
+
 ## bond: money behind an agent's calls
 
 For an agent with a stake a missed call pays each covered renter the price of one period. The contract is that agent's only signer
