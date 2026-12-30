@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
-  BudgetClient, TESTNET, ask, buyUsdc, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, fromUnits, toUnits, tokenBalance, trustUsdc,
+  BudgetClient, TESTNET, ask, buyUsdc, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, fromUnits, hourPlan, toUnits, tokenBalance, trustUsdc,
   type AnswerReceipt, type Asking, type Jari,
 } from "@jari/sdk";
 import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node/files";
@@ -34,6 +34,8 @@ interface Limit {
   unitPrice: string;
   deposit: string;
   calls: number;
+  /** Whether anything was ever asked on it. */
+  asked?: boolean;
   openTx: string;
   closed?: { hash: string; paid: string; back: string };
 }
@@ -54,6 +56,7 @@ interface Running {
   text: string;
   steps: string[];
   receipt?: AnswerReceipt;
+  agreed?: boolean;
   error?: string;
   /** Resolves at the next change. */
   wake: (() => void)[];
@@ -69,6 +72,7 @@ export interface Answer {
   left_usdc: string;
   steps?: string[];
   model?: string;
+  receipt?: string;
   error?: string;
 }
 /** One bought call, as another AI agent reads it. */
@@ -278,11 +282,11 @@ export class Buyer {
         amount: deposit,
         target: market.id,
         func: "open_channel",
-        args: market.openChannelArgs({ payer: this.me.budget, payee: a.owner, token: TESTNET.usdc.sac, deposit, commitKey: commitPublicKeyHex(commitKeyFromSeed(seed)), plan: null, pricePerCall: BigInt(a.card.unitPrice), refundWait: REFUND_WAIT }),
+        args: market.openChannelArgs({ payer: this.me.budget, payee: a.owner, token: TESTNET.usdc.sac, deposit, commitKey: commitPublicKeyHex(commitKeyFromSeed(seed)), plan: hourPlan(a.card), pricePerCall: BigInt(a.card.unitPrice), refundWait: REFUND_WAIT }),
       },
       (v) => String(v),
     );
-    const l: Limit = { owner: a.owner, agent: a.card.id, name: a.card.name, url: a.url, channel: tx.returnValue, seed: seed.toString("hex"), unitPrice: a.card.unitPrice, deposit: String(deposit), calls: 0, openTx: tx.hash };
+    const l: Limit = { owner: a.owner, agent: a.card.id, name: a.card.name, url: a.url, channel: tx.returnValue, seed: seed.toString("hex"), unitPrice: a.card.unitPrice, deposit: String(deposit), calls: 0, asked: false, openTx: tx.hash };
     this.change((s) => s.limits.push(l));
     return { agent: a.id, limit_usdc: usd(deposit), left_usdc: usd(deposit), transaction: tx.hash, link: `${TESTNET.explorer}/tx/${tx.hash}` };
   }
@@ -321,6 +325,7 @@ export class Buyer {
     r.asking.done.then(
       (d) => {
         r.receipt = d.receipt;
+        r.agreed = d.agreed;
         r.text = d.text || r.text;
         change();
       },
@@ -330,6 +335,7 @@ export class Buyer {
       },
     );
     this.running.set(r.id, r);
+    this.patch(limit.channel, (l) => (l.asked = true));
     return r.id;
   }
   private one(id: string) {
@@ -356,6 +362,7 @@ export class Buyer {
       left_usdc: usd(left(l)),
       ...(r.steps.length ? { steps: r.steps } : {}),
       ...(r.receipt ? { model: r.receipt.model } : {}),
+      ...(r.agreed ? { receipt: "signed by both sides, and public" } : {}),
       ...(r.error ? { error: r.error } : r.receipt && !["finished", "stopped"].includes(r.receipt.ending) ? { error: r.receipt.ending === "limit" ? "Your limit ran out here." : `It ended early: ${r.receipt.ending}` } : {}),
     };
   }
@@ -372,7 +379,7 @@ export class Buyer {
       const ch = await this.c.market.channel(BigInt(l.channel));
       return ch.status === "Closed" ? { hash: "", paid: String(ch.settled), back: String(ch.refunded) } : null;
     };
-    const closed = await closeChannel(l.url, commit(this.payer(l), this.c.market.id, l.calls)).catch(async (e: Error) => {
+    const closed = await closeChannel(l.url, commit(this.payer(l), this.c.market.id, l.calls), l.asked === false ? { commitKey: this.payer(l).commitKey, market: this.c.market.id } : undefined).catch(async (e: Error) => {
       // its owner may have closed it already
       const done = await ended().catch(() => null);
       if (!done) throw new Error(`${e.message} Its owner can settle later, and you can get the rest back without them: jari budget --revoke`);

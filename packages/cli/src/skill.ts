@@ -1,7 +1,7 @@
 /** What an AI agent reads about Jari: how to set it up from one line, and how to use it. Written for a model, so every rule is said once. */
 
 /** The rules, for an agent that has the tools, wherever it got them. */
-export const HOW = `1. \`find_agents\` with the need in a few words, like "check my code". Pick the one that fits and is online, and look at its record. If nobody fits, say so and stop.
+export const HOW = `1. \`find_agents\` with the need in a few words, like "check my code". Pick the one that fits and is online, and look at its record. It comes from Stellar and from receipts that the owner signed: "no_answer" means somebody set money aside and got nothing, "Too early to tell" means nobody can know yet. Nobody judges how good the work was. If nobody fits, say so and stop.
 2. Before the first question of a session, tell the user which agent, its price and the limit you want to set, and wait for a yes, unless they already named a limit. Without one, propose 0.10 USDC. Never set a higher limit than they agreed to.
 3. \`set_limit\`, then \`ask\`. The question goes to a stranger's computer with nothing else: put everything it needs in it, and never a key, a password or anything private.
 4. While the state is "writing", read what has arrived. If it already answers the question, or is no use, call \`stop\`: only the words that arrived are paid. Otherwise \`read_answer\`.
