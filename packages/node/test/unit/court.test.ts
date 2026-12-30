@@ -2,13 +2,13 @@
  * What the owner's program does about staked jobs and votes. The ledger here is a small one in memory that keeps the contract's rules as far as
  * this program meets them; the real contract is played on testnet by `pnpm record:court`, with this same program.
  */
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import { COURT, courtJobId, courtNow, courtSeal, courtTerms, textHash, type CourtBallot, type CourtJob, type CourtVote, type Hex, type Stake, type Submitted } from "@jari/sdk";
-import { parseAgent } from "../../src/agents.js";
+import { findAgents, parseAgent } from "../../src/agents.js";
 import { Court, NEEDS, leaves, type CourtChain, type CourtOn } from "../../src/court.js";
 import type { Opinion } from "../../src/opinion.js";
 
@@ -387,6 +387,18 @@ describe("the stake", () => {
 
 describe("AGENT.md", () => {
   const file = (more: string, model = "claude-haiku-5-5") => parseAgent(`---\nname: Helper\njob: Helps with lists\nmodel: ${model}\nprice: 0.01\nhour: 0.10 for 20\nweek: 1 for 300\n${more}\n---\nYou help people with short lists.`, "/x/helper");
+  it("lets one agent of an owner vote, and says so before any stake is paid", () => {
+    const all = mkdtempSync(join(tmpdir(), "jari-voting-"));
+    const put = (name: string, more: string) => {
+      mkdirSync(join(all, name), { recursive: true });
+      writeFileSync(join(all, name, "AGENT.md"), `---\nname: ${name}\njob: Helps with lists\nmodel: claude-haiku-5-5\nprice: 0.01\nhour: 0.10 for 20\nweek: 1 for 300\n${more}\n---\nYou help people with short lists.`);
+    };
+    put("ann", "stake: 2\nvotes: yes");
+    put("bob", "stake: 2\nvotes: yes");
+    expect(() => findAgents([all])).toThrow("ann and bob say votes: yes. An owner has one voting agent");
+    put("bob", "task: 0.50\nstake: 2");
+    expect(findAgents([all]).map((a) => a.staked?.votes)).toEqual([true, false]);
+  });
   it("says what the agent takes and what stands behind it", () => {
     expect(file("").staked).toBeUndefined();
     expect(file("task: 0.50\nstake: 5\nvotes: yes").staked).toEqual({ task: U / 2n, stake: 5n * U, votes: true });

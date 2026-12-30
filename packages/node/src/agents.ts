@@ -199,6 +199,9 @@ export function findAgents(paths: string[]): AgentFile[] {
   }
   const twice = out.find((a, i) => out.findIndex((b) => b.id === a.id) !== i);
   if (twice) throw new Error(`two folders are called ${twice.id}; an agent is known by its folder's name`);
+  // said here, before any stake is paid: the court contract would refuse the second one
+  const voting = out.filter((a) => a.staked?.votes);
+  if (voting.length > 1) throw new Error(`${voting.map((a) => a.id).join(" and ")} say votes: yes. An owner has one voting agent, so take the line out of the others`);
   return out;
 }
 
