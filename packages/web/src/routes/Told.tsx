@@ -13,7 +13,7 @@ export function toldLuck(right: number, of: number): { coins: string; share: num
   const n = coinsWith(right, of);
   if (n === null) return null;
   return {
-    coins: n < 0.5 ? "Fewer than 1" : Math.round(n).toLocaleString("en"),
+    coins: n < 0.5 ? "Under 1" : Math.round(n).toLocaleString("en"),
     share: Math.round(n),
     means: of < LUCK.enough ? "Too few calls to tell." : n > LUCK.flippers / 2 ? "" : n > LUCK.rare ? "That can be luck." : "Luck is a poor explanation, if it's true.",
   };
@@ -89,7 +89,7 @@ export function Told() {
           )}
         </header>
         <Coins n={said?.share ?? 0} cols={50} />
-        <Coins n={said?.share ?? 0} cols={25} />
+        <Coins n={said?.share ?? 0} cols={40} />
         <p className="l-note">A typed record proves nothing by itself. Losers can be left out.</p>
       </section>
       <section className="l-list" aria-busy={!loaded}>

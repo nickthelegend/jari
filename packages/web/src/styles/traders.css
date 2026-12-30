@@ -251,6 +251,7 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-luck { gap: 14px; min-height: 118px; padding: 20px; border-radius: 28px; }
   .t-luck h2 { font-size: 26px; }
   .t-luck header p { font-size: 16px; }
+  .t-luck[data-early] header b { font-size: 29px; }
   .t-coin { top: 18px; right: 18px; width: 92px; }
   .t-spread { height: 190px; }
   .t-proven { font-size: 15px; }
@@ -332,14 +333,14 @@ html:has(.t-page) { --ground: #0d0d0d; }
 
 /* a record that somebody only tells, and 1,000 coins for it */
 .l-told { margin-top: clamp(24px, 3.4vw, 44px); padding: clamp(20px, 2.6vw, 36px); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-content: normal; }
-.l-told > .t-coin { width: 120px; }
+.l-told > .t-coin { top: 18px; width: 104px; }
 .l-say { grid-column: 1 / -1; padding-right: 150px; font-size: clamp(28px, 4vw, 52px); font-weight: 640; letter-spacing: -0.045em; line-height: 1.3; }
 .l-say input { height: 1.35em; padding: 0; border: 0; border-radius: 0.28em; background: #2a2a2a; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: center; font-variant-numeric: tabular-nums; }
 .l-say input:hover { background: #333; }
 .l-say input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .l-told header { align-self: end; }
 .l-coins { display: block; width: 100%; height: auto; grid-row: 2 / 4; grid-column: 2; align-self: end; }
-.l-coins[data-cols="25"] { display: none; }
+.l-coins[data-cols="40"] { display: none; }
 .l-dim { fill: #333; }
 .l-lit { fill: #fffffd; }
 .t-foot a { margin-left: 10px; color: var(--ink-2); text-underline-offset: 4px; }
@@ -359,10 +360,10 @@ html:has(.t-page) { --ground: #0d0d0d; }
 @media (max-width: 760px) {
   .l-told { grid-template-columns: minmax(0, 1fr); }
   .l-told > .t-coin { top: 16px; right: 16px; width: 76px; }
-  .l-say { padding-right: 84px; font-size: 32px; }
+  .l-say { padding-right: 84px; font-size: 32px; line-height: 1.55; }
   .l-coins { grid-row: auto; grid-column: 1; }
   .l-coins[data-cols="50"] { display: none; }
-  .l-coins[data-cols="25"] { display: block; }
+  .l-coins[data-cols="40"] { display: block; }
   .l-list h2 { font-size: 26px; }
   .l-kept { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 14px; }
   .l-kept > a:first-child { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; }

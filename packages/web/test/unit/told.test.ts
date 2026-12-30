@@ -4,7 +4,7 @@ import { toldLuck } from "../../src/routes/Told";
 describe("a record that somebody types", () => {
   it("says how many coins do as well, and that few calls say nothing, however good they look", () => {
     expect(toldLuck(8, 10)).toEqual({ coins: "55", share: 55, means: "Too few calls to tell." });
-    expect(toldLuck(20, 20)).toEqual({ coins: "Fewer than 1", share: 0, means: "Too few calls to tell." });
+    expect(toldLuck(20, 20)).toEqual({ coins: "Under 1", share: 0, means: "Too few calls to tell." });
   });
   it("says so when luck is enough, and stays careful when it isn't", () => {
     expect(toldLuck(58, 100)).toEqual({ coins: "67", share: 67, means: "That can be luck." });
