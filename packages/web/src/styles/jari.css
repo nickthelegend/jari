@@ -92,6 +92,8 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .j-stage { grid-template-rows: minmax(0, 1fr); }
 .j-stage .chair { position: relative; min-height: 0; }
 .j-side { display: grid; gap: 22px; align-content: start; padding-top: clamp(8px, 3.2svh, 36px); min-width: 0; }
+.j-overview, #hire { display: grid; gap: 22px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.j-overview { min-height: calc(100svh - var(--nav-h) - 54px); align-content: space-evenly; }
 .j-side header { display: grid; gap: 10px; }
 .j-hires { font-size: 16px; line-height: 1.45; color: var(--ink-2); }
 .j-hires a { color: var(--ink); }
@@ -164,13 +166,16 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .j-backlink { justify-self: start; margin-left: -14px; }
 .j-backlink svg, .j-who-back svg { transform: rotate(180deg); }
 @media (max-width: 899px) {
-  /* name left, agent right, and the terms under both: all of it above the tab bar */
+  /* Name left, agent right, the record below both. */
   .j-when { grid-template-columns: 1fr 1.25fr; }
   .j-count output { font-size: 16px; }
   .j-agent { grid-template-columns: minmax(0, 1fr) min(43vw, 260px); gap: 14px 14px; padding-top: 8px; }
-  .j-side { display: contents; }
-  .j-side > header { grid-column: 1; grid-row: 1; align-self: center; min-width: 0; }
-  .j-side > :not(header) { grid-column: 1 / -1; }
+  .j-agent .j-side { display: contents; }
+  .j-side > * { grid-column: 1 / -1; }
+  .j-overview { grid-row: 1; grid-template-columns: subgrid; min-height: calc(100svh - var(--nav-h) - 8px); align-content: space-between; padding-bottom: 80px; }
+  .j-overview > header { align-content: center; min-height: min(25svh, 212px); min-width: 0; }
+  .j-overview > :not(header) { grid-column: 1 / -1; }
+  .j-overview, #hire { gap: 14px; }
   .j-stage { grid-column: 2; grid-row: 1; position: relative; top: 0; height: min(25svh, 212px); }
   .j-side .j-h1 { font-size: clamp(33px, 9.4vw, 60px); }
   .j-side header p:not(.j-fine) { font-size: 17px; }

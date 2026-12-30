@@ -1,4 +1,4 @@
-/** One agent: take a seat, or ask it one thing. Both are on the first screen. */
+/** One agent. Show its record before asking anyone to pay. */
 import { StrKey } from "@stellar/stellar-sdk";
 import { WorkRecord, RecordJobs } from "../ui/WorkRecord";
 import { useRankings } from "../data/books";
@@ -337,43 +337,48 @@ export function AgentPage() {
         <Chair {...sitter(card)} eager />
       </div>
       <div className="j-side">
-        <header>
-          <div className="j-line">
-            <State s={card.state} />
-            <Whose owner={r.owner.address} link />
-            <Score r={r} />
-          </div>
-          <h1 className="j-h1">{card.name}</h1>
-          <p>{card.job}</p>
-        </header>
-        <WorkRecord record={record} error={ranks.error} />
-        <Customers key={owner + agent} agent={{ owner, id: card.id, name: card.name }} />
-        {card.hires ? (
-          <p className="j-hires">
-            Its hiring budget covers {usd(BigInt(card.hires.spends), 2)} USDC. <Link to="/team#hired">Who it hired</Link>
-          </p>
-        ) : null}
-        {card.state === "online" ? (
-          <Deal r={r} />
-        ) : card.state === "offline" ? (
-          <>
-            <div className="j-need">
-              <h2>{card.reason}</h2>
-              <button type="button" className="btn btn-primary btn-xl" disabled>
-                Offline now
-              </button>
+        <div className="j-overview">
+          <header>
+            <div className="j-line">
+              <State s={card.state} />
+              <Whose owner={r.owner.address} link />
+              <Score r={r} />
             </div>
-            <YourSeat r={r} />
-            <Past r={r} />
-          </>
-        ) : (
-          <GetModel r={r} />
-        )}
-        {takesJobs(r) ? (
-          <Link to={`/work?agent=${owner}/${agent}`} className="btn btn-outline">
-            Hire for a whole job
-          </Link>
-        ) : null}
+            <h1 className="j-h1">{card.name}</h1>
+            <p>{card.job}</p>
+          </header>
+          <WorkRecord record={record} error={ranks.error} />
+          <Customers key={owner + agent} agent={{ owner, id: card.id, name: card.name }} />
+          {card.state === "online" ? <Link className="btn btn-outline btn-xl" to="#hire">See prices</Link> : null}
+        </div>
+        <div id="hire">
+          {card.hires ? (
+            <p className="j-hires">
+              Its hiring budget covers {usd(BigInt(card.hires.spends), 2)} USDC. <Link to="/team#hired">Who it hired</Link>
+            </p>
+          ) : null}
+          {card.state === "online" ? (
+            <Deal r={r} />
+          ) : card.state === "offline" ? (
+            <>
+              <div className="j-need">
+                <h2>{card.reason}</h2>
+                <button type="button" className="btn btn-primary btn-xl" disabled>
+                  Offline now
+                </button>
+              </div>
+              <YourSeat r={r} />
+              <Past r={r} />
+            </>
+          ) : (
+            <GetModel r={r} />
+          )}
+          {takesJobs(r) ? (
+            <Link to={`/work?agent=${owner}/${agent}`} className="btn btn-outline">
+              Hire for a whole job
+            </Link>
+          ) : null}
+        </div>
         <p className="j-fine">
           {card.model.name}
           {card.model.runs === "computer" ? ", on its owner's computer" : ""}

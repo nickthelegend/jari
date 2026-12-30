@@ -30,7 +30,40 @@ it("agrees on all three pages, including a cold visit without the owner", async 
       await page.goto(`/my-agent?owner=${OURS[0]}`);
       await page.locator(".bk-list li").filter({ hasText: "Page watcher" }).getByText(new RegExp(`${counts[0]} done, ${counts[1]} failed`)).waitFor();
     }
+    for (const agent of ["watcher", "reviewer", "proofreader", "foreman"]) {
+      await page.goto(`/agents/${OURS[0]}/${agent}`);
+      await page.locator(".j-overview .j-record").waitFor();
+      await page.locator(".j-customers summary").filter({ hasText: /customer/i, hasNotText: /Checking/ }).waitFor();
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        const layout = await page.locator(".j-agent").evaluate((root) => {
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          const words: string[] = [];
+          const sizes: number[] = [];
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const el = n.parentElement!;
+            if (el.closest(".sr-only, [aria-hidden=true]")) continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            const box = range.getBoundingClientRect();
+            if (!box.width || box.top >= innerHeight || box.bottom <= 0) continue;
+            sizes.push(parseFloat(getComputedStyle(el).fontSize));
+            words.push(...(n.textContent?.match(/[a-z0-9]+(?:[’.']\w+)*/gi) ?? []));
+          }
+          return { words, smallest: Math.min(...sizes), excess: document.documentElement.scrollWidth - innerWidth,
+            bottom: root.querySelector(".j-record")!.getBoundingClientRect().bottom,
+            price: root.querySelector("#hire")!.getBoundingClientRect().top };
+        });
+        expect(layout.words.length, layout.words.join(" ")).toBeLessThan(45);
+        expect(layout.smallest).toBeGreaterThanOrEqual(13);
+        expect(layout.excess).toBeLessThanOrEqual(0);
+        expect(layout.bottom).toBeLessThan(Math.min(layout.price, 844));
+      }
+    }
+    await page.goto("/agents/made-up/watcher");
+    await page.getByRole("heading", { name: "No such agent." }).waitFor();
     const cold = await browser.newPage();
+    cold.setDefaultTimeout(60_000);
     await cold.route("**/*", (r) => /\/(agents|jobs\/watcher)$/.test(new URL(r.request().url()).pathname) ? r.abort() : r.continue());
     await cold.goto(`http://localhost:${port}${href}`);
     await cold.getByText("Small jobs unavailable").waitFor();
@@ -39,4 +72,4 @@ it("agrees on all three pages, including a cold visit without the owner", async 
     await browser.close();
     await site.close();
   }
-}, 240_000);
+}, 360_000);
