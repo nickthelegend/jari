@@ -27,6 +27,15 @@ export function jobsDone(r: JobsRecord) {
   };
 }
 
+/** Every agent's record, for a program that chooses among them. */
+export async function recordsOf(c: Jari, here?: string): Promise<(a: OnlineAgent) => unknown> {
+  const all = await rankings(c, await owners(c, here)).catch(() => null);
+  return (a) => {
+    const r = all?.find((x) => x.owner === a.owner && x.agent === a.card.id);
+    return r ? jobsDone(r) : "Stellar can't be read now, so there is no record to show";
+  };
+}
+
 export async function findAgents(c: Jari, need: string) {
   const who = await owners(c);
   const [asks, trades, jobs, voters] = await Promise.all([agents(c, false, who), agents(c, true, who), rankings(c, who).catch(() => null), c.court?.voters().catch(() => null)]);
