@@ -137,6 +137,27 @@ export class Claude {
     return this.spend.left >= mostUsd(model, chars + AROUND, MAX_TOKENS);
   }
 
+  /** One question and one answer in a fixed form, with no tools and nothing remembered. Returns its text. */
+  async ask(model: string, system: string, content: string, format: Anthropic.OutputConfig["format"], maxTokens = 3000): Promise<string> {
+    const request = { model, max_tokens: maxTokens, system, output_config: { effort: "low" as const, format }, messages: [{ role: "user" as const, content }] };
+    const settle = this.spend.hold(mostUsd(model, size(request) + AROUND, maxTokens));
+    if (!settle) throw new Error(SPENT);
+    this.client ??= new Anthropic({ maxRetries: 0, timeout: 120_000 });
+    let cost: number | undefined; // undefined counts as the most it can cost
+    try {
+      const m = await this.client.messages.create(request);
+      cost = costUsd(model, m.usage);
+      if (m.stop_reason !== "end_turn") throw new Error(`the model gave no answer (${m.stop_reason})`);
+      return m.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+    } catch (e) {
+      if (neverSent(e)) cost = 0;
+      if (e instanceof Anthropic.AuthenticationError) throw new Error("the owner's API key was refused");
+      throw e;
+    } finally {
+      settle(cost);
+    }
+  }
+
   /** One call, streamed. What it can cost at most is set aside before it is made. */
   private async *call(request: Anthropic.MessageStreamParams, bytes: number, signal: AbortSignal, out: { said: string }): AsyncGenerator<RunEvent, Anthropic.Message> {
     const model = request.model as string;

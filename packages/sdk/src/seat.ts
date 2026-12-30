@@ -173,6 +173,8 @@ export interface AgentCard {
   caution?: string;
   /** It trades: it is rented for its calls and can't be asked anything. */
   trades?: Trades;
+  /** It takes whole jobs from this price on, in contract units of USDC, with its owner's money behind them. How much that is stands in the court contract. */
+  task?: string;
 }
 export interface NodeInfo {
   jari: 1;

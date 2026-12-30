@@ -6,6 +6,7 @@ import { checkCall, connect, type Deployment } from "@jari/sdk";
 import { findAgents, makeAgent, type Agent } from "./agents.js";
 import { Calls } from "./calls.js";
 import { Claude, Spend } from "./claude.js";
+import { Court } from "./court.js";
 import { Desk, type Say } from "./desk.js";
 import { GoneError, occupy } from "./home.js";
 import { REPO, localDir, readPointedKey, writeSecret } from "./files.js";
@@ -70,6 +71,8 @@ async function open(o: StartOptions, say: Say, free: () => void) {
   const waiting = o.waits ?? process.env.JARI_WAITS;
   const waits = agents.filter((a) => a.id === waiting && c.split).map((a) => new Waits(c.split!, owner, a, say))[0];
   if (waiting && !waits) say({ kind: "trouble", text: `JARI_WAITS=${waiting}: ${c.split ? "there is no such agent here" : "this deployment has no split contract"}` });
+  const court = c.court && Court.wanted(agents) ? new Court({ court: c.court, owner, agents, say, file: resolve(localDir(), "node/court.json") }) : undefined;
+  if (!c.court && Court.wanted(agents)) say({ kind: "trouble", text: "AGENT.md names a stake, and this deployment has no contract for it" });
   const server = serve(desk, weights);
   await new Promise<void>((ok, no) => server.once("error", no).listen(port, process.env.JARI_NODE_HOST ?? "127.0.0.1", ok));
   const here = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -108,6 +111,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
     return false;
   })();
   let ticking = false;
+  let judging = false;
   const timer = setInterval(async () => {
     if (ticking) return;
     ticking = true;
@@ -118,6 +122,11 @@ async function open(o: StartOptions, say: Say, free: () => void) {
     await desk.tick().catch((e) => say({ kind: "trouble", text: `could not read the chain: ${(e as Error).message}` }));
     // a model that was switched on after the start: its plans go up now
     if (!where.wordOnly && !owner.setup) for (const a of agents) if (a.state().state === "online" && !owner.plans(a.id).week) await owner.sell(a).catch((e) => say({ kind: "trouble", text: `${a.name} isn't on sale yet: ${(e as Error).message}` }));
+    // a vote takes its time to think, and nobody else should wait for that
+    if (court && !owner.setup && !judging) {
+      judging = true;
+      void court.tick().catch((e) => say({ kind: "trouble", text: `could not look for staked jobs: ${(e as Error).message}` })).finally(() => (judging = false));
+    }
     if (waits && !owner.setup) void waits.keep(() => desk.room(waits.agent));
     ticking = false;
   }, 30_000);
@@ -144,6 +153,7 @@ async function open(o: StartOptions, say: Say, free: () => void) {
       clearInterval(timer);
       server.closeAllConnections();
       await new Promise((r) => server.close(r));
+      await court?.close();
       await local.unload();
       if (!owner.setup) await owner.home.leave().catch(() => {});
       free();

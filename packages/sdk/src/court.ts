@@ -317,9 +317,9 @@ export class CourtClient extends BaseClient {
     }
     return w;
   }
-  /** Jobs that somebody paid this owner's agents for. */
-  async ordersFor(owner: string, since = 0): Promise<{ upTo: number; orders: CourtOrder[] }> {
-    const { events, upTo } = await eventsOf(this.chain, this.id, [sv.symbol("court"), sv.symbol("hire"), null, sv.address(owner)], since);
+  /** Jobs that somebody paid this owner's agents for. null: everybody's. */
+  async ordersFor(owner: string | null, since = 0): Promise<{ upTo: number; orders: CourtOrder[] }> {
+    const { events, upTo } = await eventsOf(this.chain, this.id, [sv.symbol("court"), sv.symbol("hire"), null, owner ? sv.address(owner) : null], since);
     const orders = events.map((e): CourtOrder => {
       const d = native(e.value) as any[];
       return { id: hex(native(e.topic[2]))!, agent: String(d[0]), price: big(d[3]), due: num(d[6]), until: num(d[7]), text: String(d[8]), tx: e.txHash };

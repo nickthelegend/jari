@@ -171,6 +171,7 @@ export class Desk {
           ...(a.sample ? { sample: a.sample } : {}),
           ...(a.caution ? { caution: a.caution } : {}),
           ...(a.trades ? { trades: { ...a.trades, record: this.recordOf(a.id) } } : {}),
+          ...(a.staked?.task && this.c.court ? { task: String(a.staked.task) } : {}),
         };
       }),
     };

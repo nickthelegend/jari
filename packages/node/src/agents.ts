@@ -4,12 +4,14 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync, symlinkSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { RECORD, toUnits, type AgentCard, type AgentModel, type AgentState, type Trades } from "@jari/sdk";
+import { COURT, RECORD, courtTerms, fromUnits, toUnits, type AgentCard, type AgentModel, type AgentState, type Trades } from "@jari/sdk";
 import { CLAUDE, SPENT, type Claude } from "./claude.js";
+import type { Staked } from "./court.js";
 import { localDir } from "./files.js";
 import { running } from "./home.js";
 import type { LocalModel, Said } from "./local-model.js";
 import { OpenModel, localAddress } from "./open-model.js";
+import { claudeThinks, openThinks, type Think } from "./opinion.js";
 import type { Proofreader } from "./proofread.js";
 import { jobBox, sandbox } from "./sandbox.js";
 import { TOOLS, type Job, type Tool } from "./tools.js";
@@ -46,6 +48,10 @@ export interface Agent {
   tools: string[];
   /** It makes calls instead of answers. A program of its own seals them (packages/trader) and hands them over here. */
   trades?: Omit<Trades, "record">;
+  /** Whole jobs with the owner's money behind them, and votes about the jobs of others. */
+  staked?: Staked;
+  /** What it says when it is drawn to vote. */
+  think?: Think;
   /** false: this computer has nothing of it, so it isn't shown or sold. */
   here(): boolean;
   state(): { state: AgentState; reason?: string; download?: AgentCard["download"] };
@@ -64,7 +70,7 @@ export const HOUR = 3600n;
 export const WEEK = 7n * 86400n;
 
 // ---------------------------------------------------------------- AGENT.md
-const KEYS = ["name", "job", "model", "address", "tools", "price", "hour", "week", "seats", "placeholder", "sample", "caution", "edits"] as const;
+const KEYS = ["name", "job", "model", "address", "tools", "price", "hour", "week", "seats", "placeholder", "sample", "caution", "edits", "task", "stake", "votes"] as const;
 /** What a trading agent's file says: `kind: trades`, when its calls come, what one call costs if they are sold one by one, and the model that makes them if no plain rule does. */
 const TRADES = ["kind", "name", "job", "model", "every", "hold", "hour", "week", "call", "seats"] as const;
 type Key = (typeof KEYS)[number] | (typeof TRADES)[number];
@@ -85,6 +91,7 @@ export interface AgentFile {
   caution?: string;
   edits: boolean;
   instructions: string;
+  staked?: Staked;
   trades?: Omit<Trades, "record">;
 }
 /** Every mistake names its file and line, and says what to write instead. */
@@ -161,7 +168,22 @@ export function parseAgent(text: string, dir: string, where = join(dir, "AGENT.m
   if (address === undefined && model !== BUILT_IN && !CLAUDE[model]) wrong(got.model!.line, `model is ${BUILT_IN} (built in, no key), one of ${Object.keys(CLAUDE).join(", ")} on your own API key, or any open model with address: http://localhost:11434/v1`);
   const edits = /^(yes|true)$/i.test(got.edits?.v ?? "");
   if (edits && model !== BUILT_IN) wrong(got.edits!.line, `edits works with ${BUILT_IN} only`);
-  return { id, dir, name: need("name", 32), job: need("job", 60), model, address, tools, unitPrice: per100 / 10n, hour: plan("hour"), week: plan("week"), seats, placeholder: got.placeholder?.v ?? "Ask something", sample: got.sample?.v, caution: got.caution?.v, edits, instructions };
+  const staked = ((): Staked | undefined => {
+    const [t, k] = [got.task, got.stake];
+    const votes = /^(yes|true)$/i.test(got.votes?.v ?? "");
+    if (!k) return t || votes ? wrong((t ?? got.votes)!.line, `${t ? "task" : "votes"} needs a stake: the USDC you put behind the agent, like stake: 5`) : undefined;
+    // 0 takes the stake out again
+    const stake = /^0+(\.0+)?$/.test(k.v) ? 0n : money(k.v, k.line, "stake");
+    if (!stake) return t || votes ? wrong(k.line, "with stake: 0 the agent leaves, so take out task and votes") : { stake, votes };
+    const task = t && money(t.v, t.line, "task");
+    if (task && task > COURT.maxPrice) wrong(t.line, `task is at most ${fromUnits(COURT.maxPrice)} USDC`);
+    if (task && edits) wrong(t.line, "an agent that marks changes takes no whole jobs");
+    if (votes && address !== undefined) wrong(got.votes!.line, `votes works with ${BUILT_IN} and with ${Object.keys(CLAUDE).join(", ")}`);
+    const least = (task ? courtTerms(task).reserve : 0n) + (votes ? COURT.voterKeeps : 0n);
+    if (stake < least) wrong(k.line, `stake has to be ${fromUnits(least)} at least${task ? `, for one job of ${fromUnits(task)}` : ""}${votes ? `${task ? " and" : ","} for an agent that votes` : ""}`);
+    return { ...(task ? { task } : {}), stake, votes };
+  })();
+  return { id, dir, ...(staked && { staked }), name: need("name", 32), job: need("job", 60), model, address, tools, unitPrice: per100 / 10n, hour: plan("hour"), week: plan("week"), seats, placeholder: got.placeholder?.v ?? "Ask something", sample: got.sample?.v, caution: got.caution?.v, edits, instructions };
 }
 export const BUILT_IN = "qwen3.5-2b";
 
@@ -244,7 +266,7 @@ export function makeAgent(f: AgentFile, on: Engines): Agent {
   const names = [...new Set([...f.tools, ...(knows.long ? ["read_file"] : [])])];
   const tools: Tool[] = names.map((t) => TOOLS[t]);
   const system = `${f.instructions}${knows.said}\n\n${RULES}`;
-  const base = { id: f.id, name: f.name, job: f.job, unitPrice: f.unitPrice, hour: f.hour, week: f.week, seats: f.seats, edits: f.edits, placeholder: f.placeholder, sample: f.sample, caution: f.caution, tools: names, here: () => true };
+  const base = { id: f.id, name: f.name, job: f.job, unitPrice: f.unitPrice, hour: f.hour, week: f.week, seats: f.seats, edits: f.edits, placeholder: f.placeholder, sample: f.sample, caution: f.caution, tools: names, staked: f.staked, here: () => true };
   const boxed = tools.some((t) => t.boxed);
   const walled = (state: Agent["state"]): Agent["state"] => () => (boxed && !sandbox().kind ? { state: "offline", reason: `It runs commands, and this computer has no sandbox: ${sandbox().why}` } : state());
   /** One folder in the sandbox for one question, gone when the answer is done. */
@@ -268,6 +290,7 @@ export function makeAgent(f: AgentFile, on: Engines): Agent {
     }
     return {
       ...base,
+      think: openThinks(on.local),
       model: { id: WEIGHTS.id, name: WEIGHTS.name, runs: "computer" },
       lane: "computer",
       maxChars: atMost(f.edits ? 8000 : 6000),
@@ -296,6 +319,7 @@ export function makeAgent(f: AgentFile, on: Engines): Agent {
   const maxChars = atMost(24_000);
   return {
     ...base,
+    think: claudeThinks(claude, f.model),
     model: { id: f.model, name: CLAUDE[f.model].name, runs: "api" },
     lane: "api",
     maxChars,
