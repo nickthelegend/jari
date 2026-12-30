@@ -52,7 +52,7 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
   const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000, connectionsCheckingInterval: 5_000 }, async (req, res) => {
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader("access-control-expose-headers", "payment-required, payment-response");
-    const path = new URL(req.url ?? "/", "http://x").pathname;
+    const { pathname: path, searchParams } = new URL(req.url ?? "/", "http://x");
     try {
       if (req.method === "OPTIONS") {
         res.writeHead(204, { "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type, payment-signature", "access-control-allow-private-network": "true", "access-control-max-age": "600" });
@@ -89,6 +89,16 @@ export function serve(desk: Desk, weights: Weights, gate = new Gate()): Server {
           out();
         }
         return void res.end();
+      }
+      // a receipt for every job, signed by the owner, and by the one who paid if it is right
+      if (what === "POST /jobs/seen") {
+        desk.seen(await body(req));
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === "GET" && path.startsWith("/jobs/")) {
+        const a = desk.agents.find((x) => !x.trades && path === `/jobs/${x.id}`);
+        if (!a) throw new Refused("no_agent", "There is no such agent here.", 404);
+        return json(res, 200, desk.receipts.page(a.id, Math.max(0, Math.floor(Number(searchParams.get("from")) || 0))));
       }
       // a trading agent: its record for everyone, its sealed calls for the people who rent it
       if (req.method === "GET" && path.startsWith("/record/")) {
