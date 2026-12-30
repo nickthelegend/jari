@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
-import { RECORD, nextCall, skippedCall, wholeFrom, type Call, type Luck } from "@jari/sdk";
+import { RECORD, callPath, nextCall, skippedCall, wholeFrom, type Call, type Luck } from "@jari/sdk";
 import { Capsule } from "../ui/Capsule";
 import { Curve, moved, signed, type Beside } from "../ui/Curve";
 import { GoodOrLucky, LuckMark, useLuck } from "../ui/Luck";
@@ -61,6 +61,25 @@ function Check({ t }: { t: Trader }) {
       <p className="t-cmd">
         <code>{cmd}</code>
         <Copy text={cmd} label="Copy the command" />
+      </p>
+    </section>
+  );
+}
+
+/** For another program: the address that sells the call that is sealed now, over x402. */
+function OneCall({ t }: { t: Trader }) {
+  const [card, one] = [t.row?.card, t.row?.card.trades?.one];
+  if (!card || !one || card.state !== "online") return null;
+  const at = `${t.row!.owner.url.replace(/\/$/, "")}${callPath(card.id)}`;
+  return (
+    <section className="t-check" id="one-call">
+      <h2>One call, for your AI</h2>
+      <p className="t-one">
+        <b>{usd(BigInt(one))}</b> USDC <Link to="/docs#one-call">How it pays</Link>
+      </p>
+      <p className="t-cmd">
+        <code>{at}</code>
+        <Copy text={at} label="Copy the address" />
       </p>
     </section>
   );
@@ -398,6 +417,7 @@ export function TraderPage() {
         <Calls t={t} list={list} now={now} shown={new Set(rented ? mine.keys() : [])} />
         <Ended t={t} />
         <Check t={t} />
+        <OneCall t={t} />
         {others.length ? (
           <section className="t-others">
             <h2>Same owner</h2>

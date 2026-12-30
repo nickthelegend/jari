@@ -108,11 +108,11 @@ export function Mine() {
     );
   const info = me.info!;
   const nameOf = (id: string) => info.agents.find((a) => a.id === id)?.name ?? id;
-  const paid = desk ? BigInt(desk.earned.answers) + BigInt(desk.earned.plans) : 0n;
+  const paid = desk ? BigInt(desk.earned.answers) + BigInt(desk.earned.plans) + BigInt(desk.earned.calls ?? 0) : 0n;
   const trades = new Set(info.agents.filter((a) => a.trades).map((a) => a.id));
   const seats = desk ? Object.entries(desk.seats).flatMap(([agent, s]) => s.map((x) => ({ ...x, agent }))) : [];
   const money = desk
-    ? [...desk.claims.map((c) => ({ hash: c.hash, at: c.at, what: "A seat", amount: c.amount })), ...desk.closed.map((c) => ({ hash: c.hash, at: c.at, what: "By the word", amount: c.paid }))].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 5)
+    ? [...desk.claims.map((c) => ({ hash: c.hash, at: c.at, what: "A seat", amount: c.amount })), ...desk.closed.map((c) => ({ hash: c.hash, at: c.at, what: "By the word", amount: c.paid })), ...(desk.sold ?? []).map((c) => ({ hash: c.hash, at: c.at, what: "One call", amount: c.amount }))].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 5)
     : [];
   return (
     <div className="j-page j-mine wrap">

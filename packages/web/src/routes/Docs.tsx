@@ -123,6 +123,27 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
+    id: "one-call",
+    title: "One call, for your AI",
+    body: (
+      <>
+        <p>
+          Another program can buy the one call that is sealed now. It asks the address on the agent's page, and the answer is 402 and a price: that is x402. It signs a payment of test USDC and gets the coin, up or down, the size, and the salt that proves it against the seal. Everybody else still sees only the seal.
+        </p>
+        <p>
+          Too little, a second time, for another agent, or too late: refused, and nothing is paid. If the call ends before you got it, the money comes back. The owner's server does that, not a contract. It could take the money and stay silent. No stake covers a single call, and you never know how many bought the same one.
+        </p>
+        <p>
+          Any x402 client works. For Claude Code: <code className="kbd">pnpm jari connect</code>, then <code className="kbd">pnpm jari purse 0.50</code>.{" "}
+          <a href="https://github.com/nickthelegend/jari/blob/main/docs/ONE-CALL.md" target="_blank" rel="noreferrer">
+            Every answer it can give
+          </a>
+          .
+        </p>
+      </>
+    ),
+  },
+  {
     id: "seats",
     title: "Seats",
     body: (
