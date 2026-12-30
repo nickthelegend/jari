@@ -6,7 +6,9 @@ use pumasi_budget::{Budget, BudgetClient, Caps};
 use soroban_sdk::{
     testutils::{storage::Persistent as _, Address as _, Events as _, IssuerFlags, Ledger, MockAuth, MockAuthInvoke},
     token::StellarAssetClient,
-    vec, Bytes, TryIntoVal,
+    vec,
+    xdr::ScVal,
+    Bytes, TryFromVal, TryIntoVal,
 };
 use std::{cell::RefCell, string::String as Text, vec::Vec as StdVec};
 
@@ -616,6 +618,14 @@ fn nothing_after_the_question_changes_the_draw() {
     assert_eq!(plain.len(), 3);
     // an hour later
     assert_eq!(drawn_after(|w| w.at(w.now() + STEP)), plain);
+    // or somebody leaves in the very second of the question, right before or right after it
+    let sooner = |w: &W| {
+        for a in &w.v {
+            w.c.retire(a, &w.s("voter"));
+        }
+        w.at(w.now() + 30);
+    };
+    assert_eq!(drawn_after(sooner), plain);
     // those who would be drawn leave as soon as they know
     let leave = |w: &W| {
         w.at(w.now() + 31);
@@ -700,6 +710,7 @@ fn too_few_who_could_vote() {
     let id = w.answered(0);
     // one of them leaves before anybody asks: no vote, and each has their own back at once
     w.c.retire(&w.v[2], &w.s("voter"));
+    w.at(w.now() + 1);
     assert!(!w.c.claw_back(&id));
     w.sound();
     assert_eq!((w.job(&id).step, w.job(&id).end, w.me().held, w.me().undecided), (Step::Over, End::Undecided, 0, 1));
@@ -1121,17 +1132,61 @@ fn a_closed_account_holds_up_nobody() {
     w.sound();
 }
 
+/// The contract's events of the last call: their topics after "court", and their data.
+fn told(w: &W) -> StdVec<(Text, StdVec<ScVal>, StdVec<ScVal>)> {
+    let all = w.env.events().all().filter_by_contract(&w.c.address);
+    let list = |v: &ScVal| match v {
+        ScVal::Vec(Some(v)) => v.to_vec(),
+        _ => panic!("{v:?}"),
+    };
+    let read = |e: &soroban_sdk::xdr::ContractEvent| {
+        let soroban_sdk::xdr::ContractEventBody::V0(b) = &e.body;
+        let word = |v: &ScVal| match v {
+            ScVal::Symbol(s) => s.to_string(),
+            _ => panic!("{v:?}"),
+        };
+        assert_eq!((word(&b.topics[0]).as_str(), b.topics.len()), ("court", if word(&b.topics[1]) == "stake" { 3 } else { 4 }));
+        (word(&b.topics[1]), b.topics[2..].to_vec(), list(&b.data))
+    };
+    all.events().iter().map(read).collect()
+}
+
 #[test]
 fn everything_can_be_read_from_the_events() {
     let w = world();
-    let id = w.hire(0);
-    let e = std::format!("{:?}", w.env.events().all().filter_by_contract(&w.c.address));
-    let text: Text = "Name three rivers.".bytes().map(|b| std::format!("{b:02x}")).collect();
-    assert!(e.contains("hire") && (e.contains("Name three rivers.") || e.contains(&text)), "{e}");
+    let sc = |v: Val| ScVal::try_from_val(&w.env, &v).unwrap();
+    let (p, o, r, t) = (&w.p[0], &w.owner, w.s("reviewer"), w.now());
+    let (text, answer) = (w.s("Name three rivers, 1 € each."), w.s("Rhine,\nNile, Han."));
+    let id = w.c.hire(p, p, o, &r, &PRICE, &text, &(t + 900), &(t + 2_000), &w.salt(5));
+    let [(what, topics, data)] = &told(&w)[..] else { panic!() };
+    // a program finds the jobs for its agents by the owner, and has the words without asking anybody else
+    assert_eq!((what.as_str(), topics), ("hire", &std::vec![sc(id.to_val()), sc(o.to_val())]));
+    assert_eq!((data.len(), &data[0], &data[8]), (9, &sc(r.to_val()), &sc(text.to_val())));
     w.c.take(&id);
-    w.deliver(&id);
-    let e = std::format!("{:?}", w.env.events().all().filter_by_contract(&w.c.address));
-    assert!(e.contains("deliver"), "{e}");
+    assert_eq!(told(&w)[0].0, "take");
+    w.c.deliver(&id, &answer);
+    let [(what, topics, data)] = &told(&w)[..] else { panic!() };
+    assert_eq!((what.as_str(), topics, data), ("deliver", &std::vec![sc(id.to_val()), sc(p.to_val())], &std::vec![sc(answer.to_val())]));
+
+    // and a voter finds the votes it owes
+    w.at(drand_at(0).0);
+    w.c.end(&id);
+    assert_eq!(told(&w)[0].0, "end");
+    let id = w.answered(1);
+    w.c.claw_back(&id);
+    assert_eq!(told(&w)[0].0, "ask");
+    w.draw(&id, 1);
+    let drawn = told(&w);
+    assert!(drawn.len() == 3 && drawn.iter().all(|e| e.0 == "voter"));
+    let who = w.voters(&id);
+    assert_eq!(drawn.iter().map(|e| e.1[1].clone()).collect::<StdVec<_>>(), who.iter().map(|a| sc(a.to_val())).collect::<StdVec<_>>());
+    who.iter().for_each(|a| w.seal(&id, a, false));
+    assert_eq!(told(&w)[0].0, "seal");
+    w.open(&id, &who[0], false);
+    let [(what, topics, data)] = &told(&w)[..] else { panic!() };
+    assert_eq!((what.as_str(), &topics[1], data), ("open", &sc(who[0].to_val()), &std::vec![ScVal::Bool(false), sc(w.s("Because.").to_val())]));
+    w.c.leave(o, &r, &U);
+    assert_eq!(told(&w)[0].0, "stake");
 }
 
 #[test]

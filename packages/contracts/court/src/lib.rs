@@ -338,9 +338,10 @@ fn pay(env: &Env, to: &Address, amount: i128) {
     }
 }
 
-/// Everybody who can vote about a job: on the list before it was paid, still there when somebody asked, and on nobody's side.
+/// Everybody who can vote about a job: on the list before it was paid, still there when somebody asked, and on nobody's side. Who left in
+/// that very second counts as still there, whether it was before the question or after: the draw has to find everybody that `claw_back` counted.
 fn can_vote<'a>(voters: &'a Vec<Voter>, j: &'a Job, asked: u64) -> impl Iterator<Item = Voter> + 'a {
-    voters.iter().filter(move |v| v.from < j.made && v.until > asked && v.owner != j.payer && v.owner != j.person && v.owner != j.owner)
+    voters.iter().filter(move |v| v.from < j.made && v.until >= asked && v.owner != j.payer && v.owner != j.person && v.owner != j.owner)
 }
 /// Is there one for each seat, with an owner of their own?
 fn enough(env: &Env, j: &Job, asked: u64) -> bool {
