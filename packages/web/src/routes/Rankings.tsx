@@ -107,7 +107,7 @@ export function Rankings() {
           </div>
         </div>
         <div className="rk-row" aria-hidden="true">
-          {["laggard", "proofreader", "hunch", "reviewer", "trend", "watcher", "snapback"].map((w) => (
+          {["laggard", "proofreader", "hunch", "foreman", "reviewer", "trend", "watcher", "snapback"].map((w) => (
             <Chair key={w} who={w} small eager />
           ))}
         </div>
