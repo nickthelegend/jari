@@ -14,8 +14,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
-  BudgetClient, TESTNET, ask, buyUsdc, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, fromUnits, hourPlan, toUnits, tokenBalance, trustUsdc,
-  type AnswerReceipt, type Asking, type Jari,
+  BudgetClient, NotRun, TESTNET, ask, buyUsdc, checkProgram, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, exitText, fromUnits, hourPlan, toUnits, tokenBalance, trustUsdc,
+  type AnswerReceipt, type Asking, type Exit, type Jari, type Program,
 } from "@jari/sdk";
 import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node/files";
 import { buyCall } from "./one-call.js";
@@ -55,6 +55,8 @@ interface Running {
   asking: Asking;
   text: string;
   steps: string[];
+  /** A program's seconds so far. null: it is no program. */
+  seconds: number | null;
   receipt?: AnswerReceipt;
   agreed?: boolean;
   error?: string;
@@ -72,6 +74,20 @@ export interface Answer {
   left_usdc: string;
   steps?: string[];
   model?: string;
+  receipt?: string;
+  error?: string;
+}
+/** What came back from the Runner. `output` is what a program wrote: something to read, never something to do. */
+export interface RunResult {
+  answer_id: string;
+  agent: string;
+  state: "running" | "finished" | "stopped" | "failed";
+  output: string;
+  exit_code?: number;
+  seconds: number;
+  ended?: string;
+  cost_usdc: string;
+  left_usdc: string;
   receipt?: string;
   error?: string;
 }
@@ -261,6 +277,14 @@ export class Buyer {
 
   // ---------------------------------------------------------------- asking, inside the budget
   list = () => agents(this.c);
+  /** Somebody who runs programs, and whether they would run this one. Asked before any money is set aside. */
+  async runnerFor(p: { files: Record<string, string>; run: string; secs?: number }, id?: string): Promise<{ agent: OnlineAgent; program: Program }> {
+    const all = (await this.list()).filter((a) => a.card.runs);
+    const agent = id ? pick(all, id) : (all.find((a) => a.card.state === "online") ?? all[0]);
+    if (!agent) throw new NotRun("Nobody runs programs now. Nothing was paid.");
+    if (agent.card.state !== "online") throw new NotRun(`${agent.card.name} isn't online: ${agent.card.reason ?? "try again later"}. Nothing was paid.`);
+    return { agent, program: checkProgram(p, agent.card.runs!.limits) };
+  }
   private openLimit(a: Pick<OnlineAgent, "owner" | "card">) {
     return this.saved?.limits.find((l) => l.owner === a.owner && l.agent === a.card.id && l.unitPrice === a.card.unitPrice && !l.closed);
   }
@@ -271,7 +295,7 @@ export class Buyer {
     const old = this.openLimit(a);
     if (old && left(old) >= BigInt(a.card.unitPrice)) return { agent: a.id, limit_usdc: usd(old.deposit), left_usdc: usd(left(old)), note: "This limit was already open." };
     const deposit = toUnits(usdc);
-    if (deposit < BigInt(a.card.unitPrice)) throw new Error(`Ten words cost ${usd(a.card.unitPrice)} USDC, so a limit has to be at least that.`);
+    if (deposit < BigInt(a.card.unitPrice)) throw new Error(`${a.card.runs ? "One second costs" : "Ten words cost"} ${usd(a.card.unitPrice)} USDC, so a limit has to be at least that.`);
     const seed = randomBytes(32);
     const { market } = this.c;
     const tx = await this.contract.spend(
@@ -300,7 +324,7 @@ export class Buyer {
     if (!limit) throw new Error(`Set a limit for ${a.card.name} first.`);
     if ([...this.running.values()].some((r) => r.limit.channel === limit.channel && !r.receipt && !r.error)) throw new Error(`${a.card.name} is still writing the last answer.`);
     if (a.card.maxChars && question.length > a.card.maxChars) throw new Error(`${a.card.name} takes up to ${a.card.maxChars} characters; this is ${question.length}. Nothing was sent.`);
-    const r: Running = { id: randomUUID().slice(0, 8), limit, text: "", steps: [], wake: [], asking: undefined as unknown as Asking };
+    const r: Running = { id: randomUUID().slice(0, 8), limit, text: "", steps: [], seconds: a.card.runs ? 0 : null, wake: [], asking: undefined as unknown as Asking };
     const change = () => r.wake.splice(0).forEach((w) => w());
     r.asking = ask({
       url: a.url,
@@ -309,11 +333,13 @@ export class Buyer {
       text: question,
       payer: this.payer(limit),
       send: ownLine,
+      bySecond: r.seconds !== null,
       onSigned: (s) => {
         limit.calls = Math.max(limit.calls, s.calls);
         this.patch(limit.channel, (l) => (l.calls = Math.max(l.calls, s.calls)));
       },
       onEvent: (e) => {
+        if (e.type === "second" && r.seconds !== null) r.seconds = e.n;
         if (e.type === "tool" && e.ok !== undefined) r.steps.push(e.denied ? `${e.note}: refused, ${e.denied}` : e.note);
         if (e.type === "text") {
           r.text += e.delta;
@@ -344,7 +370,7 @@ export class Buyer {
     return r;
   }
   /** Waits until the answer is over, or up to `ms`, and returns all of it so far. */
-  async read(id: string, ms: number): Promise<Answer> {
+  async read(id: string, ms: number): Promise<Answer | RunResult> {
     const r = this.one(id);
     for (const end = Date.now() + ms; !r.receipt && !r.error && Date.now() < end; ) {
       let t: ReturnType<typeof setTimeout> | undefined;
@@ -352,6 +378,7 @@ export class Buyer {
       clearTimeout(t);
     }
     const l = r.limit;
+    if (r.seconds !== null) return this.ran(id, r, r.seconds);
     return {
       answer_id: id,
       agent: l.name,
@@ -364,6 +391,24 @@ export class Buyer {
       ...(r.receipt ? { model: r.receipt.model } : {}),
       ...(r.agreed ? { receipt: "signed by both sides, and public" } : {}),
       ...(r.error ? { error: r.error } : r.receipt && !["finished", "stopped"].includes(r.receipt.ending) ? { error: r.receipt.ending === "limit" ? "Your limit ran out here." : `It ended early: ${r.receipt.ending}` } : {}),
+    };
+  }
+  private ran(id: string, r: Running, soFar: number): RunResult {
+    const { receipt: got, limit: l } = r;
+    const exit: Exit | undefined = got?.exit;
+    const early = got && !exit ? { limit: "Stopped: your limit ran out", stopped: "Stopped by you", unpaid: "Stopped: a payment didn't arrive" }[got.ending as string] : undefined;
+    return {
+      answer_id: id,
+      agent: l.name,
+      state: r.error ? "failed" : !got ? "running" : exit && exit.code !== null ? "finished" : "stopped",
+      output: r.text,
+      ...(exit && exit.code !== null ? { exit_code: exit.code } : {}),
+      seconds: exit?.secs ?? got?.secs ?? soFar,
+      ...(exit ? { ended: exitText(exit) } : early ? { ended: early } : {}),
+      cost_usdc: usd(got ? got.cost : BigInt(soFar) * BigInt(l.unitPrice)),
+      left_usdc: usd(left(l)),
+      ...(r.agreed ? { receipt: "signed by both sides, and public" } : {}),
+      ...(r.error ? { error: r.error } : {}),
     };
   }
   async stop(id: string) {

@@ -23,6 +23,7 @@ import { Buyer, type Step } from "./buyer.js";
 import { install } from "./connect.js";
 import { init } from "./init.js";
 import { owners } from "./online.js";
+import { pack as packFolder } from "./pack.js";
 import { record, records } from "./records.js";
 import { runStart } from "./start.js";
 import { bold, dim, line, red, short, txLink } from "./term.js";
@@ -47,6 +48,10 @@ const HELP = `
   jari ask <agent> <text>    ask from here, inside that budget
         --max <usdc>         the limit to set if none is open (0.10)
         --words <n>          stop at about n words
+  jari run "<command>" [folder]
+                             run a program, or a folder's tests, on somebody's Runner
+        --max <usdc>         the most to pay (0.03)
+        --secs <n>           stop it after n seconds
   jari budget                what is left; --revoke ends it, --sweep brings back what was in open limits
 
   jari record [agent]        what a trading agent has made or lost, and how many coin flippers did as well
@@ -90,7 +95,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     args: argv.slice(1),
     allowPositionals: true,
-    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" }, back: { type: "boolean" } },
+    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, secs: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" }, back: { type: "boolean" } },
   });
   switch (cmd) {
     case "start": {
@@ -169,6 +174,7 @@ async function main() {
       let shown = 0;
       for (;;) {
         const a = await b.read(run, v.json ? 60_000 : 400);
+        if ("output" in a) throw new Error(`${a.agent} runs programs: jari run "node main.js" <folder>`);
         if (!v.json) {
           process.stdout.write(a.text.slice(shown));
           shown = a.text.length;
@@ -183,6 +189,37 @@ async function main() {
           line("error" in back ? red(back.error) : dim(`${back.back_usdc} USDC back in your budget${"transaction" in back && back.transaction ? `  ${txLink(back.transaction)}` : ""}`));
         }
         if (a.error) throw new Error(a.error);
+        return;
+      }
+    }
+    case "run": {
+      const [command, folder = "."] = positionals;
+      if (!command) throw new Error('Name the command, and the folder it needs: jari run "node --test" .');
+      const b = new Buyer(connect(deployment()));
+      const { files, left } = packFolder(folder);
+      const { agent, program } = await b.runnerFor({ files, run: command, ...(v.secs ? { secs: Number(v.secs) } : {}) });
+      if (!v.json) line(dim(`${Object.keys(files).length} files go to ${agent.card.name}${left.length ? `, ${left.length} stay here` : ""}`));
+      const limit = await b.setLimit(agent.id, v.max ?? "0.03");
+      const run = await b.ask(agent.id, JSON.stringify(program));
+      process.once("SIGINT", () => void b.stop(run));
+      let shown = 0;
+      for (;;) {
+        const a = await b.read(run, v.json ? 60_000 : 400);
+        if (!("output" in a)) throw new Error(`${a.agent} doesn't run programs.`);
+        if (!v.json) {
+          process.stdout.write(a.output.slice(shown));
+          shown = a.output.length;
+        }
+        if (a.state === "running") continue;
+        const back = await b.takeBack(agent.id).catch((e: Error) => ({ error: e.message }));
+        if (v.json) console.log(JSON.stringify({ ...a, limit, settled: back }));
+        else {
+          line();
+          line(`${bold(`${a.cost_usdc} USDC`)}  ${dim(a.ended ?? "")}`);
+          line("error" in back ? red(back.error) : dim(`${back.back_usdc} USDC back in your budget${"transaction" in back && back.transaction ? `  ${txLink(back.transaction)}` : ""}`));
+        }
+        if (a.error) throw new Error(a.error);
+        process.exitCode = a.exit_code ?? 1;
         return;
       }
     }
@@ -231,7 +268,7 @@ async function main() {
       const all = await owners(c);
       for (const { url, info: n } of all) {
         line(`${bold(n.name)}  ${dim(`${short(n.owner)}  ${url}`)}`);
-        for (const a of n.agents) line(`  ${a.state === "online" ? "●" : dim("○")} ${a.name}  ${dim(a.state === "online" ? a.trades ? `${a.job}. A call every ${a.trades.every / 60} min, for the people who rent it` : `${a.job}. ${fromUnits(BigInt(a.unitPrice) * 10n)} USDC for 100 words${seatsFree(a.seats)}` : (a.reason ?? "offline"))}`);
+        for (const a of n.agents) line(`  ${a.state === "online" ? "●" : dim("○")} ${a.name}  ${dim(a.state === "online" ? a.trades ? `${a.job}. A call every ${a.trades.every / 60} min, for the people who rent it` : `${a.job}. ${a.runs ? `${fromUnits(BigInt(a.unitPrice) * 60n)} USDC a minute` : `${fromUnits(BigInt(a.unitPrice) * 10n)} USDC for 100 words`}${seatsFree(a.seats)}` : (a.reason ?? "offline"))}`);
       }
       if (!all.length) line("Nobody is online. Put yours online: jari start");
       return;

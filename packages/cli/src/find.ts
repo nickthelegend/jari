@@ -6,6 +6,7 @@ import { sums } from "./records.js";
 /** Contract units for a unit of the work, as people read it. */
 export function priceOf({ card }: Pick<OnlineAgent, "card">): Record<string, string> {
   if (card.trades) return card.trades.one ? { usdc_per_call: fromUnits(BigInt(card.trades.one)) } : {};
+  if (card.runs) return { usdc_per_second: fromUnits(BigInt(card.unitPrice)) };
   return { usdc_per_100_words: fromUnits(BigInt(card.unitPrice) * 10n) };
 }
 
@@ -50,8 +51,8 @@ export async function findAgents(c: Jari, need: string) {
         ...priceOf(a),
         ...(r ? { record: sums(r) } : {}),
         ...(card.trades ? {} : { record: recordOf(a) ? jobsDone(recordOf(a)!) : "Stellar can't be read now, so there is no record to show" }),
-        hire_with: card.trades ? "buy_call" : "ask",
-        ...(card.maxChars ? { max_characters: card.maxChars } : {}),
+        hire_with: card.trades ? "buy_call" : card.runs ? "run_program" : "ask",
+        ...(card.runs ? { limits: { seconds: card.runs.limits.secs, memory_mb: card.runs.limits.memoryMb, disk_mb: card.runs.limits.diskMb, files: card.runs.limits.files, characters: card.runs.limits.chars, internet: "none" }, it_has: card.runs.with } : card.maxChars ? { max_characters: card.maxChars } : {}),
         ...(card.caution ? { caution: card.caution } : {}),
         model: card.model.name,
         run_by: a.ownerName,
