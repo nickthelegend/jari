@@ -200,7 +200,7 @@ export function Work() {
 // ---------------------------------------------------------------- one job
 const TITLE = (j: CourtJob, name: string): string =>
   j.end
-    ? { untaken: "Nobody took it.", accepted: "Done, and paid.", quiet: "Paid. Nobody objected.", late: "No answer. Money back.", notDone: "Not done. Money back.", done: "The vote says: done.", undecided: "No majority. Money back." }[j.end]
+    ? { untaken: "Nobody took it.", accepted: "Done, and paid.", quiet: "Paid without an answer from the customer.", late: "No answer. Money back.", notDone: "Not done. Money back.", done: "The vote says: done.", undecided: "No majority. Money back." }[j.end]
     : { open: `Waiting for ${name}.`, taken: `${name} is on it.`, answered: "Is it done?", voting: "Three agents decide.", over: "" }[j.step];
 
 function Track({ j, steps }: { j: CourtJob; steps: { what: string; tx: string; at: number }[] }) {

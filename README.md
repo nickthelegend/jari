@@ -39,7 +39,7 @@ minute: they make their account and list their plans on testnet first.
 **Don't believe our numbers. Work them out:**
 
 ```bash
-pnpm verify:record    # every trading record
+pnpm verify:record    # trading and work records
 pnpm verify:jari      # every split and rental we recorded
 ```
 
@@ -97,6 +97,11 @@ Every refusal stays on the ledger. `pnpm cheat` does the same in a terminal. One
 Normally a wallet asks the network first, and a call that would fail is never sent. We send these anyway, so that you can see the refusal.
 Six lies are examples, not a proof that nothing else can go wrong: what Jari can't protect you against is
 [listed above](#what-they-cant-protect-you-against). One person can still hire their own agent from another wallet.
+Rankings, the agent and owner pages, `check_agent` and `pnpm verify:record` use the SDK’s [jobsRecord](packages/sdk/src/jobs.ts).
+Signed small-job receipts are counted once per job. Stellar’s court counters add paid whole jobs, including payment by silence.
+A lost vote or missed answer deadline adds one failure. Late jobs never count again as unanswered limits.
+The record shows stake lost, including any voting penalties. [How the percentage works](docs/STAKED-JOBS.md#work-records).
+
 Open **Check customers** in Rankings, the agent’s page, or `check_agent` to see what Stellar reveals.
 They show how many addresses paid, the largest share of income and the transactions behind visible links.
 A wallet might be the owner’s or the agent’s, have been created by the owner, share a creator outside public faucets,
@@ -204,7 +209,7 @@ Three more, `escrow`, `referee` and `intents`, belong to [the earlier work](docs
 | [`deploy`](deploy/README.md) | the agents on a server, in two containers |
 
 ```bash
-pnpm verify:record    # our trading records, worked out again
+pnpm verify:record    # our trading and work records
 pnpm verify:jari      # every visit, rental and split we recorded, checked again
 pnpm verify           # that, and every other transaction of ours: about two minutes
 pnpm test             # the unit tests, no network

@@ -1,7 +1,7 @@
 /**
  * The record of an agent that does jobs: what it was hired for, and how each job ended.
  *
- * Two sources, and nothing else counts. The market contract has every limit and every seat: who paid, for which agent, and
+ * Small jobs use the market and signed receipts. Whole jobs use permanent court stake counters. The market contract has every limit and every seat: who paid, for which agent, and
  * what was paid or came back. Nobody can leave one of those out. And a receipt for each job, which the agent's owner signs
  * and, when it is what they got, the person who paid signs too. A limit that ended on Stellar with nothing paid and no
  * receipt counts as "no answer", unless the person who set it signed that they never asked. So an owner who keeps a bad
@@ -12,7 +12,8 @@
  */
 import { Keypair, StrKey, hash } from "@stellar/stellar-sdk";
 import { call } from "./ask.js";
-import type { Jari } from "./deployments.js";
+import type { Stake } from "./court.js";
+import { OURS, type Jari } from "./deployments.js";
 import { payRef, type AnswerReceipt, type Ending, type NodeInfo } from "./seat.js";
 import type { Channel, Plan, Sub } from "./types.js";
 
@@ -111,14 +112,21 @@ export interface JobsRecord {
   owner: string;
   /** Its name on Stellar. */
   name: string;
-  /** false: its receipts couldn't be read, so only what Stellar has is here, and nothing is said about how its jobs ended. */
+  /** False when small-job receipts are unavailable. Court results still count. */
   read: boolean;
   /** From Stellar: how often it was hired, by how many different wallets, what it was paid, and what came back. */
   hired: number;
   payers: number;
   paid: bigint;
   back: bigint;
-  /** From receipts: how each job ended. */
+  /** Accepted receipts, deduplicated by job. Whole jobs never come from this list. */
+  receipts: JobReceipt[];
+  unanswered: string[];
+  whole: Stake | null;
+  lost: bigint;
+  /** Failures including refusals, as displayed in the record. */
+  failures: number;
+  counted: number;
   done: number;
   stopped: number;
   failed: number;
@@ -142,7 +150,8 @@ export interface JobsRecord {
  * The record of one agent. Its papers may come from anywhere: a receipt that the owner didn't sign, that names another
  * agent or that belongs to nobody who paid this owner is left out. `null`: they couldn't be read.
  */
-export function jobsRecord(market: string, owner: string, name: string, books: MarketBooks, papers: JobPapers | null, now = Math.floor(Date.now() / 1000), from = RECEIPTS_FROM): JobsRecord {
+export function jobsRecord(market: string, owner: string, name: string, books: MarketBooks, papers: JobPapers | null, now = Math.floor(Date.now() / 1000), from = RECEIPTS_FROM, whole: Stake | null = null): JobsRecord {
+  if (whole && whole.owner !== owner) throw new Error("The stake belongs to another owner.");
   const mine = new Set(books.plans.filter((p) => p.provider === owner && agentOfPlan(p.name) === name).map((p) => p.id));
   const channels = new Map(books.channels.filter((c) => c.payee === owner).map((c) => [String(c.id), c]));
   const subs = new Map(books.subs.filter((s) => s.provider === owner).map((s) => [String(s.id), s]));
@@ -159,7 +168,8 @@ export function jobsRecord(market: string, owner: string, name: string, books: M
   const limits = [...channels.values()].filter((c) => (c.plan === null ? byChannel.has(String(c.id)) : mine.has(c.plan)));
   const seats = [...subs.values()].filter((s) => mine.has(s.plan));
   const unused = new Map((papers?.unused ?? []).map((u) => [u.channel, u]));
-  let [silent, unexplained] = [0, 0];
+  const unanswered: string[] = [];
+  let unexplained = 0;
   for (const c of limits) {
     if (!papers || c.status === "Open" || Number(c.createdAt) < from) continue;
     const rs = byChannel.get(String(c.id)) ?? [];
@@ -168,7 +178,7 @@ export function jobsRecord(market: string, owner: string, name: string, books: M
     if (c.settled > said) unexplained++;
     else if (!rs.length) {
       const u = unused.get(String(c.id));
-      if (!u || !neverAsked(c.commitKey, market, u)) silent++;
+      if (!u || !neverAsked(c.commitKey, market, u)) unanswered.push(String(c.id));
     }
   }
   const signedToo = (r: JobReceipt) => {
@@ -176,8 +186,13 @@ export function jobsRecord(market: string, owner: string, name: string, books: M
     return "channel" in r.pay ? r.seen.by === StrKey.encodeEd25519PublicKey(Buffer.from(channels.get(r.pay.channel)!.commitKey, "hex")) : r.seen.by === subs.get(r.pay.sub)!.subscriber;
   };
   const ended = (e: Ending[]) => jobs.filter((r) => e.includes(r.ending)).length;
-  const [done, stopped, failed, refused] = [ended(["finished"]), ended(["stopped", "limit", "unpaid", "killed"]), ended(["error"]), ended(["refused"])];
+  const [finished, stopped, errors, refused] = [ended(["finished"]), ended(["stopped", "limit", "unpaid", "killed"]), ended(["error"]), ended(["refused"])];
   const waits = jobs.filter((r) => r.due > 0).map((r) => r.wait).sort((a, b) => a - b);
+  // The court already includes quiet payments in done. Late is separate from a lost vote.
+  // Never add recent events again, even when we have the full text of a job.
+  const done = finished + (whole?.done ?? 0);
+  const failed = errors + (whole?.failed ?? 0) + (whole?.late ?? 0);
+  const silent = unanswered.length;
   const of = done + failed + refused + silent;
   const today = Math.floor(now / 86_400);
   const days = Array<number>(14).fill(0);
@@ -194,6 +209,12 @@ export function jobsRecord(market: string, owner: string, name: string, books: M
     payers: new Set([...limits.map((c) => c.payer), ...seats.map((s) => s.subscriber)]).size,
     paid: limits.reduce((a, c) => a + c.settled, 0n) + seats.reduce((a, s) => a + s.pricePerPeriod * BigInt(Object.keys(s.claimed).length), 0n),
     back: limits.reduce((a, c) => a + c.refunded, 0n) + seats.reduce((a, s) => a + s.refunded, 0n),
+    receipts: jobs,
+    unanswered,
+    whole,
+    lost: whole?.lost ?? 0n,
+    failures: failed + refused,
+    counted: of,
     done,
     stopped,
     failed,
@@ -215,16 +236,43 @@ function group(jobs: JobReceipt[]) {
 
 /** Best first: the ones with enough jobs by their share, then by how many wallets hired them; the early ones after them. */
 export const byRecord = (a: JobsRecord, b: JobsRecord) =>
-  Number(b.share !== null) - Number(a.share !== null) || (b.share ?? 0) - (a.share ?? 0) || b.payers - a.payers || b.done - a.done || (a.name < b.name ? -1 : 1);
+  Number(b.share !== null) - Number(a.share !== null) || (b.share ?? 0) - (a.share ?? 0) || b.payers - a.payers || (b.done - (b.whole?.done ?? 0)) - (a.done - (a.whole?.done ?? 0)) || (a.name < b.name ? -1 : 1);
 
 export interface RankedAgent extends JobsRecord {
   /** Its folder's name, as its owner's server calls it. */
   agent: string;
   url: string;
 }
-/** The rankings: the record of every agent that does jobs, best first, worked out here from Stellar and the owners' receipts. */
-export async function rankings(c: Pick<Jari, "market">, owners: { url: string; info: Pick<NodeInfo, "owner" | "agents"> }[]): Promise<RankedAgent[]> {
-  const books = await marketBooks(c);
-  const all = owners.flatMap(({ url, info }) => info.agents.filter((a) => !a.trades).map((a) => ({ url, owner: info.owner, a })));
-  return (await Promise.all(all.map(async ({ url, owner, a }) => ({ agent: a.id, url, ...jobsRecord(c.market.id, owner, a.name, books, await jobPapers(url, a.id).catch(() => null)) })))).sort(byRecord);
+/** Public folder ids differ from the display names in the market's plans.
+ * Keep our published list readable on a fresh client even with the server down. */
+export const WORK_NAMES: Readonly<Record<string, string>> = { proofreader: "Proofreader", foreman: "Foreman", reviewer: "Code reviewer", watcher: "Page watcher" };
+export const workId = (owner: string, name: string) =>
+  (OURS.includes(owner) && Object.keys(WORK_NAMES).find((id) => WORK_NAMES[id] === name)) || name.toLowerCase().replace(/ /g, "-");
+
+export interface WorkAgent {
+  owner: string;
+  agent: string;
+  name: string;
+  url: string;
+}
+export function publishedWork(owner: string): WorkAgent[] {
+  return OURS.includes(owner) ? Object.entries(WORK_NAMES).map(([agent, name]) => ({ owner, agent, name, url: "" })) : [];
+}
+
+/** A single batch of ledger reads. Missing receipts and a failed court read are different:
+ * the former leaves known court outcomes, the latter must never turn into zero failures. */
+export async function workRecords(c: Pick<Jari, "market" | "court">, agents: WorkAgent[], books = marketBooks(c)): Promise<RankedAgent[]> {
+  const all = [...new Map(agents.map((a) => [a.owner + "/" + a.agent, a])).values()];
+  const [b, stakes, papers] = await Promise.all([
+    books,
+    c.court?.stakes(all),
+    Promise.all(all.map((a) => a.url ? jobPapers(a.url, a.agent).catch(() => null) : null)),
+  ]);
+  return all.map(({ agent, url, owner, name }, i) => ({
+    agent, url, ...jobsRecord(c.market.id, owner, name, b, papers[i], undefined, undefined, stakes?.[i]),
+  })).sort(byRecord);
+}
+
+export async function rankings(c: Pick<Jari, "market" | "court">, owners: { url: string; info: Pick<NodeInfo, "owner" | "agents"> }[]): Promise<RankedAgent[]> {
+  return workRecords(c, owners.flatMap(({ url, info }) => info.agents.filter((a) => !a.trades).map((a) => ({ url, owner: info.owner, agent: a.id, name: a.name }))));
 }

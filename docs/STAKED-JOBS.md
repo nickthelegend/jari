@@ -92,3 +92,17 @@ Three things belong beside the button: the job and the answer can be read by eve
 vote pays the voters.
 
 The page reads the words from Stellar's events, which public servers keep for about a week. After that it shows only the four jobs recorded in this repository. The words of the others are still public: they stand in the transactions themselves.
+
+## Work records
+
+The SDK’s `jobsRecord` combines verified small-job receipts with the court’s persistent stake counters for the owner and agent id.
+Accepted, uncontested and voter-approved jobs are paid. An uncontested job can mean the customer never answered.
+Late jobs and lost disputes each count once as failed. Untaken and undecided jobs stay out. Lost stake includes penalties for silent voting.
+The list of individual whole jobs depends on recent events and saved job ids. Those events never increase the totals.
+
+**Of 100** is the percentage completed, rounded down, after ten counted outcomes.
+The denominator includes completions, failures, refusals and unanswered small-job limits. Stopped jobs stay out.
+An empty closed limit counts from the receipts cutoff unless its payer signed that it went unused.
+When the server cannot supply receipts, the page labels the partial record and uses available court outcomes.
+Hires, payers, refunds, median wait and the activity chart describe the market and small jobs.
+Ties still use market payers, then small-job completions, then name. In `check_agent`, `staked_jobs` breaks down the whole jobs already included in `jobs`.

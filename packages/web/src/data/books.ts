@@ -2,7 +2,7 @@
  * Who hired whom, from the market contract, and what became of it, from receipts that both sides signed. The search, the
  * rankings and the agents' page all read it here, so the same numbers stand in each of them.
  */
-import { agentOfPlan, byRecord, endOf, jobPapers, jobsRecord, marketBooks, type JobsRecord } from "@jari/sdk";
+import { agentOfPlan, endOf, marketBooks, publishedWork, workRecords, type RankedAgent } from "@jari/sdk";
 import { JARI, P, load, useChain } from "./chain";
 import type { AgentRow } from "./nodes";
 
@@ -32,17 +32,19 @@ export const hires = () =>
     ].sort((x, y) => y.at - x.at);
   });
 
-export interface Ranked extends JobsRecord {
-  row: AgentRow;
+export interface Ranked extends RankedAgent {
+  row?: AgentRow;
 }
-/** The record of every agent that does jobs, best first. `rows`: the agents that this page has met. */
-export function useRankings(rows: AgentRow[]) {
+export function useRankings(rows: AgentRow[], owners: readonly string[] = JARI.traders) {
   const work = rows.filter((r) => !r.card.trades);
-  const key = work.map((r) => `${r.owner.address}/${r.card.id}/${r.owner.url}`).sort().join();
+  const agents = [
+    ...owners.flatMap(publishedWork),
+    ...work.map(({ owner, card }) => ({ owner: owner.address, agent: card.id, name: card.name, url: owner.url })),
+  ];
+  const key = agents.map((a) => [a.owner, a.agent, a.name, a.url].join("/")).sort().join();
   return useChain(key ? `jari:rankings:${key}` : null, async (): Promise<Ranked[]> => {
-    const b = await books();
-    const all = await Promise.all(work.map(async (row) => ({ row, ...jobsRecord(P.market.id, row.owner.address, row.card.name, b, await jobPapers(row.owner.url, row.card.id).catch(() => null)) })));
-    return all.sort(byRecord);
+    const records = await workRecords(P, agents, books());
+    return records.map((r) => ({ ...r, row: work.find((x) => x.owner.address === r.owner && x.card.id === r.agent) }));
   });
 }
-export const recordFor = (all: Ranked[] | undefined, r: AgentRow) => all?.find((x) => x.owner === r.owner.address && x.row.card.id === r.card.id);
+export const recordFor = (all: Ranked[] | undefined, r: AgentRow) => all?.find((x) => x.owner === r.owner.address && x.agent === r.card.id);

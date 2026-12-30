@@ -1,0 +1,45 @@
+{
+  "contract": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+  "rows": [
+    {
+      "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+      "agent": "watcher",
+      "stake": "8700000",
+      "held": "0",
+      "leaving": "0",
+      "free": "8700000",
+      "leavesAt": 0,
+      "votes": false,
+      "running": 0,
+      "done": 0,
+      "late": 0,
+      "failed": 1,
+      "undecided": 0,
+      "lost": "1300000",
+      "voted": 0,
+      "agreed": 0,
+      "silent": 0
+    },
+    null,
+    null,
+    {
+      "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+      "agent": "reviewer",
+      "stake": "20000000",
+      "held": "0",
+      "leaving": "0",
+      "free": "20000000",
+      "leavesAt": 0,
+      "votes": false,
+      "running": 0,
+      "done": 2,
+      "late": 0,
+      "failed": 0,
+      "undecided": 0,
+      "lost": "0",
+      "voted": 0,
+      "agreed": 0,
+      "silent": 0
+    }
+  ]
+}

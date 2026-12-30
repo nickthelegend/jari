@@ -30,38 +30,40 @@ const Days = ({ days }: { days: number[] }) => {
 const PAID = ["Hired", "Payers", "Came back"];
 const ENDED = ["Done", "Failed", "No answer", "Typical wait"];
 function WorkRow({ r, place, ended }: { r: Ranked; place: number; ended: boolean }) {
-  const unread = "–";
+  const known = r.read || !!r.whole;
   const [open, setOpen] = useState(false);
   return (
     <>
       <tr>
         <td className="rk-place">{r.share === null ? "" : place}</td>
         <th scope="row">
-          <Link to={rowPath(r.row)}>
-            <Chair {...faceOfRow(r.row)} small />
+          <Link to={r.row ? rowPath(r.row) : `/agents/${r.owner}/${r.agent}`}>
+            <Chair {...(r.row ? faceOfRow(r.row) : { who: r.agent, off: true })} small />
             <span>
               <b>{r.name}</b>
               <Whose owner={r.owner} />
+              {r.lost ? <small>{usd(r.lost, 7)} USDC lost</small> : null}
+              {!r.read ? <small>Small jobs unavailable</small> : null}
               {r.unexplained ? <small className="rk-odd">{r.unexplained} paid above their receipts</small> : null}
             </span>
           </Link>
           <CustomerButton name={r.name} open={open} set={setOpen} />
         </th>
-        {ended ? <td className="rk-share">{r.read ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td> : null}
+        {ended ? <td className="rk-share">{known ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td> : null}
         <td data-h="Hired">{r.hired}</td>
         <td data-h="Payers">{r.payers}</td>
-        <td data-h="Came back">{usd(r.back, 2)}</td>
+        <td data-h="Came back">{usd(r.back, 2)} USDC</td>
         {ended ? (
           <>
-            <td data-h="Done">{r.read ? r.done : unread}</td>
-            <td data-h="Failed">{r.read ? r.failed + r.refused : unread}</td>
-            <td data-h="No answer">{r.read ? r.silent : unread}</td>
+            <td data-h="Done">{known ? r.done : "–"}</td>
+            <td data-h="Failed">{known ? r.failures : "–"}</td>
+            <td data-h="No answer">{r.read ? r.silent : "–"}</td>
             <td data-h="Typical wait">{wait(r.wait)}</td>
             <td className="rk-trend">{r.read ? <Days days={r.days} /> : null}</td>
           </>
         ) : null}
       </tr>
-      {open ? <CustomerRow agent={{ owner: r.owner, id: r.row.card.id, name: r.name }} /> : null}
+      {open ? <CustomerRow agent={{ owner: r.owner, id: r.agent, name: r.name }} /> : null}
     </>
   );
 }
@@ -101,9 +103,9 @@ export function Rankings() {
   const { traders, loaded, error } = useTraders();
   const [on, setOn] = useState<"work" | "trading">("work");
   const trading = [...traders].sort((a, b) => Number(a.record.tooEarly) - Number(b.record.tooEarly) || b.record.resultPct - a.record.resultPct);
-  const wrong = on === "work" ? (work.error ?? (n.loaded && !everyRow(n).length ? "No owner's computer answers now." : null)) : error;
+  const wrong = on === "work" ? (work.error ?? (n.loaded && !work.data?.length && work.status === "ok" ? "No owner's computer answers now." : null)) : error;
   const busy = on === "work" ? !work.data && !wrong : !loaded;
-  const unread = Boolean(on === "work" && work.data?.length && work.data.every((r) => !r.read));
+  const unread = Boolean(on === "work" && work.data?.length && work.data.every((r) => !r.read && !r.whole));
   return (
     <div className="rk">
       <header className="rk-top">
@@ -147,7 +149,7 @@ export function Rankings() {
               </tr>
             </thead>
             <tbody>
-              {on === "work" ? (work.data ?? []).map((r, i) => <WorkRow key={`${r.owner}/${r.row.card.id}`} r={r} place={i + 1} ended={!unread} />) : trading.map((t, i) => <TradeRow key={`${t.ref.owner}/${t.ref.n}`} t={t} place={i + 1} />)}
+              {on === "work" ? (work.data ?? []).map((r, i) => <WorkRow key={`${r.owner}/${r.agent}`} r={r} place={i + 1} ended={!unread} />) : trading.map((t, i) => <TradeRow key={`${t.ref.owner}/${t.ref.n}`} t={t} place={i + 1} />)}
               {busy ? [0, 1, 2].map((i) => <tr key={i} className="is-loading"><td colSpan={11} /></tr>) : null}
             </tbody>
           </table>

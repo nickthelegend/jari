@@ -15,7 +15,7 @@
  * Ends with 0 when everything agrees, 1 when something is wrong, and 2 when some calls can't be seen and the rest agrees.
  */
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { FeedHistory, LUCK, RECORD, Role, agentOfPlan, agentsOf, connect, foldEvents, fromUnits, jobPapers, jobsRecord, luckOf, marketBooks, nodeInfo, outcome, readAgent, readCalls, recallCalls, savedRecord, sealOf, signedReceipt, startOf, wholeFrom, type Call, type CallList } from "../packages/sdk/src/index.ts";
+import { FeedHistory, LUCK, RECORD, Role, agentOfPlan, agentsOf, connect, foldEvents, fromUnits, jobPapers, jobsRecord, luckOf, marketBooks, nodeInfo, outcome, readAgent, readCalls, recallCalls, savedRecord, sealOf, signedReceipt, startOf, workId, wholeFrom, type Call, type CallList } from "../packages/sdk/src/index.ts";
 import { OWNER, copyOf, readDeployment } from "./lib.ts";
 
 const d = readDeployment();
@@ -106,22 +106,26 @@ async function ownersAnswer<T>(ask: () => Promise<T>): Promise<T | null> {
 }
 const info = at ? await ownersAnswer(() => nodeInfo(at, 10_000)) : null;
 for (const name of names) {
-  const id = info?.owner === owner ? info.agents.find((a) => a.name === name)?.id : undefined;
-  const papers = id ? await ownersAnswer(() => jobPapers(at!, id)) : null;
-  const r = jobsRecord(jari.market.id, owner, name, books, papers);
-  if (!r.hired) continue;
-  console.log(`\n${name}: hired ${r.hired} times by ${r.payers} wallets, paid ${fromUnits(r.paid)} USDC, ${fromUnits(r.back)} came back`);
+  const id = (info?.owner === owner ? info.agents.find((a) => a.name === name)?.id : undefined) ?? workId(owner, name);
+  const stake = await jari.court?.stakeOf(owner, id);
+  const papers = info?.owner === owner ? await ownersAnswer(() => jobPapers(at!, id)) : null;
+  const r = jobsRecord(jari.market.id, owner, name, books, papers, undefined, undefined, stake);
+  if (!r.hired && !r.whole) continue;
+  console.log(`\n${name}: hired ${r.hired} ${r.hired === 1 ? "time" : "times"} by ${r.payers} wallets, paid ${fromUnits(r.paid)} USDC, ${fromUnits(r.back)} USDC came back`);
+  if (r.read || r.whole) {
+    console.log(`  ${r.done} done, ${r.failures} failed, ${r.read ? r.silent + " without an answer" : "small jobs unavailable"}, ${fromUnits(r.lost)} USDC lost from stake`);
+    console.log(`  ${r.share === null ? "too early to tell" : `${r.share} of 100 done`}`);
+  }
   if (!papers) {
     unseen++;
-    console.log(`  CAN'T SEE  its receipts: ${at ? `${at} doesn't give them${why && `: ${why}`}` : "its owner lists no address"}. How its jobs ended can't be said.`);
+    console.log(`  CAN'T SEE  its receipts: ${at ? `${at} doesn't give them${why && `: ${why}`}` : "its owner lists no address"}. Small-job outcomes are unknown.`);
     continue;
   }
   for (const x of papers.receipts) check(signedReceipt(owner, jari.market.id, x, x.sig), `the owner's signature under job ${x.job}`);
-  check(r.done + r.failed + r.refused + r.stopped === papers.receipts.length, `${papers.receipts.length} receipts, and not all of them belong to a payment on Stellar`);
+  check(r.receipts.length === papers.receipts.length, `${papers.receipts.length} receipts, and not all of them belong to a payment on Stellar`);
   check(!r.unexplained, `${r.unexplained} limits paid more than their receipts say`);
-  console.log(`  ${r.done} done, ${r.failed} failed, ${r.refused} turned away, ${r.silent} without an answer, ${r.stopped} stopped by the payer`);
+  console.log(`  ${r.refused} turned away, ${r.stopped} stopped by the payer`);
   console.log(`  ${papers.receipts.length} receipts signed by the owner, ${r.both} of them by the payer too${r.wait === null ? "" : `; half began within ${(r.wait / 1000).toFixed(1)} s`}`);
-  console.log(`  ${r.share === null ? "too early to tell" : `${r.share} of 100 done`}`);
 }
 console.log(bad ? `\n${bad} wrong` : unseen ? "\nWhat can be seen agrees" : "\nEverything agrees");
 process.exit(bad ? 1 : unseen ? 2 : 0);

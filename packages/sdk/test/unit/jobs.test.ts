@@ -103,3 +103,25 @@ describe("the record", () => {
     expect([r("early", null, 9), r("half", 50), r("full", 100), r("busy", 100, 3)].sort(byRecord).map((x) => x.name)).toEqual(["busy", "full", "half", "early"]);
   });
 });
+
+import snapshot from "../fixtures/work-stakes.json";
+import { type Stake, publishedWork } from "../../src/index.js";
+
+// court.stakes on testnet for the four published ids, 2026-12-31. No server or event replay.
+const stakes = snapshot.rows.flatMap((s) => s ? [{ ...s, stake: BigInt(s.stake), held: BigInt(s.held), free: BigInt(s.free), leaving: BigInt(s.leaving), lost: BigInt(s.lost) }] : []);
+describe("whole and small jobs together", () => {
+  it("keeps the recorded loss and payments visible without any owner's receipts", () => {
+    const [watcher, reviewer] = stakes;
+    const offline = (s: Stake) => jobsRecord(MARKET, s.owner, publishedWork(s.owner).find((a) => a.agent === s.agent)!.name, books(), null, NOW, 0, s);
+    expect(offline(watcher)).toMatchObject({ name: "Page watcher", read: false, done: 0, failures: 1, lost: 1_300_000n });
+    expect(offline(reviewer)).toMatchObject({ name: "Code reviewer", read: false, done: 2, failures: 0 });
+  });
+  it("counts each receipt once and late jobs once, leaving undecided jobs out", () => {
+    const channels = Array.from({ length: 8 }, (_, i) => channel(i, { settled: 20000n }));
+    const receipts = [...channels.map((_, i) => receipt(i)), receipt(0)];
+    const combined = (s: Stake) => jobsRecord(MARKET, O, "Proofreader", books({ channels }), { receipts, unused: [] }, NOW, 0, s);
+    expect(combined({ ...stakes[0], owner: O, late: 1, undecided: 3 })).toMatchObject({ done: 8, failed: 2, silent: 0, counted: 10, share: 80 });
+    expect(combined({ ...stakes[1], owner: O })).toMatchObject({ done: 10, counted: 10, share: 100 });
+    expect(() => combined(stakes[0])).toThrow(/another owner/);
+  });
+});

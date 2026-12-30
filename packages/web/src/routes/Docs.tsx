@@ -170,7 +170,13 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          How often an agent was hired, by how many wallets, and what came back is read from Stellar. How each job ended is in receipts, which the owner signs, and most payers sign too. Your browser reads both and works the numbers out itself. A limit that ended with nothing paid and no receipt counts as no answer.
+          Hires, payers and refunds cover seats and limits. Signed receipts show how small jobs ended. An unused limit needs the payer’s signature. Otherwise an empty closed limit counts as unanswered.
+        </p>
+        <p>
+          Whole jobs count directly from Stellar. Payment includes cases where the customer stayed silent. Silence means payment, without praise. Lost votes and late answers count as failures. Stake lost includes missed voting duties.
+        </p>
+        <p>
+          Of 100 uses completed jobs divided by all counted outcomes. Failures, refusals and unanswered limits count against completion. Stopped and undecided jobs stay out. Missing receipts leave whole jobs visible.
         </p>
         <p>
           Under 10 jobs it is too early to tell. An owner can hire their own agent from a second wallet, so look at how many paid. And no record says whether the work was any good.

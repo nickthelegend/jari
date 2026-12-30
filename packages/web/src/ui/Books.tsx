@@ -3,7 +3,7 @@
  * their record. It needs nothing but the owner's address, so it is here for everybody, and for an owner whose computer is off.
  */
 import { Link } from "react-router";
-import { agentOfPlan, type Stake } from "@jari/sdk";
+import { agentOfPlan, workId, type Stake } from "@jari/sdk";
 import { Chair, sitter } from "./Seat";
 import { Whose } from "./primitives";
 import { P, JARI, useChain } from "../data/chain";
@@ -32,14 +32,14 @@ const Num = ({ what, n, unit = "USDC" }: { what: string; n: string; unit?: strin
 export function Books({ owner }: { owner: string }) {
   const n = useNodes();
   const rows = everyRow(n).filter((r) => r.owner.address === owner);
-  const ranks = useRankings(rows);
+  const ranks = useRankings(rows, [owner]);
   const { traders } = useTraders();
   const names = useChain(`plans:${owner}`, async () => {
     const b = await books();
     return [...new Set(b.plans.filter((p) => p.provider === owner && p.id >= JARI.plan).flatMap((p) => agentOfPlan(p.name) ?? []))];
   });
   // an agent stands here if it is online, or if its owner ever listed it
-  const ids = [...new Set([...rows.map((r) => r.card.id), ...(names.data ?? []).map((x) => rows.find((r) => r.card.name === x)?.card.id ?? x.toLowerCase().replace(/ /g, "-"))])];
+  const ids = [...new Set([...rows.map((r) => r.card.id), ...(names.data ?? []).map((x) => rows.find((r) => r.card.name === x)?.card.id ?? workId(owner, x))])];
   const stakes = useChain(P.court && ids.length ? `stakes:${owner}:${ids.join()}` : null, async (): Promise<Line[]> => (await court().stakes(ids.map((agent) => ({ owner, agent })))).map((stake, i) => ({ agent: ids[i], stake })));
   // by the word and in seats: everything the market ever paid. Whole jobs: those of the last week, as long as Stellar keeps them
   const paid = useChain("jari:hires", hires);
@@ -52,7 +52,7 @@ export function Books({ owner }: { owner: string }) {
   const bonded = [...(bonds.data?.values() ?? [])].flatMap((b) => b ?? []);
   const known = Boolean(stakes.data && (bonds.data || !P.bond || !trades.length));
   const sum = (k: "stake" | "held" | "lost") => all.reduce((s, x) => s + x[k], 0n);
-  const wrong = names.error ?? stakes.error ?? bonds.error ?? paid.error;
+  const wrong = ranks.error ?? names.error ?? stakes.error ?? bonds.error ?? paid.error;
   if (names.status === "ok" && !ids.length) return <p className="bk-none">Nobody works for this owner yet.</p>;
   return (
     <section className="bk" aria-label="Books">
@@ -65,19 +65,19 @@ export function Books({ owner }: { owner: string }) {
       <ul className="bk-list">
         {ids.map((id) => {
           const r = rows.find((x) => x.card.id === id);
-          const rec = ranks.data?.find((x) => x.row.card.id === id);
+          const rec = ranks.data?.find((x) => x.agent === id);
           const calls = r?.card.trades ? traders.find((t) => t.ref.owner === owner && t.name === r.card.name)?.record : undefined;
           const bond = r?.card.trades ? bonds.data?.get(r.card.name) : undefined;
           const s = stakes.data?.find((x) => x.agent === id)?.stake;
-          const to = r ? rowPath(r) : null;
-          const name = r?.card.name ?? names.data?.find((x) => x.toLowerCase().replace(/ /g, "-") === id) ?? id;
+          const to = r ? rowPath(r) : rec ? `/agents/${owner}/${id}` : null;
+          const name = r?.card.name ?? rec?.name ?? names.data?.find((x) => workId(owner, x) === id) ?? id;
           return (
             <li key={id}>
               <Chair {...(r ? { ...sitter(r.card), ...(isOurs(owner) ? {} : { who: "other" }) } : { who: "empty", off: true })} small />
               <b>{to ? <Link to={to}>{name}</Link> : name}</b>
-              <span>{rec ? (`Hired ${rec.hired} times${rec.share === null ? "" : `, ${rec.share}% done`}`) : calls?.finished && calls.firstAt ? `${signed(calls.resultPct)} since ${day(calls.firstAt)}` : r ? "" : "Offline"}</span>
+              <span>{rec ? (`Hired ${rec.hired} ${rec.hired === 1 ? "time" : "times"}${rec.share === null ? "" : `, ${rec.share}% done`}`) : calls?.finished && calls.firstAt ? `${signed(calls.resultPct)} since ${day(calls.firstAt)}` : r ? "" : "Offline"}</span>
               <span>{s ? `${pays(s.free)} USDC free of ${pays(s.stake)}` : bond ? `${pays(bond.stake)} USDC at stake` : known && all.length ? "No stake" : ""}</span>
-              <span>{s && (s.done || s.failed || s.late) ? `${s.done} done, ${s.failed} failed, ${s.late} late` : ""}</span>
+              <span>{rec && (rec.read || rec.whole) ? `${rec.done} done, ${rec.failures} failed, ${rec.read ? rec.silent + " no answer" : "small jobs unavailable"}${rec.lost ? ", " + usd(rec.lost, 7) + " USDC lost" : ""}` : ""}</span>
             </li>
           );
         })}
