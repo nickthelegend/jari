@@ -16,6 +16,8 @@ import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-
 import {
   BudgetClient, NotRun, TESTNET, ask, buyUsdc, checkProgram, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, exitText, fromUnits, hourPlan, joinParts, toUnits, tokenBalance, trustUsdc,
   type AnswerReceipt, type Asking, type Exit, type Jari, type Program,
+  readTree,
+  type HireTree,
 } from "@jari/sdk";
 import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node/files";
 import { buyCall } from "./one-call.js";
@@ -58,6 +60,7 @@ interface Running {
   asking: Asking;
   text: string;
   steps: string[];
+  tree?: HireTree;
   /** A program's seconds so far. null: it is no program. */
   seconds: number | null;
   receipt?: AnswerReceipt;
@@ -76,6 +79,8 @@ export interface Answer {
   cost_usdc: string;
   left_usdc: string;
   steps?: string[];
+  /** Whom it hired for this, and what each was paid: its owner's word, until the channels are looked up on Stellar. */
+  hired?: HireTree;
   model?: string;
   receipt?: string;
   error?: string;
@@ -388,6 +393,7 @@ export class Buyer {
       onEvent: (e) => {
         if (e.type === "second" && r.seconds !== null) r.seconds = e.n;
         if (e.type === "tool" && e.ok !== undefined) r.steps.push(e.denied ? `${e.note}: refused, ${e.denied}` : e.note);
+        if (e.type === "tree") r.tree = readTree(e.tree) ?? r.tree;
         if (e.type === "part") parts.push({ source: e.source, sep: e.sep, fixed: "" });
         if (e.type === "text") {
           if (parts.length) parts.at(-1)!.fixed += e.delta;
@@ -438,6 +444,7 @@ export class Buyer {
       cost_usdc: r.receipt ? usd(r.receipt.cost) : usd(BigInt(Math.floor(countWords(r.text) / 10)) * BigInt(l.unitPrice)),
       left_usdc: usd(left(l)),
       ...(r.steps.length ? { steps: r.steps } : {}),
+      ...(r.tree?.hires.length ? { hired: r.tree } : {}),
       ...(r.receipt ? { model: r.receipt.model } : {}),
       ...(r.agreed ? { receipt: "signed by both sides, and public" } : {}),
       ...(r.error ? { error: r.error } : r.receipt && !["finished", "stopped"].includes(r.receipt.ending) ? { error: r.receipt.ending === "limit" ? "Your limit ran out here." : `It ended early: ${r.receipt.ending}` } : {}),
