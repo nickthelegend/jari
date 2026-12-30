@@ -48,12 +48,16 @@ export class Purse implements Hirer {
   }
   async who(): Promise<Candidate[]> {
     const [all, record] = await Promise.all([this.able(), recordsOf(this.c, this.here)]);
-    return all.map((a) => ({ agent: a.id, name: a.card.name, job: a.card.job, model: a.card.model.name, usdc_per_100_words: priceOf(a).usdc_per_100_words, max_characters: a.card.maxChars ?? 0, ...(a.card.edits ? { corrects_texts: true as const } : {}), record: record(a) }));
+    return all.map((a) => ({ agent: a.id, name: a.card.name, job: a.card.job, model: a.card.model.name, usdc_per_100_words: priceOf(a).usdc_per_100_words, max_characters: a.card.maxChars ?? 0, takes: a.card.placeholder, ...(a.card.edits ? { corrects_texts: true as const } : {}), record: record(a) }));
   }
   async check(asked: HireAsked[], most: bigint): Promise<Checked> {
     const able = await this.able();
     for (const h of asked) if (!able.some((a) => a.id === h.agent)) throw new Error(`"${h.agent.slice(0, 40)}" can't be hired. There is: ${able.map((a) => a.id).join(", ") || "nobody"}`);
-    const w = await plan(this.b, { usdc: fromUnits(most), parts: asked });
+    for (const h of asked) {
+      const { card } = able.find((a) => a.id === h.agent)!;
+      if (card.edits !== Boolean(h.text)) throw new Error(card.edits ? `${card.name} corrects whatever it gets. Give it only the text, in "text", and no task` : `${card.name} needs a "task" that says what to do. "text" is for agents with corrects_texts`);
+    }
+    const w = await plan(this.b, { usdc: fromUnits(most), parts: asked.map(({ text: _, ...p }) => p) });
     const hire = (p: Part, i: number): Hire => ({
       name: p.name, agent: p.agent, agent_name: p.agent_name, owner: p.owner, state: p.state, limit_usdc: p.limit_usdc,
       ...(asked[i].reads ? { reads: asked[i].reads } : {}),

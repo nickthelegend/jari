@@ -134,6 +134,7 @@ describe("the Foreman, on testnet", () => {
   it("can't hire a Runner on its own computer, itself, or more than there is money for", async () => {
     for (const agent of ["runner", "foreman", id("runner"), id("foreman")]) await expect(purses[0].check([{ name: "x", agent, task: "x" }], toUnits("0.2"))).rejects.toThrow("can't be hired");
     await expect(purses[0].check([{ name: "x", agent: names.loud, task: "x" }], 0n)).rejects.toThrow("costs at least");
+    await expect(purses[0].check([{ name: "x", agent: names.loud, task: "x", text: true }], toUnits("0.2"))).rejects.toThrow("needs a \"task\"");
   }, 60_000);
 
   it("stops with the person: the hired one stops too, is paid for its words, and the rest is back", async () => {
