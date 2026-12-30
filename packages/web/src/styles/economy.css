@@ -523,6 +523,8 @@ body:has(.rk) .nav-inner { background: #161616; }
 .tm-out { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 16px; margin-top: -16px; align-items: start; }
 .tm-out > article { min-height: 300px; padding: 26px 30px; border-radius: 32px; background: #1d1d1d; }
 .tm-out > article h2 { font-size: 22px; font-weight: 640; letter-spacing: -0.03em; }
+.tm-out .j-said, .wj-papers .j-said { font-size: inherit; line-height: inherit; }
+.tm-out > article > .j-said { margin-top: 12px; font-size: 18px; line-height: 1.55; }
 .tm-out > article > p { margin-top: 12px; font-size: 18px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tm-slip { margin-top: 32px; padding: 26px 28px; border-radius: 28px; background: var(--porcelain); color: #020202; font-size: 16px; }
 .tm-slip h2 { color: inherit; font-size: 58px; font-weight: 640; letter-spacing: -0.06em; line-height: 1; font-variant-numeric: tabular-nums; }

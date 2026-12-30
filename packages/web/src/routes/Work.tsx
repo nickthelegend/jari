@@ -9,6 +9,7 @@ import { Chair, Pick } from "../ui/Seat";
 import { faceOfRow } from "../ui/Search";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Doing, Progress, useRun } from "../ui/Run";
+import { Said } from "../ui/Said";
 import { Most, Short, useNow } from "./Agent";
 import { P, useChain, useCost } from "../data/chain";
 import { STATE, bytes, court, courtOrders, free, move, myWork, order, ourVoter, takesJobs, useStakeOf, useWork, workPath, type Work as Job } from "../data/court";
@@ -356,7 +357,7 @@ export function WorkPage() {
         </article>
         <article>
           <h2>The answer</h2>
-          <div>{j.answer ? (w.answer ?? "Stellar's public server no longer has these words.") : j.end ? "None came." : <span className="j-wait">Not here yet</span>}</div>
+          <div>{j.answer ? w.answer ? <Said text={w.answer} /> : "Stellar's public server no longer has these words." : j.end ? "None came." : <span className="j-wait">Not here yet</span>}</div>
         </article>
       </div>
       <Moves j={j} name={agent} again={again} />

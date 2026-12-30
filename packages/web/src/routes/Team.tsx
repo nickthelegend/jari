@@ -7,6 +7,7 @@ import { Field, faceOfRow } from "../ui/Search";
 import { Panel } from "../ui/Drawer";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Doing, Progress, useRun } from "../ui/Run";
+import { Said } from "../ui/Said";
 import { Most, Short } from "./Agent";
 import { errText, useCost } from "../data/chain";
 import { ago, pays, usd } from "../data/format";
@@ -127,7 +128,7 @@ function Working({ w, rows, onNew }: { w: Work; rows: AgentRow[]; onNew: () => v
       <div className="tm-out">
         <article aria-live="polite" aria-busy={p.state !== "done" && p.state !== "failed"}>
           <h2>{p.name}</h2>
-          {p.text ? <p>{p.text}</p> : null}
+          {p.text ? <Said text={p.text} /> : null}
           {p.error ? <p className="j-warn">{p.error}</p> : null}
           {!p.text && !p.error ? <p className="j-wait">{DOES[p.state]}</p> : null}
         </article>
