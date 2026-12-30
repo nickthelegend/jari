@@ -35,6 +35,7 @@ it("opens customer evidence on demand without changing rank, then checks the sam
     const proof = expected.details.flatMap((d) => d.evidence).find((e) => e.kind === "ours")!;
     const evidence = `.j-customers a[href="${txUrl(proof.transactions[0])}"]`;
     await more.locator(evidence).waitFor();
+    await more.getByText(`${expected.customers} customers, mostly our own tests`).waitFor();
     // The agent's own numbers stay where they were, right above.
     expect(Math.abs((await row.boundingBox())!.height - tall)).toBeLessThan(2);
     await more.getByText(`Largest customer paid ${expected.biggest_share_pct}%.`).waitFor();

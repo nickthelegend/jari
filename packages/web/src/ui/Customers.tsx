@@ -1,4 +1,4 @@
-import { readCustomers, type CustomerAgent, type CustomerLink, type CustomerReport } from "@jari/sdk";
+import { OURS, readCustomers, type CustomerAgent, type CustomerLink, type CustomerReport } from "@jari/sdk";
 import { books } from "../data/books";
 import { P, useChain } from "../data/chain";
 import { short } from "../data/format";
@@ -15,13 +15,14 @@ const reason: Record<CustomerLink, string> = {
 };
 export const caution = "No link found doesn't prove two people.";
 
-function summary(r: CustomerReport) {
+// Every run of our browser tests pays with new wallets, so the few that carry our name are not all of ours.
+function summary(r: CustomerReport, owner: string) {
   const n = r.customers;
   if (n === null) return "Customers · Not checked";
   const count = n === 1 ? "1 customer" : `${n} customers`;
-  const ours = r.ours ? (n === 1 ? " · Ours" : ` · ${r.ours} ours`) : "";
+  const ours = OURS.includes(owner) ? (n ? ", mostly our own tests" : "") : r.ours ? (n === 1 ? " · Ours" : ` · ${r.ours} ours`) : "";
   const links = !r.complete ? " · Not checked" : r.linked ? `, ${r.linked} linked to owner` : "";
-  return count + links + ours;
+  return count + ours + links;
 }
 
 function Details({ data }: { data: CustomerReport }) {
@@ -50,7 +51,7 @@ function Details({ data }: { data: CustomerReport }) {
 }
 const useReport = (agent: CustomerAgent) => {
   const { data, status } = useChain("customers:" + JSON.stringify([agent.owner, agent.id, agent.name, agent.trading?.n]), () => readCustomers(P, { ...agent, books: books() }));
-  return { data, label: data ? summary(data) : status === "loading" ? "Checking customers…" : "Customers · Not checked" };
+  return { data, label: data ? summary(data, agent.owner) : status === "loading" ? "Checking customers…" : "Customers · Not checked" };
 };
 
 /** On an agent's page: read at once. */

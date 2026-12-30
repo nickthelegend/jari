@@ -115,6 +115,7 @@ Open **Check customers** in Rankings, the agent’s page, or `check_agent` to se
 They show how many addresses paid, the largest share of income and the transactions behind visible links.
 A wallet might be the owner’s or the agent’s, have been created by the owner, share a creator outside public faucets,
 or have exchanged a direct payment with the owner. Our published addresses say **Ours**.
+On our own agents most customers are wallets of our tests, and the page says so.
 Missing history says **Not checked**. No link found doesn't prove two people. Rankings stay in the same order.
 Our server saves event keys before testnet drops them. We could leave payments out of that list.
 The reader checks payments against the contracts. [Rebuild the list from testnet events](TESTING.md#settlement-history).
