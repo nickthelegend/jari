@@ -14,10 +14,10 @@ export interface OnlineAgent {
 const PRIVATE = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.)/;
 export const HERE = () => `http://localhost:${process.env.JARI_NODE_PORT ?? 8790}`;
 
-export async function owners(c: Jari): Promise<{ url: string; info: NodeInfo }[]> {
+export async function owners(c: Jari, here = HERE()): Promise<{ url: string; info: NodeInfo }[]> {
   const listed = (await c.registry.agents(Role.Provider)).filter((p) => /^https?:\/\/\S+$/.test(p.info.endpoint) && !PRIVATE.test(p.info.endpoint)).map((p) => ({ url: p.info.endpoint.replace(/\/$/, ""), who: p.info.who as string | null }));
   const all = await Promise.all(
-    [{ url: HERE(), who: null }, ...listed].map(async ({ url, who }) => {
+    [{ url: here, who: null }, ...listed].map(async ({ url, who }) => {
       const info = await nodeInfo(url).catch(() => null);
       return info?.jari === 1 && info.market === c.market.id && (who === null || info.owner === who) ? { url, info } : null;
     }),

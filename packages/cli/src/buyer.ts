@@ -19,7 +19,7 @@ import {
 } from "@jari/sdk";
 import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node/files";
 import { buyCall } from "./one-call.js";
-import { agents, pick, type OnlineAgent } from "./online.js";
+import { HERE, agents, owners, pick, type OnlineAgent } from "./online.js";
 import { ownLine } from "./own-line.js";
 
 const REFUND_WAIT = 3600n;
@@ -123,6 +123,8 @@ export class Buyer {
   constructor(
     readonly c: Jari,
     readonly dir = resolve(localDir(), "buyer"),
+    /** Where the owner's server on this computer answers. */
+    readonly here = HERE,
   ) {
     this.file = resolve(dir, "buyer.json");
   }
@@ -213,6 +215,11 @@ export class Buyer {
     const fund = await this.contract.fund(this.key("owner"), amount);
     say({ text: `${usd(amount)} USDC put in it, the most your agent can ever spend`, tx: fund.hash });
   }
+  /** The owner's step: more money for a budget that is there. */
+  async add(usdc: string, say: (s: Step) => void) {
+    await this.has(this.key("owner"), toUnits(usdc), say);
+    await this.fill(toUnits(usdc), say);
+  }
   limits = (): Limit[] => this.saved?.limits ?? [];
   async status() {
     const s = await this.contract.status();
@@ -293,7 +300,7 @@ export class Buyer {
   }
 
   // ---------------------------------------------------------------- asking, inside the budget
-  list = () => agents(this.c);
+  list = async () => agents(this.c, false, await owners(this.c, this.here()));
   /** Somebody who runs programs, and whether they would run this one. Asked before any money is set aside. */
   async runnerFor(p: { files: Record<string, string>; run: string; secs?: number }, id?: string): Promise<{ agent: OnlineAgent; program: Program }> {
     const all = (await this.list()).filter((a) => a.card.runs);
