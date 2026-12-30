@@ -5,16 +5,20 @@
  * (a market channel), and never more than is in it. It can't withdraw or subscribe, and its owner can revoke it at any
  * time. What a limit doesn't use goes back to the budget. Whoever steals the agent's key can set a limit on an agent of
  * their own, so what is in the budget is what can be lost.
+ *
+ * Single trading calls are paid over x402, which takes a signature of the wallet that holds the money. So they come out of a
+ * purse: a little USDC on the agent's own key, empty until its owner puts some in. No contract guards that part.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Keypair } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
-  BudgetClient, TESTNET, ask, buyUsdc, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, fromUnits, toUnits, tokenBalance,
+  BudgetClient, TESTNET, ask, buyUsdc, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, fromUnits, toUnits, tokenBalance, trustUsdc,
   type AnswerReceipt, type Asking, type Jari,
 } from "@jari/sdk";
 import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node";
+import { buyCall } from "./one-call.js";
 import { agents, pick, type OnlineAgent } from "./online.js";
 
 const REFUND_WAIT = 3600n;
@@ -65,6 +69,25 @@ export interface Answer {
   steps?: string[];
   model?: string;
   error?: string;
+}
+/** One bought call, as another AI agent reads it. */
+export interface BoughtCall {
+  agent: string;
+  call: number;
+  coin: string;
+  direction: "up" | "down";
+  size_usd: number;
+  starts: string;
+  ends: string;
+  reason?: string;
+  /** The transaction that sealed it. */
+  sealed: string;
+  matches_seal: true;
+  paid_usdc: string;
+  transaction?: string;
+  link?: string;
+  note?: string;
+  purse_usdc: string;
 }
 const usd = (v: bigint | string) => fromUnits(BigInt(v));
 const left = (l: Limit) => BigInt(l.deposit) - BigInt(l.calls) * BigInt(l.unitPrice);
@@ -131,10 +154,7 @@ export class Buyer {
     await Promise.all([owner, agent].map((k) => ensureFunded(this.c.chain, k.publicKey())));
     say({ text: `your testnet wallet ${owner.publicKey()}` });
     say({ text: `your agent's own key ${agent.publicKey()}, which can only use the budget` });
-    if ((await tokenBalance(this.c.chain, TESTNET.usdc.sac, owner.publicKey()).catch(() => 0n)) < amount) {
-      const buy = await buyUsdc(this.c.chain, owner, toUnits(20) > amount * 12n ? toUnits(20) : amount * 12n);
-      say({ text: "test USDC", tx: buy.hash });
-    }
+    await this.has(owner, amount, say);
     // What is in it is the most it can lose. The contract's daily cap counts a whole limit when it is set, also what comes
     // back unused, so it is ten times that: otherwise a few small questions would end the day.
     const cap = amount * 10n;
@@ -144,6 +164,13 @@ export class Buyer {
     writeJson(this.file, { budget: made.returnValue, owner: owner.publicKey(), agent: agent.publicKey(), limits: [] } satisfies Saved);
     await this.fill(amount, say);
     return this.me;
+  }
+  private holds = (k: Keypair) => tokenBalance(this.c.chain, TESTNET.usdc.sac, k.publicKey()).catch(() => 0n);
+  /** The owner's wallet buys the test USDC it is short of. */
+  private async has(owner: Keypair, amount: bigint, say: (s: Step) => void) {
+    if ((await this.holds(owner)) >= amount) return;
+    const buy = await buyUsdc(this.c.chain, owner, toUnits(20) > amount * 12n ? toUnits(20) : amount * 12n);
+    say({ text: "test USDC", tx: buy.hash });
   }
   private async fill(amount: bigint, say: (s: Step) => void) {
     const fund = await this.contract.fund(this.key("owner"), amount);
@@ -167,6 +194,67 @@ export class Buyer {
     return { text: `${usd(tx.returnValue)} USDC came back from open limits`, tx: tx.hash };
   }
 
+  // ---------------------------------------------------------------- single trading calls
+  /** The owner's step: puts USDC on the agent's own key, for single calls. */
+  async purse(usdc: string, say: (s: Step) => void) {
+    const amount = toUnits(usdc);
+    if (amount <= 0n) throw new Error("jari purse takes an amount of USDC, like 0.50");
+    const [owner, agent] = [this.key("owner"), this.key("agent")];
+    await Promise.all([owner, agent].map((k) => ensureFunded(this.c.chain, k.publicKey())));
+    await this.has(owner, amount, say);
+    if (!(await this.canHold(agent))) await trustUsdc(this.c.chain, agent);
+    const tx = await this.move(owner, agent, amount);
+    say({ text: `${usd(amount)} USDC on your agent's own key, for single calls: ${usd(await this.holds(agent))} in all. No contract guards it, so put in what you can lose`, tx: tx.hash });
+  }
+  /** All of it, back to the owner's wallet. */
+  async purseBack(): Promise<Step> {
+    const amount = await this.inPurse();
+    if (!amount) return { text: "The purse is empty" };
+    const tx = await this.move(this.key("agent"), this.key("owner"), amount);
+    return { text: `${usd(amount)} USDC is back in your wallet`, tx: tx.hash };
+  }
+  async inPurse(): Promise<bigint> {
+    return existsSync(resolve(this.dir, "agent.secret")) ? this.holds(this.key("agent")) : 0n;
+  }
+  private async canHold(k: Keypair): Promise<boolean> {
+    const r = await fetch(`${this.c.chain.net.horizonUrl}/accounts/${k.publicKey()}`, { signal: AbortSignal.timeout(12_000) });
+    if (!r.ok) throw new Error(`Stellar's Horizon answered HTTP ${r.status}. Try again in a minute.`);
+    return ((await r.json()) as { balances: { asset_code?: string; asset_issuer?: string }[] }).balances.some((b) => b.asset_code === TESTNET.usdc.code && b.asset_issuer === TESTNET.usdc.issuer);
+  }
+  private async move(from: Keypair, to: Keypair, amount: bigint) {
+    const { chain } = this.c;
+    const tx = new TransactionBuilder(await chain.server.getAccount(from.publicKey()), { fee: "10000", networkPassphrase: chain.net.passphrase })
+      .addOperation(Operation.payment({ destination: to.publicKey(), asset: new Asset(TESTNET.usdc.code, TESTNET.usdc.issuer), amount: usd(amount) }))
+      .setTimeout(120)
+      .build();
+    tx.sign(from);
+    return chain.send(tx, "the purse", undefined, Date.now());
+  }
+  /** One sealed call, out of the purse. Bought already, it is read again and costs nothing. */
+  async buyCall(id: string, max: string): Promise<BoughtCall> {
+    const a = pick(await agents(this.c, true), id);
+    // without a key there is no purse either: the message about the money says what to do
+    const key = existsSync(resolve(this.dir, "agent.secret")) ? this.key("agent") : Keypair.random();
+    const { call: m, paid, tx } = await buyCall(this.c, a, key, toUnits(max));
+    const at = (secs: number) => new Date(secs * 1000).toISOString();
+    return {
+      agent: a.id,
+      call: m.index,
+      coin: m.coin,
+      direction: m.up ? "up" : "down",
+      size_usd: Number(m.size) / 1e7,
+      starts: at(m.startsAt),
+      ends: at(m.endsAt),
+      ...(m.why ? { reason: m.why } : {}),
+      sealed: `${TESTNET.explorer}/tx/${m.commitTx}`,
+      matches_seal: true,
+      paid_usdc: paid === null ? "0" : usd(paid),
+      ...(tx ? { transaction: tx, link: `${TESTNET.explorer}/tx/${tx}` } : paid === null ? { note: "You had bought this call already, so nothing more was paid." } : {}),
+      purse_usdc: usd(await this.inPurse()),
+    };
+  }
+
+  // ---------------------------------------------------------------- asking, inside the budget
   list = () => agents(this.c);
   private openLimit(a: Pick<OnlineAgent, "owner" | "card">) {
     return this.saved?.limits.find((l) => l.owner === a.owner && l.agent === a.card.id && l.unitPrice === a.card.unitPrice && !l.closed);

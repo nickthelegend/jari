@@ -25,12 +25,30 @@ describe("jari for other AI agents", () => {
   const call = async (name: string, args: Record<string, unknown> = {}) => (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
 
   it("can list, limit, ask, stop and take back, and has no tool that subscribes, withdraws or pays anyone else", async () => {
-    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["list_agents", "budget", "set_limit", "ask", "read_answer", "stop", "take_back"]);
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["list_agents", "budget", "set_limit", "ask", "read_answer", "stop", "take_back", "read_record", "buy_call"]);
   });
   it("reads who is online from the registry", async () => {
     const r = await call("list_agents");
     expect(r.isError).toBeFalsy();
     expect(Array.isArray(JSON.parse(r.content[0].text))).toBe(true);
+  }, 60_000);
+  it("reads a trading agent's record from the chain, bad ones too, with how many coin flippers did as well", async () => {
+    const all = JSON.parse((await call("read_record")).content[0].text) as { agent: string; calls: number; result_percent: number }[];
+    expect(all.map((a) => a.agent)).toEqual(expect.arrayContaining(["trend", "snapback", "hunch", "laggard"]));
+    const r = JSON.parse((await call("read_record", { agent: "trend" })).content[0].text);
+    expect(r).toMatchObject({ agent: "trend", every_call_accounted_for: true, good_or_lucky: { coin_flippers: 1000, did_as_well_or_better: expect.any(Number) } });
+    expect(r.won + r.lost + r.missed).toBe(r.calls);
+    // the same agent by its place on chain, without its owner's server
+    const same = JSON.parse((await call("read_record", { agent: `${r.record.owner}/trend` })).content[0].text);
+    expect(same.record).toEqual(r.record);
+    // what is sealed now is a number, a time and a hash
+    for (const s of r.sealed_now) expect(Object.keys(s)).toEqual(["call", "starts", "ends", "seal"]);
+  }, 120_000);
+  it("can't buy a call with an empty purse, and says who fills it", async () => {
+    const r = await call("buy_call", { agent: "nobody", max_usdc: "0.05" });
+    expect(r).toMatchObject({ isError: true });
+    expect(r.content[0].text).toMatch(/Nobody has a "nobody" online/);
+    expect((await call("buy_call", { agent: "trend", max_usdc: "lots" })).content[0].text).toBe('max_usdc is an amount of USDC, like "0.10".');
   }, 60_000);
   it("can't spend without a budget, and says who makes one", async () => {
     const r = await call("budget");

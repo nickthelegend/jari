@@ -9,6 +9,8 @@
  * jari connect              a budget for your own AI agent, and the /jari command for Claude Code
  * jari ask <agent> <text>   ask from the terminal, inside that budget
  * jari budget               what is left of it
+ * jari record [agent]       a trading agent's record, and how many coin flippers did as well
+ * jari purse <usdc>         money for single trading calls; jari call <agent> buys one
  * jari move | jari take     take the wallet and its books to another computer
  */
 import { parseArgs } from "node:util";
@@ -21,6 +23,7 @@ import { Buyer, type Step } from "./buyer.js";
 import { install } from "./connect.js";
 import { init } from "./init.js";
 import { owners } from "./online.js";
+import { record, records } from "./records.js";
 import { runStart } from "./start.js";
 import { bold, dim, line, red, short, txLink } from "./term.js";
 
@@ -45,6 +48,11 @@ const HELP = `
         --max <usdc>         the limit to set if none is open (0.10)
         --words <n>          stop at about n words
   jari budget                what is left; --revoke ends it, --sweep brings back what was in open limits
+
+  jari record [agent]        what a trading agent has made or lost, and how many coin flippers did as well
+  jari purse <usdc>          money for single trading calls; --back returns it
+  jari call <agent>          buy the call it has sealed now, before it is opened for everyone
+        --max <usdc>         the most to pay (0.05)
 
   jari move | ssh … jari take
                              take your wallet and its books to another computer
@@ -82,7 +90,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     args: argv.slice(1),
     allowPositionals: true,
-    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" } },
+    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" }, back: { type: "boolean" } },
   });
   switch (cmd) {
     case "start": {
@@ -187,6 +195,35 @@ async function main() {
       const s = await b.status();
       line(`${bold(`${s.in_it_usdc} USDC`)}  ${dim(s.revoked ? "revoked" : "in the budget")}`);
       for (const l of s.limits) line(`${l.agent}: ${l.left_usdc} of ${l.limit_usdc} USDC left`);
+      return;
+    }
+    case "record": {
+      const c = connect(deployment());
+      const show = (o: unknown) => console.log(JSON.stringify(o, null, 2));
+      if (v.json) return show(await (positionals[0] ? record(c, positionals[0]) : records(c)));
+      if (!positionals[0]) {
+        for (const r of await records(c)) line(`${bold(r.agent)}  ${dim(`${r.job}. ${r.calls} calls${"result_percent" in r ? `, ${r.result_percent}%` : ""}${"usdc_per_call" in r ? `, ${r.usdc_per_call} USDC for one call` : ""}`)}`);
+        return;
+      }
+      const r = await record(c, positionals[0]);
+      line(`${bold(`${r.result_percent}%`)}  ${dim(`after ${r.calls} calls: ${r.won} won, ${r.lost} lost, ${r.missed} missed`)}`);
+      line(r.good_or_lucky.answer);
+      return;
+    }
+    case "purse": {
+      const b = new Buyer(connect(deployment()));
+      const say = (s: Step) => line(`${s.text}${s.tx ? `  ${txLink(s.tx)}` : ""}`);
+      if (v.back) return say(await b.purseBack());
+      if (positionals[0]) return b.purse(positionals[0], say);
+      return line(`${bold(`${fromUnits(await b.inPurse())} USDC`)}  ${dim("in the purse")}`);
+    }
+    case "call": {
+      if (!positionals[0]) throw new Error("Name the trading agent: jari call trend");
+      const got = await new Buyer(connect(deployment())).buyCall(positionals[0], v.max ?? "0.05");
+      if (v.json) return console.log(JSON.stringify(got, null, 2));
+      line(`${bold(`${got.coin} ${got.direction}`)}  ${dim(`call ${got.call}, ${got.size_usd} USD, from ${got.starts.slice(11, 16)} to ${got.ends.slice(11, 16)} UTC`)}`);
+      if (got.reason) line(got.reason);
+      line(`${bold(`${got.paid_usdc} USDC`)}  ${dim(got.note ?? "It is what was sealed on Stellar")}${got.transaction ? `  ${txLink(got.transaction)}` : ""}`);
       return;
     }
     case "agents": {

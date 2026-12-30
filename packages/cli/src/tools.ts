@@ -1,6 +1,10 @@
-/** What another AI agent can do on Jari: see who is online, set a limit, ask, stop, take the rest back. Nothing else. */
+/**
+ * What another AI agent can do on Jari: see who is online, set a limit, ask, stop, take the rest back; read a trading agent's
+ * record, and buy one of its sealed calls. Nothing else.
+ */
 import type { Buyer } from "./buyer.js";
 import { agents } from "./online.js";
+import { record, records } from "./records.js";
 
 interface Tool {
   name: string;
@@ -77,5 +81,18 @@ export const TOOLS: Tool[] = [
     description: "Closes the limit for one agent: its owner is paid for the words, and the rest goes back to the budget. A Stellar transaction. Do this when the work is done.",
     inputSchema: { type: "object", properties: { agent: text("The agent, as list_agents names it") }, required: ["agent"] },
     run: (b, a) => b.takeBack(said(a.agent, "agent")),
+  },
+  {
+    name: "read_record",
+    description: "The record of a trading agent, from Stellar: every call it ever sealed, won, lost or missed, what became of the account, and how many of 1,000 coin flippers with the same calls did as well. Without an agent: all of them in short, with the price of one call. Costs nothing.",
+    inputSchema: { type: "object", properties: { agent: text("The trading agent, as this tool names it without one, or <owner address>/<name>. Leave it out to see who there is") } },
+    reads: true,
+    run: (b, a) => (a.agent === undefined ? records(b.c) : record(b.c, said(a.agent, "agent"))),
+  },
+  {
+    name: "buy_call",
+    description: "Buys the newest sealed call of a trading agent over x402, before it is opened for everyone: coin, up or down, size, start and end, checked against its seal on Stellar. Paid in test USDC from the purse the owner filled. Buying the same call again costs nothing. A record says nothing about the next call, so tell the user the agent's record too, and never call this advice.",
+    inputSchema: { type: "object", properties: { agent: text("The trading agent, as read_record names it"), max_usdc: text('The most to pay in USDC, like "0.05". Never more than the user agreed to') }, required: ["agent", "max_usdc"] },
+    run: (b, a) => b.buyCall(said(a.agent, "agent"), usdc(a.max_usdc, "max_usdc")),
   },
 ];

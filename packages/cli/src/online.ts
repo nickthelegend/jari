@@ -25,9 +25,9 @@ export async function owners(c: Jari): Promise<{ url: string; info: NodeInfo }[]
   const seen = new Set<string>();
   return all.filter((x) => x !== null).filter((x) => !seen.has(x.info.owner) && seen.add(x.info.owner));
 }
-/** The ones that take questions. A trading agent is rented for its calls instead. */
-export async function agents(c: Jari): Promise<OnlineAgent[]> {
-  const rows = (await owners(c)).flatMap(({ url, info }) => info.agents.filter((a) => !a.trades).map((card) => ({ card, url, owner: info.owner, ownerName: info.name, info })));
+/** The ones that take questions, or with `trades` the ones that make calls instead. */
+export async function agents(c: Jari, trades = false): Promise<OnlineAgent[]> {
+  const rows = (await owners(c)).flatMap(({ url, info }) => info.agents.filter((a) => Boolean(a.trades) === trades).map((card) => ({ card, url, owner: info.owner, ownerName: info.name, info })));
   return rows.map((r) => ({ ...r, id: rows.filter((o) => o.card.id === r.card.id).length > 1 ? `${r.card.id}@${r.owner.slice(0, 6)}` : r.card.id }));
 }
 export function pick(all: OnlineAgent[], id: string): OnlineAgent {

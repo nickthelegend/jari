@@ -1,7 +1,7 @@
 {
   "name": "@jari/mcp",
   "version": "0.1.0",
-  "description": "Jari for other AI agents, over MCP: see who is online, set a limit, ask, stop, take the rest back, inside a budget contract.",
+  "description": "Jari for other AI agents, over MCP: see who is online, set a limit, ask, stop, take the rest back, inside a budget contract; read a trading record, and buy one sealed call.",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -26,6 +26,7 @@
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {
+    "@jari/node": "workspace:*",
     "@types/node": "^25.9.13",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
