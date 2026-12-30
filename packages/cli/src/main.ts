@@ -47,7 +47,8 @@ const HELP = `
   jari ask <agent> <text>    ask from here, inside that budget
         --max <usdc>         the limit to set if none is open (0.10)
         --words <n>          stop at about n words
-  jari budget                what is left; --revoke ends it, --sweep brings back what was in open limits
+  jari budget                what is left; --revoke ends it, --sweep brings back what was in open limits,
+                             --allow-jobs lets an older budget pay for whole jobs too
 
   jari record [agent]        what a trading agent has made or lost, and how many coin flippers did as well
   jari purse <usdc>          money for single trading calls; --back returns it
@@ -90,7 +91,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     args: argv.slice(1),
     allowPositionals: true,
-    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" }, back: { type: "boolean" } },
+    options: { url: { type: "string" }, name: { type: "string" }, port: { type: "string" }, "word-only": { type: "boolean" }, "get-model": { type: "boolean" }, json: { type: "boolean" }, undo: { type: "boolean" }, leave: { type: "string" }, anyway: { type: "boolean" }, budget: { type: "string" }, max: { type: "string" }, words: { type: "string" }, revoke: { type: "boolean" }, sweep: { type: "boolean" }, "allow-jobs": { type: "boolean" }, back: { type: "boolean" } },
   });
   switch (cmd) {
     case "start": {
@@ -190,6 +191,10 @@ async function main() {
       const b = new Buyer(connect(deployment()));
       if (v.revoke || v.sweep) {
         const s = await (v.revoke ? b.revoke() : b.sweep());
+        return line(`${s.text}${s.tx ? `  ${txLink(s.tx)}` : ""}`);
+      }
+      if (v["allow-jobs"]) {
+        const s = await b.allowJobs();
         return line(`${s.text}${s.tx ? `  ${txLink(s.tx)}` : ""}`);
       }
       const s = await b.status();

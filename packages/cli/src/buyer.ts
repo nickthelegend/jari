@@ -1,10 +1,10 @@
 /**
  * The other side: an AI agent that asks other people's agents, on a budget its owner set.
  *
- * The budget is a contract. It holds the money, and the agent's key can do one thing with it: put a limit on one agent
- * (a market channel), and never more than is in it. It can't withdraw or subscribe, and its owner can revoke it at any
- * time. What a limit doesn't use goes back to the budget. Whoever steals the agent's key can set a limit on an agent of
- * their own, so what is in the budget is what can be lost.
+ * The budget is a contract. It holds the money, and the agent's key can do two things with it: put a limit on one agent
+ * (a market channel), or hire one for a whole job (court-tools.ts), and never for more than is in it. It can't withdraw or
+ * subscribe, and its owner can revoke it at any time. What a limit doesn't use goes back to the budget. Whoever steals the
+ * agent's key can set a limit on an agent of their own, or hire it, so what is in the budget is what can be lost.
  *
  * Single trading calls are paid over x402, which takes a signature of the wallet that holds the money. So they come out of a
  * purse: a little USDC on the agent's own key, empty until its owner puts some in. No contract guards that part.
@@ -97,7 +97,7 @@ export class Buyer {
   private readonly running = new Map<string, Running>();
   constructor(
     readonly c: Jari,
-    private readonly dir = resolve(localDir(), "buyer"),
+    readonly dir = resolve(localDir(), "buyer"),
   ) {
     this.file = resolve(dir, "buyer.json");
   }
@@ -133,7 +133,19 @@ export class Buyer {
     return new BudgetClient(this.c.chain, this.me.budget);
   }
 
-  /** The owner's step, once: two testnet wallets, a budget contract with one kind of spending in it, and the money. */
+  /** For whole jobs with a stake (court-tools.ts): the key that decides about them, and the budget that pays. */
+  get spender(): { key: Keypair; budget: BudgetClient } {
+    return { key: this.key("agent"), budget: this.contract };
+  }
+  /** The owner's step for a budget from before there were whole jobs: its agent may pay for those too, inside the same daily limit. */
+  async allowJobs(): Promise<Step> {
+    const { caps } = await this.contract.status();
+    if (caps.perKind.job) return { text: "Your agent can hire for whole jobs already" };
+    const tx = await this.contract.setCaps(this.key("owner"), { ...caps, perKind: { ...caps.perKind, job: caps.perDay } });
+    return { text: "Your agent can now hire for whole jobs too, inside the same budget", tx: tx.hash };
+  }
+
+  /** The owner's step, once: two testnet wallets, a budget contract with two kinds of spending in it, and the money. */
   async connect(usdc: string, say: (s: Step) => void): Promise<Saved> {
     const amount = toUnits(usdc);
     if (amount <= 0n) throw new Error("--budget is an amount of USDC, like 1.00");
@@ -158,9 +170,9 @@ export class Buyer {
     // What is in it is the most it can lose. The contract's daily cap counts a whole limit when it is set, also what comes
     // back unused, so it is ten times that: otherwise a few small questions would end the day.
     const cap = amount * 10n;
-    const caps = { perDay: cap, perProviderDay: cap, perKind: { channel: cap } };
+    const caps = { perDay: cap, perProviderDay: cap, perKind: { channel: cap, job: cap } };
     const made = await deployBudgetContract(this.c.chain, owner, { wasmHash, owner: owner.publicKey(), agent: agent.publicKey(), token: TESTNET.usdc.sac, caps });
-    say({ text: `the budget ${made.returnValue}: it can only be used to set limits, never to withdraw or subscribe`, tx: made.hash });
+    say({ text: `the budget ${made.returnValue}: it can only be used to set limits and to hire for whole jobs, never to withdraw or subscribe`, tx: made.hash });
     writeJson(this.file, { budget: made.returnValue, owner: owner.publicKey(), agent: agent.publicKey(), limits: [] } satisfies Saved);
     await this.fill(amount, say);
     return this.me;

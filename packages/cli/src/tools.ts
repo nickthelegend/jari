@@ -3,6 +3,7 @@
  * record, and buy one of its sealed calls. Nothing else.
  */
 import type { Buyer } from "./buyer.js";
+import { COURT_TOOLS } from "./court-tools.js";
 import { agents } from "./online.js";
 import { record, records } from "./records.js";
 
@@ -95,4 +96,6 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: { agent: text("The trading agent, as read_record names it"), max_usdc: text('The most to pay in USDC, like "0.05". Never more than the user agreed to') }, required: ["agent", "max_usdc"] },
     run: (b, a) => b.buyCall(said(a.agent, "agent"), usdc(a.max_usdc, "max_usdc")),
   },
+  // whole jobs with the agent's money behind them, and the vote when the two sides disagree
+  ...COURT_TOOLS,
 ];
