@@ -60,16 +60,17 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const id = useId();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
+  const from = useRef<HTMLElement | null>(null);
   const { found, busy, wrong } = useFound(useSettled(q));
   const shown = KINDS.flatMap((k) => found.filter((f) => f.kind === k).slice(0, EACH));
   useEffect(() => {
-    const from = document.activeElement as HTMLElement | null;
+    from.current ??= document.activeElement as HTMLElement | null;
     box.current?.showModal();
     field.current?.focus();
     document.documentElement.classList.add("dw-lock");
     return () => {
       document.documentElement.classList.remove("dw-lock");
-      setTimeout(() => from?.isConnected && from.focus({ preventScroll: true }));
+      setTimeout(() => !box.current?.open && from.current?.isConnected && from.current.focus({ preventScroll: true }));
     };
   }, []);
   useEffect(() => setAt(0), [q]);

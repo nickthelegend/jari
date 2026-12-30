@@ -31,20 +31,25 @@ describe("who the Foreman hired", () => {
   const foreman = { owner: { address: "GF" }, card: { id: "foreman", name: "Foreman" } } as unknown as AgentRow;
   const limit = (id: string, payer: string, owner: string, paid: bigint): Hire => ({ id, kind: "limit", agent: "A", owner, payer, paid, back: 0n, at: Number(id), open: false });
   const all = [limit("7", "CBUDGET", "GA", 100n), limit("8", "CBUDGET", "GB", 200n), limit("9", "GSOMEBODY", "GA", 900n)];
-  const list = (hires: unknown[], more = {}) => ({ trees: [{ id: "j", agent: "foreman", owner: "GF", budget: "CBUDGET", state: "finished", pay: { channel: "1" }, hires, ...more }] });
+  const list = (hires: unknown[], more = {}) => [{ id: "j", agent: "foreman", owner: "GF", budget: "CBUDGET", state: "finished", pay: { channel: "1" }, hires, ...more }];
   it("is drawn with what the contract says was paid, not with what the owner says", () => {
-    const [t] = checked(list([{ channel: "7", owner: "GA", paid_usdc: "999" }, { channel: "8", owner: "GB" }]), foreman, all);
+    const [t] = checked(list([{ channel: "7", owner: "GA", paid_usdc: "999" }, { channel: "8", owner: "GB" }]), all, foreman);
     expect(t.hired.map((h) => h.paid)).toEqual([100n, 200n]);
     expect(t.first).toBeNull();
   });
   it("leaves out what the contract doesn't know, another payer's, another owner's and a second mention", () => {
     const bad = [{ channel: "12", owner: "GA" }, { channel: "9", owner: "GA" }, { channel: "8", owner: "GA" }, { owner: "GA" }];
-    expect(checked(list(bad), foreman, all)).toEqual([]);
-    expect(checked(list([{ channel: "7", owner: "GA" }, { channel: "7", owner: "GA" }]), foreman, all)[0].hired).toHaveLength(1);
+    expect(checked(list(bad), all, foreman)).toEqual([]);
+    expect(checked(list([{ channel: "7", owner: "GA" }, { channel: "7", owner: "GA" }]), all, foreman)[0].hired).toHaveLength(1);
+  });
+  it("of a recording needs the person's own payment on Stellar, and takes the agent's name from there", () => {
+    const paid = [...all, { ...limit("1", "CPERSON", "GF", 500n), agent: "Foreman" }];
+    expect(checked(list([{ channel: "7", owner: "GA" }]), all)).toEqual([]);
+    expect(checked(list([{ channel: "7", owner: "GA" }]), paid)[0]).toMatchObject({ name: "Foreman", owner: "GF", first: { paid: 500n } });
   });
   it("is nothing for another agent's tree, or an answer that isn't a list", () => {
-    expect(checked(list([{ channel: "7", owner: "GA" }], { owner: "GX" }), foreman, all)).toEqual([]);
-    for (const x of [null, {}, { trees: 3 }, { trees: [null, 1] }]) expect(checked(x, foreman, all)).toEqual([]);
+    expect(checked(list([{ channel: "7", owner: "GA" }], { owner: "GX" }), all, foreman)).toEqual([]);
+    for (const x of [null, {}, 3, [null, 1]]) expect(checked(x, all, foreman)).toEqual([]);
   });
 });
 it("every transaction that the search knows is a whole one", () => {

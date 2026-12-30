@@ -151,12 +151,12 @@ function WhoHired({ t, rows }: { t: Tree; rows: AgentRow[] }) {
   return (
     <li className="tm-hired">
       <div>
-        {chair(t.foreman.owner.address, t.foreman.card.name)}
-        <Link to={rowPath(t.foreman)}>{t.foreman.card.name}</Link>
-        <Whose owner={t.foreman.owner.address} />
+        {chair(t.owner, t.name)}
+        {t.row ? <Link to={rowPath(t.row)}>{t.name}</Link> : <b>{t.name}</b>}
+        <Whose owner={t.owner} />
         <strong>{t.working ? "Working" : t.first ? `Got ${usd(t.first.paid, 4)}` : ago(t.at)}</strong>
       </div>
-      <ul aria-label={`Hired by ${t.foreman.card.name}`}>
+      <ul aria-label={`Hired by ${t.name}`}>
         {t.hired.map((h) => (
           <li key={h.id}>
             {chair(h.owner, h.agent)}
