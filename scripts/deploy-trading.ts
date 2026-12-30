@@ -1,10 +1,10 @@
 /**
- * Puts the record contract (with the trading agents' records), the split, the bond or the gain contract on testnet, and pays for
- * all of its storage to a date. A throwaway account made here pays; Friendbot funds it. No contract of them has an owner, so that
+ * Puts the record contract (with the trading agents' records), the split, the bond, the gain or the court contract on testnet, and
+ * pays for all of its storage to a date. A throwaway account made here pays; Friendbot funds it. No contract of them has an owner, so that
  * account can do nothing with them later. Run it again after a failure: it goes on where it stopped.
  *
  *   npx tsx scripts/deploy-trading.ts record --wasm <file> --sha256 <its hash> --data <the owner's data folder> --owner <its address>
- *   npx tsx scripts/deploy-trading.ts split|bond|gain --wasm <file> --sha256 <its hash>
+ *   npx tsx scripts/deploy-trading.ts split|bond|gain|court --wasm <file> --sha256 <its hash>
  *       [--until 2027-01-31T23:59Z] [--most 25000] [--send]
  *
  * Without --send it only says what it would cost.
@@ -27,7 +27,7 @@ const fail = (why: string): never => {
 const send = process.argv.includes("--send");
 const most = Number(arg("--most") ?? 25_000);
 const until = new Date(arg("--until") ?? "2027-01-31T23:59:00Z");
-const name = (["record", "split", "bond", "gain"] as const).find((x) => x === process.argv[2]) ?? fail("say which: record, split, bond or gain");
+const name = (["record", "split", "bond", "gain", "court"] as const).find((x) => x === process.argv[2]) ?? fail("say which: record, split, bond, gain or court");
 const wasm = readFileSync(need("--wasm"));
 const wasmHash = createHash("sha256").update(wasm).digest("hex");
 if (wasmHash !== need("--sha256")) fail(`the file's sha256 is ${wasmHash}`);
@@ -47,6 +47,7 @@ const uses = {
   split: () => [d.contracts.market.contract],
   bond: () => [d.contracts.record!.contract, d.contracts.market.contract],
   gain: () => [d.contracts.record!.contract, d.contracts.bond!.contract, REFLECTOR_TESTNET, TESTNET.usdc.sac],
+  court: () => [TESTNET.usdc.sac],
 }[name]();
 if (!live) {
   const now = xlm(await chain.cost(upload));
