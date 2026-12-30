@@ -31,7 +31,7 @@ it("agrees on all three pages, including a cold visit without the owner", async 
       await page.locator(".bk-list li").filter({ hasText: "Page watcher" }).getByText(new RegExp(`${counts[0]} done, ${counts[1]} failed`)).waitFor();
     }
     const cold = await browser.newPage();
-    await cold.route("**/*", (r) => /\/(info|jobs\/watcher)$/.test(new URL(r.request().url()).pathname) ? r.abort() : r.continue());
+    await cold.route("**/*", (r) => /\/(agents|jobs\/watcher)$/.test(new URL(r.request().url()).pathname) ? r.abort() : r.continue());
     await cold.goto(`http://localhost:${port}${href}`);
     await cold.getByText("Small jobs unavailable").waitFor();
     expect(Number(await cold.locator(".j-record dd").nth(1).textContent())).toBeGreaterThan(0);
