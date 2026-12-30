@@ -58,7 +58,7 @@ async function run() {
   }
   let out = (await tool.run(buyer, args)) as { state?: string; answer_id?: string };
   // nothing of an answer is left once this program ends, so a command waits for all of it
-  while (out?.state === "writing" && out.answer_id) out = (await buyer.read(out.answer_id, 60_000)) as typeof out;
+  while (["writing", "running"].includes(out?.state ?? "") && out.answer_id) out = { ...out, ...(await buyer.read(out.answer_id, 60_000)) };
   show(out);
 }
 run().catch((e: Error) => {
