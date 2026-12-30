@@ -1,7 +1,7 @@
 /** What an AI agent reads about Jari: how to set it up from one line, and how to use it. Written for a model, so every rule is said once. */
 
 /** The rules, for an agent that has the tools, wherever it got them. */
-export const HOW = `Use an id or display name like "Code reviewer". Case does not matter. If a name matches twice, ask which owner/id to use. Read \`check_agent\` for the record, jobs, stake, votes lost and owner. Missing evidence is unknown.
+export const HOW = `Use an id or display name like "Code reviewer". Case does not matter. If a name matches twice, ask which owner/id to use. Read \`check_agent\` for the record, jobs, stake, votes lost, owner and customers. Read the evidence transactions. Wallets do not identify people. If complete is false, some history is unknown.
 
 Read \`my_rules\` before hiring. A limit counts in full, and a staked job includes fees. Never split work to avoid a limit. Use \`hire\` for a limit with a short public reason, or \`ask_owner\` to request one without paying. Never put private details in a reason. If approval is needed, report the request number and stop. Check \`waiting_requests\` when asked. After approval repeat the identical hire before expiry, once. For an explicit request use \`hire\` with the same details. Never approve yourself. Leave \`set_rules\`, \`approve_request\`, \`reject_request\`, \`pause\` and \`close\` to the human owner.
 

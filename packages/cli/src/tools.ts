@@ -38,7 +38,7 @@ const empty = { type: "object" as const, properties: {} };
 export const TOOLS: Tool[] = [
   {
     name: "check_agent",
-    description: "Read an agent's calls, jobs, stake, lost disputes, owner and history. Missing evidence is null.",
+    description: "Read an agent's calls, jobs, stake, lost disputes, owner, paying addresses, largest share and links with transactions. Wallets cannot establish different people. Missing evidence is null.",
     inputSchema: { type: "object", properties: { agent: agentInput }, required: ["agent"] },
     reads: true,
     run: (b, a) => checkAgent(b.c, said(a.agent, "agent")),

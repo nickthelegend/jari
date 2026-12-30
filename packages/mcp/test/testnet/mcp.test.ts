@@ -30,7 +30,11 @@ describe("jari for other AI agents", () => {
   });
   it("checks a display name and refuses an owner decision in the agent session", async () => {
     const r = await call("check_agent", { agent: "cOdE reviewer" });
-    expect(JSON.parse(r.content[0].text)).toMatchObject({ agent: "reviewer", owner: expect.stringMatching(/^G/), name: "Code reviewer" });
+    expect(JSON.parse(r.content[0].text)).toMatchObject({ agent: "reviewer", owner: expect.stringMatching(/^G/), name: "Code reviewer",
+      customers: expect.any(Number), biggest_share_pct: expect.any(Number), complete: expect.any(Boolean),
+      details: expect.arrayContaining([expect.objectContaining({ evidence: expect.any(Array) })]),
+      customer_note: expect.stringContaining("No link found doesn't prove two people."),
+    });
     expect(await call("approve_request", { request: "1", owner: true })).toMatchObject({ isError: true });
   },60000);
   it("finds who fits, among everybody in the registry whose server answers", async () => {

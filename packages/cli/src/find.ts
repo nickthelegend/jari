@@ -1,5 +1,5 @@
 /** `find_agents`: who fits a need, with what somebody has to know before they hire: the price, the record, and whose agent it is. */
-import { ENOUGH_JOBS, OURS, agentWords, byRecord, find, fromUnits, noVoters, rankings, readAgent, type Jari, type JobsRecord } from "@jari/sdk";
+import { ENOUGH_JOBS, OURS, agentWords, byRecord, find, fromUnits, jobPapers, jobsRecord, marketBooks, noVoters, rankings, readAgent, readCustomers, type Jari, type JobsRecord } from "@jari/sdk";
 import { agents, owners, pick, type OnlineAgent } from "./online.js";
 import { sums } from "./records.js";
 
@@ -99,13 +99,17 @@ export async function checkAgent(c: Jari, name: string) {
   const a = pick([...(await agents(c, false, who)), ...(await agents(c, true, who))], name);
   const advertised = a.card.trades?.record;
   const ref = advertised && advertised.owner === a.owner && advertised.contract === c.record?.id ? advertised : null;
+  const books = marketBooks(c);
+  const staked = c.court?.stakeOf(a.owner, a.card.id);
   const [record, bond, work, stake] = await Promise.all([
-    ref ? readAgent(c.chain, ref) : null,
-    ref ? c.bond?.agent(ref) : null,
-    a.card.trades ? null : rankings(c, [{ url: a.url, info: { owner: a.owner, agents: [a.card] } }]).then((r) => r[0]),
-    c.court?.stakeOf(a.owner, a.card.id),
+    ref ? readAgent(c.chain, ref).catch(() => null) : null,
+    ref ? c.bond?.agent(ref).catch(() => null) : null,
+    Promise.all([books, a.card.trades ? null : jobPapers(a.url, a.card.id).catch(() => null)])
+      .then(([b, papers]) => a.card.trades ? null : jobsRecord(c.market.id, a.owner, a.card.name, b, papers)).catch(() => null),
+    staked?.catch(() => null),
   ]);
   const trading = record?.name === a.card.id ? record : null;
+  const customers = await readCustomers(c, { owner: a.owner, id: a.card.id, name: a.card.name, books, stake: staked, trading: a.card.trades ? trading : undefined });
   const backing = a.card.trades ? (trading && bond?.token === c.deployment.tokens.usdc ? bond.stake : null) : stake?.stake;
   const since = trading?.firstAt ?? work?.since;
   const evidence = trading?.finished ?? (work?.read ? work.done + work.failed + work.silent + work.refused : 0) + (stake ? stake.done + stake.late + stake.failed : 0);
@@ -114,6 +118,8 @@ export async function checkAgent(c: Jari, name: string) {
     name: a.card.name,
     owner: a.owner,
     run_by: OURS.includes(a.owner) ? "Ours" : a.ownerName,
+    ...customers,
+    customer_note: "Customers are paying addresses. Links cannot identify who controls them. No link found doesn't prove two people. An incomplete check may miss links.",
     since: since ? new Date(since * 1000).toISOString() : null,
     record: trading ? { wins: trading.won, losses: trading.lost, missed: trading.missed } : null,
     jobs: work?.read ? { done: work.done, not_done: work.failed + work.refused + work.silent, stopped: work.stopped, unexplained: work.unexplained } : null,
