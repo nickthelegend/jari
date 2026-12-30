@@ -4,7 +4,7 @@ name: agents
 
 on:
   push:
-    branches: [main, economy, court, foreman]
+    branches: [main, economy, court, foreman, layout]
     paths: ["deploy/**", "agents/**", "packages/sdk/**", "packages/runner/**", "packages/node/**", "packages/cli/**", "pnpm-lock.yaml", ".github/workflows/agents.yml"]
   workflow_dispatch:
 

@@ -3,7 +3,7 @@ name: browser
 # Three people split a trading agent through the page: a new owner, new wallets, Stellar testnet, no key and no secret.
 on:
   push:
-    branches: [main, jari-work]
+    branches: [main, jari-work, layout]
     paths: ["packages/web/**", "packages/sdk/**", "packages/node/**", "packages/cli/**", "packages/trader/**", "agents/**", "deployments/**", "pnpm-lock.yaml", ".github/workflows/browser.yml"]
   workflow_dispatch:
 
