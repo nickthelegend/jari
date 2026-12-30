@@ -56,4 +56,5 @@ describe("where a program may run", () => {
   });
 });
 
-programs("on this computer", () => new Runner(null, false));
+const here = sandbox();
+programs(here.kind ? "on this computer" : `on this computer: no sandbox (${here.why})`, () => new Runner(null, false), !!here.kind);

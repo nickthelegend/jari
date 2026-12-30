@@ -17,8 +17,9 @@ export const go = async (a: Agent, p: unknown, signal = new AbortController().si
   return { all, exit, seconds: all.filter((e) => e.type === "second").length, out: all.map((e) => (e.type === "text" ? e.delta : "")).join("") };
 };
 
-export const programs = (where: string, make: () => Runner) =>
-  describe(`a program ${where}`, () => {
+/** `can`: false where nothing walls a program in. Then these are skipped, and the title says why. */
+export const programs = (where: string, make: () => Runner, can = true) =>
+  describe.skipIf(!can)(`a program ${where}`, () => {
     let r: Runner;
     beforeAll(async () => {
       r = make();
