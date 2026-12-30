@@ -19,3 +19,11 @@ it("returns available specialists best first", () => {
   expect(goalAgents("check my code for bugs", rows)[0]).toBe(reviewer);
   expect(goalAgents("translate a menu", [reviewer])).toEqual([]);
 });
+
+import { answerState } from "../../src/data/team";
+
+it("reserves Done for a complete team answer", () => {
+  expect(answerState("limit")).toBe("limit");
+  expect(answerState("finished")).toBe("done");
+  for (const e of ["killed", "unpaid", "stopped", "refused", "error"] as const) expect(answerState(e)).toBe("failed");
+});

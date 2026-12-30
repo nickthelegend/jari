@@ -4,7 +4,7 @@
  * each is paid for what arrived, and the rest comes back. What came of it is kept in this browser.
  */
 import { useSyncExternalStore } from "react";
-import { fromUnits, toUnits } from "@jari/sdk";
+import { fromUnits, toUnits, type Ending } from "@jari/sdk";
 import { pageOf } from "./paymentPage";
 import { errText } from "./chain";
 import { store } from "./local";
@@ -13,7 +13,8 @@ import { askOn, chatKey, limitOf, setLimit, takeBack, type Step } from "./seat";
 
 export const MOST = 5;
 export const TEAM_LIMITS = ["0.10", "0.25", "0.50", "1.00"] as const;
-type State = "waiting" | "paying" | "working" | "settling" | "done" | "failed";
+type State = "waiting" | "paying" | "working" | "settling" | "done" | "limit" | "failed";
+export const answerState = (ending: Ending) => ending === "finished" ? "done" : ending === "limit" ? "limit" : "failed";
 export interface Part {
   owner: string;
   agent: string;
@@ -23,6 +24,8 @@ export interface Part {
   state: State;
   text: string;
   words?: number;
+  ending?: Ending;
+  hires?: boolean;
   channel?: string;
   limitTx?: string;
   settleTx?: string;
@@ -45,7 +48,7 @@ function read(): Team[] {
   try {
     const v = JSON.parse(store.get(KEY) ?? "[]") as Team[];
     // the page was closed in the middle: what had arrived is here, and the limit can still be taken back
-    return Array.isArray(v) ? v.map((t) => (t.over ? t : { ...t, over: true, parts: t.parts.map((p) => (p.state === "done" || p.state === "failed" ? p : { ...p, state: "failed" as const, error: "This page was closed while it worked." })) })) : [];
+    return Array.isArray(v) ? v.map((t) => (t.over ? t : { ...t, over: true, parts: t.parts.map((p) => (p.state === "done" || p.state === "limit" || p.state === "failed" ? p : { ...p, state: "failed" as const, error: "This page was closed while it worked." })) })) : [];
   } catch {
     return [];
   }
@@ -89,7 +92,7 @@ export async function giveWork(limit: string, asked: Asked[], step: (s: Step) =>
   const page = pageOf(step);
   const id = `${Date.now()}`;
   const share = shareOf(limit, asked.length);
-  const team: Team = { id, at: Date.now() / 1000, limit, over: false, parts: asked.map(({ row, task }) => ({ owner: row.owner.address, agent: row.card.id, name: row.card.name, task, state: "waiting", text: "", most: String(toUnits(share)) })) };
+  const team: Team = { id, at: Date.now() / 1000, limit, over: false, parts: asked.map(({ row, task }) => ({ owner: row.owner.address, agent: row.card.id, name: row.card.name, hires: !!row.card.hires, task, state: "waiting", text: "", most: String(toUnits(share)) })) };
   const busy: Promise<void>[] = [];
   for (const [i, { row, task }] of asked.entries()) {
     try {
@@ -111,9 +114,9 @@ export async function giveWork(limit: string, asked: Asked[], step: (s: Step) =>
             patchPart(id, i, { state: "working" });
             const { text, receipt } = await askOn(row, l, task, (t) => patchPart(id, i, { text: t }), page?.signal).finally(free);
             page?.check();
-            patchPart(id, i, { text, words: receipt.words, state: "settling" });
+            patchPart(id, i, { text, words: receipt.words, ending: receipt.ending, state: "settling" });
             await settle(id, i, l.channel);
-            patchPart(id, i, { state: "done" });
+            patchPart(id, i, { state: answerState(receipt.ending) });
           } catch (e) {
             patchPart(id, i, { state: "failed", error: errText(e) });
             // what arrived is paid, and the rest comes back. If that fails too, the button stays

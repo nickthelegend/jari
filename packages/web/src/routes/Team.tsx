@@ -24,7 +24,7 @@ interface Seat {
   row: AgentRow;
   task: string;
 }
-const DOES: Record<Part["state"], string> = { waiting: "Waiting", paying: "Setting its limit", working: "Working", settling: "Being paid", done: "Done", failed: "Stopped" };
+const DOES: Record<Part["state"], string> = { waiting: "Waiting", paying: "Setting its limit", working: "Working", settling: "Being paid", done: "Done", limit: "Stopped at your limit", failed: "Stopped" };
 
 function Choose({ rows, onPick, onClose }: { rows: AgentRow[]; onPick: (r: AgentRow) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
@@ -126,9 +126,11 @@ function Working({ w, rows, onNew }: { w: Work; rows: AgentRow[]; onNew: () => v
     <>
       <Row seats={w.parts.map((p, i) => ({ key: i, face: face(p), name: p.name }))} parts={w.parts} on={on} onLook={setOn} />
       <div className="tm-out">
-        <article aria-live="polite" aria-busy={p.state !== "done" && p.state !== "failed"}>
+        <article aria-live="polite" aria-busy={p.state !== "done" && p.state !== "limit" && p.state !== "failed"}>
           <h2>{p.name}</h2>
+          {p.hires ? <p className="j-fine">Your share is capped at {usd(p.most, 7)} USDC. {p.name} pays hires separately.</p> : null}
           {p.text ? <Said text={p.text} /> : null}
+          {p.ending === "limit" ? <p className="j-warn">Stopped at your limit. Completion needed more than {usd(p.most, 7)} USDC.</p> : null}
           {p.error ? <p className="j-warn">{p.error}</p> : null}
           {!p.text && !p.error ? <p className="j-wait">{DOES[p.state]}</p> : null}
         </article>
@@ -238,7 +240,7 @@ export function Team() {
       )}
       {teams.length && !open ? (
         <section className="tm-past">
-          <h2>Done before</h2>
+          <h2>Earlier work</h2>
           <ul>
             {teams.slice(0, 6).map((t) => (
               <li key={t.id}>
