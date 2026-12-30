@@ -2,8 +2,9 @@
  * Asks an agent and pays for the words as they arrive. The same code runs in the page, in the tests and for other agents.
  * It never signs for a word it hasn't received, whatever the server says is owed.
  */
-import type { Keypair } from "@stellar/stellar-sdk";
+import { hash, type Keypair } from "@stellar/stellar-sdk";
 import { signCommitment } from "./commitment.js";
+import { signReceipt, signUnused, signedReceipt, textsHash } from "./jobs.js";
 import { Meter, signQuestion, type AnswerEvent, type AnswerReceipt, type NodeInfo, type PayWith } from "./seat.js";
 
 export interface Commitment {
@@ -53,8 +54,8 @@ export const nodeInfo = (url: string, ms = 4000) => call<NodeInfo>(`${url.replac
 export interface Asking {
   /** Ends the answer now. Words that arrive after this are neither shown nor paid for. */
   stop: () => void;
-  /** The server's receipt, and the last signature given. */
-  done: Promise<{ receipt: AnswerReceipt; text: string; signed: Commitment | null }>;
+  /** The server's receipt, and the last signature given. `agreed`: the receipt is right, and both sides have signed it. */
+  done: Promise<{ receipt: AnswerReceipt; text: string; signed: Commitment | null; agreed: boolean }>;
 }
 
 export function ask(o: {
@@ -162,10 +163,24 @@ export function ask(o: {
     }
     if (failed) throw failed;
     if (!receipt) throw payFailed ?? new AskError("cut", "The answer ended without a receipt. You paid only for what arrived.");
-    return { receipt, text: meter.text, signed };
+    return { receipt, text: meter.text, signed, agreed: await agree(receipt) };
+  };
+
+  /** The payer's own signature under the receipt, if it says what happened: these texts, this much money, this agent. */
+  const agree = async (r: AnswerReceipt): Promise<boolean> => {
+    const s = r.signed;
+    if (!s || !r.blind) return false;
+    const sha = (t: string) => Buffer.from(hash(Buffer.from(t, "utf8"))).toString("hex");
+    const right = s.owner === o.info.owner && s.agent === o.agent && s.job === r.job && JSON.stringify(s.pay) === JSON.stringify(pay) && s.texts === textsHash(r.blind, sha(o.text), sha(meter.text)) && s.total === (signed?.cumulative ?? "0");
+    if (!right || !signedReceipt(s.owner, o.info.market, s, s.sig)) return false;
+    return call(`${url}/jobs/seen`, { agent: s.agent, job: s.job, by: key.publicKey(), sig: signReceipt(key, o.info.market, s) }, 5000).then(() => true, () => false);
   };
   return { stop, done: run() };
 }
 
-/** Asks the owner to settle: they get what was signed, the rest comes back in the same transaction. */
-export const closeChannel = (url: string, signed: Commitment) => call<{ hash: string; paid: string; back: string }>(`${url.replace(/\/$/, "")}/close`, signed, 90_000);
+/**
+ * Asks the owner to settle: they get what was signed, the rest comes back in the same transaction. If nothing was ever asked
+ * on it, give `never`: then it doesn't count as a job the agent left unanswered.
+ */
+export const closeChannel = (url: string, signed: Commitment, never?: { commitKey: Keypair; market: string }) =>
+  call<{ hash: string; paid: string; back: string }>(`${url.replace(/\/$/, "")}/close`, { ...signed, ...(never ? { unused: signUnused(never.commitKey, never.market, signed.channel).sig } : {}) }, 90_000);

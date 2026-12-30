@@ -8,6 +8,7 @@
  * On a plan nothing is metered: the subscriber's key signs each question, and the server checks the subscription.
  */
 import { Keypair, hash } from "@stellar/stellar-sdk";
+import type { JobReceipt } from "./jobs.js";
 import type { AgentRef, CallMessage, SavedEvent } from "./record.js";
 
 export const WORDS_PER_UNIT = 10;
@@ -77,6 +78,12 @@ export function seated<S extends { id: bigint; start: bigint; periodSecs: bigint
   const got: S[] = [];
   for (const s of [...subs].sort((a, b) => (a.id < b.id ? -1 : 1))) if (got.filter((g) => endOf(g) > Number(s.start)).length < seats) got.push(s);
   return got;
+}
+
+/** The plan that says on chain which agent a limit is for. An owner without plans has none to say it with. */
+export function hourPlan(card: Pick<AgentCard, "plans">): bigint | null {
+  const id = card.plans.find((p) => p.every === "hour")?.id;
+  return id === undefined ? null : BigInt(id);
 }
 
 /** Seats that are still free; null when the owner's server doesn't know, or left the number out. */
@@ -185,7 +192,8 @@ export interface NodeInfo {
   agents: AgentCard[];
 }
 
-export type Ending = "finished" | "stopped" | "limit" | "unpaid" | "error";
+/** "refused": the agent turned the job away before it began, although a limit for it was open. */
+export type Ending = "finished" | "stopped" | "limit" | "unpaid" | "error" | "refused";
 export interface AnswerReceipt {
   job: string;
   agent: string;
@@ -204,6 +212,10 @@ export interface AnswerReceipt {
   questionHash: string;
   answerHash: string;
   at: string;
+  /** What everybody may see of this job (jobs.ts), signed by the owner. A server from before that sends none. */
+  signed?: JobReceipt;
+  /** The random number in `signed.texts`. Only the payer gets it. */
+  blind?: string;
 }
 export type AnswerEvent =
   | { type: "start"; job: string; ahead: number }
