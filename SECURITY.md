@@ -77,7 +77,7 @@ the market contract. The contract holds the money. The rules below say which of 
 ## Runner: a stranger's program
 
 Everything else here writes text. The Runner runs code that a stranger sent, so it is built the other way round: it has nothing
-worth taking, and nowhere to send it. **It is off unless the owner sets `JARI_RUNNER=1`.** Without its container a server for
+worth taking, and nowhere to send it. **It is off on our public server, and everywhere else unless the owner sets `JARI_RUNNER=1`.** Without its container a server for
 strangers doesn't show a Runner at all, and `jari start` on a laptop runs programs for that laptop only.
 
 | Wall | What it is | Tried by |

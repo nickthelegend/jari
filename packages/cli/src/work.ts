@@ -12,7 +12,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { NotRun, TESTNET, agentWords, asData, checkProgram, find, fromUnits, plainText, toUnits } from "@jari/sdk";
 import { readJson, writeJson } from "@jari/node/files";
-import type { Answer, Buyer, Limit, RunResult } from "./buyer.js";
+import { NO_RUNNER, type Answer, type Buyer, type Limit, type RunResult } from "./buyer.js";
 import { pick, type OnlineAgent } from "./online.js";
 import { pack } from "./pack.js";
 
@@ -106,7 +106,8 @@ export async function plan(b: Buyer, asked: WorkAsked): Promise<Plan> {
   const most = toUnits(asked.usdc);
   const rows = asked.parts.map((p) => {
     const a = p.agent ? pick(all, p.agent) : p.run ? all.find((x) => x.card.runs) : find(p.for ?? p.task ?? "", all.filter((x) => !x.card.runs), agentWords)[0]?.item;
-    if (!a) throw new NotRun(`Nobody who is online fits "${(p.for ?? p.run ?? p.task ?? "").slice(0, 80)}". Nothing was paid.`);
+    if (!a && p.run) throw new NotRun(NO_RUNNER);
+    if (!a) throw new NotRun(`Nobody who is online fits "${(p.for ?? p.task ?? "").slice(0, 80)}". Nothing was paid.`);
     let name = plainText(String(p.name ?? a.card.id)).slice(0, 40);
     for (let n = 2, first = name; names.has(name); n++) name = `${first} ${n}`;
     for (const r of p.reads ?? []) if (!names.has(r)) throw new NotRun(`${name} can read the parts that stand before it. "${r}" isn't one of them.`);

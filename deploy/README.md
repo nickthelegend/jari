@@ -54,7 +54,7 @@ From that moment the old folder refuses to start. The wallet's own Stellar accou
 | Anthropic key | `JARI_DAILY_USD`, 2 dollars a day for everything in the container. The most a call can cost is set aside on disk before it is made |
 | Questions | 12,000 characters; 40 an hour and 2 at once for one visitor; 300 an hour and 12 at once for everyone |
 | Payments for one call | 60 an hour for one visitor, 600 for everyone |
-| Strangers' programs | off. With `JARI_RUNNER=1` in the container `runner`: no network, no key, no data, read-only, 768 MB, one CPU |
+| Strangers' programs | off, on our server too. With `JARI_RUNNER=1` in the container `runner`: no network, no key, no data, read-only, 768 MB, one CPU |
 | Jobs | each runs in bubblewrap: no network, no files but its own |
 | Links | public addresses only, checked again at every redirect |
 

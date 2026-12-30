@@ -23,6 +23,7 @@ import { agents, pick, type OnlineAgent } from "./online.js";
 import { ownLine } from "./own-line.js";
 
 const REFUND_WAIT = 3600n;
+export const NO_RUNNER = `No Runner is online. Jari's public server has none; your own starts with "pnpm jari start agents/runner" in a copy of github.com/nickthelegend/jari. Nothing was paid.`;
 export interface Limit {
   owner: string;
   agent: string;
@@ -285,7 +286,7 @@ export class Buyer {
   async runnerFor(p: { files: Record<string, string>; run: string; secs?: number }, id?: string): Promise<{ agent: OnlineAgent; program: Program }> {
     const all = (await this.list()).filter((a) => a.card.runs);
     const agent = id ? pick(all, id) : (all.find((a) => a.card.state === "online") ?? all[0]);
-    if (!agent) throw new NotRun("Nobody runs programs now. Nothing was paid.");
+    if (!agent) throw new NotRun(NO_RUNNER);
     if (agent.card.state !== "online") throw new NotRun(`${agent.card.name} isn't online: ${agent.card.reason ?? "try again later"}. Nothing was paid.`);
     return { agent, program: checkProgram(p, agent.card.runs!.limits) };
   }
