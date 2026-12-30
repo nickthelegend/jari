@@ -60,6 +60,8 @@ jobs:
           bwrap --unshare-all --ro-bind / / true
       - name: Unit tests, and TESTING.md has the same counts
         run: pnpm run build:node && node scripts/test-counts.mjs unit --check
+      - name: What strangers' programs must not be able to do
+        run: pnpm --filter @jari/runner run test:walls
       - name: Typecheck
         run: pnpm run typecheck
       - name: Build the web app

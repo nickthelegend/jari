@@ -5,7 +5,7 @@ name: agents
 on:
   push:
     branches: [main, economy]
-    paths: ["deploy/**", "agents/**", "packages/sdk/**", "packages/node/**", "packages/cli/**", "pnpm-lock.yaml", ".github/workflows/agents.yml"]
+    paths: ["deploy/**", "agents/**", "packages/sdk/**", "packages/runner/**", "packages/node/**", "packages/cli/**", "pnpm-lock.yaml", ".github/workflows/agents.yml"]
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,8 @@ jobs:
         run: bash deploy/check.sh refuses
       - name: It runs behind Traefik as on the server
         run: bash deploy/check.sh serves
+      - name: Strangers' programs run in a container of their own, and every wall stands
+        run: bash deploy/check.sh runner
       - name: Its wallet can move in from another computer
         run: bash deploy/check.sh moves
       - name: The open model on two CPUs

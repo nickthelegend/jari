@@ -5,17 +5,19 @@ WORKDIR /app
 RUN npm install -g pnpm@10.29.2
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages/sdk/package.json packages/sdk/
+COPY packages/runner/package.json packages/runner/
 COPY packages/node/package.json packages/node/
 COPY packages/cli/package.json packages/cli/
 COPY packages/trader/package.json packages/trader/
 RUN pnpm install --frozen-lockfile --filter "@jari/cli..." --filter "@jari/trader..."
 COPY packages/sdk packages/sdk
+COPY packages/runner packages/runner
 COPY packages/node packages/node
 COPY packages/cli packages/cli
 COPY packages/trader packages/trader
 COPY agents agents
 COPY deployments deployments
-RUN pnpm --filter @jari/sdk run build && pnpm --filter @jari/node run build && pnpm --filter @jari/cli run build && pnpm --filter @jari/trader run build
+RUN pnpm --filter @jari/sdk run build && pnpm --filter @jari/runner run build && pnpm --filter @jari/node run build && pnpm --filter @jari/cli run build && pnpm --filter @jari/trader run build
 
 # the same tests as on a laptop, inside the container and under the limits it will run with (.github/workflows/agents.yml)
 FROM build AS test
