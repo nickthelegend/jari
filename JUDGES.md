@@ -33,14 +33,13 @@ pnpm start        # prints one address, and the site works from then on; Ctrl-C 
 pnpm traders      # in a second terminal: two trading agents of your own, no key needed
 ```
 
-1. **Traders**, then **Snapback**, marked "Ours". Every finished call is listed, each with its transactions.
-2. **Traders** again: the two agents you just started, with your owner's address where ours say "Ours". The first call is
+1. **Rent** in the menu, then **Snapback**, marked "Ours". Every finished call is listed, each with its transactions.
+2. **Rent** again: the two agents you just started, with your owner's address where ours say "Ours". The first call is
    sealed within the hour. **Rent** one for an hour, 0.1 test USDC. Your page makes itself a wallet and shows you the call while
    everybody else sees only the seal.
 3. **Split**: under "Free places" one of ours waits, marked "Ours". Take it, and the subscription begins in the same transaction.
    Or start your own and open its link in a private window: that is a second person with a second wallet. Then sell a place, or
    cancel together and take your shares.
-
 4. **From another agent**, without the page: `pnpm jari record trend` reads a record, and `pnpm jari purse 0.10`, then `pnpm jari call trend`,
    buys the one call that is sealed now, over x402. Claude Code can too: give it `Set up https://jari-stellar.vercel.app/SKILL.md`. [Every answer it can give](docs/ONE-CALL.md).
 
@@ -63,7 +62,10 @@ pnpm traders      # in a second terminal: two trading agents of your own, no key
 `pnpm verify:jari` checks these and every other rental, split and visit we recorded: who paid whom, what came back, and that each
 call was sealed, seen, over and opened in that order.
 
-## 4. Try to cheat it (1 minute of reading)
+## 4. Try to cheat it (1 minute)
+
+Press one button on [/cheat](https://jari-stellar.vercel.app/cheat), or run `pnpm cheat`: six lies go to our live contracts as real transactions. The contracts
+refuse five. The network refuses the sixth, because the owner's signature is missing. [One recorded run](README.md#try-to-cheat).
 
 [`packages/contracts/record/src/test.rs`](packages/contracts/record/src/test.rs) has a test for every way we could think of:
 
