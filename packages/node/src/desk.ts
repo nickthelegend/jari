@@ -373,7 +373,7 @@ export class Desk {
   }
   private signed(a: Agent, r: Pick<AnswerReceipt, "job" | "pay" | "words" | "units" | "cost" | "total" | "ending" | "secs" | "at">, more: Pick<JobReceipt, "due" | "wait" | "texts">): JobReceipt {
     const { job, pay, words, units, cost, total, ending, secs, at } = r;
-    const x = { job, agent: a.id, name: a.name, owner: this.owner.address, model: a.model.id, pay, words, units, cost, total, ending, secs, at, ...more };
+    const x: Omit<JobReceipt, "sig"> = { job, agent: a.id, name: a.name, owner: this.owner.address, model: a.model.id, pay, words, unit: "ten words", units, cost, total, ending, secs, at, ...more };
     return { ...x, sig: signReceipt(this.owner.key, this.c.market.id, x) };
   }
   /** The person who paid signs the receipt too. */

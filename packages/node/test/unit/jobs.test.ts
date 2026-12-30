@@ -13,7 +13,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const MARKET = "CC4OZF6IZJTKIKI3UYONLKA72VISWXPFVXU4BFREJAZDNUMS2JCTF7F5";
 const [owner, payer, stranger] = [Keypair.random(), Keypair.random(), Keypair.random()];
 const receipt = (job: string, o: Partial<JobReceipt> = {}): JobReceipt => {
-  const x = { job, agent: "a", name: "A", owner: owner.publicKey(), model: "m", pay: { channel: "7" }, words: 9, due: 1, units: 1, cost: "1", total: "1", ending: "finished" as const, wait: 1, secs: 1, texts: "t", at: "2026-12-31T00:00:00.000Z", ...o };
+  const x = { job, agent: "a", name: "A", owner: owner.publicKey(), model: "m", pay: { channel: "7" }, words: 9, unit: "ten words" as const, due: 1, units: 1, cost: "1", total: "1", ending: "finished" as const, wait: 1, secs: 1, texts: "t", at: "2026-12-31T00:00:00.000Z", ...o };
   return { ...x, sig: signReceipt(owner, MARKET, x) };
 };
 const code = (f: () => unknown) => {

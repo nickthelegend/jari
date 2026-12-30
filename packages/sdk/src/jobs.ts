@@ -23,6 +23,8 @@ const sha = (s: string) => hex(hash(Buffer.from(s, "utf8")));
 export interface JobReceipt extends Omit<AnswerReceipt, "questionHash" | "answerHash" | "blind" | "signed"> {
   /** The agent's name, as its plans on Stellar carry it. */
   name: string;
+  /** What one unit of this work is: ten words, or a second. */
+  unit: "ten words" | "second";
   /** Units that were delivered, paid for or not. */
   due: number;
   /** Milliseconds from the question to the first word, or to the end when there was none. */
@@ -38,7 +40,7 @@ export const textsHash = (blind: string, questionHash: string, answerHash: strin
 
 /** The bytes both sides sign (SEP-53 framing, like a question). */
 export function receiptHash(market: string, r: Omit<JobReceipt, "sig" | "seen">): Buffer {
-  const body = ["jari-job1", market, r.owner, r.agent, r.name, r.model, payRef(r.pay), r.job, r.words, r.due, r.units, r.cost, r.total, r.ending, r.wait, r.secs, r.texts, r.at].join("\n");
+  const body = ["jari-job1", market, r.owner, r.agent, r.name, r.model, payRef(r.pay), r.job, r.words, r.unit, r.due, r.units, r.cost, r.total, r.ending, r.wait, r.secs, r.texts, r.at].join("\n");
   return Buffer.from(hash(Buffer.from(`Stellar Signed Message:\n${body}`, "utf8")));
 }
 export const signReceipt = (kp: Keypair, market: string, r: Omit<JobReceipt, "sig" | "seen">) => hex(kp.sign(receiptHash(market, r)));
@@ -175,7 +177,7 @@ export function jobsRecord(market: string, owner: string, name: string, books: M
   };
   const ended = (e: Ending[]) => jobs.filter((r) => e.includes(r.ending)).length;
   const [done, stopped, failed, refused] = [ended(["finished"]), ended(["stopped", "limit", "unpaid"]), ended(["error"]), ended(["refused"])];
-  const waits = jobs.filter((r) => r.words > 0).map((r) => r.wait).sort((a, b) => a - b);
+  const waits = jobs.filter((r) => r.due > 0).map((r) => r.wait).sort((a, b) => a - b);
   const of = done + failed + refused + silent;
   const today = Math.floor(now / 86_400);
   const days = Array<number>(14).fill(0);

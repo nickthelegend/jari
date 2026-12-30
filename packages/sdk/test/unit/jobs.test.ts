@@ -15,7 +15,7 @@ const channel = (id: number, o: Partial<Channel> = {}) =>
   ({ id: BigInt(id), payer: `P${id}`, payee: O, deposit: 1_000_000n, commitKey: commitPublicKeyHex(keys[id]), plan: 1n, pricePerCall: PRICE, settled: 0n, refunded: 0n, status: "Closed", createdAt: BigInt(NOW - 3600), ...o }) as Channel;
 const receipt = (ch: number, o: Partial<JobReceipt> = {}, by = owner): JobReceipt => {
   const units = o.units ?? 2;
-  const x = { job: `j${ch}`, agent: "proofreader", name: "Proofreader", owner: O, model: "m", pay: { channel: String(ch) }, words: units * 10, due: units, units, cost: String(BigInt(units) * PRICE), total: String(BigInt(units) * PRICE), ending: "finished" as Ending, wait: 800, secs: 2, texts: textsHash("b", "q", "a"), at: new Date((NOW - 60) * 1000).toISOString(), ...o };
+  const x = { job: `j${ch}`, agent: "proofreader", name: "Proofreader", owner: O, model: "m", pay: { channel: String(ch) }, words: units * 10, unit: "ten words" as const, due: units, units, cost: String(BigInt(units) * PRICE), total: String(BigInt(units) * PRICE), ending: "finished" as Ending, wait: 800, secs: 2, texts: textsHash("b", "q", "a"), at: new Date((NOW - 60) * 1000).toISOString(), ...o };
   return { ...x, sig: signReceipt(by, MARKET, x) };
 };
 const books = (o: Partial<MarketBooks> = {}): MarketBooks => ({ plans, subs: [], channels: [], ...o });
@@ -25,7 +25,7 @@ describe("a job's receipt", () => {
   it("is signed over every word of it", () => {
     const r = receipt(1);
     expect(signedReceipt(O, MARKET, r, r.sig)).toBe(true);
-    for (const change of [{ ending: "refused" as Ending }, { wait: 1 }, { words: 21 }, { due: 3 }, { units: 1 }, { total: "1" }, { name: "Runner" }, { at: "2027-01-01T00:00:00.000Z" }, { pay: { channel: "2" } }, { texts: "00" }]) expect(signedReceipt(O, MARKET, { ...r, ...change }, r.sig), JSON.stringify(change)).toBe(false);
+    for (const change of [{ ending: "refused" as Ending }, { wait: 1 }, { words: 21 }, { due: 3 }, { unit: "second" as const }, { units: 1 }, { total: "1" }, { name: "Runner" }, { at: "2027-01-01T00:00:00.000Z" }, { pay: { channel: "2" } }, { texts: "00" }]) expect(signedReceipt(O, MARKET, { ...r, ...change }, r.sig), JSON.stringify(change)).toBe(false);
     expect(signedReceipt(keys[0].publicKey(), MARKET, r, r.sig)).toBe(false);
     expect(signedReceipt(O, "CB", r, r.sig)).toBe(false);
     expect(signedReceipt(O, MARKET, r, "nope")).toBe(false);
