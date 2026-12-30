@@ -61,8 +61,8 @@ export function Customers({ agent }: { agent: CustomerAgent }) {
       <details>
         <summary aria-live="polite">{label}</summary>
         {data ? <Details data={data} /> : null}
+        <p>{caution}</p>
       </details>
-      <p>{caution}</p>
     </div>
   );
 }

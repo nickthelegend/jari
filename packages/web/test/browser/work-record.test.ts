@@ -37,12 +37,13 @@ it("agrees on all three pages, including a cold visit without the owner", async 
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 844 });
         const layout = await page.locator(".j-agent").evaluate((root) => {
-          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          const walker = document.createTreeWalker(root.querySelector(".j-overview")!, NodeFilter.SHOW_TEXT);
           const words: string[] = [];
           const sizes: number[] = [];
           for (let n = walker.nextNode(); n; n = walker.nextNode()) {
             const el = n.parentElement!;
-            if (el.closest(".sr-only, [aria-hidden=true]")) continue;
+            // checkVisibility: a closed list has a size in Chrome, but nobody sees its words
+            if (el.closest(".sr-only, [aria-hidden=true]") || !el.checkVisibility()) continue;
             const range = document.createRange();
             range.selectNodeContents(n);
             const box = range.getBoundingClientRect();
@@ -54,10 +55,12 @@ it("agrees on all three pages, including a cold visit without the owner", async 
             bottom: root.querySelector(".j-record")!.getBoundingClientRect().bottom,
             price: root.querySelector("#hire")!.getBoundingClientRect().top };
         });
-        expect(layout.words.length, layout.words.join(" ")).toBeLessThan(45);
+        expect(layout.words.length, layout.words.join(" ")).toBeLessThan(35);
         expect(layout.smallest).toBeGreaterThanOrEqual(13);
         expect(layout.excess).toBeLessThanOrEqual(0);
         expect(layout.bottom).toBeLessThan(Math.min(layout.price, 844));
+        // The record comes first, and the price still begins on the same screen.
+        expect(layout.price).toBeLessThan(600);
       }
     }
     for (const [goal, agent] of [["translate a menu into French", "foreman"], ["check my code for bugs", "reviewer"]]) {

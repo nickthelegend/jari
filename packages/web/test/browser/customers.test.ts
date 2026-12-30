@@ -41,8 +41,8 @@ it("opens customer evidence on demand without changing rank, then checks the sam
     expect(await order()).toEqual(before);
     await fits();
     await row.locator(`a[href="${href}"]`).click();
+    await page.locator(".j-customers summary").filter({ hasText: /\d+ customer/ }).click();
     await page.getByText("No link found doesn't prove two people.", { exact: true }).waitFor();
-    await page.locator(".j-customers summary").click();
     await page.locator(evidence).waitFor();
     expect(calls).toHaveLength(1);
     await fits();

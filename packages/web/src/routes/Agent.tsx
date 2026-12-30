@@ -353,7 +353,6 @@ export function AgentPage() {
           </header>
           <WorkRecord record={record} error={ranks.error} />
           <Customers key={owner + agent} agent={{ owner, id: card.id, name: card.name }} />
-          {card.state === "online" ? <Link className="btn btn-outline btn-xl" to="#hire">See prices</Link> : null}
         </div>
         <div id="hire">
           {card.hires ? (
