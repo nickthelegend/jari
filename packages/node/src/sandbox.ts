@@ -87,7 +87,9 @@ export function bubblewrapArgs(box: Box): string[] {
     "--dev", "/dev", "--proc", "/proc", "--size", String(64 << 20), "--tmpfs", "/tmp",
     ...read.flatMap((p) => ["--ro-bind", p, p]),
     ...(box.gpu ? ["/dev/dri", "/dev/kfd", "/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm", "/sys"].filter((p) => existsSync(p)).flatMap((p) => ["--dev-bind", p, p]) : []),
-    "--bind", dir, dir, "--chdir", dir,
+    "--bind", dir, dir,
+    // what bubblewrap made for the rest lies in memory and has no size, so nothing may be written there
+    "--remount-ro", "/dev", "--remount-ro", "/", "--chdir", dir,
   ];
 }
 
