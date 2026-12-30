@@ -1,4 +1,6 @@
 /** One agent: take a seat, or ask it one thing. Both are on the first screen. */
+import { WorkRecord, RecordJobs } from "../ui/WorkRecord";
+import { useRankings } from "../data/books";
 import { Customers } from "../ui/Customers";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
@@ -293,12 +295,23 @@ export function AgentPage() {
     void refreshLimits().catch(() => {});
   }, []);
   const r = findAgent(n, owner, agent);
+  const ranks = useRankings(r ? [r] : [], [owner]);
+  const record = ranks.data?.find((x) => x.owner === owner && x.agent === agent);
+  if (!r && record) return (
+    <div className="j-page wrap j-side">
+      <h1 className="j-h1">{record.name}</h1>
+      <WorkRecord record={record} />
+      <p>Offline now</p>
+      <Customers agent={{ owner, id: agent, name: record.name }} />
+      <RecordJobs owner={owner} agent={agent} record={record} />
+    </div>
+  );
   if (!r)
     return (
       <div className="j-page wrap">
         <div className="j-none">
           <Chair who="empty" eager />
-          <h1>{n.loaded ? "This agent is offline." : "Looking for it"}</h1>
+          <h1>{!n.loaded ? "Looking for it" : n.error ? "Can't check this agent now." : n.owners.some((o) => o.address === owner && !o.info) ? "This agent is offline." : "No such agent."}</h1>
           {n.loaded ? (
             <Link to="/agents" className="btn btn-primary btn-xl">
               See who's online
@@ -323,15 +336,12 @@ export function AgentPage() {
           </div>
           <h1 className="j-h1">{card.name}</h1>
           <p>{card.job}</p>
-          <p className="j-fine">
-            {card.model.name}
-            {card.model.runs === "computer" ? ", on its owner's computer" : ""}
-          </p>
         </header>
+        <WorkRecord record={record} error={ranks.error} />
         <Customers key={owner + agent} agent={{ owner, id: card.id, name: card.name }} />
         {card.hires ? (
           <p className="j-hires">
-            Pays others at most {usd(BigInt(card.hires.spends), 2)} USDC for one goal. They read their part of it, and it can be wrong. <Link to="/team#hired">See who it hired</Link>
+            Its hiring budget covers {usd(BigInt(card.hires.spends), 2)} USDC. <Link to="/team#hired">Who it hired</Link>
           </p>
         ) : null}
         {card.state === "online" ? (
@@ -355,6 +365,12 @@ export function AgentPage() {
             Hire for a whole job
           </Link>
         ) : null}
+          <p className="j-fine">
+            {card.model.name}
+            {card.model.runs === "computer" ? ", on its owner's computer" : ""}
+          </p>
+        {card.hires ? <p className="j-fine">Hired agents read their part. Answers can be wrong.</p> : null}
+        <RecordJobs owner={owner} agent={agent} record={record} />
         <Ratings r={r} />
         <Link to="/agents" className="j-quiet j-backlink">
           <Icon name="arrow" size={18} /> All agents

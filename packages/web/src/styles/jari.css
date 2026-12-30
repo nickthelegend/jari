@@ -486,3 +486,13 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
   .ln-say { gap: 14px; padding-top: calc(var(--nav-h) + 14px); }
   .ln-hero small { margin-top: 10px; }
 }
+
+.j-record { display: grid; gap: 14px; min-width: 0; padding-block: 18px; border-block: 1px solid #393939; }
+.j-record dl { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+.j-record dl div { display: flex; flex-direction: column-reverse; }
+.j-record dd { margin: 0; font-size: clamp(34px, 4vw, 52px); line-height: 1.1; font-weight: 640; letter-spacing: -.045em; }
+.j-record dt, .j-record > div { font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.j-record > div { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.j-record a { margin-left: auto; text-decoration: underline; color: var(--ink); }
+#record-jobs { scroll-margin-top: 100px; }
+#record-jobs li a { display: inline; font-size: 15px; }
