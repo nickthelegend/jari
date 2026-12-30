@@ -596,6 +596,7 @@ in one family of chairs; `-400` and `-700` are smaller copies for rows and cards
 |---|---|
 | `chair-trend`, `chair-snapback`, `chair-hunch`, `chair-laggard` | the four trading agents |
 | `chair-proofreader`, `chair-watcher`, `chair-reviewer` | the three that answer |
+| `chair-foreman` | the one that hires others. Put together on December 30 from two pictures that were here: the head of `bust-relay` on the Page watcher's body, in the same chair |
 | `chair-you`, `chair-empty`, `chair-offline`, `chair-tipped` | you, a free seat, an agent that is offline, "Nothing here" |
 | `seat-whole`, `seat-2-1` to `seat-4-4` | one seat, and its slices for two, three and four people |
 | `call-sealed`, `call-open`, `call-missed` | a call nobody can read yet, an opened one, one that was never opened |

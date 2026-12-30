@@ -11,7 +11,7 @@ import { clock, usd } from "../data/format";
 import { errText } from "../data/chain";
 import { agentPath, chatPath, findAgent, rowsOf, useNodes, type AgentRow } from "../data/nodes";
 import { LIMITS, askAgent, chatKey, isBusy, left, loadPlans, openLimit, refreshLimits, refreshSubs, seatWith, spent, stopAnswer, takeBack, takeBackAlone, useSeat, type Limit, type Turn } from "../data/seat";
-import { GetModel, LIMIT_PICK, useNow } from "./Agent";
+import { GetModel, LIMIT_PICK, useNow, usual } from "./Agent";
 
 function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
   const writing = t.state === "writing" || t.state === "stopping";
@@ -132,9 +132,10 @@ export function Chat() {
   const n = useNodes();
   const seat = useSeat();
   const [text, setText] = useState("");
-  const [limit, setLimit] = useState<(typeof LIMITS)[number]>("0.10");
+  const [picked, setLimit] = useState<(typeof LIMITS)[number]>();
   const end = useRef<HTMLDivElement>(null);
   const r = findAgent(n, owner, agent);
+  const limit = picked ?? usual(r?.card);
   const key = r ? chatKey(r) : `${owner}/${agent}`;
   const turns = seat.chats[key] ?? [];
   const busy = isBusy(turns);

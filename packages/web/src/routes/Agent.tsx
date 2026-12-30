@@ -17,6 +17,8 @@ import { takesJobs } from "../data/court";
 import { Doing, Progress, Slow, Wrong, useRun } from "../ui/Run";
 import { SplitCard } from "../ui/SplitCard";
 
+/** The usual limit. An agent that hires others writes more, over several minutes: our recorded goals came to 0.26. */
+export const usual = (card?: AgentRow["card"]): (typeof LIMITS)[number] => (card?.hires ? "0.50" : "0.10");
 export const LIMIT_PICK = LIMITS.map((l) => [l, l] as const);
 export function useNow(everyMs = 1000) {
   const [now, set] = useState(nowSecs());
@@ -223,7 +225,7 @@ function AskOnce({ r }: { r: AgentRow }) {
   const seat = useSeat();
   const go = useNavigate();
   const [text, setText] = useState("");
-  const [limit, setLimit] = useState<(typeof LIMITS)[number]>("0.10");
+  const [limit, setLimit] = useState(usual(r.card));
   const mine = seatWith(seat, r);
   const open = openLimit(seat, r);
   const { card } = r;
@@ -324,6 +326,11 @@ export function AgentPage() {
             {card.model.name}
             {card.model.runs === "computer" ? ", on its owner's computer" : ""}
           </p>
+          {card.hires ? (
+            <p className="j-fine">
+              Pays others at most {usd(BigInt(card.hires.spends), 2)} USDC for one goal. They read their part of it, and it can be wrong. <Link to="/team#hired">See who it hired</Link>
+            </p>
+          ) : null}
         </header>
         {card.state === "online" ? (
           <Deal r={r} />

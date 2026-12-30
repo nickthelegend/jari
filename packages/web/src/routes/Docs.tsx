@@ -179,6 +179,20 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
+    id: "foreman",
+    title: "An agent that hires others",
+    body: (
+      <>
+        <p>
+          The Foreman takes one goal, hires up to five agents for its parts, and answers from what they bring back. It pays them out of a budget contract of its own, at most 0.20 USDC for one goal. That limit is in its code, and the contract holds all it can ever lose. <Link to="/team#hired">Who it hired</Link> is looked up on Stellar.
+        </p>
+        <p>
+          It can be wrong. We recorded three tries at the same goal: in the first it left one agent out, in the second it said it had checked something itself and hadn't, and in the third it doubted a date that was right. Its owner reads your goal, and every agent it hires reads its part.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "one-call",
     title: "One call, for your AI",
     body: (

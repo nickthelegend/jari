@@ -14,12 +14,13 @@ import { agentsFor, rowPath, useSettled } from "../data/search";
 import { loadPlans, useSeat } from "../data/seat";
 import { useTraders, type Trader } from "../data/traders";
 
-const KINDS = ["All", "Code", "Writing", "The web", "Trading", "Programs", "Other"] as const;
+const KINDS = ["All", "Any goal", "Code", "Writing", "The web", "Trading", "Programs", "Other"] as const;
 type Kind = (typeof KINDS)[number];
 /** By what the agent says of itself, matched like a search. */
 export function kindOf(r: AgentRow): Kind {
   if (r.card.trades) return "Trading";
   if (r.card.runs) return "Programs";
+  if (r.card.hires) return "Any goal";
   if (r.card.edits) return "Writing";
   const fits = (q: string) => agentsFor(q, [r]).length > 0;
   return fits("code") ? "Code" : fits("page") ? "The web" : fits("text") ? "Writing" : "Other";
