@@ -72,6 +72,11 @@ voters)
   export COMPOSE_PROFILES=voters
   out=$($C run --rm -T --no-deps voters 2>&1) && fail "they went on without a key: $out"
   grep "Setup required: the voters read with Claude" <<<"$out" || fail "they stopped for another reason: $out"
+  echo "--- their wallets come in from another computer, as deploy/README.md says"
+  D=$(mktemp -d); mkdir "$D/voters"; (umask 077; echo "not a key" >"$D/voters/check.secret")
+  tar -C "$D" --exclude '._*' -cf - voters | docker run --rm -i -v jari_jari-data:/data --entrypoint tar hk-jari -C /data -xf -
+  [ "$($C run --rm -T --no-deps --entrypoint stat voters -c '%U %a' /data/voters/check.secret)" = "node 600" ] || fail "they can't be read there"
+  echo "--- five of them look at the real contract for two minutes"
   $C run --rm -T --no-deps --entrypoint node voters --max-old-space-size=96 --max-semi-space-size=2 --input-type=module - <deploy/voters-memory.mjs || fail "they don't fit into their memory"
   ;;
 runner)
