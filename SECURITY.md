@@ -459,7 +459,7 @@ What the contract trusts: the owner fully; the agent only up to the caps.
 
 ## Admin powers
 
-Six contracts have no admin: `record`, `bond`, `gain`, `split`, `referee` and `budget` (whose owner is the person it belongs to). The other four
+Seven contracts have no admin: `record`, `bond`, `gain`, `split`, `court`, `referee` and `budget` (whose owner is the person it belongs to). The other four
 store the deployer's account as one: `registry`, `intents`, `market` and `escrow`. It can:
 
 - `registry.set_reporter`: allow or remove a contract that writes reputation (a rogue reporter could write fake

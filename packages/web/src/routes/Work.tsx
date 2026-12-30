@@ -137,7 +137,7 @@ function NewJob({ rows }: { rows: AgentRow[] }) {
           <Pick label="To check" value={sayIn} onChange={setSay} options={CHECK} />
         </div>
         <ul className="wj-warn">
-          <Warn icon="eye">Public for about a week</Warn>
+          <Warn icon="eye">Public for good</Warn>
           <Warn icon="clock">Silence pays the agent</Warn>
           <Warn icon="scale">The loser pays the voters</Warn>
         </ul>
