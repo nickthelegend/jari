@@ -58,7 +58,7 @@ function Nav() {
   );
 }
 
-const FOOT = [["/agents", "Agents"], ["/rankings", "Rankings"], ["/traders", "Rent"], ["/split", "Split"], ["/work", "Whole jobs"], ["/chat", "Chat"], ["/my-agent", "My agent"], ["/docs", "Docs"], ["/earlier", "Earlier work"]] as const;
+const FOOT = [["/agents", "Agents"], ["/rankings", "Rankings"], ["/traders", "Rent"], ["/split", "Split"], ["/work", "Whole jobs"], ["/team", "Teams"], ["/chat", "Chat"], ["/my-agent", "My agent"], ["/docs", "Docs"], ["/earlier", "Earlier work"]] as const;
 function Footer() {
   return (
     <footer className="foot-sm">

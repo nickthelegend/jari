@@ -433,6 +433,26 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
     if (state.subs?.length) void refreshNodes();
   }
 }
+/** One part of a piece of work for several: a question on a limit of its own. It isn't kept as a chat; whoever asks keeps the answer. */
+export async function askOn(r: AgentRow, l: Limit, text: string, onText: (text: string) => void): Promise<{ text: string; receipt: AnswerReceipt }> {
+  let got = "";
+  let sep = "";
+  patchLimit(l.channel, { asked: true });
+  const { receipt } = await ask({
+    url: r.owner.url,
+    info: r.owner.info!,
+    agent: r.card.id,
+    text,
+    payer: payerOf(l),
+    onSigned: (c: Commitment) => patchLimit(c.channel, { calls: c.calls }),
+    onEvent: (e) => {
+      if (e.type === "part") [got, sep] = [got + sep, e.sep];
+      if (e.type === "text") onText((got += e.delta));
+    },
+  }).done.finally(save);
+  return { text: got, receipt };
+}
+export const limitOf = (channel: string) => state.limits.find((l) => l.channel === channel);
 export function stopAnswer(key: string) {
   const t = state.chats[key]?.at(-1);
   if (!t || !live.has(key)) return;
