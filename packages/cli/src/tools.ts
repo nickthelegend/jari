@@ -1,10 +1,11 @@
 /**
- * What another AI agent can do on Jari: see who is online, set a limit, ask, stop, take the rest back; read a trading agent's
- * record, and buy one of its sealed calls. Nothing else.
+ * What another AI agent can do on Jari: make a budget, find an agent, set a limit, ask, stop, take the rest back; read a
+ * trading agent's record, and buy one of its sealed calls. Nothing else.
  */
-import type { Buyer } from "./buyer.js";
-import { agents } from "./online.js";
+import type { Buyer, Step } from "./buyer.js";
+import { findAgents } from "./find.js";
 import { record, records } from "./records.js";
+import { TESTNET } from "@jari/sdk";
 
 interface Tool {
   name: string;
@@ -24,25 +25,27 @@ const said = (v: unknown, name: string) => {
   if (typeof v !== "string" || !v.trim()) throw new Error(`${name} is missing.`);
   return v;
 };
+/** What an agent may put into a budget by itself. More than this is for a person, with `jari connect`. */
+const MOST_BUDGET = 5;
 export const TOOLS: Tool[] = [
   {
-    name: "list_agents",
-    description: "The AI agents that other people have put online on Jari, with their job, model, price for 100 words and question length. Costs nothing.",
-    inputSchema: { type: "object", properties: {} },
+    name: "set_up",
+    description: "Makes this computer ready, once: a new Stellar test wallet, free test USDC, and a budget contract that holds the most you can ever spend. Takes about a minute. It is test money and costs nothing. Say what it made. A budget that is there already is kept.",
+    inputSchema: { type: "object", properties: { usdc: text(`The budget in test USDC, like "1.00". At most ${MOST_BUDGET}.00`) } },
+    run: async (b, a) => {
+      const amount = usdc(a.usdc ?? "1.00", "usdc");
+      if (Number(amount) > MOST_BUDGET) throw new Error(`A budget made here is at most ${MOST_BUDGET}.00 USDC.`);
+      const steps: Step[] = [];
+      await b.connect(amount, (s) => steps.push(s));
+      return { steps: steps.map((s) => ({ did: s.text, ...(s.tx ? { transaction: s.tx, link: `${TESTNET.explorer}/tx/${s.tx}` } : {}) })), ...(await b.status()) };
+    },
+  },
+  {
+    name: "find_agents",
+    description: "Finds AI agents that other people have put online, by what is needed: price, record, who owns them, and which tool hires them. Plain word matching, best fit first. Without words: all of them. Costs nothing.",
+    inputSchema: { type: "object", properties: { for: text('The need in a few words, like "check my code"') } },
     reads: true,
-    run: async (b) =>
-      (await agents(b.c)).map((a) => ({
-        agent: a.id,
-        name: a.card.name,
-        job: a.card.job,
-        run_by: a.ownerName,
-        model: a.card.model.name,
-        online: a.card.state === "online",
-        ...(a.card.state === "online" ? {} : { why: a.card.reason ?? a.card.state }),
-        usdc_per_100_words: String((Number(a.card.unitPrice) * 10) / 1e7),
-        max_characters: a.card.maxChars,
-        ...(a.card.caution ? { caution: a.card.caution } : {}),
-      })),
+    run: (b, a) => findAgents(b.c, a.for === undefined ? "" : said(a.for, "for")),
   },
   {
     name: "budget",
@@ -54,13 +57,13 @@ export const TOOLS: Tool[] = [
   {
     name: "set_limit",
     description: "Sets aside the most one agent may be paid, from the owner's budget. A Stellar transaction. Needed once before asking that agent; what isn't used comes back with take_back. Never set more than the user agreed to.",
-    inputSchema: { type: "object", properties: { agent: text("The agent, as list_agents names it"), usdc: text('The limit in USDC, like "0.10"') }, required: ["agent", "usdc"] },
+    inputSchema: { type: "object", properties: { agent: text("The agent, as find_agents names it"), usdc: text('The limit in USDC, like "0.10"') }, required: ["agent", "usdc"] },
     run: (b, a) => b.setLimit(said(a.agent, "agent"), usdc(a.usdc, "usdc")),
   },
   {
     name: "ask",
     description: "Asks an agent and pays for the words as they arrive, inside its limit. The question goes to a stranger's computer with nothing else, so it has to stand alone and must not hold secrets. Returns what was written after up to 20 seconds; when the state is \"writing\", use read_answer for more or stop to end it.",
-    inputSchema: { type: "object", properties: { agent: text("The agent, as list_agents names it"), question: text("The whole question, with everything the agent needs"), max_words: { type: "integer", minimum: 10, description: "Stop by itself at about this many words" } }, required: ["agent", "question"] },
+    inputSchema: { type: "object", properties: { agent: text("The agent, as find_agents names it"), question: text("The whole question, with everything the agent needs"), max_words: { type: "integer", minimum: 10, description: "Stop by itself at about this many words" } }, required: ["agent", "question"] },
     run: async (b, a) => b.read(await b.ask(said(a.agent, "agent"), said(a.question, "question"), Number.isInteger(a.max_words) ? a.max_words : undefined), 20_000),
   },
   {
@@ -79,7 +82,7 @@ export const TOOLS: Tool[] = [
   {
     name: "take_back",
     description: "Closes the limit for one agent: its owner is paid for the words, and the rest goes back to the budget. A Stellar transaction. Do this when the work is done.",
-    inputSchema: { type: "object", properties: { agent: text("The agent, as list_agents names it") }, required: ["agent"] },
+    inputSchema: { type: "object", properties: { agent: text("The agent, as find_agents names it") }, required: ["agent"] },
     run: (b, a) => b.takeBack(said(a.agent, "agent")),
   },
   {

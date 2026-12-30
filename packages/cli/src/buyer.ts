@@ -17,7 +17,7 @@ import {
   BudgetClient, TESTNET, ask, buyUsdc, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, fromUnits, toUnits, tokenBalance, trustUsdc,
   type AnswerReceipt, type Asking, type Jari,
 } from "@jari/sdk";
-import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node";
+import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node/files";
 import { buyCall } from "./one-call.js";
 import { agents, pick, type OnlineAgent } from "./online.js";
 import { ownLine } from "./own-line.js";
@@ -127,7 +127,7 @@ export class Buyer {
     return kp;
   }
   private get me(): Saved {
-    if (!this.saved) throw new Error("There is no budget yet. The owner makes one in a terminal: jari connect");
+    if (!this.saved) throw new Error("There is no budget yet. Make one with set_up, or in a terminal: jari connect");
     return this.saved;
   }
   private get contract() {

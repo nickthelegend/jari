@@ -48,7 +48,7 @@ beforeAll(async () => {
   const on = (await readAgent(chain, ref))!.open[0];
   await calls.take({ v: 1, agent: "trend", record: ref, index: 0, ...s, hash, size: String(on.size), committedAt: Math.floor(Date.now() / 1000), startsAt: on.startsAt, endsAt: on.endsAt, openBy: on.openBy, commitTx: tx.hash, ledger: tx.ledger!, why: "ETH moved most" });
   client = new Client({ name: "jari-mcp-test", version: "0.0.0" });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [resolve(fileURLToPath(new URL("..", import.meta.url)), "dist/main.js")], env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", JARI_LOCAL_DIR: there, JARI_NODE_PORT: String((server.address() as AddressInfo).port) } }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [resolve(fileURLToPath(new URL("../..", import.meta.url)), "dist/main.js")], env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", JARI_LOCAL_DIR: there, JARI_NODE_PORT: String((server.address() as AddressInfo).port) } }));
 }, 240_000);
 afterAll(async () => {
   await client?.close();
