@@ -55,6 +55,8 @@ export interface Deployment {
   /** Setup transactions after deploy (reporters, solver registrations, trustlines, funding). */
   setup: { label: string; hash: string; ledger: number }[];
   retired?: unknown[];
+  /** The addresses of our own voting agents. The registry says only what an owner says about itself, so the page and the tools go by this list. */
+  voters?: string[];
 }
 
 export async function loadDeployment(file: string): Promise<Deployment> {

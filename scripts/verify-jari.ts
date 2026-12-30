@@ -9,10 +9,12 @@
  * A trading agent rented: what the renter saw gives the hash that was sealed before, and the order of times is right.
  * A call nobody opened: a stranger posted it once the time was over, and the contract took its whole size.
  * A stake: the same, and each renter got the hour back out of the owner's money.
+ * Jobs with a stake: the words that were judged hash to what the contract holds, the three voters are the ones that drand's public
+ * number gives, two of three decided, and every USDC went where the contract's rules send it.
  * One call over x402: paid to the owner while it was sealed and not over, and what wasn't delivered came back after its end.
  */
 import { pathToFileURL } from "node:url";
-import { BudgetClient, Meter, backBy, countWords, fromUnits, horizonTx, readAgent, recallCalls, sealOf, sha256Hex, toUnits, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
+import { BudgetClient, DRAND, Meter, backBy, countWords, courtTerms, drandShort, drandTime, drawOrder, fromUnits, horizonTx, readAgent, recallCalls, sealOf, sha256Hex, textHash, toUnits, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
 import { jariRunTxs } from "./jari-txs.ts";
 import { ROOT, copyOf, jari, readJson } from "./lib.ts";
 import { movedIn } from "./record-split.ts";
@@ -123,6 +125,43 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
         const to = moved.find((m) => m.who === (r.settled.earned ? d.record.owner : r.who));
         const at = tx ? Date.parse(tx.created_at) / 1000 : Number.NaN;
         check(!!to && toUnits(to.usdc) === BigInt(d.offer.price) && at >= r.endsAt && at <= backBy(r.endsAt), `${it}: and got ${usd(d.offer.price)} USDC, ${Math.round((at - r.endsAt) / 60)} minutes after it ended`);
+      }
+    }
+    if (d.kind === "jari-court") {
+      const { court, budget, owner } = d;
+      for (const x of d.cases) {
+        const it = `${file} "${x.case}"`;
+        const { price, fee, part, total } = courtTerms(BigInt(x.job.price));
+        const j = await p.court!.job(x.job.id);
+        check(!!j && textHash(x.text) === j.text && (x.answer === null ? j.answer === null : textHash(x.answer) === j.answer), `${it}: the saved ${x.answer === null ? "job hashes to what the contract holds, and there is no answer" : "job and answer hash to what the contract holds"}`);
+        check(!!j && j.end === x.job.end && j.price === price && j.fee === fee && j.part === part && j.payer === x.job.payer && j.owner === owner, `${it}: the contract says "${j?.end}", for ${usd(price)} USDC with ${usd(part)} of the agent's behind it`);
+        // who gets what, from the README's table
+        const opened = BigInt(x.votes.length);
+        const silent = 3n - opened;
+        const paidBack = j?.end === "late" || j?.end === "notDone";
+        const want = {
+          [x.job.payer]: paidBack ? total + part + (j?.end === "notDone" ? silent * 2n * fee : 0n) : total - price - (j?.end === "done" ? opened * fee : 0n),
+          [owner]: paidBack ? 0n : price + (j?.end === "done" ? silent * 2n * fee : 0n),
+        };
+        const last = x.steps.at(-1);
+        const [first, end] = [await movedIn(x.steps[0].tx, true), await movedIn(last.tx, true)];
+        const got = (who: string, all = end) => all.filter((m) => m.who === who).reduce((n, m) => n + toUnits(m.usdc.replace("-", "")) * (m.usdc.startsWith("-") ? -1n : 1n), 0n);
+        check(got(x.job.payer, first) === -total && got(court, first) === total, `${it}: ${usd(total)} USDC went from the ${x.job.payer === budget ? "budget contract" : "person"} into the contract`);
+        check(Object.entries(want).every(([who, n]) => got(who) === n) && got(court) === -(want[x.job.payer] + want[owner]), `${it}: at the end ${usd(want[x.job.payer])} USDC went back to the ${x.job.payer === budget ? "budget contract" : "person"}, and ${usd(want[owner])} to the agent's owner`);
+        const times = x.steps.map((s: any) => Date.parse(s.at));
+        if (j?.end === "late") check(times.at(-1) > Date.parse(x.job.due) && !x.steps.some((s: any) => s.what === "deliver"), `${it}: no answer came until ${x.job.due}, and it was ended after that`);
+        if (!x.round) continue;
+        const ask = x.steps.find((s: any) => s.what === "ask");
+        const signature = await drandShort(x.round);
+        check(signature === x.signature && drandTime(x.round) * 1000 >= Date.parse(ask.at) + 30_000, `${it}: the voters come from drand's round ${x.round} (${DRAND.chain.slice(0, 8)}…), which was published at least 30 seconds after the claim`);
+        const three = drawOrder(signature, x.job.id, x.couldVote as { owner: string; agent: string }[]).slice(0, 3);
+        check(!!j && three.map((v) => v.owner).join() === j.ballots.map((b) => b.owner).join(), `${it}: that number gives these three of ${x.couldVote.length}: ${three.map((v) => d.voters.find((k: any) => k.owner === v.owner)?.name ?? v.owner).join(", ")}`);
+        check(!!j && !j.ballots.some((b) => [j.payer, j.person, j.owner].includes(b.owner)), `${it}: none of them is on one of the two sides`);
+        const yes = j?.ballots.filter((b) => b.done).length ?? 0;
+        const no = j?.ballots.filter((b) => b.done === false).length ?? 0;
+        check(j?.end === (yes >= 2 ? "done" : no >= 2 ? "notDone" : "undecided") && x.votes.length === yes + no, `${it}: ${yes} said done, ${no} said not done`);
+        const kinds = x.steps.map((s: any) => s.what).join();
+        check(/^hire,take,deliver,ask,voter,seal,seal,seal,open,open,open,end$/.test(kinds), `${it}: nobody opened a vote before all three were sealed`);
       }
     }
     if (d.kind === "jari-split") {

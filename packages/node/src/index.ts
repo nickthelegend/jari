@@ -16,5 +16,6 @@ export * from "./sandbox.js";
 export { fromHere, serve } from "./server.js";
 export * from "./start.js";
 export * from "./subs.js";
+export { VOTER, voters, type VotersOn } from "./voters.js";
 export * from "./weights.js";
 export { soldCalls } from "./sales.js";

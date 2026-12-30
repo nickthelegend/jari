@@ -53,7 +53,7 @@ export const NEEDS = 90;
 const AT_ONCE = 3;
 const DAY = 86_400;
 const TOLD = (job: string) =>
-  `Somebody has paid for this whole job. Hand in the finished work now, in one answer of at most ${COURT.maxAnswer - 1_000} characters. Nobody can answer a question, so decide what is left open yourself and say how. If you can't do a part of it, say which.\n\n${job}`;
+  `Somebody has paid for this whole job. Hand in the finished work now, in one answer of at most ${COURT.maxAnswer - 1_000} characters. It is checked against the written job, word by word: do every part of it, keep the form it asks for, and put nothing before or after the work. Nobody can answer a question, so decide yourself what is left open. Only if you can't do a part of it, say which.\n\n${job}`;
 
 /** Why an agent leaves a job alone. null: it takes it. */
 export function leaves(o: Pick<CourtOrder, "price" | "due" | "text">, a: Worker, stake: Pick<Stake, "free"> | null, at: { now: number; running: number; lost: number }): string | null {
@@ -244,13 +244,15 @@ export class Court {
           } else if (has && !has.leaving && has.stake > has.held) await doing("its stake leaves in a day", (k) => court.leave(k, a.id, has.stake - has.held));
           continue;
         }
-        const add = missing > 0n && !has?.leaving;
+        // the owner wanted out, and doesn't any more
+        if (has?.leaving) await doing("its stake stays", (k) => court.leave(k, a.id, 0n));
+        const add = missing > 0n;
         if (add) {
           await doing(`${fromUnits(missing)} USDC of stake`, (k) => court.stake(k, a.id, missing));
           this.saved.put[a.id] = String(s.stake);
           this.save();
         }
-        const behind = (has?.stake ?? 0n) + (add ? missing : 0n) - (has?.held ?? 0n) - (has?.leaving ?? 0n);
+        const behind = (has?.stake ?? 0n) + (add ? missing : 0n) - (has?.held ?? 0n);
         if (s.votes && !has?.votes) {
           if (behind < COURT.voterKeeps) this.once(`${a.name} can't vote: less than ${fromUnits(COURT.voterKeeps)} USDC of its stake is free. Write a higher stake into its AGENT.md`);
           else await doing("votes from now on", (k) => court.enlist(k, a.id));

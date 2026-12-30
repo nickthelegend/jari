@@ -11,7 +11,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { COURT, Role, buyUsdc, connect, ensureFunded, fromUnits, toUnits, tokenBalance, type Jari } from "@jari/sdk";
+import { COURT, JariError, Role, buyUsdc, connect, ensureFunded, fromUnits, toUnits, tokenBalance, type Jari } from "@jari/sdk";
 import { CLAUDE, Claude, Spend } from "./claude.js";
 import { Court } from "./court.js";
 import type { Say } from "./desk.js";
@@ -50,12 +50,14 @@ export async function voters(o: VotersOn): Promise<Court[]> {
   for (const [i, key] of o.keys.entries()) {
     const address = key.publicKey();
     const name = `Voter ${i + 1}`;
-    const tell: Say = (h) => say({ ...h, text: `${name}: ${h.text}` });
+    const tell: Say = (h) => say({ ...h, text: h.text.startsWith(name) ? h.text : `${name}: ${h.text}` });
     await ensureFunded(c.chain, address);
     // what silence has cost counts as put in: nothing is filled up again by itself
     const has = await c.court.stakeOf(address, VOTER);
     const least = o.stake - (has?.stake ?? 0n) - (has?.lost ?? 0n);
-    if (least > 0n && (await tokenBalance(c.chain, c.deployment.tokens.usdc, address)) < least) {
+    // a new wallet can't hold USDC yet (the token's error 13). Buying some opens it for that
+    const holds = await tokenBalance(c.chain, c.deployment.tokens.usdc, address).catch((e) => (e instanceof JariError && e.detail.code === 13 ? 0n : Promise.reject(e)));
+    if (least > 0n && holds < least) {
       // test USDC from Stellar's own exchange, for this wallet's Friendbot XLM
       const tx = await buyUsdc(c.chain, key, toUnits("500"));
       tell({ kind: "note", text: "bought test USDC", tx: tx.hash });

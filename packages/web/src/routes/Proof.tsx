@@ -6,9 +6,9 @@ import { useMemo, useState } from "react";
 import { Copy, Icon } from "../ui/primitives";
 import { CONTRACT_KEYS, D, AVA_BUDGET, PROOF, PROOF_REFUSALS, nameOf, runs, txUrl, type Area, type ProofRow } from "../data/recorded";
 
-const AREAS: (Area | "All")[] = ["All", "Calls", "Rentals", "No gain, no rent", "Splits", "Visits", "Escrow", "Swap", "Plans", "Budget", "Paid calls", "Setup"];
+const AREAS: (Area | "All")[] = ["All", "Calls", "Rentals", "No gain, no rent", "Splits", "Staked jobs", "Visits", "Escrow", "Swap", "Plans", "Budget", "Paid calls", "Setup"];
 const AREA_WORD: Partial<Record<Area, string>> = { Visits: "Paid by the word", Escrow: "Jobs", Swap: "Swaps", "Paid calls": "Paid per call" };
-const AREA_CONTRACT: Record<Area, string> = { Calls: "record", Rentals: "market", "No gain, no rent": "gain", Splits: "split", Visits: "market", Escrow: "escrow", Swap: "intents", Plans: "market", Budget: "budget", "Paid calls": "USDC", Setup: "setup" };
+const AREA_CONTRACT: Record<Area, string> = { Calls: "record", Rentals: "market", "No gain, no rent": "gain", Splits: "split", "Staked jobs": "court", Visits: "market", Escrow: "escrow", Swap: "intents", Plans: "market", Budget: "budget", "Paid calls": "USDC", Setup: "setup" };
 const PAGE = 12;
 const CONTRACTS: [string, string][] = [...CONTRACT_KEYS.map((k): [string, string] => [k, D.contracts[k].contract]), ["budget", AVA_BUDGET]];
 const ORDER = [...PROOF].sort((a, b) => (a.ledger || 0) - (b.ledger || 0));

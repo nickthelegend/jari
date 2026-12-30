@@ -1,6 +1,7 @@
 /** Everything Jari has on Stellar's ledger, how long the network keeps it, and when somebody has to pay for more. */
 import { xdr, type rpc } from "@stellar/stellar-sdk";
-import { OWNER } from "./lib.ts";
+import { OWNER, readJson } from "./lib.ts";
+import { runFiles } from "./runs.ts";
 import { contractKeys, entryKey, keptUntil, native, sv, type Chain, type connect } from "../packages/sdk/src/index.ts";
 
 export const DAY = 86_400_000;
@@ -16,8 +17,8 @@ export interface Kept {
   early: number;
 }
 /** What Jari runs on. The other three belong to the earlier work. */
-export const kept = (deployment: any, names = ["market", "registry", "budget", "record", "split", "bond", "gain"]): Kept[] =>
-  names.filter((n) => !["bond", "gain"].includes(n) || deployment.contracts[n]).map((name) => {
+export const kept = (deployment: any, names = ["market", "registry", "budget", "record", "split", "bond", "gain", "court"]): Kept[] =>
+  names.filter((n) => !["bond", "gain", "court"].includes(n) || deployment.contracts[n]).map((name) => {
     const c = name === "budget" ? deployment.contracts.budgets.ava : deployment.contracts[name];
     return { name, keys: contractKeys(c.contract, c.wasmHash), early: RENEW.includes(name) ? RENEWS_AT : 0 };
   });
@@ -69,13 +70,13 @@ export async function everything(p: ReturnType<typeof connect>): Promise<{ group
   };
   const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
   const k = (id: string, name: string, ...args: xdr.ScVal[]) => entryKey(id, sv.vec([sv.symbol(name), ...args]));
-  const ours = [c.market, c.registry, c.budgets.ava, c.record, c.split, c.bond, c.gain, c.escrow, c.referee, c.intents].filter(Boolean).map((x) => x.contract as string);
+  const ours = [c.market, c.registry, c.budgets.ava, c.record, c.split, c.bond, c.gain, c.court, c.escrow, c.referee, c.intents].filter(Boolean).map((x) => x.contract as string);
   const people = [...new Set([OWNER, ...(Object.values(d.accounts) as string[])])];
 
   const [market, split, escrow, intents] = await Promise.all([c.market, c.split, c.escrow, c.intents].map((x) => inside(x.contract)));
   const plans = upTo(market.count("NextPlan"));
   const all = new Map<string, xdr.LedgerKey[]>();
-  all.set("the contracts", kept(d, ["market", "registry", "budget", "record", "split", "bond", "gain", "escrow", "referee", "intents"]).flatMap((x) => x.keys));
+  all.set("the contracts", kept(d, ["market", "registry", "budget", "record", "split", "bond", "gain", "court", "escrow", "referee", "intents"]).flatMap((x) => x.keys));
   all.set("plans, subscriptions and limits", [
     ...plans.map((i) => k(c.market.contract, "Plan", sv.u64(i))),
     ...upTo(market.count("NextSub")).map((i) => k(c.market.contract, "Sub", sv.u64(i))),
@@ -93,6 +94,14 @@ export async function everything(p: ReturnType<typeof connect>): Promise<{ group
         ...offered.flatMap(({ a, n }) => [p.gain!.agentKey(OWNER, n), ...upTo(a.made).map((i) => k(p.gain!.id, "Call", sv.address(OWNER), sv.u32(n), sv.u32(i)))]),
         ...rented.flatMap((r) => [k(p.gain!.id, "Rental", sv.address(r.who), sv.u32(r.k)), k(p.gain!.id, "Rentals", sv.address(r.who))]),
       ]);
+  }
+  if (p.court) {
+    // no list of its jobs either. Those of the last week are in its events, and the recorded ones have to stay for pnpm verify
+    const [{ orders }, voters] = await Promise.all([p.court.ordersFor(null), p.court.voters()]);
+    const recorded = runFiles().map((f) => readJson(f)).filter((d) => d.kind === "jari-court");
+    const ids = [...new Set([...orders.map((o) => o.id), ...recorded.flatMap((d) => d.cases.map((x: any) => x.job.id as string))])];
+    const stakes = [...voters, ...(await p.court.jobs(ids)).flatMap((j) => (j ? [{ owner: j.owner, agent: j.agent }, ...j.ballots] : []))];
+    if (ids.length) all.set("jobs with a stake, their agents and voters", [p.court.votersKey(), ...ids.map((x) => p.court!.jobKey(x)), ...[...new Map(stakes.map((s) => [`${s.owner}/${s.agent}`, s])).values()].map((s) => p.court!.stakeKey(s.owner, s.agent))]);
   }
   all.set("splits, and who allows them", [...upTo(split.count("next")).map((i) => entryKey(c.split.contract, sv.u64(i))), ...plans.map((i) => k(c.split.contract, "allow", sv.u64(i)))]);
   const roles = upTo(8);

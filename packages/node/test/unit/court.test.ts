@@ -74,7 +74,7 @@ class Ledger {
       this.book.set(agent, { ...s, stake: s.stake + amount, free: s.free + amount });
       return null;
     }),
-    leave: (_, agent, amount) => this.tx("leave", [agent, amount], () => (Object.assign(this.book.get(agent)!, { leaving: amount, leavesAt: this.t + COURT.wait }), null)),
+    leave: (_, agent, amount) => this.tx("leave", [agent, amount], () => (Object.assign(this.book.get(agent)!, { leaving: amount, leavesAt: amount ? this.t + COURT.wait : 0 }), null)),
     withdraw: (_, _o, agent) => this.tx("withdraw", [agent], () => { const s = this.book.get(agent)!; const out = s.leaving; Object.assign(s, { stake: s.stake - out, leaving: 0n, leavesAt: 0 }); return out; }),
     enlist: (_, agent) => this.tx("enlist", [agent], () => ((this.book.get(agent)!.votes = true), null)),
     take: (_, j) => this.tx("take", [j], () => {
@@ -362,6 +362,14 @@ describe("the stake", () => {
     l.stakeOf()!.held = 0n;
     await look(has(0n));
     expect(l.stakeOf()!.leaving).toBe(U / 2n);
+  });
+  it("an owner who wants out and changes their mind stays, without paying again", async () => {
+    await look(has(2n * U, true));
+    await look(has(0n));
+    l.stakeOf()!.votes = false;
+    await look(has(2n * U, true));
+    expect(l.calls).toEqual(["stake", "enlist", "leave", "leave", "enlist"]);
+    expect([l.stakeOf()!.leaving, l.stakeOf()!.stake]).toEqual([0n, 2n * U]);
   });
   it("too little to vote is said", async () => {
     await look(has(U / 2n, true));

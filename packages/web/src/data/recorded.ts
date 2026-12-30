@@ -49,7 +49,7 @@ for (const [k, a] of Object.entries<string>(D.accounts)) {
   NAMES[a] = ACCOUNT_NAMES[k] ?? k;
   TEAM.add(a);
 }
-export const CONTRACT_KEYS = ["record", "split", "bond", "gain", "market", "registry", "escrow", "intents", "referee"].filter((k) => D.contracts[k]);
+export const CONTRACT_KEYS = ["record", "split", "bond", "gain", "court", "market", "registry", "escrow", "intents", "referee"].filter((k) => D.contracts[k]);
 for (const k of CONTRACT_KEYS) NAMES[D.contracts[k].contract] = `${k} contract`;
 export const AVA_BUDGET: string = D.contracts.budgets.ava.contract;
 NAMES[AVA_BUDGET] = "Ava's budget";
@@ -85,7 +85,7 @@ export const isTeam = (a: string) => TEAM.has(a);
 export const AGENT_BY_ADDRESS: Record<string, any> = Object.fromEntries(Object.entries<any>(D.agents ?? {}).map(([id, a]) => [a.address, { id, ...a }]));
 
 // ------------------------------------------------------------------ proof rows
-export type Area = "Calls" | "Rentals" | "No gain, no rent" | "Splits" | "Visits" | "Escrow" | "Swap" | "Plans" | "Budget" | "Paid calls" | "Setup";
+export type Area = "Calls" | "Rentals" | "No gain, no rent" | "Splits" | "Staked jobs" | "Visits" | "Escrow" | "Swap" | "Plans" | "Budget" | "Paid calls" | "Setup";
 export interface ProofRow {
   source: string;
   label: string;
@@ -102,7 +102,7 @@ export interface ProofRow {
 
 function areaOf(label: string): Area {
   const l = label.toLowerCase();
-  if (/^(record|split|bond|gain): /.test(l)) return "Setup";
+  if (/^(record|split|bond|gain|court): /.test(l)) return "Setup";
   if (/mpp charge|per call with mpp/.test(l)) return "Paid calls";
   if (/wasm upload|deploy |joins the registry|accounts with usdc|trustline|register\(|set_reporter|set_blend|: buy \d/.test(l)) return "Setup";
   if (/revoke|sweep the revoked|funds the budget|budget\.fund|: fund \(/.test(l)) return "Budget";
@@ -120,6 +120,8 @@ function contractFor(area: Area, label: string, runBudget?: string): string | un
       return D.contracts.split.contract;
     case "No gain, no rent":
       return D.contracts.gain.contract;
+    case "Staked jobs":
+      return D.contracts.court.contract;
     case "Rentals":
     case "Visits":
       return D.contracts.market.contract;

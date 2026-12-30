@@ -239,8 +239,16 @@ export function longSignature(short: Hex): Hex {
   if (y > (P - 1n) / 2n !== upper) y = P - y;
   return b.toString("hex") + y.toString(16).padStart(96, "0");
 }
+/** The same draw as the contract's, so anybody can check it: everyone who could vote, in the order of their lots. The first three get the seats. */
+export function drawOrder<T extends { owner: string; agent: string }>(shortSignature: Hex, job: Hex, candidates: T[]): T[] {
+  const number = hash(Buffer.from(shortSignature, "hex"));
+  const lot = (v: T) => sha(sv.vec([sv.bytes32(hex(number)!), sv.bytes32(job), sv.address(v.owner), sv.string(v.agent)]));
+  return candidates.map((v) => ({ v, lot: lot(v) })).sort((a, b) => (a.lot < b.lot ? -1 : 1)).map((x) => x.v);
+}
 /** Fetch the signature of a round, from whichever of drand's servers answers. */
-export async function drandSignature(round: number, fetcher: typeof fetch = fetch): Promise<Hex> {
+export const drandSignature = async (round: number, fetcher: typeof fetch = fetch): Promise<Hex> => longSignature(await drandShort(round, fetcher));
+/** As drand writes it: 48 bytes. Its sha256 is the random number. */
+export async function drandShort(round: number, fetcher: typeof fetch = fetch): Promise<Hex> {
   const why: string[] = [];
   for (const host of DRAND.hosts) {
     try {
@@ -248,7 +256,8 @@ export async function drandSignature(round: number, fetcher: typeof fetch = fetc
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const got = (await r.json()) as { round: number; signature: string };
       if (got.round !== round) throw new Error(`round ${got.round}`);
-      return longSignature(got.signature);
+      longSignature(got.signature); // is it one?
+      return got.signature;
     } catch (e) {
       why.push(`${new URL(host).host}: ${e instanceof Error ? e.message : e}`);
     }

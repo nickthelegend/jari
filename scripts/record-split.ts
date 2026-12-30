@@ -12,11 +12,12 @@ export interface Moved {
   who: string;
   usdc: string;
 }
-/** USDC that left (minus) or reached each account in one transaction. */
-export async function movedIn(hash: string): Promise<Moved[]> {
+/** USDC that left (minus) or reached each account in one transaction, and each contract too if asked. */
+export async function movedIn(hash: string, contracts = false): Promise<Moved[]> {
   const r = await fetch(`${TESTNET.horizonUrl}/transactions/${hash}/effects?limit=50`);
   if (!r.ok) throw new Error(`Horizon answered ${r.status} for ${hash}`);
   const all = ((await r.json()) as any)._embedded.records as any[];
+  if (contracts) return all.flatMap((e) => (e.asset_code === "USDC" && /^(account|contract)_(credited|debited)$/.test(e.type) ? [{ who: e.contract ?? e.account, usdc: `${e.type.endsWith("debited") ? "-" : ""}${e.amount}` }] : []));
   return all.flatMap((e) => (e.asset_code === "USDC" && /^account_(credited|debited)$/.test(e.type) ? [{ who: e.account, usdc: `${e.type === "account_debited" ? "-" : ""}${e.amount}` }] : []));
 }
 export const plain = (x: unknown) => JSON.parse(JSON.stringify(x, (_, v) => (typeof v === "bigint" ? String(v) : v)));

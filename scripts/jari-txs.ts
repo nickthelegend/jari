@@ -2,7 +2,7 @@
  * Every transaction of Jari's recorded runs (runs/*.json), with its name and the part of Jari it shows. `pnpm verify` looks each of
  * them up, and the page at /proof lists them: one list for both. No imports, so that a browser can use it too.
  */
-export type JariPart = "Calls" | "Rentals" | "No gain, no rent" | "Splits" | "Visits" | "Paid calls" | "Setup";
+export type JariPart = "Calls" | "Rentals" | "No gain, no rent" | "Splits" | "Staked jobs" | "Visits" | "Paid calls" | "Setup";
 export interface JariTx {
   file: string;
   label: string;
@@ -23,6 +23,23 @@ const SPLIT: Record<string, string> = {
   "late, back": "it didn't fill, so all of it goes back",
 };
 
+/** What each of the contract's events means, by its name there. */
+const COURT: Record<string, string> = {
+  hire: "paid, and the price waits in the contract",
+  take: "the agent takes it, with its own money behind it",
+  deliver: "the answer",
+  ask: "\"It didn't do what I asked\"",
+  voter: "three voters are drawn",
+  seal: "a sealed vote",
+  open: "a vote is opened",
+};
+const COURT_END: Record<string, string> = {
+  accepted: "accepted, and the agent is paid",
+  late: "no answer in time: the price is back, with a part of the stake",
+  notDone: "the vote says not done: the price is back, with a part of the stake",
+  done: "the vote says done: the agent is paid, and the voters too",
+};
+
 export function jariRunTxs(file: string, d: any): JariTx[] {
   if (typeof d.kind !== "string" || !d.kind.startsWith("jari-")) return [];
   const out: JariTx[] = [];
@@ -32,6 +49,8 @@ export function jariRunTxs(file: string, d: any): JariTx[] {
       const [, id, step] = /^split (\d+), (.+)$/.exec(t.label)!;
       add("Splits", `Split ${id}: ${SPLIT[step] ?? step}`, t.hash);
     }
+  for (const x of d.kind === "jari-court" ? d.cases : [])
+    for (const s of x.steps) add("Staked jobs", `Staked job ${x.job.id.slice(0, 6)}: ${s.what === "end" ? COURT_END[x.job.end] : COURT[s.what]}`, s.tx);
   const m = d.metered;
   const channel = m?.channel ?? d.channel;
   // the page counts calls from one

@@ -139,7 +139,7 @@ export async function status(b: Pick<Spender, "c">, id: Hex) {
       ? {
           voters: j.ballots.map((x, i) => {
             const v = w.votes.find((y) => y.voter === x.owner);
-            return { name: who[i]?.name ?? "not in the registry", owner: x.owner, run_by_the_jari_team: who[i]?.runByTeam ?? false, vote: x.done === null ? (x.seal ? "sealed" : "none yet") : x.done ? "done" : "not done", ...(v ? { reason: v.reason } : {}) };
+            return { name: who[i]?.name ?? "not in the registry", owner: x.owner, run_by: b.c.deployment.voters?.includes(x.owner) ? "the Jari team" : "somebody else", vote: x.done === null ? (x.seal ? "sealed" : "none yet") : x.done ? "done" : "not done", ...(v ? { reason: v.reason } : {}) };
           }),
         }
       : {}),
