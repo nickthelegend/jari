@@ -74,8 +74,8 @@ voters)
   grep "Setup required: the voters read with Claude" <<<"$out" || fail "they stopped for another reason: $out"
   echo "--- their wallets come in from another computer, as deploy/README.md says"
   D=$(mktemp -d); mkdir "$D/voters"; (umask 077; echo "not a key" >"$D/voters/check.secret")
-  tar -C "$D" --exclude '._*' -cf - voters | docker run --rm -i -v jari_jari-data:/data --entrypoint tar hk-jari -C /data -xf -
-  [ "$($C run --rm -T --no-deps --entrypoint stat voters -c '%U %a' /data/voters/check.secret)" = "node 600" ] || fail "they can't be read there"
+  tar -C "$D" --exclude '._*' -cf - voters | docker run --rm -i -v keys:/data --entrypoint tar hk-jari -C /data -xf -
+  [ "$(docker run --rm -v keys:/data --entrypoint stat hk-jari -c '%U %a' /data/voters/check.secret)" = "node 600" ] || fail "they can't be read there"
   echo "--- five of them look at the real contract for two minutes"
   for m in ${VOTERS_TRY:-192m}; do
     JARI_VOTERS_MEM=$m $C run -d --no-deps --name "look-$m" -v "$PWD/deploy/voters-memory.mjs:/look.mjs:ro" --entrypoint node voters --max-old-space-size=96 --max-semi-space-size=2 /look.mjs >/dev/null
