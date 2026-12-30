@@ -51,12 +51,12 @@ function useCells(): { cells: Cell[]; ready: boolean } {
   return { cells: cells.sort((a, b) => mine(b) - mine(a)), ready: n.loaded && loaded };
 }
 
-/** The lines from the search down to the columns. A column with nobody who fits goes dark. */
-const Fan = ({ columns, lit }: { columns: number; lit: boolean[] }) => (
-  <svg className="fp-fan" data-of={columns} viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+/** The lines from the search down to the columns. A column with nobody who fits goes dark. Drawn as wide as the page, so it scales whole. */
+const Fan = ({ w, h, lit }: { w: number; h: number; lit: boolean[] }) => (
+  <svg className="fp-fan" data-of={lit.length} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
     {lit.map((on, i) => {
-      const x = ((i + 0.5) * 1000) / columns;
-      return <path key={i} d={`M500 0 C500 62 ${x} 30 ${x} 100`} data-on={on ? "" : undefined} />;
+      const x = ((i + 0.5) * w) / lit.length;
+      return <path key={i} d={`M${w / 2} 0 C${w / 2} ${h * 0.62} ${x} ${h * 0.3} ${x} ${h}`} data-on={on ? "" : undefined} />;
     })}
   </svg>
 );
@@ -91,8 +91,8 @@ function Hero() {
           <Icon name="arrow" size={22} weight="bold" />
         </button>
       </form>
-      <Fan columns={4} lit={inColumn(slots, 4)} />
-      <Fan columns={2} lit={inColumn(slots, 2)} />
+      <Fan w={1280} h={104} lit={inColumn(slots, 4)} />
+      <Fan w={358} h={54} lit={inColumn(slots, 2)} />
       <p className="sr-only" role="status">
         {fits ? `${fits.size} fit` : ""}
       </p>

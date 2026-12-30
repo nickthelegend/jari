@@ -14,7 +14,7 @@ export const faceOfRow = (r: NonNullable<Found["row"]>) => ({ ...sitter(r.card),
 export function Hit({ f, id, on = false, onGo }: { f: Found; id?: string; on?: boolean; onGo?: () => void }) {
   const inside = (
     <>
-      {f.row ? <Chair {...faceOfRow(f.row)} small /> : <i aria-hidden="true"><Icon name={f.kind === "Transactions" ? "chain" : f.kind === "Owners" ? "wallet" : "check"} size={20} /></i>}
+      {f.row || f.who ? <Chair {...faceOfRow((f.row ?? f.who)!)} small /> : <i aria-hidden="true"><Icon name={f.kind === "Transactions" ? "chain" : f.kind === "Owners" ? "wallet" : "check"} size={20} /></i>}
       <span>
         <b>{f.title}</b>
         <small>{f.sub}</small>

@@ -26,7 +26,7 @@ const Days = ({ days }: { days: number[] }) => {
   );
 };
 const WORK = ["Hired", "Payers", "Came back", "Done", "Failed", "No answer", "Typical wait"];
-function WorkRow({ r, place }: { r: Ranked; place: number }) {
+function WorkRow({ r, place, trend }: { r: Ranked; place: number; trend: boolean }) {
   const unread = "–";
   return (
     <tr>
@@ -48,7 +48,7 @@ function WorkRow({ r, place }: { r: Ranked; place: number }) {
       <td data-h="Failed">{r.read ? r.failed + r.refused : unread}</td>
       <td data-h="No answer">{r.read ? r.silent : unread}</td>
       <td data-h="Typical wait">{wait(r.wait)}</td>
-      <td className="rk-trend">{r.read ? <Days days={r.days} /> : null}</td>
+      {trend ? <td className="rk-trend">{r.read ? <Days days={r.days} /> : null}</td> : null}
     </tr>
   );
 }
@@ -85,7 +85,7 @@ export function Rankings() {
   const trading = [...traders].sort((a, b) => Number(a.record.tooEarly) - Number(b.record.tooEarly) || b.record.resultPct - a.record.resultPct);
   const wrong = on === "work" ? (work.error ?? (n.loaded && !everyRow(n).length ? "No owner's computer answers now." : null)) : error;
   const busy = on === "work" ? !work.data && !wrong : !loaded;
-  const unread = on === "work" && work.data?.length && work.data.every((r) => !r.read);
+  const unread = Boolean(on === "work" && work.data?.length && work.data.every((r) => !r.read));
   return (
     <div className="rk">
       <header className="rk-top">
@@ -125,11 +125,11 @@ export function Rankings() {
                     {h}
                   </th>
                 ))}
-                {on === "work" ? <th scope="col">14 days</th> : null}
+                {on === "work" && !unread ? <th scope="col">14 days</th> : null}
               </tr>
             </thead>
             <tbody>
-              {on === "work" ? (work.data ?? []).map((r, i) => <WorkRow key={`${r.owner}/${r.row.card.id}`} r={r} place={i + 1} />) : trading.map((t, i) => <TradeRow key={`${t.ref.owner}/${t.ref.n}`} t={t} place={i + 1} />)}
+              {on === "work" ? (work.data ?? []).map((r, i) => <WorkRow key={`${r.owner}/${r.row.card.id}`} r={r} place={i + 1} trend={!unread} />) : trading.map((t, i) => <TradeRow key={`${t.ref.owner}/${t.ref.n}`} t={t} place={i + 1} />)}
               {busy ? [0, 1, 2].map((i) => <tr key={i} className="is-loading"><td colSpan={11} /></tr>) : null}
             </tbody>
           </table>

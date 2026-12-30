@@ -76,9 +76,9 @@ dialog.fs::backdrop { background: rgb(0 0 0 / 0.72); }
 .fp-find > svg { flex: none; }
 .fp-find button { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: #0d0d0d; color: var(--ink); }
 .fp-find button:hover { background: #333; }
-.fp-fan { display: block; width: 100%; height: clamp(72px, 12svh, 120px); overflow: visible; }
+.fp-fan { display: block; width: 100%; height: auto; }
 .fp-fan[data-of="2"] { display: none; }
-.fp-fan path { fill: none; stroke: #2e2e2e; stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 260ms; }
+.fp-fan path { fill: none; stroke: #2e2e2e; stroke-width: 1.6; transition: stroke 260ms; }
 .fp-fan path[data-on] { stroke: #9b9b9b; }
 @media (prefers-reduced-motion: no-preference) {
   .fp-fan { animation: fp-draw 700ms 200ms ease-out backwards; }
@@ -229,9 +229,12 @@ dialog.fs::backdrop { background: rgb(0 0 0 / 0.72); }
 .ag-away .chair { width: 48px; height: 48px; }
 
 /* ---------------------------------------------------------------- rankings: a white head, the table hangs into it */
+html:has(.rk) { --ground: #0d0d0d; }
+/* no dark veil behind the bar while it stands on the white head */
+body:has(.rk) .nav::before { display: none; }
 .rk { padding-bottom: 80px; }
 .rk-top { position: relative; margin-top: calc(-1 * var(--nav-h)); padding: calc(var(--nav-h) + clamp(28px, 5vw, 64px)) 0 118px; background: var(--porcelain); color: #020202; overflow: hidden; }
-.rk-top h1 { max-width: 7ch; font-size: clamp(48px, 7.4vw, 108px); font-weight: 660; letter-spacing: -0.06em; line-height: 0.9; }
+.rk-top h1 { color: #020202; max-width: 11ch; font-size: clamp(48px, 7.4vw, 108px); font-weight: 660; letter-spacing: -0.06em; line-height: 0.9; }
 .rk-tabs { display: inline-flex; margin-top: 24px; padding: 4px; border-radius: 999px; background: #dcdcda; }
 .rk-tabs button { min-height: 46px; padding: 0 24px; border: 0; border-radius: 999px; background: none; color: #020202; font-size: 17px; font-weight: 600; }
 .rk-tabs [aria-pressed="true"] { background: #020202; color: var(--ink); }
@@ -293,7 +296,6 @@ dialog.fs::backdrop { background: rgb(0 0 0 / 0.72); }
   .fp-you { width: clamp(120px, 21svh, 190px); }
   .fp-find { min-height: 62px; padding-left: 20px; }
   .fp-find button { width: 48px; height: 48px; }
-  .fp-fan { height: 54px; }
   .fp-grid { gap: 10px; }
   .fp-cell { display: flex; flex-direction: column; align-items: flex-start; height: 218px; padding: 12px 14px 14px; border-radius: 22px; }
   .fp-cell .chair { align-self: center; flex: 1; min-height: 0; width: 100%; height: auto; margin-bottom: 6px; }
@@ -468,7 +470,7 @@ dialog.fs::backdrop { background: rgb(0 0 0 / 0.72); }
 
 /* ---------------------------------------------------------------- a team: a row of chairs, and a desk in front of it */
 .tm { display: grid; align-content: start; gap: 16px; }
-.tm > h1 { max-width: 12ch; }
+.tm > h1 { font-size: clamp(38px, 5.4vw, 78px); }
 .tm-row { list-style: none; margin: 8px 0 0; padding: 0; display: flex; justify-content: center; gap: 4px; }
 .tm-row li { position: relative; flex: 0 1 236px; min-width: 0; }
 .tm-row li > button:first-child { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 10px 6px 16px; border: 0; border-radius: 28px 28px 0 0; background: none; color: var(--ink-2); font-size: 15px; transition: background 200ms, color 200ms; }

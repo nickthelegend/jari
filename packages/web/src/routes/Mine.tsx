@@ -115,7 +115,7 @@ function FindBooks() {
       </label>
       {n.owners.filter((o) => o.info).slice(0, 3).map((o) => (
         <Link key={o.address} className="fp-try" to={`/my-agent?owner=${o.address}`}>
-          {o.name || short(o.address)}
+          {o.name || short(o.address)}'s agents
         </Link>
       ))}
     </form>

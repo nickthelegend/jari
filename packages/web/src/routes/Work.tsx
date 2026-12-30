@@ -11,14 +11,12 @@ import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Doing, Progress, useRun } from "../ui/Run";
 import { Most, Short, useNow } from "./Agent";
 import { P, useChain, useCost } from "../data/chain";
-import { bytes, court, courtOrders, free, move, myWork, order, ourVoter, takesJobs, useStakeOf, useWork, workPath, type Work as Job } from "../data/court";
+import { STATE, bytes, court, courtOrders, free, move, myWork, order, ourVoter, takesJobs, useStakeOf, useWork, workPath, type Work as Job } from "../data/court";
 import { ago, clock, pays, short, usd, when } from "../data/format";
 import { STARTING, everyRow, isOurs, useNodes, type AgentRow } from "../data/nodes";
 import { outOfReach, useReach } from "../data/reach";
 import { ASKING, wallet } from "../data/seat";
 
-/** The state of a job in a few words, for a list. */
-export const STATE: Record<string, string> = { open: "Waiting", taken: "In work", answered: "Look at it", voting: "Voting", untaken: "Not taken", accepted: "Accepted", quiet: "Nobody objected", late: "No answer", notDone: "Not done", done: "Done", undecided: "No majority" };
 /** Did the money go back to the one who paid? */
 const cameBack = (end: string | null) => ["untaken", "late", "notDone", "undecided"].includes(end ?? "");
 const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
@@ -312,7 +310,8 @@ export function WorkPage() {
   const { data, error, again } = useWork(id);
   const name = useNameOf();
   const step = data ? `${data.job.step}/${data.job.ballots.length}` : "";
-  useEffect(() => window.scrollTo(0, 0), [data?.job.step]);
+  // in new browsers scrollTo returns a promise, and an effect must not hand that on
+  useEffect(() => void window.scrollTo(0, 0), [data?.job.step]);
   if (!data)
     return (
       <div className="j-page wrap">

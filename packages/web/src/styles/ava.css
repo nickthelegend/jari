@@ -81,5 +81,5 @@
 /* ---------------------------------------- 404 */
 .nf { position: relative; isolation: isolate; height: calc(100svh - var(--nav-h)); min-height: 520px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 28px; padding: 0 max(var(--margin), calc((100vw - 1320px) / 2)) 9svh 53%; overflow: clip; }
 .nf img { position: absolute; z-index: -1; left: 33%; top: 46%; width: auto; height: min(74svh, 48vw); translate: -50% -50%; }
-.nf h1 { margin: 0; font-size: clamp(52px, 7.8vw, 116px); line-height: 0.9; font-weight: 750; letter-spacing: -0.07em; white-space: nowrap; }
+.nf h1 { margin: 0; font-size: clamp(52px, 7.8vw, 116px); line-height: 0.9; font-weight: 750; letter-spacing: -0.07em; max-width: 7ch; }
 @media (max-width: 767px) { .nf { align-items: center; padding: 0 16px 12svh; } .nf img { left: 50%; height: 118vw; top: 36%; } }

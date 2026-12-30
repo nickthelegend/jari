@@ -46,6 +46,9 @@ function savedWords(j: Pick<CourtJob, "id" | "text" | "answer">): CourtWords | n
   };
 }
 
+/** The state of a job in a few words, for a list. */
+export const STATE: Record<string, string> = { open: "Waiting", taken: "In work", answered: "Look at it", voting: "Voting", untaken: "Not taken", accepted: "Accepted", quiet: "Nobody objected", late: "No answer", notDone: "Not done", done: "Done", undecided: "No majority" };
+
 // ---------------------------------------------------------------- everybody's jobs
 export interface Work {
   id: Hex;
