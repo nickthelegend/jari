@@ -21,18 +21,23 @@ it("does not queue an offline click for reconnect", () => {
   expect(p.hashes.size).toBe(0);
   expect(stopped).toHaveBeenCalledOnce();
 });
-it.each(["offline", "pagehide", "visibilitychange", "route"])("stops permanently on %s, even mid-preparation", (event) => {
+it.each(["offline", "pagehide", "route"])("stops permanently on %s, even mid-preparation", (event) => {
   const p = new PaymentPage(() => {}, () => {});
   p.check();
-  if (event === "visibilitychange") {
-    Object.assign(document, { visibilityState: "hidden" });
-    document.dispatchEvent(new Event(event));
-    Object.assign(document, { visibilityState: "visible" });
-  } else if (event === "route") location.pathname = "/agents";
+  if (event === "route") location.pathname = "/agents";
   else window.dispatchEvent(new Event(event));
   window.dispatchEvent(new Event("online"));
   expect(() => p.check(["later"])).toThrow();
   expect(p.hashes.size).toBe(0);
+});
+it("goes on while the visitor looks at another tab", () => {
+  const stopped = vi.fn();
+  const p = new PaymentPage(() => {}, stopped);
+  Object.assign(document, { visibilityState: "hidden" });
+  document.dispatchEvent(new Event("visibilitychange"));
+  p.check(["sent"]);
+  expect([...p.hashes]).toEqual(["sent"]);
+  expect(stopped).not.toHaveBeenCalled();
 });
 it("never claims nothing moved once a transaction might have been sent", () => {
   const p = new PaymentPage(() => {}, () => {});

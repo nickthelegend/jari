@@ -33,7 +33,7 @@ the market contract. The contract holds the money. The rules below say which of 
 
 **Kept by the person's side** ([the sender](packages/sdk/src/ask.ts) and [the page](packages/web/src/data/paymentPage.ts))
 
-- In the web app, an offline event, a hidden tab or leaving the page stops the current purchase. The SDK checks again
+- In the web app, an offline event or leaving the page stops the current purchase. Looking at another tab does not. The SDK checks again
   immediately before submitting. Reconnecting does not authorize another send. These checks depend on browser signals.
 - A transaction already submitted can still settle. A lost reply leaves the result uncertain. The page checks the submitted
   hashes on Stellar. An owner can still collect previously signed totals. An interrupted team may leave open limits in the wallet.

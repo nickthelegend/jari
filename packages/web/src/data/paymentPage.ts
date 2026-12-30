@@ -5,24 +5,22 @@ type Progress = (step: Step) => void;
 const pages = new WeakMap<Progress, PaymentPage>();
 export const pageOf = (step: Progress) => pages.get(step);
 
-/** One explicit press. Once closed, this attempt stays closed through reconnects and back navigation. */
+/** One explicit press. Once closed, this attempt stays closed through reconnects and back navigation. Another tab in front doesn't close it: the visitor pressed, and this page still shows how it goes. */
 export class PaymentPage {
   private controller = new AbortController();
   readonly signal = this.controller.signal;
   readonly hashes = new Set<string>();
   committed = false;
   private readonly path = location.pathname;
-  private hidden = () => { if (document.visibilityState !== "visible") this.stop(); };
   private offline = () => this.stop(true);
   private leave = () => this.stop();
   constructor(step: Progress, private interrupted: (why: string) => void) {
     pages.set(step, this);
     window.addEventListener("offline", this.offline);
     window.addEventListener("pagehide", this.leave);
-    document.addEventListener("visibilitychange", this.hidden);
   }
   check = (hashes: string[] = []) => {
-    if (!navigator.onLine || document.visibilityState !== "visible" || location.pathname !== this.path) this.stop(!navigator.onLine);
+    if (!navigator.onLine || location.pathname !== this.path) this.stop(!navigator.onLine);
     this.signal.throwIfAborted();
     if (hashes.length) this.hashes.clear();
     for (const hash of hashes) this.hashes.add(hash);
@@ -38,6 +36,5 @@ export class PaymentPage {
   dispose() {
     window.removeEventListener("offline", this.offline);
     window.removeEventListener("pagehide", this.leave);
-    document.removeEventListener("visibilitychange", this.hidden);
   }
 }
