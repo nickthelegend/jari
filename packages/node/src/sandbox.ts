@@ -99,8 +99,13 @@ let found: { kind: SandboxKind | null; why: string } | null = null;
 /** The sandbox this computer has. It is tried once, not guessed: a Linux with user namespaces switched off has none. */
 export function sandbox(): { kind: SandboxKind | null; why: string } {
   if (found) return found;
-  if (process.platform === "darwin") found = existsSync("/usr/bin/sandbox-exec") ? { kind: "seatbelt", why: "" } : { kind: null, why: "sandbox-exec is missing from this Mac" };
-  else if (process.platform === "linux") {
+  if (process.platform === "darwin") {
+    // A sandboxed parent can see the executable but be unable to start a second sandbox.
+    const bin = "/usr/bin/sandbox-exec";
+    if (!existsSync(bin)) return (found = { kind: null, why: "sandbox-exec is missing from this Mac" });
+    const probe = spawnSync(bin, ["-p", seatbeltProfile({ dir: "/var/empty" }), "/usr/bin/true"], { encoding: "utf8", timeout: 10_000 });
+    found = probe.status === 0 ? { kind: "seatbelt", why: "" } : { kind: null, why: `The macOS sandbox cannot start here. ${(probe.stderr ?? "").trim().slice(0,120)}` };
+  } else if (process.platform === "linux") {
     const bin = onPath("bwrap");
     const r = bin ? spawnSync(bin, ["--unshare-user", "--unshare-all", "--disable-userns", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "/bin/sh", "-c", "exit 0"], { encoding: "utf8", timeout: 10_000 }) : null;
     found = !bin ? { kind: null, why: "bubblewrap isn't installed (apt install bubblewrap)" } : r!.status === 0 ? { kind: "bubblewrap", why: "" } : { kind: null, why: `bubblewrap can't start here: ${(r!.stderr ?? "").trim().slice(0, 120)}` };
