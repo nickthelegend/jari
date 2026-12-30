@@ -3,7 +3,7 @@
  * this browser ordered is remembered here too, because public servers forget events after about a week.
  */
 import { useEffect, useState } from "react";
-import { COURT, JariError, courtJobId, courtNow, courtTerms, drandSignature, drandTime, textHash, type CourtEnd, type CourtJob, type CourtStep, type CourtWords, type Hex, type Stake } from "@jari/sdk";
+import { COURT, JariError, courtJobId, courtNow, courtTerms, drandSignature, drandTime, savedWorkIds, textHash, type CourtEnd, type CourtJob, type CourtStep, type CourtWords, type Hex, type Stake } from "@jari/sdk";
 import { P, forget, forgetPrefix, load, useChain } from "./chain";
 import { store } from "./local";
 import { buy } from "./purchase";
@@ -68,10 +68,10 @@ export async function courtOrders(): Promise<Work[]> {
   if (!P.court) return [];
   const { orders } = await P.court.ordersFor(null);
   const text = new Map([...recorded.map((r) => [r.job.id as string, r.text] as const), ...orders.map((o) => [o.id, o.text] as const)]);
-  const ids = [...text.keys()];
+  const ids = [...new Set([...text.keys(), ...savedWorkIds(P.court.id)])];
   const jobs = await P.court.jobs(ids);
   return jobs
-    .flatMap((j) => (j ? [{ id: j.id, agent: j.agent, owner: j.owner, person: j.person, payer: j.payer, price: j.price, text: text.get(j.id)!, at: j.madeAt, step: j.step, end: j.end }] : []))
+    .flatMap((j) => (j ? [{ id: j.id, agent: j.agent, owner: j.owner, person: j.person, payer: j.payer, price: j.price, text: text.get(j.id) ?? `Job ${j.id.slice(0, 10)}`, at: j.madeAt, step: j.step, end: j.end }] : []))
     .sort((a, b) => b.at - a.at);
 }
 

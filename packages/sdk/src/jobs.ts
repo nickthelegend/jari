@@ -12,6 +12,7 @@
  */
 import { Keypair, StrKey, hash } from "@stellar/stellar-sdk";
 import { call } from "./ask.js";
+import archive from "./work-history.json" with { type: "json" };
 import type { Stake } from "./court.js";
 import { OURS, type Jari } from "./deployments.js";
 import { payRef, type AnswerReceipt, type Ending, type NodeInfo } from "./seat.js";
@@ -243,6 +244,8 @@ export interface RankedAgent extends JobsRecord {
   agent: string;
   url: string;
 }
+/** Recorded job ids locate evidence after event expiry. Always read outcomes from the ledger. */
+export const savedWorkIds = (court: string) => archive.contract === court ? archive.jobs.map((j) => j.id) : [];
 /** Public folder ids differ from the display names in the market's plans.
  * Keep our published list readable on a fresh client even with the server down. */
 export const WORK_NAMES: Readonly<Record<string, string>> = { proofreader: "Proofreader", foreman: "Foreman", reviewer: "Code reviewer", watcher: "Page watcher" };
@@ -274,5 +277,6 @@ export async function workRecords(c: Pick<Jari, "market" | "court">, agents: Wor
 }
 
 export async function rankings(c: Pick<Jari, "market" | "court">, owners: { url: string; info: Pick<NodeInfo, "owner" | "agents"> }[]): Promise<RankedAgent[]> {
-  return workRecords(c, owners.flatMap(({ url, info }) => info.agents.filter((a) => !a.trades).map((a) => ({ url, owner: info.owner, agent: a.id, name: a.name }))));
+  const listed = owners.flatMap(({ url, info }) => info.agents.filter((a) => !a.trades).map((a) => ({ url, owner: info.owner, agent: a.id, name: a.name })));
+  return workRecords(c, [...OURS.flatMap(publishedWork), ...listed]);
 }

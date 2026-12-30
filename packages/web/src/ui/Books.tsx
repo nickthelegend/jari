@@ -32,14 +32,14 @@ const Num = ({ what, n, unit = "USDC" }: { what: string; n: string; unit?: strin
 export function Books({ owner }: { owner: string }) {
   const n = useNodes();
   const rows = everyRow(n).filter((r) => r.owner.address === owner);
-  const ranks = useRankings(rows, [owner]);
+  const ranks = useRankings(n, owner);
   const { traders } = useTraders();
   const names = useChain(`plans:${owner}`, async () => {
     const b = await books();
     return [...new Set(b.plans.filter((p) => p.provider === owner && p.id >= JARI.plan).flatMap((p) => agentOfPlan(p.name) ?? []))];
   });
   // an agent stands here if it is online, or if its owner ever listed it
-  const ids = [...new Set([...rows.map((r) => r.card.id), ...(names.data ?? []).map((x) => rows.find((r) => r.card.name === x)?.card.id ?? workId(owner, x))])];
+  const ids = [...new Set([...rows.map((r) => r.card.id), ...(ranks.data ?? []).map((r) => r.agent), ...(names.data ?? []).map((x) => rows.find((r) => r.card.name === x)?.card.id ?? workId(owner, x))])];
   const stakes = useChain(P.court && ids.length ? `stakes:${owner}:${ids.join()}` : null, async (): Promise<Line[]> => (await court().stakes(ids.map((agent) => ({ owner, agent })))).map((stake, i) => ({ agent: ids[i], stake })));
   // by the word and in seats: everything the market ever paid. Whole jobs: those of the last week, as long as Stellar keeps them
   const paid = useChain("jari:hires", hires);

@@ -8,7 +8,7 @@ import { faceOfRow } from "../ui/Search";
 import { signed } from "../ui/Curve";
 import { Whose } from "../ui/primitives";
 import { useRankings, type Ranked } from "../data/books";
-import { everyRow, useNodes } from "../data/nodes";
+import { useNodes } from "../data/nodes";
 import { usd } from "../data/format";
 import { rowPath } from "../data/search";
 import { traderPath, useTraders, type Trader } from "../data/traders";
@@ -99,7 +99,7 @@ function TradeRow({ t, place }: { t: Trader; place: number }) {
 
 export function Rankings() {
   const n = useNodes();
-  const work = useRankings(everyRow(n));
+  const work = useRankings(n);
   const { traders, loaded, error } = useTraders();
   const [on, setOn] = useState<"work" | "trading">("work");
   const trading = [...traders].sort((a, b) => Number(a.record.tooEarly) - Number(b.record.tooEarly) || b.record.resultPct - a.record.resultPct);

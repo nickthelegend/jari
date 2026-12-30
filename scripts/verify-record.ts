@@ -36,7 +36,7 @@ const agents = await agentsOf(chain, record.contract, owner);
 const ranges = (n: number[]) => n.flatMap((x, i) => (n[i - 1] === x - 1 ? [] : [`${x}${n.includes(x + 1) ? ` to ${n.find((y) => y > x && !n.includes(y + 1))}` : ""}`])).join(", ");
 
 for (let a of agents) {
-  const copy = url ? (await savedRecord(url, a.name)).events : copyOf(owner, a.name);
+  const copy = url ? await savedRecord(url, a.name).then((r) => r.events, () => copyOf(owner, a.name)) : copyOf(owner, a.name);
   let trouble = "";
   let list!: CallList;
   // a call made at this very moment, or one that hasn't reached every server yet, gets a second and a third look
@@ -90,7 +90,7 @@ for (let a of agents) {
 // ---------------------------------------------------------------- the agents that do jobs
 const books = await marketBooks(jari);
 const names = [...new Set(books.plans.filter((p) => p.provider === owner).map((p) => agentOfPlan(p.name)))].filter((n) => n !== null && !agents.some((a) => a.name.toLowerCase() === n.toLowerCase())) as string[];
-if (!agents.length && !names.length) throw new Error(`${owner} has no agent on Stellar`);
+
 const at = url ?? (await jari.registry.get(owner, Role.Provider))?.endpoint;
 /** An owner's server is one computer. Four tries before saying that it can't be seen, and then the reason. */
 let why = "";
@@ -105,8 +105,17 @@ async function ownersAnswer<T>(ask: () => Promise<T>): Promise<T | null> {
   return null;
 }
 const info = at ? await ownersAnswer(() => nodeInfo(at, 10_000)) : null;
-for (const name of names) {
-  const id = (info?.owner === owner ? info.agents.find((a) => a.name === name)?.id : undefined) ?? workId(owner, name);
+const ids = new Map(names.map((name) => [workId(owner, name), name]));
+if (info?.owner === owner) {
+  for (const a of info.agents.filter((a) => !a.trades)) {
+    ids.delete(workId(owner, a.name));
+    ids.set(a.id, a.name);
+  }
+}
+const recent = await jari.court?.ordersFor(owner).catch(() => null);
+for (const { agent } of recent?.orders ?? []) if (!ids.has(agent)) ids.set(agent, agent);
+if (!agents.length && !ids.size) throw new Error(`${owner} has no agent on Stellar`);
+for (const [id, name] of ids) {
   const stake = await jari.court?.stakeOf(owner, id);
   const papers = info?.owner === owner ? await ownersAnswer(() => jobPapers(at!, id)) : null;
   const r = jobsRecord(jari.market.id, owner, name, books, papers, undefined, undefined, stake);

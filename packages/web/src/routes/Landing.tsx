@@ -38,7 +38,7 @@ const CELLS = 7;
 function useCells() {
   const n = useNodes();
   const { traders, loaded } = useTraders();
-  const ranks = useRankings(everyRow(n));
+  const ranks = useRankings(n);
   const works = everyRow(n).filter((r) => !r.card.trades);
   const cells = [
     ...works.map((r): Cell => {

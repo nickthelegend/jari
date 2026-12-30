@@ -4,7 +4,8 @@
  */
 import { agentOfPlan, endOf, marketBooks, publishedWork, workRecords, type RankedAgent } from "@jari/sdk";
 import { JARI, P, load, useChain } from "./chain";
-import type { AgentRow } from "./nodes";
+import { everyRow, type AgentRow, type Nodes } from "./nodes";
+import { courtOrders } from "./court";
 
 export const books = () => load("jari:books", () => marketBooks(P));
 
@@ -35,15 +36,22 @@ export const hires = () =>
 export interface Ranked extends RankedAgent {
   row?: AgentRow;
 }
-export function useRankings(rows: AgentRow[], owners: readonly string[] = JARI.traders) {
-  const work = rows.filter((r) => !r.card.trades);
+export function useRankings(n: Nodes, named?: string) {
+  const work = everyRow(n).filter((r) => !r.card.trades && (!named || named === r.owner.address));
+  const owners = named ? [named] : JARI.traders;
+  const missing = (named ? [named] : n.owners.filter((o) => !o.info).map((o) => o.address))
+    .filter((owner) => !JARI.traders.includes(owner) && !work.some((r) => r.owner.address === owner));
   const agents = [
     ...owners.flatMap(publishedWork),
     ...work.map(({ owner, card }) => ({ owner: owner.address, agent: card.id, name: card.name, url: owner.url })),
   ];
-  const key = agents.map((a) => [a.owner, a.agent, a.name, a.url].join("/")).sort().join();
-  return useChain(key ? `jari:rankings:${key}` : null, async (): Promise<Ranked[]> => {
-    const records = await workRecords(P, agents, books());
+  const key = missing.join() + agents.map((a) => [a.owner, a.agent, a.name, a.url].join("/")).sort().join();
+  return useChain(n.loaded && key ? `jari:rankings:${key}` : null, async (): Promise<Ranked[]> => {
+    // A first-time visitor may have no cached card for a listed owner. The jobs
+    // themselves identify the folder. Their results still come from the stake.
+    const orders = missing.length ? await load("court:orders", courtOrders).catch(() => []) : [];
+    const discovered = orders.filter((j) => missing.includes(j.owner)).map(({ owner, agent }) => ({ owner, agent, name: agent, url: "" }));
+    const records = await workRecords(P, [...discovered, ...agents], books());
     return records.map((r) => ({ ...r, row: work.find((x) => x.owner.address === r.owner && x.card.id === r.agent) }));
   });
 }

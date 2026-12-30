@@ -97,7 +97,7 @@ export function Agents() {
   const owner = params.get("owner");
   const every = everyRow(n);
   const { traders } = useTraders();
-  const ranks = useRankings(every);
+  const ranks = useRankings(n);
   const [away, setAway] = useState(false);
   const mine = every.filter((r) => !owner || r.owner.address === owner);
   const asked = useSettled(q);

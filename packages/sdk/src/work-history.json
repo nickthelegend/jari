@@ -1,0 +1,26 @@
+{
+  "contract": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+  "jobs": [
+    {
+      "id": "b5df6146bad4099cfaf56e104c6d7363dca8e7ef88f1825745002c891e70f3ef",
+      "agent": "reviewer",
+      "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+      "end": "accepted",
+      "tx": "0759d186f7e33da5889f489e65b14191d4f4ca8011aaf0f4510687035416d377"
+    },
+    {
+      "id": "cc2689c2145d3a82ea671d66d5a3482a6b67402af77da43cf97e4309082ba620",
+      "agent": "watcher",
+      "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+      "end": "notDone",
+      "tx": "a1b0182726b476eb099073eadb12f2afe308a5b27ecd2b96feab5ed8da1b60dd"
+    },
+    {
+      "id": "27b47dbe4373fe21b59f1d4b2186e6e4a1299cc4d713a9102c3332367acd5e30",
+      "agent": "reviewer",
+      "owner": "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN",
+      "end": "accepted",
+      "tx": "b410ec09fbfe791d133e4edab14595a6d7c460f4891cf0e21df18fcde0eaac4e"
+    }
+  ]
+}
