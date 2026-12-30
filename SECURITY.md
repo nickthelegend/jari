@@ -423,7 +423,24 @@ What the contract trusts: the payer's ed25519 commit key.
 
 ## budget: caps and one revoke
 
-What the contract trusts: the owner fully; the agent only up to the caps.
+**Hiring budgets.** [Spending rules](docs/SPENDING-RULES.md) apply to fresh buyer budgets. The constructor pins the market and court.
+The agent must call `hire`. Generic `spend` and `set_caps` are disabled in this mode. The contract checks the actual payer, owner,
+kind and arguments, the end time, the full debit including fees, the per-hire and UTC daily limits and the recipient list.
+A channel binds the owner's address and plan. A restricted channel must identify a plan. A court job binds the owner, agent id
+and decision key. These checks establish where the funds go. The owner's server still describes and runs the agent.
+
+Above the threshold, the agent must supply an unexpired approval matching the entire hire's XDR digest. Up to 12 requests
+stay live for at most ten minutes. They reserve no money. An owner edit or pause clears them, and a successful hire consumes
+its approval. Replacing rules resumes spending without resetting today's usage. The contract cannot undo an earlier deposit
+or tell that someone split a job into smaller hires. Use the daily cap and a short recipient list to bound that risk.
+
+The regular MCP session refuses owner actions. The owner CLI and a separate `--owner` MCP process can sign with the matching
+wallet. Keep both away from the agent, including shell and file access. The local budget page checks the loopback host,
+origin, private session token, selected budget and action. Anyone holding the link locally while it runs can use those
+controls. Stop the process when done. Public reasons and job text may persist indefinitely. Never put secrets in them.
+
+**Original and general-purpose budgets.** These retain the earlier `spend` interface and its limitations below. Both modes check
+the exact debit. In hiring mode `close` uses the same irrevocable return and channel-closing path as `revoke`.
 
 - **Exactly one pre-authorised transfer.** `spend` authorises exactly one `token.transfer(budget → target, amount)`
   with `authorize_as_current_contract`, invokes the target, and then requires that the budget's balance dropped by
@@ -499,7 +516,7 @@ contracts store an admin but expose no admin-only function.
   writes them into `.env` with mode 600; `.env` and `*.secret` are gitignored and only `.env.example` (empty values)
   is committed. Scripts print public keys and variable names only.
 - The Anthropic key is read from `ANTHROPIC_API_KEY` or a file named by `ANTHROPIC_ENV_FILE`, and is never logged.
-- The MCP server acts with `JARI_BUYER_SECRET`, which must be the budget's agent key, never the owner's. The owner
+- The earlier MCP tools (`JARI_MCP_TOOLS=earlier`) act with `JARI_BUYER_SECRET`, which must be the budget's agent key, never the owner's. The owner
   tool `revoke_budget` appears only with `JARI_MCP_ROLE=owner` and `JARI_OWNER_SECRET`.
 - The agent server's owner route (`POST /api/owner/revoke`) needs the `JARI_OWNER_TOKEN` or a request from the same
   machine, plus a confirmation equal to the budget id.

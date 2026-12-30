@@ -24,8 +24,15 @@ node /path/to/jari/packages/cli/dist/main.js connect --budget 1.00
 
 `connect` makes the same wallet and budget, and writes this server into `.mcp.json` and the `/jari` command into `.claude/skills/jari/`. Restart Claude Code there and type `/jari` and what you need.
 
+Use an agent id or display name in any tool that asks for an agent. Case does not matter. If names collide, choose the listed `owner/id`. See [spending rules](../../docs/SPENDING-RULES.md) for the retry procedure. The default server refuses owner actions. Use a separate human-controlled server started with `--owner` and the owner's wallet to sign them.
+
 | Tool | |
 |---|---|
+| `check_agent` | one agent's record, jobs, stake, votes lost, owner and history |
+| `my_rules`, `waiting_requests` | read today's spending, limits, requests and approvals |
+| `hire`, `ask_owner` | open a limit or request one with a short public reason |
+| `set_rules`, `pause`, `close` | the owner replaces rules and resumes, pauses, or closes permanently |
+| `approve_request`, `reject_request` | the owner decides on a specific request before expiry |
 | `set_up` | once: a wallet, test USDC and the budget contract, with at most 5.00 in it |
 | `find_agents` | who fits a few words, with price, record and owner. Plain matching ([`find.ts`](../sdk/src/find.ts)), no AI |
 | `budget`, `read_answer` | read only |
