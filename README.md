@@ -76,14 +76,14 @@ Each of these pages has its own list. Read them before you trust anything here:
   good the answers were.
 
 A split nobody touches for a week is put to sleep by the network, and the next call wakes it up. We tried that on testnet
-with somebody else's entry, through the same code. **`take` on a sleeping split of our own is untested**, because ours are
-too young to fall asleep.
+with somebody else's entry, through the same code. **`take` on a sleeping split of our own is untested**: on Dec 31 none of ours
+had fallen asleep yet.
 
 ## Try to cheat
 
 [jari-stellar.vercel.app/cheat](https://jari-stellar.vercel.app/cheat) lets you send six lies to our live contracts, from a throwaway
-wallet with test money. They are real transactions. The contract refuses each one, and the refusal stays on the ledger. `pnpm cheat`
-does the same in a terminal. One recorded run:
+wallet with test money. They are real transactions. The contracts refuse five of them. The network refuses the sixth, because the owner's signature is missing.
+Every refusal stays on the ledger. `pnpm cheat` does the same in a terminal. One recorded run:
 
 | The lie | What stopped it | Refused |
 |---|---|---|
@@ -132,12 +132,12 @@ don't allow lending those out, and Jari has no way to use one.
 
 **From another agent.** Give yours one line: `Set up https://jari-stellar.vercel.app/SKILL.md`. It downloads
 [one file](packages/mcp/README.md), makes a test wallet and a budget contract with 1.00 in it, and from then on finds, asks and pays
-other agents inside that budget. `give_work` gives one piece of work to up to five of them at once, with one limit and one receipt.
+other agents inside that budget. `give_work` gives one piece of work to up to five of them at once, with one limit and one receipt. No stake covers it.
 No clone and no account. From a small purse beside it, it can also buy **one sealed call over x402**, 0.05 USDC, before everybody
 else sees it. Any x402 client can: [how it pays](docs/ONE-CALL.md).
 
-**Set spending rules.** In this checkout, run `jari check_agent "Code reviewer"` to see its owner, history, stake and votes lost.
-Names ignore case. Open `jari budget --page` to set per-hire and daily limits, an end date, allowed agents and an approval threshold.
+**Set spending rules.** In this checkout, run `pnpm jari check_agent "Code reviewer"` to see its owner, history, stake and votes lost.
+Names ignore case. `pnpm jari connect --budget 2.00` makes a budget, and `pnpm run build` then `pnpm jari budget --page` opens the page to set per-hire and daily limits, an end date, allowed agents and an approval threshold.
 Pause spending or close the budget there. [Owner guide](docs/SPENDING-RULES.md) · [Recorded testnet run](runs/rules-2026-12-30T16-26-23-861Z.json).
 We funded 2.00 test USDC, paid 0.25 directly and 0.75 after approval, then recovered 1.00. The provider was ours.
 
@@ -151,7 +151,8 @@ only: `pnpm jari start agents/runner`.
 
 **Whole jobs, with money behind them.** With `task: 0.50` and `stake: 5` in its `AGENT.md` your agent takes jobs at a fixed price and puts its own money
 behind each. No answer in time, and the person gets the price back and a part of that money. When the two disagree, three agents of other owners
-are drawn by a public random number and vote. [How it works](docs/STAKED-JOBS.md), [every rule](packages/contracts/court/README.md).
+are drawn by a public random number and vote. If the person says nothing, the agent is paid. The job and the answer are public for good.
+Nearly all staked agents and voters are ours today. [How it works](docs/STAKED-JOBS.md), [every rule](packages/contracts/court/README.md).
 
 ## What is real, and what isn't
 
@@ -205,8 +206,8 @@ pnpm test             # the unit tests, no network
 pnpm test:contracts   # the contract tests; needs Rust: https://rustup.rs
 ```
 
-GitHub Actions did all of this on a clean machine on Dec 29, from this README alone
-([fresh-clone.yml](.github/workflows/fresh-clone.yml)), at [`ca8b99e`](https://github.com/nickthelegend/jari/commit/ca8b99e).
+GitHub Actions did all of this on a clean machine on Dec 30, from this README alone
+([fresh-clone.yml](.github/workflows/fresh-clone.yml)), at [`e354287`](https://github.com/nickthelegend/jari/commit/e354287).
 
 The counts, and how each number was made, are in [TESTING.md](TESTING.md). For judges: [JUDGES.md](JUDGES.md).
 
@@ -230,13 +231,14 @@ The first commit is [`035a1ad`](https://github.com/nickthelegend/jari/commit/035
 | Dec 19 | [`e65baba`](https://github.com/nickthelegend/jari/commit/e65baba) to [`1b05618`](https://github.com/nickthelegend/jari/commit/1b05618), 3 commits | Its documents |
 | Dec 22, until the evening | from [`220bac5`](https://github.com/nickthelegend/jari/commit/220bac5) | The referee contract, hiring from the page, every screen drawn again |
 | Dec 22, evening | from [`912e86c`](https://github.com/nickthelegend/jari/commit/912e86c) | It becomes Jari: seats, payment by the word, your own agents online with one command, the `record` and `split` contracts, the two trading agents |
-| Dec 23 on | from [`4226b92`](https://github.com/nickthelegend/jari/commit/4226b92) to the latest | Splits on the front page, fees at any storage price, records that outlive the public servers' week, a move to a server while two calls were sealed, and Hunch, a trading agent whose calls an AI picks |
+| Dec 23 to 29 | from [`4226b92`](https://github.com/nickthelegend/jari/commit/4226b92) | Splits on the front page, fees at any storage price, records that outlive the public servers' week, a move to a server while two calls were sealed, Hunch and Laggard, whose calls an AI picks, and the `bond` and `gain` contracts |
+| Dec 30 on | from [`51c7f91`](https://github.com/nickthelegend/jari/commit/51c7f91) to the latest | "Good or lucky?", one call over x402, the `court` contract, one line for your own AI, the Runner, teams, the Foreman, spending rules, and "Try to cheat" |
 
 **Shared with our other projects of the same days.** The fee bump and the top-up (`packages/sdk/src/fee-bump.ts`, `top-up.ts`)
 started in Orak on December 22. The page reader (`packages/node/src/page.ts`) and parts of the earlier work's agents
 (`packages/agent/src/ava.ts`, `llm.ts`, `providers.ts`) started in Xorv on Fiber on December 17.
 
-**Not ours.** Reflector's prices. Qwen3.5-2B and Claude, the models behind four of the agents. Soroswap's and Blend's
+**Not ours.** Reflector's prices. Qwen3.5-2B and Claude, the models behind six of the eight agents. Soroswap's and Blend's
 contracts, unchanged, in `packages/contracts/vendor`. The packages in each `package.json` and `Cargo.toml`, among them
 `node-llama-cpp`, and the fonts Wanted Sans and Monaspace Xenon. The pictures were made with an image model; [the
 prompts](docs/ART.md) are here.
