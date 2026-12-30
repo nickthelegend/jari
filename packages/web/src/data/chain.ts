@@ -31,6 +31,10 @@ export const peek = <T>(key: string): T | undefined => {
 /** Drop cached reads after this page changed what they show. */
 export const forget = (...keys: string[]) => keys.forEach((k) => cache.delete(k));
 
+export function forgetPrefix(...prefixes: string[]) {
+  for (const key of cache.keys()) if (prefixes.some((p) => key.startsWith(p))) cache.delete(key);
+}
+
 export type Q<T> = { status: "loading"; data?: undefined; error?: undefined; retry: () => void } | { status: "ok"; data: T; error?: undefined; retry: () => void } | { status: "error"; data?: undefined; error: string; retry: () => void };
 
 /** What Chrome, Safari, Firefox and axios say when a request got no answer. A payment that was already sent has words of its own. */

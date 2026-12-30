@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { COURT, JariError, courtJobId, courtNow, courtTerms, drandSignature, drandTime, textHash, type CourtEnd, type CourtJob, type CourtStep, type CourtWords, type Hex, type Stake } from "@jari/sdk";
-import { P, forget, load, useChain } from "./chain";
+import { P, forget, forgetPrefix, load, useChain } from "./chain";
 import { store } from "./local";
 import { buy } from "./purchase";
 import { D, runs } from "./recorded";
@@ -203,8 +203,7 @@ const SAY: Record<"accept" | "cancel" | "clawBack" | "end" | "draw", [string, st
   draw: ["Drawing three voters", "Three voters are drawn"],
 };
 /** One step of a job. The ledger refuses what isn't this wallet's to do. */
-export async function move(what: keyof typeof SAY, job: CourtJob, step: (s: Step) => void) {
-  const c = court();
+export async function move(what: keyof typeof SAY, job: CourtJob, step: (s: Step) => void, accepted: () => void) {
   const me = wallet();
   await buy(`work/${what}/${job.id}`, {
     ready: () => readyWallet(0n, step),
@@ -218,9 +217,13 @@ export async function move(what: keyof typeof SAY, job: CourtJob, step: (s: Step
       }
       return paying<{ hash: string }>(step, (P) => P.court![what](me, job.id));
     },
-    show: ({ hash }) => step({ id: what, note: SAY[what][1], ok: true, hash }),
+    show: ({ hash }) => {
+      step({ id: what, note: SAY[what][1], ok: true, hash });
+      if (what === "accept") accepted();
+    },
   });
-  forget(`work:${job.id}`, "work:mine", "court:orders");
+  forget(`work:${job.id}`, "work:mine", "court:orders", "jari:ledger");
+  forgetPrefix("jari:rankings:", "stakes:", "stake:");
   void refreshWallet();
 }
 export { courtNow, courtTerms };

@@ -254,7 +254,7 @@ function Vote({ j, votes }: { j: CourtJob; votes: { voter: string; done: boolean
   );
 }
 /** What this wallet can do now, and what it leads to. */
-function Moves({ j, name, again }: { j: CourtJob; name: string; again: () => void }) {
+function Moves({ j, name, again, accepted }: { j: CourtJob; name: string; again: () => void; accepted: () => void }) {
   const doing = useRun();
   const now = useNow();
   const [sure, setSure] = useState(false);
@@ -262,9 +262,16 @@ function Moves({ j, name, again }: { j: CourtJob; name: string; again: () => voi
   const me = wallet().publicKey() === j.person;
   const { can, by } = courtNow(j, now);
   const { busy } = doing;
-  const act = (what: Parameters<typeof move>[0]) => (press(what), void doing.run(async (step) => (await move(what, j, step), setSure(false), again())));
+  const act = (what: Parameters<typeof move>[0]) => {
+    press(what);
+    void doing.run(async (step) => {
+      await move(what, j, step, accepted);
+      setSure(false);
+      again();
+    });
+  };
   const on = (what: string) => busy && pressed === what;
-  if (j.end) return null;
+  if (j.end) return <Progress r={doing} />;
   const waits = by ? Math.max(0, by - now) : 0;
   return (
     <div className="wj-moves">
@@ -318,6 +325,7 @@ function Moves({ j, name, again }: { j: CourtJob; name: string; again: () => voi
 export function WorkPage() {
   const { id = "" } = useParams();
   const { data, error, again } = useWork(id);
+  const [paid, setPaid] = useState<string | null>(null);
   const name = useNameOf();
   const step = data ? `${data.job.step}/${data.job.ballots.length}` : "";
   // in new browsers scrollTo returns a promise, and an effect must not hand that on
@@ -336,7 +344,9 @@ export function WorkPage() {
         </div>
       </div>
     );
-  const { job: j, words: w } = data;
+  // The accepted transaction is final even while a slower read still says "answered".
+  const { job, words: w } = data;
+  const j: CourtJob = paid === job.id && !job.end ? { ...job, step: "over", end: "accepted" } : job;
   const agent = name(j.owner, j.agent);
   const got: [string, bigint][] = w.paid ? ([["You", w.paid.toPayer], [agent, w.paid.toOwner], ["Three voters", w.paid.toVoters]] as [string, bigint][]).map(([who, x]): [string, bigint] => [who === "You" && j.person !== wallet().publicKey() ? "Who ordered it" : who, x]).filter(([, x]) => x > 0n) : [];
   return (
@@ -360,7 +370,7 @@ export function WorkPage() {
           <div>{j.answer ? w.answer ? <Said text={w.answer} /> : "Stellar's public server no longer has these words." : j.end ? "None came." : <span className="j-wait">Not here yet</span>}</div>
         </article>
       </div>
-      <Moves j={j} name={agent} again={again} />
+      <Moves j={j} name={agent} again={again} accepted={() => setPaid(j.id)} />
       <Vote j={j} votes={w.votes} />
       {got.length ? (
         <dl className="wj-got">
