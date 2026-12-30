@@ -17,7 +17,7 @@
     "test:walls": "pnpm run build:node && pnpm --filter @jari/runner run test:walls && pnpm --filter @jari/node run test:walls",
     "test:counts": "pnpm run build:node >/dev/null && node scripts/test-counts.mjs unit",
     "test:testnet": "pnpm run build:node && pnpm -r --no-bail --workspace-concurrency=1 run test:testnet",
-    "test:browser": "pnpm run build:node && pnpm --filter @jari/web run test:browser",
+    "test:browser": "pnpm run build && pnpm --filter @jari/web run test:browser",
     "test:contracts": "cd packages/contracts && cargo test --release -j 2",
     "build:contracts": "cd packages/contracts && stellar contract build",
     "identities": "tsx scripts/identities.ts",
