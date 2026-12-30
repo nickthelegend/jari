@@ -9,6 +9,7 @@
  */
 import { Keypair, hash } from "@stellar/stellar-sdk";
 import type { JobReceipt } from "./jobs.js";
+import type { Exit, RunLimits } from "./runs.js";
 import type { AgentRef, CallMessage, SavedEvent } from "./record.js";
 
 export const WORDS_PER_UNIT = 10;
@@ -180,6 +181,8 @@ export interface AgentCard {
   caution?: string;
   /** It trades: it is rented for its calls and can't be asked anything. */
   trades?: Trades;
+  /** It runs programs (runs.ts) and is paid by the second: then `unitPrice` is for one. */
+  runs?: { limits: RunLimits; with: string[] };
 }
 export interface NodeInfo {
   jari: 1;
@@ -192,8 +195,8 @@ export interface NodeInfo {
   agents: AgentCard[];
 }
 
-/** "refused": the agent turned the job away before it began, although a limit for it was open. */
-export type Ending = "finished" | "stopped" | "limit" | "unpaid" | "error" | "refused";
+/** "refused": the agent turned the job away before it began, although a limit for it was open. "killed": a program went over the Runner's limits. */
+export type Ending = "finished" | "stopped" | "limit" | "unpaid" | "error" | "refused" | "killed";
 export interface AnswerReceipt {
   job: string;
   agent: string;
@@ -216,6 +219,8 @@ export interface AnswerReceipt {
   signed?: JobReceipt;
   /** The random number in `signed.texts`. Only the payer gets it. */
   blind?: string;
+  /** How a program ended. It is part of what `answerHash` is taken over. */
+  exit?: Exit;
 }
 export type AnswerEvent =
   | { type: "start"; job: string; ahead: number }
@@ -224,6 +229,9 @@ export type AnswerEvent =
   /** An editing agent starts on part `index` of the person's text. */
   | { type: "part"; index: number; total: number; source: string; sep: string }
   | { type: "text"; delta: string }
+  /** A program's n-th second begins. */
+  | { type: "second"; n: number }
+  | ({ type: "exit" } & Exit)
   | { type: "owed"; units: number }
   | { type: "done"; receipt: AnswerReceipt }
   | { type: "error"; code: string; message: string };

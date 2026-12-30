@@ -176,7 +176,7 @@ export function jobsRecord(market: string, owner: string, name: string, books: M
     return "channel" in r.pay ? r.seen.by === StrKey.encodeEd25519PublicKey(Buffer.from(channels.get(r.pay.channel)!.commitKey, "hex")) : r.seen.by === subs.get(r.pay.sub)!.subscriber;
   };
   const ended = (e: Ending[]) => jobs.filter((r) => e.includes(r.ending)).length;
-  const [done, stopped, failed, refused] = [ended(["finished"]), ended(["stopped", "limit", "unpaid"]), ended(["error"]), ended(["refused"])];
+  const [done, stopped, failed, refused] = [ended(["finished"]), ended(["stopped", "limit", "unpaid", "killed"]), ended(["error"]), ended(["refused"])];
   const waits = jobs.filter((r) => r.due > 0).map((r) => r.wait).sort((a, b) => a - b);
   const of = done + failed + refused + silent;
   const today = Math.floor(now / 86_400);
