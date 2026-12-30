@@ -8,7 +8,7 @@ import { Doing, Progress, useRun } from "../ui/Run";
 import { signed } from "../ui/Curve";
 import { SplitWays } from "../ui/Moments";
 import { faceOf } from "./Trader";
-import { Most, Short, useNow } from "./Agent";
+import { CallWarning, Most, Short, useNow } from "./Agent";
 import { useCost } from "../data/chain";
 import { outOfReach, useReach } from "../data/reach";
 import { clock, pays, usd, when } from "../data/format";
@@ -327,6 +327,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
           {r ? <State s={r.card.state} /> : null}
         </Link>
         <h1 className="j-h1">{title}</h1>
+        {s.state === "waiting" && r && plan ? <CallWarning r={r} now={now} periods={s.periods} plan={plan} /> : null}
         {s.state === "waiting" && !me ? (
           <>
             <p className="s-facts">
@@ -336,6 +337,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
               </b>
               {r?.card.trades ? "You see every call. It can lose." : plan ? `Your part: ${answersEach(plan.callsPerPeriod, s.seats)} of ${plan.callsPerPeriod.toLocaleString("en-US")} answers.` : null}
             </p>
+            <p className="j-fine">{s.periods === 1 ? "No refund once the seat starts." : "Cancelling needs a group vote."}</p>
             {r && plan && isTrader(r) ? <SoFar r={r} owner={plan.provider} /> : null}
             <Short reach={busy ? null : reach} trades={Boolean(r?.card.trades)} />
             <Big busy={busy} disabled={!on || outOfReach(reach)} onClick={() => act((step) => joinSplit(s, r, step))}>

@@ -9,7 +9,10 @@ import { addrUrl } from "../data/recorded";
 import { errText } from "../data/chain";
 import { left, loadPlans, nowSecs, refreshLimits, refreshSubs, refreshWallet, seatEnds, sharedBy, takeBack, takeBackAlone, useSeat, wallet, type Limit } from "../data/seat";
 import { runs, useGains } from "../data/gain";
-import { nameAt } from "../data/traders";
+import { agentOfPlan, workId, type Sub } from "@jari/sdk";
+import { rowOfPlan, useNodes } from "../data/nodes";
+import { rowPath } from "../data/search";
+import { nameAt, traderPath, useTraders } from "../data/traders";
 import { PART } from "../data/splits";
 
 function OpenLimit({ l }: { l: Limit }) {
@@ -43,6 +46,21 @@ function OpenLimit({ l }: { l: Limit }) {
       ) : null}
     </li>
   );
+}
+
+function SeatLink({ sub, close }: { sub: Sub; close: () => void }) {
+  const seat = useSeat();
+  const row = rowOfPlan(useNodes(), sub.plan, sub.provider);
+  const plan = seat.plans[String(sub.plan)];
+  const title = plan?.name ?? `Plan ${sub.plan}`;
+  const name = agentOfPlan(title);
+  const split = sharedBy(seat, sub);
+  const to = row ? rowPath(row) : name ? `/agents/${sub.provider}/${workId(sub.provider, name)}` : `/my-agent?owner=${sub.provider}`;
+  return <Link to={to} onClick={close}>{title}{split ? `, ${PART[split.seats]}` : null}</Link>;
+}
+function GainLink({ rental, close }: { rental: { owner: string; n: number }; close: () => void }) {
+  const trader = useTraders(rental.owner).traders.find((t) => t.ref.owner === rental.owner && t.ref.n === rental.n);
+  return <Link to={trader ? traderPath(trader) : `/my-agent?owner=${rental.owner}`} onClick={close}>{nameAt(rental)}, no gain, no rent</Link>;
 }
 
 export function WalletButton() {
@@ -87,16 +105,13 @@ export function WalletButton() {
             <ul className="j-purse-l">
               {held.map((s) => (
                 <li key={String(s.id)}>
-                  <span>
-                    {seat.plans[String(s.plan)]?.name ?? `Plan ${s.plan}`}
-                    {sharedBy(seat, s) ? `, ${PART[sharedBy(seat, s)!.seats]}` : null}
-                  </span>
+                  <SeatLink sub={s} close={() => setOpen(false)} />
                   <span>{clock(seatEnds(s) - nowSecs())}</span>
                 </li>
               ))}
               {gains.map(({ rental: g }) => (
                 <li key={`gain${g.k}`}>
-                  <span>{nameAt(g)}, no gain, no rent</span>
+                  <GainLink rental={g} close={() => setOpen(false)} />
                   <span>{clock(g.endsAt - nowSecs())}</span>
                 </li>
               ))}

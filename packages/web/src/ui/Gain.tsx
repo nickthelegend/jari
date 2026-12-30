@@ -67,6 +67,7 @@ export function OfferCard({ t, offer, terms, list, first, now, without }: { t: T
           </>
         ) : null}
       </p>
+      <p className="j-fine">You can’t cancel this rental.</p>
       <Short reach={busy ? null : reach} trades />
       <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={busy || outOfReach(reach)} onClick={() => void doing.run((step) => rentWithOffer(r, t.ref, offer, step))}>
         {busy ? <Doing r={doing} or="Renting" /> : `Rent, ${usd(offer.price, 2)} USDC`}

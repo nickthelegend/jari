@@ -94,6 +94,17 @@ export function HowLong({ terms: { every, setEvery, n, setN } }: { terms: Terms 
 /** One of our agents that follows a written rule. Anyone can work out its calls alone, so whoever pays for them hears it first. */
 export const plainRule = (r: AgentRow) => Boolean(r.card.trades) && r.card.model.id === "own" && isOurs(r.owner.address);
 
+export function CallWarning({ r, now, periods, plan }: { r: AgentRow; now: number; periods: number; plan: Plan }) {
+  const trades = r.card.trades;
+  if (!trades || newCallWithin(trades, now, periods * Number(plan.periodSecs))) return null;
+  const every = plan.periodSecs === 3600n ? "hour" : "week";
+  return (
+    <p className="j-short" role="status">
+      No new call in {periods === 1 ? `this ${every}` : `these ${periods} ${every}s`}. The next one is {whenIn(nextCall(trades, now))}.
+    </p>
+  );
+}
+
 export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
   const seat = useSeat();
   const now = useNow();
@@ -159,21 +170,17 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
         <>
           <HowLong terms={terms ?? own} />
           <p className="j-fine">
-            {!good ? (offered ? "Reading the price" : "Its plans are being listed") : rent ? "You see each call before it starts. It doesn't trade for you." : `${plan.callsPerPeriod} answers each ${every}.`}
+            {!good ? (offered ? "Reading the price" : "Its plans are being listed") : rent ? "You see each call before it starts. It doesn't trade for you." : `${plan.callsPerPeriod} ${plan.callsPerPeriod === 1 ? "answer" : "answers"} each ${every}.`}
             {good && plainRule(r) ? (
               <>
                 {" "}
                 <Link to="/docs#rules">Its rule is public.</Link>
               </>
             ) : null}
-            {!good || (rent && n < 2) ? null : ` Cancel returns the ${every}s that haven't begun.`}
+            {!good ? null : n === 1 ? " You can’t cancel this term." : ` Cancel returns unstarted ${every}s.`}
           </p>
           {stake?.stake && good ? <p className="j-cover">{cover ? `If it misses a call, you get ${every === "hour" ? "an hour" : "a week"}'s price back, once.` : "All of its stake covers others now. This rental wouldn't be covered."}</p> : null}
-          {r.card.trades && good && !away && !busy && !newCallWithin(r.card.trades, now, n * Number(plan.periodSecs)) ? (
-            <p className="j-short" role="status">
-              No new call in {n === 1 ? `this ${every}` : `these ${n} ${every}s`}. The next one is {whenIn(nextCall(r.card.trades, now))}.
-            </p>
-          ) : null}
+          {good && !away && !busy ? <CallWarning r={r} now={now} periods={n} plan={plan} /> : null}
           <Short reach={busy ? null : reach} trades={rent} />
           <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run((step) => subscribe(r, plan!, n, step, cover))}>
             {away && !busy ? "Offline now" : busy ? <Doing r={doing} or={rent ? "Renting" : "Subscribing"} /> : `${rent ? "Rent" : "Subscribe"}${total ? `, ${usd(total, 2)} USDC` : ""}`}
