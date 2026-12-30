@@ -20,6 +20,7 @@ import { BudgetClient, DRAND, Meter, backBy, countWords, courtTerms, drandShort,
 import { jariRunTxs } from "./jari-txs.ts";
 import { ROOT, copyOf, jari, readJson } from "./lib.ts";
 import { movedIn } from "./record-split.ts";
+import { verifyRules } from "./verify-rules.ts";
 import { runFiles, type RecordedTx } from "./runs.ts";
 
 const runs = () => runFiles().map((f) => ({ file: f.slice(ROOT.length), d: readJson(f) })).filter(({ d }) => typeof d.kind === "string" && d.kind.startsWith("jari-"));
@@ -43,6 +44,7 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
   const p = jari();
   const usd = (v: bigint | string) => fromUnits(BigInt(v));
   for (const { file, d } of runs()) {
+    if (d.kind === "jari-rules") await verifyRules(p,d,(ok,msg) => check(ok,`${file} ${msg}`));
     if (d.metered) {
       const m = d.metered;
       const ch = await p.market.channel(BigInt(m.channel));

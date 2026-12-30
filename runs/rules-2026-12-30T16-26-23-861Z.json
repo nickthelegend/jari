@@ -1,0 +1,132 @@
+{
+  "kind": "jari-rules",
+  "network": "testnet",
+  "budget": {
+    "contract": "CC7OJKYR7XIX5D22SHEIKHWRN57IQ27QZWR4GH6VSDCJT2SU2CQNK2QG",
+    "wasmHash": "32f67eab3308b97d9e5d6fbb1b87fe473921146e28f01a500a44a36db00b50f2",
+    "uploadTx": "6ba0dd2dc6a1855652d4fe006af29e8979bcc30f377e19f20402de4549269d11",
+    "uploadLedger": 6524863,
+    "deployTx": "ffbf23bc5581857e57eb6f71372ef0a0e94eb9488c59278f40630325df92989b",
+    "deployLedger": 6524864,
+    "deployedAt": "2026-12-30T16:26:23.861Z",
+    "owner": "GBDYBEYEEBFO7SGFTYWOAPNCS5H6XB2Z2PTQI22SNUCMJMUSV2VERIDY",
+    "agent": "GCWFXAEGTIUOALWGA7GZVMQAFDM5BKVT2Y25GPUVNW4LNA7YXTHYKPRG",
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "caps": {
+      "perDay": "20000000",
+      "perProviderDay": "20000000",
+      "perKind": {
+        "channel": "20000000",
+        "job": "20000000"
+      }
+    },
+    "fundTx": {
+      "label": "budget.fund(owner -> CC7OJK…, 20000000 units)",
+      "hash": "c5f6ee8c01685540d2ba65efd1e6e8bf5ce1a94dba4e5ae8fb9f31fe4eed072c",
+      "ledger": 6524865
+    },
+    "funded": "20000000"
+  },
+  "rules": {
+    "perHire": "10000000",
+    "perDay": "20000000",
+    "askAbove": "5000000",
+    "ends": "1798651588",
+    "allowed": [
+      {
+        "owner": "GAFF5I32DSKZDC3K3YVPSPLN2JWCMZJAMBYOSOUX7NADMNFZMPFNDLRP",
+        "id": "rules-test",
+        "plan": "372"
+      }
+    ]
+  },
+  "hires": [
+    {
+      "channel": "182",
+      "amount": "2500000",
+      "request": null
+    },
+    {
+      "channel": "183",
+      "amount": "7500000",
+      "request": "1"
+    }
+  ],
+  "paid": "10000000",
+  "balance": "0",
+  "returned": "10000000",
+  "txs": [
+    {
+      "label": "Buy test USDC",
+      "hash": "92d31ae4a1b472d8a82a1d8b914da574f93128d4a87f7b5e556534703ac4919a",
+      "ledger": 6524860,
+      "expect": "success"
+    },
+    {
+      "label": "Seller accepts test USDC",
+      "hash": "2e0830bd0e26687a177acb70cd57cafd5c08722cd4387915ea0db5333201c90b",
+      "ledger": 6524861,
+      "expect": "success"
+    },
+    {
+      "label": "List our test plan",
+      "hash": "0d09cf915bfedbdcede4f77a4ba02fccba4268571b8c39f6282451c4fe87847d",
+      "ledger": 6524862,
+      "expect": "success"
+    },
+    {
+      "label": "Set spending rules",
+      "hash": "aad8c7bf1a44b4117b3ecf16a941cf757293f07a04887e85a254d4e28fef1a3c",
+      "ledger": 6524866,
+      "expect": "success"
+    },
+    {
+      "label": "Hire within limit",
+      "hash": "cbddc415ac5bcf82ab15cd71d9b168d523244ac70009e59cc1298ebf06146ce9",
+      "ledger": 6524867,
+      "expect": "success"
+    },
+    {
+      "label": "Pay the test provider",
+      "hash": "bc5a042d2246acb3098a1f7ad1a40cba6e4cc0b68173cd92a1ac377c6a265662",
+      "ledger": 6524868,
+      "expect": "success"
+    },
+    {
+      "label": "Ask the owner",
+      "hash": "8fd5f80cf5731b111be0974aec83f2c559bb2e8053403ccb9daa373fbd8625cd",
+      "ledger": 6524869,
+      "expect": "success"
+    },
+    {
+      "label": "Approve the exact hire",
+      "hash": "334430e6cd91462a38621ec1b79c87d4395b6fc094569644d9ecabeccdb93aa9",
+      "ledger": 6524870,
+      "expect": "success"
+    },
+    {
+      "label": "Hire after approval",
+      "hash": "a38d31539104f606aa736a2964b245bc874187d1840f8845d4dc8f713882830d",
+      "ledger": 6524871,
+      "expect": "success"
+    },
+    {
+      "label": "Pay the test provider",
+      "hash": "df4ea5fef70eeb6c7b8ed5a7306a0f9211878f55ad9ec0bd16b34f8905999811",
+      "ledger": 6524872,
+      "expect": "success"
+    },
+    {
+      "label": "Pause spending",
+      "hash": "60314305dbaa21fc06ca18a375ee0910c604c10861ccf2222b6a3b55e06c7626",
+      "ledger": 6524873,
+      "expect": "success"
+    },
+    {
+      "label": "Close and return idle funds",
+      "hash": "dcad2154075a542d7023e1af15de82a1a3e734de7d60912f088f07a42574c511",
+      "ledger": 6524874,
+      "expect": "success"
+    }
+  ]
+}
