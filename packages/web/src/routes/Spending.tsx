@@ -107,7 +107,7 @@ export function Spending({ id, initial }: { id: string; initial: BudgetStatus })
         </div>
         {!session && !s.revoked && (
           <p>
-            Manage locally with <code>jari budget --page</code>
+            Manage locally with <code>pnpm jari budget --page</code>
           </p>
         )}
         {!panel && <Progress r={r} />}

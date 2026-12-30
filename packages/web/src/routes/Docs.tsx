@@ -204,7 +204,7 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
           Too little, a second time, for another agent, or too late: refused, and nothing is paid. If the call ends before you got it, the money comes back. The owner's server does that, not a contract. It could take the money and stay silent. No stake covers a single call, and you never know how many bought the same one.
         </p>
         <p>
-          Any x402 client works. For Claude Code: <a href="#your-agent">one line</a>, then <code className="kbd">jari purse 0.50</code>.{" "}
+          Any x402 client works. For Claude Code: <a href="#your-agent">one line</a>, then <code className="kbd">node ~/.jari/jari.mjs purse 0.50</code>.{" "}
           <a href="https://github.com/nickthelegend/jari/blob/main/docs/ONE-CALL.md" target="_blank" rel="noreferrer">
             Every answer it can give
           </a>

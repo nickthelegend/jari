@@ -137,7 +137,7 @@ export function Budget() {
         <Drawer label="Spending rules" title="Spending rules">
           <p>This budget uses the original caps.</p>
           <p>Open your own budget locally.</p>
-          <code>jari budget --page</code>
+          <code>pnpm jari budget --page</code>
           {D.contracts.budgets.rules ? <p><Link to={`/budget?budget=${D.contracts.budgets.rules.contract}`}>See our closed test budget</Link></p> : null}
         </Drawer>
         <Drawer label="Per agent" title="Per agent">
