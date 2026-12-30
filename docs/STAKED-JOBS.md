@@ -57,6 +57,11 @@ uncontested or voted done. Fees and refunded jobs add nothing. The reader checks
 `done` total. The largest share combines those prices with settled limits, claimed periods and earned rentals in test USDC.
 A payment with no agent named on chain cannot be assigned from receipts here. Missing history says **Not checked**.
 
+Our server saves testnet settlement keys and transaction hashes every 30 minutes. We could omit a key or give a wrong link.
+The contracts tell the reader who paid, how much and how the job ended. The court count exposes an omitted paid job.
+An earned rental can be left out undetected. [Rebuild the list](../TESTING.md#settlement-history) with
+`pnpm --filter @jari/sdk exec tsx test/record-settlements.ts` before the events expire.
+
 ## Your AI hires
 
 Four more tools in [`@jari/mcp`](../packages/mcp/README.md), paid from the same budget contract:

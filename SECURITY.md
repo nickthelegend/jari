@@ -192,6 +192,13 @@ missed voting duties. Missing public events can hide individual job details whil
   outside known public faucets, and direct payments. The operator list uses published addresses, never registry claims.
   A link cannot establish common control. Missing links cannot establish separate people. Each budget or split counts as one payer.
   Unlabelled payments cannot be assigned to an agent. A gap in the required history gives **Not checked**. No ranking depends on these checks.
+- **We could omit a settlement.** Our server publishes transaction hashes and lookup keys at `GET /settlements`.
+  The page, CLI and MCP find our owner through the provider registry and check the list against the deployment and RPC tip.
+  They read payers, amounts and outcomes from the market, court and gain contracts. A false key cannot create a payment.
+  We could still point a transaction link at the wrong receipt. The court's completed-job count exposes missing paid jobs.
+  Gain has no list of renters, so an omitted rental can silently change the count and largest share.
+  Anyone can [rebuild the list](TESTING.md#settlement-history) with `pnpm --filter @jari/sdk exec tsx test/record-settlements.ts`
+  while RPC retains the events. After that, checking an older interval needs an independent copy of its history.
 - **Somebody can set limits just to take them back** without saying they were unused. Each makes one "no answer", and costs them a transaction and an
   hour's wait. Being turned away counts once for each limit, however often they ask.
 - **In a seat,** a job without a receipt shows less: the hour isn't paid and comes back, and that is all Stellar can say.

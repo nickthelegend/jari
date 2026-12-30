@@ -15,8 +15,9 @@ Tests that touch a chain use Stellar testnet. Contract tests use the Soroban hos
 | Local goal matching and team endings | `pnpm --filter @jari/web exec vitest run test/unit/goals.test.ts` | **3/3** |
 | Agent, owner and rankings agreement, 390 and 1440 px, goals and reconnection | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/work-record.test.ts test/browser/payment-page.test.ts test/browser/customers.test.ts --no-file-parallelism` | **3/3** in Chrome. Needs the published agents and a free seat |
 
-`pnpm typecheck`, the web build and all **623** unit tests pass (`pnpm test:counts`, about 04:30 IST on Dec 31). The browser tests ran on
-this Mac against the published agents. The dated runs below keep the counts of their day.
+Before the settlement update, `pnpm typecheck`, the web build and all **623** unit tests passed
+(`pnpm test:counts`, about 04:30 IST on Dec 31). The browser tests ran on this Mac against the published agents.
+The dated runs below keep the counts of their day.
 
 ### Paying customers on Dec 31
 
@@ -28,9 +29,31 @@ this Mac against the published agents. The dated runs below keep the counts of t
 | Rankings, transaction links, missing Horizon and the agent page at 390 px | `pnpm run build && pnpm --filter @jari/web exec vitest run test/browser/customers.test.ts` | **1/1** in Chrome. Needs the Code reviewer online |
 
 `pnpm --filter @jari/sdk exec tsx test/record-customers.ts` records new public Horizon pages with throwaway testnet wallets.
-`pnpm --filter @jari/sdk exec tsx test/record-settlements.ts` advances the shared [settlement index](packages/sdk/src/settlements.json).
-It keeps transaction hashes and lookup keys. The reader gets amounts from the contracts. Refresh within 30,000 ledgers
-to stay inside the three-page live scan. A gap leaves affected rental income unverified, even if some older receipts remain.
+
+### Settlement history
+
+| Check | Command | Dec 31 result |
+|---|---|---|
+| List validation, false lookups, fallback, gaps and bounded parallel reads | `pnpm --filter @jari/sdk exec vitest run test/unit/settlements.test.ts` | **13/13** |
+| Restart, interrupted write, failed round, expired ledger, wrong file and public GET | `pnpm --filter @jari/node exec vitest run test/unit/settlements.test.ts` | **6/6** |
+| Throwaway testnet customer and owner | `pnpm --filter @jari/sdk exec vitest run test/testnet/customers.test.ts` | **1/1**. [Settlement](https://stellar.expert/explorer/testnet/tx/dfe53184bca26b9c350aab3b238f33dfd0dad7db1a19d323bd380691f3c46352) |
+| Agent page with the settlement server unreachable | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/customers.test.ts` | Pending Chrome outside the sandbox |
+
+Typecheck, Node build and web build passed. The sandbox run collected **642** unit cases across nine suites.
+**619 passed, 22 were skipped or excluded and one failed.** Runner passed 6 of 7. The sandbox blocks `/bin/ps`,
+so the memory test hit its time limit. Node passed 159 with 17 skips. CLI passed 38 with one skip and the two packaging
+cases excluded. Agent passed 35 with two temporary environment-file cases excluded. The five other suites passed in full.
+
+The team server updates `/data/node/settlements.json` at startup and every 30 minutes. Its public `GET /settlements` response
+can be cached for five minutes. The reader uses the newer valid list from our server or the package, then scans the remaining
+testnet events in groups of up to three 10,000-ledger ranges. A gap leaves affected rental income unverified.
+
+To maintain an independent copy, run `pnpm --filter @jari/sdk exec tsx test/record-settlements.ts` from the repo root.
+It advances [settlements.json](packages/sdk/src/settlements.json) directly from Stellar RPC. Run it at least every few days.
+For a fresh rebuild, move that file aside in a separate checkout and run the same command. Check `from` and `through`
+before comparing lists. RPC retains about seven days. A fresh rebuild cannot recover earlier events, and the script refuses
+to advance an existing file across a gap. Our server could omit a key or supply an unrelated transaction hash.
+The reader gets amounts, payers and outcomes from the contracts.
 
 ### Spending rules on Dec 30
 
@@ -57,12 +80,12 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **260/260**: court 46, gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, budget 16, split 15, market 11, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **237/237** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **250/250** |
 | `@jari/runner` unit: a program is stopped at each of its limits, and its output can't move a cursor | `pnpm --filter @jari/runner test` | nothing | **7/7**, on GitHub's machines |
 | `@jari/runner`, what a stranger's program must not be able to do: 28 hostile programs against the sandbox | `pnpm test:walls` | Linux with bubblewrap, so on GitHub's machines in [CI](.github/workflows/ci.yml) | every wall stands |
 | Our voters' container: off by default, stops without a key, five look at the real contract for two minutes, and one that hangs is started again | `bash deploy/check.sh voters` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | 57 MB at most, of 192 |
 | The same programs through the Runner's own container, and what that container itself can reach | `bash deploy/check.sh runner` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | every wall stands |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **170/170**, on GitHub's machines |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **176/176** across runs (170 previously on GitHub’s machines and 6 new cases on this Mac). Latest sandbox run **159 passed, 17 skipped** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **13 passed, 8 skipped.** Three of the 13 are the ones of "No gain, no rent" further down. Skipped is not passed; the two rows below are those 8: they need the open model or an owner's key |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
@@ -116,7 +139,7 @@ Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live sui
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the nine unit suites (**623** tests). `pnpm test:testnet` runs the eight live
+`pnpm test` builds the workspace packages, then runs the nine unit suites (**642** tests). `pnpm test:testnet` runs the eight live
 suites one after the other, goes on when one fails, and says at the end which did. Some live tests are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (9).
 
