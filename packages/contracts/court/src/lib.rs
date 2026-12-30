@@ -42,6 +42,9 @@ pub const MAX_ANSWER: u32 = 8_000;
 pub const MAX_REASON: u32 = 200;
 pub const MAX_NAME: u32 = 32;
 
+/// In ledgers, of about five seconds.
+const WEEK: u32 = 7 * 17_280;
+const MONTH: u32 = 30 * 17_280;
 const TOKEN: Symbol = symbol_short!("token");
 const FOR_EVER: u64 = u64::MAX;
 
@@ -301,8 +304,13 @@ fn token(env: &Env) -> TokenClient<'_> {
 fn load(env: &Env, owner: &Address, agent: &String) -> Result<Agent, Error> {
     env.storage().persistent().get(&Key::Agent(owner.clone(), agent.clone())).ok_or(Error::NotFound)
 }
+/// The stakes and the list outlive any one job, so whoever changes one also pays for its next month once less than a week is left.
+fn save<T: IntoVal<Env, Val>>(env: &Env, k: &Key, v: &T) {
+    env.storage().persistent().set(k, v);
+    env.storage().persistent().extend_ttl(k, WEEK, MONTH);
+}
 fn store(env: &Env, owner: &Address, agent: &String, a: &Agent) {
-    env.storage().persistent().set(&Key::Agent(owner.clone(), agent.clone()), a);
+    save(env, &Key::Agent(owner.clone(), agent.clone()), a);
 }
 fn job(env: &Env, id: &BytesN<32>, step: Step) -> Result<Job, Error> {
     let j: Job = env.storage().persistent().get(&Key::Job(id.clone())).ok_or(Error::NotFound)?;
@@ -362,7 +370,7 @@ fn strike(env: &Env, owner: &Address, agent: &String, a: &mut Agent) {
         let mut v = voters.get_unchecked(i as u32);
         v.until = now(env);
         voters.set(i as u32, v);
-        env.storage().persistent().set(&Key::Voters, &voters);
+        save(env, &Key::Voters, &voters);
     }
     a.votes = false;
 }
@@ -539,7 +547,7 @@ impl Court {
             return Err(Error::ListFull);
         }
         voters.push_back(Voter { owner: owner.clone(), agent: agent.clone(), from: now(&env), until: FOR_EVER });
-        env.storage().persistent().set(&Key::Voters, &voters);
+        save(&env, &Key::Voters, &voters);
         a.votes = true;
         store(&env, &owner, &agent, &a);
         tell(&env, owner, agent, symbol_short!("enlist"), 0, &a);

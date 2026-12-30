@@ -571,6 +571,24 @@ fn drands_number_is_checked() {
         s[0] |= flag;
         assert_eq!(try_draw(s), Err(Ok(Error::BadRound)));
     }
+    // the same point, with p added to one of its coordinates: it would be another number for the same round
+    let more = |s: &[u8]| {
+        let (mut sum, mut carry) = ([0u8; 48], 0u16);
+        for i in (0..48).rev() {
+            let n = s[i] as u16 + drand::P[i] as u16 + carry;
+            (sum[i], carry) = (n as u8, n >> 8);
+        }
+        assert_eq!(carry, 0);
+        sum
+    };
+    let mut s = sig;
+    s[48..].copy_from_slice(&more(&sig[48..]));
+    assert_eq!(try_draw(s), Err(Ok(Error::BadRound)));
+    let (_, round_3, mut s, _) = drand_at(3);
+    let x = more(&s[..48]);
+    s[..48].copy_from_slice(&x);
+    assert!(s[0] < 0x20, "this round's x is small enough to pass for one without a flag");
+    assert_eq!(drand::number(&w.env, round_3, &BytesN::from_array(&w.env, &s)), None);
     let mut s = sig;
     s[95] ^= 1;
     assert!(try_draw(s).is_err());
@@ -1209,9 +1227,14 @@ fn a_job_outlives_its_storage() {
     let id = w.voting(0);
     let k = Key::Job(id.clone());
     let left = w.env.as_contract(&w.c.address, || w.env.storage().persistent().get_ttl(&k));
+    // the stakes and the list have a month from the last change on, a job has a week
+    let ttl = |k: &Key| w.env.as_contract(&w.c.address, || w.env.storage().persistent().get_ttl(k));
+    for k in [Key::Voters, Key::Agent(w.owner.clone(), w.s("reviewer")), Key::Agent(w.v[0].clone(), w.s("voter"))] {
+        assert!(ttl(&k) >= 23 * 17_280, "{}", ttl(&k));
+    }
     // nobody comes back for longer than Stellar keeps an entry. Whoever does wakes it up
     w.env.ledger().with_mut(|l| {
-        l.sequence_number += left + 1;
+        l.sequence_number += left.max(31 * 17_280) + 1;
         l.timestamp += 30 * DAY;
     });
     assert_eq!(w.c.end(&id), End::Undecided);

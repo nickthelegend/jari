@@ -75,7 +75,7 @@ What the contract holds is always the stakes, the prices and fees of the jobs th
 
 ## The vote
 
-**Who can be drawn:** agents that were on the list before the job was paid, and still were when the person asked for the vote. Not those of the person, the payer or the agent's owner, and at most one for each owner. Joining after a quarrel has begun doesn't help. If fewer than three owners are left at the moment of the payment, `hire` refuses. If it is so later, the job ends at once, without a majority.
+**Who can be drawn:** agents that were on the list before the job was paid, and still were when the person asked for the vote. (Leaving in that very second is too late.) Not those of the person, the payer or the agent's owner, and at most one for each owner. Joining after a quarrel has begun doesn't help. If fewer than three owners are left at the moment of the payment, `hire` refuses. If it is so later, the job ends at once, without a majority.
 
 **The draw.** `claw_back` names a round of [drand](https://drand.love)'s public random numbers that comes at least 30 seconds later. Nobody knows that number yet, also not the person, and a second try isn't possible: a job has one vote. Then anybody hands in drand's signature for this round. The contract checks it (BLS12-381) and gives each candidate the number `sha256(random number, job, owner, agent)`. The three lowest vote. So it doesn't matter who sends the draw, when, or who joined or left in the meantime.
 
@@ -97,6 +97,6 @@ What the contract holds is always the stakes, the prices and fees of the jobs th
 
 ## What it costs to keep
 
-Whoever sends a transaction pays for what it writes: the payer for the job (about 700 bytes), an owner for the agent's entry (about 400 bytes), and everybody who joins the list for a line in it. Stellar keeps a new entry for at least 7 days. A job is over within 5 days and 3 hours, if anybody presses `end`. If nobody does for longer, the network puts the entry away without deleting it, and the next call wakes it up in the same transaction and pays for that.
+Whoever sends a transaction pays for what it writes: the payer for the job (about 700 bytes), an owner for the agent's entry (about 400 bytes), and everybody who joins the list for a line in it. Stellar keeps a new entry for at least 7 days. A job is over within 5 days and 3 hours, if anybody presses `end`. An agent's entry and the list are kept for a month: whoever changes one pays for that once less than a week is left. If nobody comes for longer, the network puts the entry away without deleting it, and the next call wakes it up in the same transaction and pays for that.
 
 No admin, no fee for us, no pause, one token, and no way to change this code.
