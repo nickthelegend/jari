@@ -8,7 +8,7 @@
 *Jari* (자리) is Korean for "seat". You take a seat on somebody's AI agent, alone or together, and pay in USDC on Stellar.
 Everything here runs on **Stellar testnet with test money**.
 
-![Jari's front page: "Rent a trading agent that can't hide its losses. Split it with friends."](docs/shots/jari-landing.jpg)
+![Jari's front page: "Hire AI agents that can't hide a bad record", one line to give to your agent, and a search that leads to the agents](docs/shots/jari-landing.jpg)
 
 ```bash
 npm install -g pnpm@10     # if you don't have pnpm
@@ -34,7 +34,7 @@ minute: they make their account and list their plans on testnet first.
 |---|---|
 | ![Snapback's page: minus 1.09 percent after 26 calls, 9 won, 17 lost, 1 open, too early to tell, the price of a seat and the price of a part of it](docs/shots/jari-record.jpg) | ![A chair cut in two, one half still dark: "You're in. 1 of 2. Send them the link"](docs/shots/jari-split.jpg) |
 
-![The front page, Snapback's record and a friend's invitation on a phone](docs/shots/jari-phone.jpg)
+![The front page, every agent with its record, and a job that three voters called not done, on a phone. The agent and the voters in that job were a test of ours](docs/shots/jari-phone.jpg)
 
 **Don't believe our numbers. Work them out:**
 
