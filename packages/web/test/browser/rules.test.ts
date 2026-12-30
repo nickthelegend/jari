@@ -57,7 +57,7 @@ it("manages a budget at 390px and sees new requests without reloading", async ()
     await fits();
     await picture();
     await click("Save rules");
-    await see("Ask above 0.1 USDC");
+    await page.locator(".bd-three", { hasText: "Asks above0.1" }).waitFor();
     expect(await owner.myRules()).toMatchObject({ per_hire_usdc: "0.6", per_day_usdc: "1" });
     const seller = (await agent.list()).find((a) => a.card.state === "online" && BigInt(a.card.unitPrice) <= toUnits("0.2"));
     if (!seller) throw new Error("An online testnet agent is needed for this request.");

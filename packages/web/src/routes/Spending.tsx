@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { BudgetClient, fromUnits, type BudgetStatus, type HireRequest } from "@jari/sdk";
 import { P, errText } from "../data/chain";
-import { rowsOf, useNodes } from "../data/nodes";
+import { isOurs, rowsOf, useNodes } from "../data/nodes";
 import { Panel } from "../ui/Drawer";
 import { Progress, useRun } from "../ui/Run";
 import { Field } from "../ui/Search";
-import { Pick } from "../ui/Seat";
+import { Chair, Pick } from "../ui/Seat";
+import { useNow } from "./Agent";
 import { Rail, part } from "../ui/Rail";
 import { Addr } from "../ui/primitives";
 
 const utc = (n: bigint) => new Date(Number(n) * 1000).toISOString().slice(0, 19);
 const label = (a: { owner: string; id: string }) => `${a.owner}/${a.id}`;
+
+const left = (ends: bigint, now: number) => {
+  const s = Math.max(0, Number(ends) - Number(now));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
 
 export function Spending({ id, initial }: { id: string; initial: BudgetStatus }) {
   const [s, set] = useState(initial);
@@ -18,6 +24,10 @@ export function Spending({ id, initial }: { id: string; initial: BudgetStatus })
   const [error, fail] = useState("");
   const [panel, open] = useState<"rules" | "close" | null>(null);
   const r = useRun();
+  const now = useNow();
+  const listed = rowsOf(useNodes());
+  // the name only from the listing of exactly this owner; anybody can call an agent "foreman"
+  const whoIs = (a: { owner: string; id: string }) => listed.find((x) => x.owner.address === a.owner && x.card.id === a.id);
   const rules = s.rules!;
   const session = location.hostname === "127.0.0.1" && new URLSearchParams(location.hash.slice(1)).get("owner");
   const edit = !!session && !s.revoked;
@@ -59,16 +69,27 @@ export function Spending({ id, initial }: { id: string; initial: BudgetStatus })
       <header>
         <p>Stellar testnet · Test USDC</p>
         <h1 className="j-h1">{s.revoked ? "Budget closed" : s.paused ? "Spending paused" : Number(rules.ends) * 1000 <= Date.now() ? "Budget ended" : "Your AI’s budget"}</h1>
-        <p>
-          <b>{fromUnits(s.spentToday)}</b> of {fromUnits(rules.perDay)} spent today
+        <p className="bd-left">
+          <b>{fromUnits(s.balance)}</b> USDC left
         </p>
         <div className="bd-track" role="progressbar" aria-label="Daily spending" aria-valuenow={Math.min(100, part(s.spentToday, rules.perDay) * 100)}>
           {s.spentToday > 0n && <Rail kind="white" share={part(s.spentToday, rules.perDay)} />}
         </div>
         <p>
-          {fromUnits(s.balance)} left · {fromUnits(rules.perHire)} per hire
+          {fromUnits(s.spentToday)} of {fromUnits(rules.perDay)} spent today
         </p>
-        <p>Ask above {fromUnits(rules.askAbove)} USDC</p>
+        <dl className="bd-three">
+          {[
+            ["A hire", rules.perHire],
+            ["A day", rules.perDay],
+            ["Asks above", rules.askAbove],
+          ].map(([name, n]) => (
+            <div key={String(name)}>
+              <dt>{String(name)}</dt>
+              <dd>{fromUnits(n as bigint)}</dd>
+            </div>
+          ))}
+        </dl>
         <div className="bd-actions">
           <button className="btn btn-primary" onClick={() => open("rules")}>
             Spending rules
@@ -93,18 +114,22 @@ export function Spending({ id, initial }: { id: string; initial: BudgetStatus })
         {error && <p role="alert">{error}</p>}
       </header>
       <section>
-        <h2>Requests</h2>
-        {!requests.length && !error && <p>Nothing waiting</p>}
+        {!requests.length && !error && (
+          <div className="bd-quiet">
+            <Chair who="empty" small eager />
+            <p>Nothing waiting</p>
+          </div>
+        )}
         {requests.map((q) => (
-          <article key={String(q.id)}>
-            <h3>
-              #{String(q.id)} · {q.recipient.id} · {fromUnits(q.amount)} USDC
-            </h3>
+          <article key={String(q.id)} data-approved={q.approved || undefined}>
+            <Chair who={isOurs(q.recipient.owner) ? q.recipient.id : "other"} small eager />
+            <h2>
+              {whoIs(q.recipient)?.card.name ?? q.recipient.id} for {fromUnits(q.amount)} USDC?
+            </h2>
+            <p className="bd-why">{q.reason}</p>
             <p>
-              <Addr a={q.recipient.owner} copy /> · {q.kind === "job" ? "Staked job" : `Limit · Plan ${q.recipient.plan ?? "none"}`}
+              {q.kind === "job" ? "Staked job" : "Limit"} · {left(q.expires, now)} left · <Addr a={q.recipient.owner} copy />
             </p>
-            <p>{q.reason}</p>
-            <p>Expires {utc(q.expires).replace("T", " ")} UTC</p>
             {q.approved ? (
               <b>Approved · Waiting for retry</b>
             ) : (
@@ -122,7 +147,7 @@ export function Spending({ id, initial }: { id: string; initial: BudgetStatus })
           </article>
         ))}
       </section>
-      <p>
+      <p className="bd-id">
         Budget <Addr a={id} copy />
       </p>
       <Panel title="Spending rules" open={panel === "rules"} onClose={() => open(null)}>
