@@ -10,7 +10,7 @@ import { Details, plain } from "./Broken";
 import { Facts, Panel } from "./Drawer";
 import { Addr, Copy, TxLink } from "./primitives";
 
-export const revokeCmd = (id: string) => `stellar contract invoke --id ${id} --source pumasi-owner --network testnet -- revoke`;
+export const revokeCmd = (id: string) => `stellar contract invoke --id ${id} --source "\${OWNER_IDENTITY:?Set OWNER_IDENTITY to your Stellar CLI identity}" --network testnet -- revoke`;
 
 export function StopButton({ budgetId, owner, balance, health, revoked, small = false }: { budgetId: string; owner: string; balance: bigint; health: HealthState; revoked: boolean; small?: boolean }) {
   const [open, setOpen] = useState(false);

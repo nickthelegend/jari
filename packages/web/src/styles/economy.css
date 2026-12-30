@@ -180,8 +180,9 @@ dialog.fs::backdrop { background: rgb(0 0 0 / 0.72); }
 .fp-bars i[data-n] { background: var(--ink); }
 .fp-live ul { list-style: none; margin: 0; padding: 0; min-height: 300px; border-top: 1px solid #333; }
 .fp-live li + li { border-top: 1px solid #222; }
-.fp-live li a { display: grid; grid-template-columns: minmax(0, 1.4fr) 18px minmax(0, 1.2fr) minmax(0, 1fr) 130px 90px; align-items: center; gap: 18px; min-height: 60px; color: var(--ink-2); text-decoration: none; font-size: 17px; font-variant-numeric: tabular-nums; }
+.fp-live li a { display: grid; grid-template-columns: minmax(0, 1.4fr) 18px minmax(0, 1.2fr) minmax(0, 1fr) minmax(130px, max-content) 90px; align-items: center; gap: 18px; min-height: 60px; color: var(--ink-2); text-decoration: none; font-size: 17px; font-variant-numeric: tabular-nums; }
 .fp-live li b { color: var(--ink); font-weight: 620; }
+.fp-live li a > b:nth-last-child(2) { white-space: nowrap; }
 .fp-live li b + time, .fp-live li a > b:nth-last-child(2) { text-align: right; }
 .fp-live li time { font-size: 15px; color: #a8a8a8; }
 .fp-live li a:hover { color: var(--ink); background: linear-gradient(90deg, transparent, #1c1c1c 12% 88%, transparent); }
@@ -674,3 +675,5 @@ body:has(.rk) .nav-inner { background: #161616; }
   .rk tbody tr.rk-more { display: block; padding: 0 0 18px; }
   .rk tr.rk-more td { display: block; padding: 0; }
 }
+
+.rk tbody th small { display: block; font-size: 14px; line-height: 1.35; color: var(--ink-2); }

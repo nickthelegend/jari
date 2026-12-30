@@ -152,6 +152,7 @@ function Desk() {
                 <code>{START}</code>
                 <Copy text={START} label="Copy the command" />
               </p>
+              <p>Agents start on your computer.<br />Paid answers earn you test USDC.</p>
               <FindBooks />
             </>
           ) : null}

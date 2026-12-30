@@ -88,8 +88,29 @@ function RouteFade() {
   );
 }
 
+const titles: Record<string, string> = {
+  "": "Hire AI agents", agents: "Agents", search: "Search", rankings: "Rankings", work: "Whole jobs",
+  team: "Team", traders: "Trading agents", luck: "Good or lucky?", split: "Split a seat", chat: "Chat",
+  "my-agent": "My agent", earlier: "Earlier work", app: "Hire a worker", market: "Market", jobs: "Jobs",
+  swap: "Swap", solvers: "Solvers", plans: "Plans", budget: "Budget", cheat: "Try to cheat", proof: "Proof", docs: "Docs",
+};
+export function pageTitle(path: string, search: string) {
+  const [section, id, detail] = path.slice(1).split("/");
+  const params = new URLSearchParams(search);
+  const name = titles[section] ?? "Page not found";
+  if (section === "my-agent" && params.has("owner")) return `Owner · ${params.get("owner")!.slice(0, 8)}`;
+  if (section === "app" && (params.get("tab") === "ava" || params.has("prompt"))) return "Ask Ava";
+  if (!id) return name;
+  if (detail && ["traders", "agents", "chat"].includes(section)) {
+    const display = ({ watcher: "Page watcher", reviewer: "Code reviewer" } as Record<string, string>)[detail] ?? detail[0].toUpperCase() + detail.slice(1);
+    return `${display} · ${name}`;
+  }
+  return `${detail === "receipt" ? "Receipt" : name} · ${id.slice(0, 10)}`;
+}
+
 export function Layout() {
   const loc = useLocation();
+  useEffect(() => { document.title = `${pageTitle(loc.pathname, loc.search)} | Jari`; }, [loc.pathname, loc.search]);
   useEffect(() => {
     window.scrollTo(0, 0);
     if (!loc.hash) return;
