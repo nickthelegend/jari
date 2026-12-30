@@ -77,6 +77,14 @@ export function jariRunTxs(file: string, d: any): JariTx[] {
     add("Visits", `${it}: a limit is set`, p.limit_tx);
     add("Visits", `${it}: paid for what it did, the rest goes back`, p.settle_tx);
   }
+  if (d.kind === "jari-foreman") {
+    add("Visits", "A goal for the Foreman: a limit is set", d.person.limit.transaction);
+    for (const h of d.tree?.hires ?? []) {
+      add("Visits", `The Foreman hires ${h.agent_name}: a limit is set`, h.limit_tx);
+      add("Visits", `The Foreman pays ${h.agent_name} for what it wrote, the rest goes back`, h.settle_tx);
+    }
+    add("Visits", "The Foreman is paid for its answer, the rest goes back", d.person.back.transaction);
+  }
   add("Visits", `Visit ${channel}: a limit is set`, m?.openTx ?? d.openTx);
   add("Visits", `Visit ${channel}: closed, the unused rest goes back`, m?.closed?.hash ?? d.closeTx);
   add("Rentals", `${seat}: paid`, d.seat?.subscribeTx);

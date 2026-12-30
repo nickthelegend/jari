@@ -12,6 +12,7 @@
  * Jobs with a stake: the words that were judged hash to what the contract holds, the three voters are the ones that drand's public
  * number gives, two of three decided, and every USDC went where the contract's rules send it.
  * One work for several agents: each part's channel says what was paid and what came back, together never over the limit.
+ * A goal for the Foreman: the person paid it, it paid each agent out of its own budget contract, and never more than its limit.
  * One call over x402: paid to the owner while it was sealed and not over, and what wasn't delivered came back after its end.
  */
 import { pathToFileURL } from "node:url";
@@ -125,6 +126,26 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
         );
       }
       check(paid === toUnits(w.paid_usdc) && most <= toUnits(w.limit_usdc), `${file}: ${w.parts.length} agents, ${usd(paid)} USDC in all, and never more than ${w.limit_usdc} set aside`);
+    }
+    if (d.kind === "jari-foreman") {
+      const { tree: t, person, answer } = d;
+      const root = await p.market.channel(BigInt(t.pay.channel));
+      check(
+        root.status === "Closed" && root.payer === person.budget && root.payee === t.owner && root.settled === toUnits(answer.paid_usdc) && root.refunded === root.deposit - root.settled && countWords(answer.text) === answer.words,
+        `${file}: the person's budget contract paid the Foreman's owner ${usd(root.settled)} USDC for ${answer.words} words, and got ${usd(root.refunded)} back`,
+      );
+      let paid = 0n;
+      let most = 0n;
+      for (const h of t.hires) {
+        const ch = await p.market.channel(BigInt(h.channel));
+        paid += ch.settled;
+        most += ch.deposit;
+        check(
+          ch.status === "Closed" && ch.payer === t.budget && t.budget !== person.budget && ch.payee === h.owner && ch.settled === toUnits(h.paid_usdc) && ch.refunded === toUnits(h.back_usdc) && ch.deposit === toUnits(h.limit_usdc) && ch.refunded === ch.deposit - ch.settled,
+          `${file} ${h.name}: the Foreman's budget contract paid ${h.agent_name}'s owner ${usd(ch.settled)} USDC and got ${usd(ch.refunded)} back`,
+        );
+      }
+      check(t.hires.length <= 5 && paid === toUnits(t.paid_usdc) && most <= toUnits(t.limit_usdc), `${file}: ${t.hires.length} hired, ${usd(paid)} USDC in all, and never more than ${t.limit_usdc} set aside`);
     }
     if (d.kind === "jari-gain") {
       const { calls } = await recallCalls(p.chain, d.record, copyOf(d.record.owner, d.agent.id));
