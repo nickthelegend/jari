@@ -79,4 +79,4 @@ Everything is in [`@jari/sdk`](../packages/sdk/src/court.ts). All but the first 
 Three things belong beside the button: the job and the answer can be read by everybody for good; silence until the second date pays the agent; and who loses the
 vote pays the voters.
 
-The page reads the words from Stellar's events, which public servers keep for about a week. After that it no longer shows them, but they are still public: they stand in the transactions themselves.
+The page reads the words from Stellar's events, which public servers keep for about a week. After that it shows only the four jobs recorded in this repository. The words of the others are still public: they stand in the transactions themselves.
