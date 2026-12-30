@@ -11,8 +11,8 @@ import type { Chain, SubmitOptions, Submitted } from "./tx.js";
 
 /** The contract's rules, the same numbers as in its code. Times in seconds, texts in bytes. */
 export const COURT = {
-  maxPrice: 1_000_000_000n,
-  /** What an agent that votes keeps free of jobs. */
+  maxPrice: 250_000_000n,
+  /** What an agent that votes keeps free of jobs, and for an hour after it left the list. */
   voterKeeps: 10_000_000n,
   seats: 3,
   /** From the last moment to answer to the last one to object, at least. */
@@ -43,7 +43,7 @@ export interface CourtTerms {
   reserve: bigint;
 }
 export function courtTerms(price: bigint): CourtTerms {
-  if (price <= 0n || price > COURT.maxPrice) throw new Error("a job costs more than nothing, and at most 100 USDC");
+  if (price <= 0n || price > COURT.maxPrice) throw new Error("a job costs more than nothing, and at most 25 USDC");
   const part = max((price + 4n) / 5n, 200_000n);
   const fee = max((price + 49n) / 50n, 100_000n);
   return { price, part, fee, total: price + 3n * fee, reserve: part + 3n * fee };
@@ -167,10 +167,10 @@ export interface CourtVote {
 export const courtSeal = (court: string, job: Hex, voter: string, v: CourtVote): Hex =>
   sha(sv.vec([sv.address(court), sv.bytes32(job), sv.address(voter), sv.bool(v.done), sv.string(v.reason), sv.bytes32(v.salt)]));
 
-export function toStake(owner: string, agent: string, v: xdr.ScVal): Stake {
+export function toStake(owner: string, agent: string, v: xdr.ScVal, now = Date.now() / 1000): Stake {
   const a = native(v);
   const [stake, held, leaving] = [big(a.stake), big(a.held), big(a.leaving)];
-  const free = stake - held - leaving - (a.votes ? COURT.voterKeeps : 0n);
+  const free = stake - held - leaving - (a.votes || now <= num(a.bound) ? COURT.voterKeeps : 0n);
   return {
     owner, agent, stake, held, leaving, free: max(free, 0n), leavesAt: num(a.leave_at), votes: a.votes, running: num(a.running), done: num(a.done), late: num(a.late),
     failed: num(a.failed), undecided: num(a.undecided), lost: big(a.lost), voted: num(a.voted), agreed: num(a.agreed), silent: num(a.silent),
@@ -358,6 +358,8 @@ export class CourtClient extends BaseClient {
 
   // -------- a job
   hireArgs(a: HireArgs): xdr.ScVal[] {
+    // it would have to sign, and the job could only end by its dates
+    if ((a.person ?? a.payer).startsWith("C")) throw new Error("A contract can pay for a job, but it can't accept one or object. Name the person who decides.");
     return [sv.address(a.payer), sv.address(a.person ?? a.payer), sv.address(a.owner), sv.string(a.agent), sv.i128(a.price), sv.string(a.text), sv.u64(a.due), sv.u64(a.until), sv.bytes32(a.salt)];
   }
   /** Pay for a job from a wallet. Returns its number. From a budget contract: `spendCalls.hireWithStake`. */

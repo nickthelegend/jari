@@ -17,8 +17,8 @@ use soroban_sdk::{
     Env, IntoVal, Map, String, Symbol, Val, Vec,
 };
 
-/// 100 USDC: more than that isn't safe with a jury that has a few USDC to lose.
-pub const MAX_PRICE: i128 = 1_000_000_000;
+/// 25 USDC. Two fees of it are what a voting agent keeps free, and more isn't safe with a jury that has so little to lose.
+pub const MAX_PRICE: i128 = 250_000_000;
 /// What a voting agent keeps free of jobs, 1 USDC.
 pub const VOTER: i128 = 10_000_000;
 /// The least part of a stake that a failed job costs, and the least fee of one voter: 0.02 and 0.01 USDC.
@@ -54,7 +54,7 @@ const FOR_EVER: u64 = u64::MAX;
 pub enum Error {
     /// No agent with a stake under this name, no job with this number, or nothing that waits for this address.
     NotFound = 1,
-    /// Not above zero, or a price over 100 USDC.
+    /// Not above zero, or a price over 25 USDC.
     BadAmount = 2,
     /// The job is empty or too long, the agent's name is, or the dates don't fit.
     BadJob = 3,
@@ -82,7 +82,7 @@ pub enum Error {
     Voted = 14,
     /// This isn't what the voter sealed, or the reason is too long.
     BadSeal = 15,
-    /// It is among the voters already, or left within the last hour.
+    /// An agent of this owner is among the voters already, or left within the last hour.
     OnList = 16,
     /// A hundred agents vote.
     ListFull = 17,
@@ -100,6 +100,8 @@ pub struct Agent {
     pub leave_at: u64,
     /// Is it among the voters?
     pub votes: bool,
+    /// The last second in which it can be drawn after it left the list. Until then it keeps the same money free as before.
+    pub bound: u64,
     /// Jobs it has taken that aren't over.
     pub running: u32,
     /// Jobs it was paid for, without an answer in time, voted "not done", and without a majority.
@@ -294,6 +296,20 @@ pub struct Ended {
     pub to_owner: i128,
     pub to_voters: i128,
 }
+/// An address couldn't take this much of it now. It waits for `collect`.
+#[contractevent(topics = ["court", "owed"], data_format = "vec")]
+pub struct Waits {
+    #[topic]
+    pub who: Address,
+    pub amount: i128,
+}
+/// And here it was sent.
+#[contractevent(topics = ["court", "collect"], data_format = "vec")]
+pub struct Collected {
+    #[topic]
+    pub who: Address,
+    pub amount: i128,
+}
 
 fn now(env: &Env) -> u64 {
     env.ledger().timestamp()
@@ -343,6 +359,7 @@ fn pay(env: &Env, to: &Address, amount: i128) {
         let k = Key::Owed(to.clone());
         let before: i128 = env.storage().persistent().get(&k).unwrap_or(0);
         env.storage().persistent().set(&k, &(before + amount));
+        Waits { who: to.clone(), amount }.publish(env);
     }
 }
 
@@ -351,17 +368,9 @@ fn pay(env: &Env, to: &Address, amount: i128) {
 fn can_vote<'a>(voters: &'a Vec<Voter>, j: &'a Job, asked: u64) -> impl Iterator<Item = Voter> + 'a {
     voters.iter().filter(move |v| v.from < j.made && v.until >= asked && v.owner != j.payer && v.owner != j.person && v.owner != j.owner)
 }
-/// Is there one for each seat, with an owner of their own?
+/// Is there one for each seat? An owner is on the list once, so three lines are three owners.
 fn enough(env: &Env, j: &Job, asked: u64) -> bool {
-    let voters = list(env);
-    let mut owners = Map::new(env);
-    for v in can_vote(&voters, j, asked) {
-        owners.set(v.owner, ());
-        if owners.len() == SEATS {
-            return true;
-        }
-    }
-    false
+    can_vote(&list(env), j, asked).count() >= SEATS as usize
 }
 /// Takes an agent off the list, from now on: the draws that wait may still find it.
 fn strike(env: &Env, owner: &Address, agent: &String, a: &mut Agent) {
@@ -372,13 +381,17 @@ fn strike(env: &Env, owner: &Address, agent: &String, a: &mut Agent) {
         voters.set(i as u32, v);
         save(env, &Key::Voters, &voters);
     }
-    a.votes = false;
+    if a.votes {
+        a.votes = false;
+        // a claim of this very second still finds it, and is drawn within an hour. The money for its silence has to be there then
+        a.bound = now(env) + STEP;
+    }
 }
 
 impl Agent {
     /// What a new job can use.
-    fn free(&self) -> i128 {
-        self.stake - self.held - self.leaving - if self.votes { VOTER } else { 0 }
+    fn free(&self, env: &Env) -> i128 {
+        self.stake - self.held - self.leaving - if self.votes || now(env) <= self.bound { VOTER } else { 0 }
     }
 }
 impl Job {
@@ -506,7 +519,8 @@ impl Court {
         Ok(())
     }
 
-    /// Anyone, a day later: the owner gets what they asked for, less what a silent vote cost in between.
+    /// Anyone, a day later: the owner gets what they asked for. What a job or a vote needs at that moment stays asked for, and can be taken
+    /// once it is free.
     pub fn withdraw(env: Env, owner: Address, agent: String) -> Result<i128, Error> {
         let mut a = load(&env, &owner, &agent)?;
         if a.leaving == 0 {
@@ -517,15 +531,19 @@ impl Court {
         }
         let amount = a.leaving.min(a.stake - a.held);
         a.stake -= amount;
-        a.leaving = 0;
-        a.leave_at = 0;
+        // silence may have cost some of the rest already
+        a.leaving = (a.leaving - amount).min(a.held);
+        if a.leaving == 0 {
+            a.leave_at = 0;
+        }
         store(&env, &owner, &agent, &a);
         tell(&env, owner.clone(), agent, symbol_short!("take"), amount, &a);
         token(&env).transfer(&env.current_contract_address(), &owner, &amount);
         Ok(amount)
     }
 
-    /// The agent votes from now on, about jobs that are paid later than this.
+    /// The agent votes from now on, about jobs that are paid later than this. An owner has one voting agent: the draw goes by the lines of the
+    /// list, so a second line would be a second lot.
     pub fn enlist(env: Env, owner: Address, agent: String) -> Result<(), Error> {
         owner.require_auth();
         let mut a = load(&env, &owner, &agent)?;
@@ -535,7 +553,7 @@ impl Court {
             if v.until != FOR_EVER && v.until + STEP < now(&env) {
                 continue;
             }
-            if v.owner == owner && v.agent == agent {
+            if v.owner == owner {
                 return Err(Error::OnList);
             }
             voters.push_back(v);
@@ -590,7 +608,7 @@ impl Court {
             payer, person, owner, agent, price, fee, part, text: env.crypto().sha256(&text.to_bytes()).to_bytes(), answer: None, made, due, until,
             step: Step::Open, asked: 0, round: 0, ballots: Vec::new(&env), seal_by: 0, open_by: 0, end: End::NotYet,
         };
-        if load(&env, &j.owner, &j.agent)?.free() < j.reserve() {
+        if load(&env, &j.owner, &j.agent)?.free(&env) < j.reserve() {
             return Err(Error::NotFree);
         }
         if !enough(&env, &j, made) {
@@ -618,7 +636,7 @@ impl Court {
             return Err(Error::TooLate);
         }
         let mut a = load(&env, &j.owner, &j.agent)?;
-        if a.free() < j.reserve() {
+        if a.free(&env) < j.reserve() {
             return Err(Error::NotFree);
         }
         a.held += j.reserve();
@@ -694,13 +712,7 @@ impl Court {
         }
         j.seal_by = now(&env) + STEP;
         j.open_by = j.seal_by + STEP;
-        for v in lots.values().iter() {
-            if j.ballots.len() == SEATS {
-                break;
-            }
-            if j.ballots.iter().any(|b| b.owner == v.owner) {
-                continue;
-            }
+        for v in lots.values().iter().take(SEATS as usize) {
             let mut a = load(&env, &v.owner, &v.agent)?;
             // as far as it has that much: a voter in many cases at once stays a voter, or somebody could wear the others out
             let put = (2 * j.fee).min(a.stake - a.held);
@@ -790,6 +802,7 @@ impl Court {
         let amount: i128 = env.storage().persistent().get(&k).ok_or(Error::NotFound)?;
         env.storage().persistent().remove(&k);
         token(&env).transfer(&env.current_contract_address(), &who, &amount);
+        Collected { who, amount }.publish(&env);
         Ok(amount)
     }
 }

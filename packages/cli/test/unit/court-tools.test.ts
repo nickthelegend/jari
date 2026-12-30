@@ -85,7 +85,7 @@ describe("hire_with_stake", () => {
     await no({ job: " " }, /job is missing/);
     await no({ job: "x".repeat(4_001) }, /4000 bytes/);
     await no({ usdc: "0" }, /more than nothing/);
-    await no({ usdc: "101" }, /at most 100/);
+    await no({ usdc: "26" }, /at most 25/);
     await no({ usdc: "1 USDC" }, /amount of USDC/);
     await no({ usdc: "0.4" }, /from 0.5 USDC/);
     await no({ answer_within_minutes: 1 }, /from 3 to/);

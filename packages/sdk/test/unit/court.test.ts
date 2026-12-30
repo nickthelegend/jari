@@ -14,10 +14,10 @@ const job = (over: Partial<CourtJob> = {}): CourtJob => ({
 describe("what a staked job costs", () => {
   it("a fifth and a fiftieth, rounded up, and never under two cents and one", () => {
     // the same pairs as in the contract's own test
-    for (const [price, part, fee] of [[1n, 200_000n, 100_000n], [1_000_000n, 200_000n, 100_000n], [1_000_001n, 200_001n, 100_000n], [5_000_001n, 1_000_001n, 100_001n], [COURT.maxPrice, 200_000_000n, 20_000_000n]])
+    for (const [price, part, fee] of [[1n, 200_000n, 100_000n], [1_000_000n, 200_000n, 100_000n], [1_000_001n, 200_001n, 100_000n], [5_000_001n, 1_000_001n, 100_001n], [COURT.maxPrice, 50_000_000n, 5_000_000n]])
       expect(courtTerms(price)).toEqual({ price, part, fee, total: price + 3n * fee, reserve: part + 3n * fee });
   });
-  it("nothing for nothing, and nothing above 100 USDC", () => {
+  it("nothing for nothing, and nothing above 25 USDC", () => {
     for (const price of [0n, -1n, COURT.maxPrice + 1n]) expect(() => courtTerms(price)).toThrow();
   });
 });
@@ -112,6 +112,13 @@ describe("whose turn it is", () => {
 });
 
 describe("a budget pays", () => {
+  it("a contract can pay, but nobody could sign for one that decides", () => {
+    const court = new CourtClient(new Chain(TESTNET), v.court);
+    const args = { payer: v.court, owner: v.voter, agent: "a", price: 10_000_000n, text: "Hi", due: T0, until: T0 + 600, salt: v.salt };
+    expect(() => court.hireArgs(args)).toThrow(/can't accept one or object/);
+    expect(() => court.hireArgs({ ...args, person: v.court })).toThrow(/Name the person/);
+    expect(court.hireArgs({ ...args, person: v.payer })).toHaveLength(9);
+  });
   it("for the job and the fees, and the key that spends decides about it", () => {
     const v = Object.fromEntries(testdata("vectors.txt").split("\n").map((l) => l.split(" ")));
     const court = new CourtClient(new Chain({ ...TESTNET, readAccount: v.payer }), v.court);

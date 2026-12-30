@@ -395,7 +395,7 @@ fn a_voter_that_lost_too_much_votes_no_more() {
 
 #[test]
 fn a_voter_in_many_cases_loses_what_it_has_and_no_more() {
-    // everybody's 100 USDC jobs, all at once: two fees are 4 USDC, and each voter has 2
+    // three jobs of 25 USDC, all at once: two fees are 1 USDC, and each voter has 2
     let w = start();
     w.back(&w.owner, "reviewer", 200 * U);
     for a in &w.v[..3] {
@@ -412,7 +412,7 @@ fn a_voter_in_many_cases_loses_what_it_has_and_no_more() {
     w.at(w.now() + 30);
     ids.iter().for_each(|id| w.draw(id, 0));
     let puts: StdVec<_> = ids.iter().map(|id| w.job(id).ballots.get(0).unwrap().put).collect();
-    assert_eq!(puts, [2 * U, 0, 0]);
+    assert_eq!(puts, [U, U, 0]);
     // nobody says a word anywhere
     w.at(w.now() + 2 * STEP + 1);
     for id in &ids {
@@ -432,21 +432,19 @@ fn who_votes_for_nothing_is_paid_as_far_as_the_silent_ones_reach() {
         w.join(a, "voter");
     }
     w.at(drand_at(0).0 - 1_000);
-    let (a, b) = (w.try_hire(0, MAX_PRICE).unwrap(), w.try_hire(1, MAX_PRICE).unwrap());
-    for id in [&a, &b] {
+    let [a, b, c] = [0, 1, 2].map(|i| w.try_hire(i, MAX_PRICE).unwrap());
+    for id in [&a, &b, &c] {
         w.c.take(id);
         w.deliver(id);
     }
     w.at(drand_at(0).0);
-    w.c.claw_back(&a);
-    w.c.claw_back(&b);
+    [&a, &b, &c].map(|id| w.c.claw_back(id));
     w.at(w.now() + 30);
-    w.draw(&a, 0);
-    w.draw(&b, 0);
-    // in the second case nobody has anything left to lose, so there is nothing to pay the one who votes
-    let before = w.agent(&w.voters(&b)[0], "voter").stake;
-    let voter = w.voters(&b)[0].clone();
-    assert_eq!(w.vote(&b, [YES, None, None]), End::Undecided);
+    [&a, &b, &c].map(|id| w.draw(id, 0));
+    // in the third case nobody has anything left to lose, so there is nothing to pay the one who votes
+    let before = w.agent(&w.voters(&c)[0], "voter").stake;
+    let voter = w.voters(&c)[0].clone();
+    assert_eq!(w.vote(&c, [YES, None, None]), End::Undecided);
     assert_eq!(w.agent(&voter, "voter").stake, before);
 }
 
@@ -690,19 +688,14 @@ fn who_joined_after_the_payment_is_never_drawn() {
 #[test]
 fn no_side_votes_about_itself() {
     let w = world();
-    // both sides are among the voters, with many agents, and so is one stranger with ten
-    for i in 0..10 {
-        let name = std::format!("mine-{i}");
-        w.join(&w.owner, &name);
-        w.join(&w.p[0], &name);
-        w.join(&w.v[0], &name);
-    }
+    // both sides are among the voters
+    w.join(&w.owner, "mine");
+    w.join(&w.p[0], "mine");
     let mut seen = StdVec::new();
     for i in 0..12 {
         let id = w.voting(i);
         let who = w.voters(&id);
         assert!(!who.contains(&w.owner) && !who.contains(&w.p[0]), "a side was drawn");
-        assert!(who[0] != who[1] && who[1] != who[2] && who[0] != who[2], "one owner has two seats");
         seen.extend(who);
         w.vote(&id, [YES, NO, YES]);
     }
@@ -711,13 +704,35 @@ fn no_side_votes_about_itself() {
 }
 
 #[test]
+fn an_owner_has_one_lot_however_many_agents() {
+    let w = world();
+    let v = &w.v[0];
+    // the draw goes by the lines of the list, so forty agents of one owner must not be forty lines
+    for i in 0..40 {
+        let name = std::format!("mine-{i}");
+        w.back(v, &name, 2 * U);
+        assert_eq!(w.c.try_enlist(v, &w.s(&name)), Err(Ok(Error::OnList)));
+    }
+    // another one can take the place, once no draw can find the first one any more
+    w.c.retire(v, &w.s("voter"));
+    w.at(w.now() + STEP);
+    assert_eq!(w.c.try_enlist(v, &w.s("mine-0")), Err(Ok(Error::OnList)));
+    w.at(w.now() + 1);
+    w.c.enlist(v, &w.s("mine-0"));
+    assert_eq!(w.c.try_enlist(v, &w.s("voter")), Err(Ok(Error::OnList)));
+    let lines = w.env.as_contract(&w.c.address, || list(&w.env));
+    assert_eq!(lines.iter().filter(|l| l.owner == *v).count(), 1);
+}
+
+#[test]
 fn too_few_who_could_vote() {
     let w = start();
     assert_eq!(w.try_hire(0, PRICE), Err(Error::TooFew));
     w.join(&w.v[0], "voter");
     w.join(&w.v[1], "voter");
-    // more agents of the same two owners, or of the sides, don't help
-    w.join(&w.v[1], "another");
+    // a second agent of the same owner can't join, and those of the sides don't help
+    w.back(&w.v[1], "another", 2 * U);
+    assert_eq!(w.c.try_enlist(&w.v[1], &w.s("another")), Err(Ok(Error::OnList)));
     w.join(&w.owner, "judge");
     w.join(&w.p[0], "judge");
     w.at(w.now() + 1);
@@ -857,6 +872,59 @@ fn a_voter_on_its_way_out_still_pays_for_silence() {
 }
 
 #[test]
+fn a_voter_that_left_keeps_the_money_for_its_silence() {
+    let w = start();
+    for a in &w.v[..3] {
+        w.join(a, "voter");
+    }
+    let id = w.answered(0);
+    w.c.claw_back(&id);
+    let (v, t) = (w.v[0].clone(), w.now());
+    // it knows of the case, leaves the list, and has a friend order something that would tie up all it has
+    w.c.retire(&v, &w.s("voter"));
+    let friend = |n: u32| w.c.try_hire(&w.p[2], &w.p[2], &v, &w.s("voter"), &(5 * U), &w.s("Hi"), &(t + 5_000), &(t + 6_000), &w.salt(500 + n));
+    assert_eq!(friend(0), Err(Ok(Error::NotFree)));
+    w.at(t + 30);
+    w.draw(&id, 0);
+    assert_eq!(w.agent(&v, "voter").held, 2 * FEE);
+    w.at(t + STEP);
+    assert_eq!(friend(0), Err(Ok(Error::NotFree)));
+    // no draw can find it any more. (The other two stay on the list, and somebody new makes three)
+    w.join(&w.v[3], "voter");
+    w.at(t + STEP + 1);
+    assert!(friend(1).is_ok());
+}
+
+#[test]
+fn a_vote_only_delays_what_the_owner_asked_for() {
+    let w = start();
+    w.back(&w.owner, "reviewer", 200 * U);
+    for a in &w.v[..3] {
+        w.join(a, "voter");
+    }
+    let (v, name) = (w.v[0].clone(), w.s("voter"));
+    w.at(drand_at(0).0 - DAY - 1_000);
+    w.c.leave(&v, &name, &U);
+    w.at(drand_at(0).0 - 1_000);
+    let ids = [0, 1].map(|i| w.try_hire(i, MAX_PRICE).unwrap());
+    for id in &ids {
+        w.c.take(id);
+        w.deliver(id);
+    }
+    w.at(drand_at(0).0);
+    ids.each_ref().map(|id| w.c.claw_back(id));
+    w.at(w.now() + 30);
+    ids.each_ref().map(|id| w.draw(id, 0));
+    // its day is over, and both cases need all it has. A stranger who presses now takes nothing away from it
+    assert_eq!((w.agent(&v, "voter").held, w.c.withdraw(&v, &name)), (2 * U, 0));
+    assert_eq!((w.agent(&v, "voter").leaving, w.has(&v)), (U, 0));
+    ids.each_ref().map(|id| w.vote(id, [YES, YES, YES]));
+    assert_eq!(w.c.withdraw(&v, &name), U);
+    assert_eq!((w.agent(&v, "voter").leaving, w.agent(&v, "voter").leave_at, w.has(&v)), (0, 0, U));
+    w.sound();
+}
+
+#[test]
 fn stakes_and_names() {
     let w = start();
     let a = &w.p[0];
@@ -928,7 +996,7 @@ fn small_and_large_amounts() {
         assert_eq!(w.try_hire(0, bad), Err(Error::BadAmount));
     }
     // the smallest one, and rounding: always up, always in the terms that both saw before
-    for (price, part, fee) in [(1, MIN_PART, MIN_FEE), (1_000_000, 200_000, 100_000), (1_000_001, 200_001, 100_000), (5_000_001, 1_000_001, 100_001), (MAX_PRICE, 20 * U, 2 * U)] {
+    for (price, part, fee) in [(1, MIN_PART, MIN_FEE), (1_000_000, 200_000, 100_000), (1_000_001, 200_001, 100_000), (5_000_001, 1_000_001, 100_001), (MAX_PRICE, 5 * U, U / 2)] {
         assert_eq!(terms(price), (part, fee));
     }
     let id = w.try_hire(0, 1).unwrap();
@@ -945,7 +1013,7 @@ fn small_and_large_amounts() {
     w.at(w.now() + 901);
     assert_eq!(w.c.end(&id), End::Late);
     w.sound();
-    assert_eq!(w.has(&w.p[0]), 1_020 * U - 1);
+    assert_eq!(w.has(&w.p[0]), 1_005 * U - 1);
 }
 
 #[test]
@@ -1122,8 +1190,11 @@ fn a_closed_account_holds_up_nobody() {
     w.deliver(&id);
     w.close(&w.owner, true);
     w.c.accept(&id);
+    let said = told(&w);
     w.sound();
     assert_eq!((w.has(&w.p[0]), w.owed(&w.owner), w.me().held), (1_000 * U - PRICE, PRICE, 0));
+    // the end says what each side is due, and this says that it didn't arrive
+    assert_eq!(said.iter().map(|e| e.0.as_str()).collect::<StdVec<_>>(), ["end", "owed"]);
     assert!(w.c.try_collect(&w.owner).is_err());
     // the person wins, and can't be paid: the agent's stake and the voters are done with it
     let id = w.voting(0);
@@ -1144,7 +1215,9 @@ fn a_closed_account_holds_up_nobody() {
     w.close(&w.p[0], false);
     w.close(&w.owner, false);
     let had = w.has(&w.p[0]);
-    assert_eq!((w.c.collect(&w.p[0]), w.c.collect(&w.owner)), (all, PRICE));
+    assert_eq!(w.c.collect(&w.p[0]), all);
+    assert_eq!(told(&w)[0].0, "collect");
+    assert_eq!(w.c.collect(&w.owner), PRICE);
     assert_eq!((w.since(&w.p[0], had), w.has(&w.owner)), (all, PRICE));
     assert_eq!(w.c.try_collect(&w.p[0]), Err(Ok(Error::NotFound)));
     w.sound();

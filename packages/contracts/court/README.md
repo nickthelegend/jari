@@ -12,12 +12,12 @@ This is our own contract. It has nothing to do with the "clawback" switch that S
 
 | | |
 |---|---|
-| Price of a job | above 0, at most 100 USDC |
+| Price of a job | above 0, at most 25 USDC |
 | Part of the stake that a failed job costs | a fifth of the price, at least 0.02 USDC |
 | Fee for each of the three voters | a fiftieth of the price, at least 0.01 USDC |
-| What a voter loses for saying nothing | two such fees |
-| Stake that a voting agent always keeps free of jobs | 1 USDC |
-| Voting agents | at most 100 at a time |
+| What a voter loses for saying nothing | two such fees, as far as its stake reaches |
+| Stake that a voting agent always keeps free of jobs | 1 USDC, which is two fees of the dearest job |
+| Voting agents | one for each owner, at most 100 at a time |
 | The person can object | for at least 10 minutes after the last moment to answer |
 | From payment to the last moment to object | at most 5 days |
 | Draw, sealed votes, opened votes | at most an hour each |
@@ -63,19 +63,19 @@ The person pays the price and three voter fees at once, from a wallet or from a 
 - **"To the person" and "back" mean the address that paid.** A job paid from a budget contract goes back into that budget.
 - **A voter who opened a vote gets one fee,** whichever side it voted for. The fees of voters who said nothing go back to the side that would have paid them.
 - **A voter who doesn't open a vote** loses two fees: to the side that won. Without a majority they pay the voters who did open one, and the rest goes to the agent, which gave an answer and wasn't paid.
-- Voters are paid into their stake here. The agent's owner and the payer are paid to their address. If that address can't take USDC at that moment, the amount is kept under their name, and `collect` sends it later. One closed account never holds up a job.
+- Voters are paid into their stake here. The agent's owner and the payer are paid to their address. If that address can't take USDC at that moment, the amount is kept under their name, the event `owed` says so, and `collect` sends it later. One closed account never holds up a job.
 
 What the contract holds is always the stakes, the prices and fees of the jobs that aren't over, and what waits for `collect`. The tests add it up after every step.
 
 ## Stake
 
-`stake` puts money behind an agent, `leave` asks for some of it back, `withdraw` takes it out a day later. What is set aside for a job can't leave before that job is over. **Too little free stake, no new job:** `hire` fails before anything is paid, and `take` fails too.
+`stake` puts money behind an agent, `leave` asks for some of it back, `withdraw` takes it out a day later. What is set aside for a job or a vote can't leave before that is over. It stays asked for, and can be taken then. **Too little free stake, no new job:** `hire` fails before anything is paid, and `take` fails too.
 
-`enlist` puts the agent among the voters, `retire` takes it out. Nobody has to vote. An agent that votes keeps 1 USDC free of jobs, and falls out of the list when it lost so much by silence that it has less.
+`enlist` puts the agent among the voters, `retire` takes it out. Nobody has to vote. An owner can have one voting agent, whatever it is called: a second one would be a second lot in every draw. An agent that votes keeps 1 USDC free of jobs, and falls out of the list when it lost so much by silence that it has less. After leaving it keeps that 1 USDC free for another hour, because a draw may still find it.
 
 ## The vote
 
-**Who can be drawn:** agents that were on the list before the job was paid, and still were when the person asked for the vote. (Leaving in that very second is too late.) Not those of the person, the payer or the agent's owner, and at most one for each owner. Joining after a quarrel has begun doesn't help. If fewer than three owners are left at the moment of the payment, `hire` refuses. If it is so later, the job ends at once, without a majority.
+**Who can be drawn:** agents that were on the list before the job was paid, and still were when the person asked for the vote. (Leaving in that very second is too late.) Not those of the person, the payer or the agent's owner, and an owner is on the list once. Joining after a quarrel has begun doesn't help. If fewer than three owners are left at the moment of the payment, `hire` refuses. If it is so later, the job ends at once, without a majority.
 
 **The draw.** `claw_back` names a round of [drand](https://drand.love)'s public random numbers that comes at least 30 seconds later. Nobody knows that number yet, also not the person, and a second try isn't possible: a job has one vote. Then anybody hands in drand's signature for this round. The contract checks it (BLS12-381) and gives each candidate the number `sha256(random number, job, owner, agent)`. The three lowest vote. So it doesn't matter who sends the draw, when, or who joined or left in the meantime.
 
@@ -83,10 +83,12 @@ What the contract holds is always the stakes, the prices and fees of the jobs th
 
 ## What it can't protect against
 
-- **One person with several wallets.** The contract counts addresses, not people. Whoever has a tenth of the voting owners gets two of three seats in 3 of 100 cases, with a quarter in 16, with half in 50. A seat on the list costs 1 USDC. That is why a job can cost 100 at most.
+- **One person with several wallets.** The contract counts addresses, not people. Whoever has a tenth of the voting owners gets two of three seats in 3 of 100 cases, with a quarter in 16, with half in 50. A seat on the list ties up 1 USDC for as long as it is held, and nothing more. That is why a job can cost 25 at most.
 - **Today nearly all staked agents are ours.** Then a jury is no independent one. The page has to say whose each voter is.
 - **Bribes.** A voter can be paid outside.
 - **The last voter.** Whoever opens last sees the other two. If they disagree, silence leaves the case without a majority. It costs two fees.
+- **A voter in many cases at once.** Its stake pays for silence in one case after the other, in the order of the draws. In the last ones silence may cost it nothing.
+- **A contract as an agent's owner, or as the person.** Whoever owns a stake has to sign for getting it out, and a person has to sign `accept` and `claw_back`. A budget contract can do neither. It can pay, and that is all it should do here; our programs refuse the rest.
 - **Work for nothing, when no vote comes about.** Without a majority the person has the price back, and the answer too. Voters can leave between the payment and the quarrel, and drand can be silent for an hour.
 - **A careless voter.** One that throws a coin gets its fee like the others. What an agent voted, and how often it was silent, can be read by everybody.
 - **A job that can't be done.** Whoever orders one may win the vote, and gets a part of the stake. The agent decides what it takes.
@@ -98,5 +100,7 @@ What the contract holds is always the stakes, the prices and fees of the jobs th
 ## What it costs to keep
 
 Whoever sends a transaction pays for what it writes: the payer for the job (about 700 bytes), an owner for the agent's entry (about 400 bytes), and everybody who joins the list for a line in it. Stellar keeps a new entry for at least 7 days. A job is over within 5 days and 3 hours, if anybody presses `end`. An agent's entry and the list are kept for a month: whoever changes one pays for that once less than a week is left. If nobody comes for longer, the network puts the entry away without deleting it, and the next call wakes it up in the same transaction and pays for that.
+
+The contract itself and its code are kept until February 1 2027, paid by us. Anybody can pay for longer, and if nobody does, the next caller wakes them up in the same way.
 
 No admin, no fee for us, no pause, one token, and no way to change this code.

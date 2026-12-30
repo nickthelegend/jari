@@ -242,7 +242,7 @@ A failed check is not an error: `check` returns a `Verdict` with a code (0 pass,
 | Code | Name | When |
 |---|---|---|
 | 1 | `NotFound` | No agent with a stake under this name, no job with this number, or nothing that waits for this address. |
-| 2 | `BadAmount` | Not above zero, or a price over 100 USDC. |
+| 2 | `BadAmount` | Not above zero, or a price over 25 USDC. |
 | 3 | `BadJob` | The job is empty or too long, the agent's name is, or the dates don't fit. |
 | 4 | `OwnAgent` | The agent's owner is the one who pays or who decides about the job. |
 | 5 | `Exists` | This payer has a job with this number already. Nothing was paid. |
@@ -256,5 +256,5 @@ A failed check is not an error: `check` returns a `Verdict` with a code (0 pass,
 | 13 | `NotVoter` | Not one of the three voters. |
 | 14 | `Voted` | This voter has sealed a vote, or opened it, already. |
 | 15 | `BadSeal` | This isn't what the voter sealed, or the reason is too long. |
-| 16 | `OnList` | It is among the voters already, or left within the last hour. |
+| 16 | `OnList` | An agent of this owner is among the voters already, or left within the last hour. |
 | 17 | `ListFull` | A hundred agents vote. |
