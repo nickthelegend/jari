@@ -9,6 +9,7 @@
  * A trading agent rented: what the renter saw gives the hash that was sealed before, and the order of times is right.
  * A call nobody opened: a stranger posted it once the time was over, and the contract took its whole size.
  * A stake: the same, and each renter got the hour back out of the owner's money.
+ * One work for several agents: each part's channel says what was paid and what came back, together never over the limit.
  * One call over x402: paid to the owner while it was sealed and not over, and what wasn't delivered came back after its end.
  */
 import { pathToFileURL } from "node:url";
@@ -107,6 +108,21 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
         check((await went(s.tx, s.who, record.owner)) && sealed <= at && at < Date.parse(m.endsAt), `${file} call ${m.index}: ${s.who.slice(0, 4)}… paid the owner ${usd(d.price)} USDC while the call was sealed and not over`);
         if (s.backTx) check((await went(s.backTx, record.owner, s.who)) && Date.parse(back?.created_at ?? "") >= Date.parse(m.endsAt), `${file} call ${m.index}: ${s.who.slice(0, 4)}… never got it and had the same back after its end`);
       }
+    }
+    if (d.kind === "jari-work") {
+      const { work: w, budget } = d;
+      let paid = 0n;
+      let most = 0n;
+      for (const x of w.parts) {
+        const ch = await p.market.channel(BigInt(x.channel));
+        paid += ch.settled;
+        most += ch.deposit;
+        check(
+          ch.status === "Closed" && ch.payer === budget.budget && ch.payee === x.owner && ch.settled === toUnits(x.paid_usdc) && ch.refunded === toUnits(x.back_usdc) && ch.deposit === toUnits(x.limit_usdc) && ch.refunded === ch.deposit - ch.settled,
+          `${file} ${x.name}: the budget contract paid ${x.agent_name}'s owner ${usd(ch.settled)} USDC and got ${usd(ch.refunded)} back`,
+        );
+      }
+      check(paid === toUnits(w.paid_usdc) && most <= toUnits(w.limit_usdc), `${file}: ${w.parts.length} agents, ${usd(paid)} USDC in all, and never more than ${w.limit_usdc} set aside`);
     }
     if (d.kind === "jari-gain") {
       const { calls } = await recallCalls(p.chain, d.record, copyOf(d.record.owner, d.agent.id));

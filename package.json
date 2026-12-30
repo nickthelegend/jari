@@ -48,6 +48,7 @@
     "record:stake": "tsx scripts/record-stake.ts",
     "record:split": "tsx scripts/record-split.ts",
     "record:one-call": "tsx scripts/record-one-call.ts",
+    "record:work": "pnpm run build:node >/dev/null && tsx packages/mcp/record-work.ts",
     "record:visit": "tsx scripts/record-visit.ts",
     "record:command": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-command.ts",
     "record:alone": "pnpm run build:node >/dev/null && tsx --env-file-if-exists=.env scripts/record-alone.ts",

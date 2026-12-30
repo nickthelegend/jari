@@ -7,7 +7,7 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **208/208**: gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **199/199** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **201/201** |
 | `@jari/runner` unit: a program is stopped at each of its limits, and its output can't move a cursor | `pnpm --filter @jari/runner test` | nothing | **7/7** |
 | `@jari/runner`, what a stranger's program must not be able to do: 28 hostile programs against the sandbox | `pnpm test:walls` | Linux with bubblewrap, so on GitHub's machines in [CI](.github/workflows/ci.yml) | every wall stands |
 | The same programs through the Runner's own container, and what that container itself can reach | `bash deploy/check.sh runner` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | every wall stands |
@@ -43,6 +43,10 @@ file says how and at which ledger).
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
 | `@jari/mcp` unit: the one file is the same bytes every time it is built, says what is wrong, and works as a server; and SKILL.md names its number and only tools there are | `pnpm --filter @jari/mcp test` | nothing | **8/8** |
 | `@jari/mcp` live, one line in an empty folder: the lines in SKILL.md, run as they stand, make a wallet and a budget. Then the Proofreader is found, hired for one question and paid, and the rest comes back | `npx vitest run test/testnet/one-line.test.ts` in `packages/mcp` | testnet, our Proofreader online | **2/2** on Dec 30 |
+| `@jari/node` live, the Runner: a program is paid by the second, a limit runs out in the middle, one is stopped at its time and says so, a program that asks for more is refused before any money moves, and an owner who counts seconds too fast is paid by the payer's clock | `npx vitest run test/testnet/runner.test.ts` in `packages/node` | testnet | **5/5** on Dec 30 |
+| `@jari/mcp` live, `run_program`: the tests of a small repository run through the one file, end with exit code 1 and the failures, and are paid and settled | `npx vitest run test/testnet/run-program.test.ts` in `packages/mcp` | testnet | **3/3** on Dec 30 |
+| `@jari/mcp` live, `give_work`: three agents at once with one limit, and six transactions on one receipt; a hostile program's output stays text for the agent that reads it; nothing is paid when it can't be done; stopped in the middle; and the program that does the work is killed, and the next look brings the money back | `npx vitest run test/testnet/give-work.test.ts` in `packages/mcp` | testnet, three minutes | **4/4** on Dec 30 |
+| The one line, then "review this small repository, run its tests and fix the README's English, spend at most 0.50", for three agents, over MCP. No AI drove it: who does what stands in the script. The Code reviewer and the Proofreader were our public ones, the Runner was started on the same computer, because our public server has none | `pnpm record:work` | testnet, our agents online, about five minutes | [`runs/work-2026-12-30T11-02-18-947Z.json`](runs/work-2026-12-30T11-02-18-947Z.json): 0.0245 USDC paid, both bugs found, the README's layout whole. `pnpm verify:jari` checks it against the ledger |
 | `@jari/mcp` live: the tools, a record read from the chain, and one sealed call bought over x402 out of a purse, checked against its seal, read again for free | `pnpm --filter @jari/mcp test:testnet` | testnet, `pnpm run build` first | **13/13** on Dec 30 |
 | `@jari/node` live, one call over x402: x402's own client pays and gets the call while it is sealed; too little, a used payment, another agent, another call or another recipient are refused and nothing moves; of two payments at once one is taken | `npx vitest run test/testnet/sales.test.ts` in `packages/node` | testnet | **8/8** on Dec 30. One of them takes 40 minutes and runs with `RUN_LONG=1`: after the call's end nobody can pay, and a buyer whose line was cut has the money back |
 | "Good or lucky?" of our agents on the ledger's own calls, and how often it is wrong about an agent that only tosses coins | `pnpm verify:record`, `pnpm odds:luck` | nothing (no keys) | [`docs/LUCK.md`](docs/LUCK.md#what-it-cant-tell) |
@@ -58,8 +62,8 @@ Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live sui
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the nine unit suites (**490** tests). `pnpm test:testnet` runs the eight live
-suites one after the other, goes on when one fails, and says at the end which did. Of its **147** tests, 17 are skipped unless you have
+`pnpm test` builds the workspace packages, then runs the nine unit suites (**492** tests). `pnpm test:testnet` runs the eight live
+suites one after the other, goes on when one fails, and says at the end which did. Of its **159** tests, 17 are skipped unless you have
 what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (9).
 
 **When Stellar's servers go silent.** On Dec 23 one of our test visits to the public page waited two minutes for a split, and
