@@ -55,7 +55,8 @@ function SeatLink({ sub, close }: { sub: Sub; close: () => void }) {
   const title = plan?.name ?? `Plan ${sub.plan}`;
   const name = agentOfPlan(title);
   const split = sharedBy(seat, sub);
-  const to = row ? rowPath(row) : name ? `/agents/${sub.provider}/${workId(sub.provider, name)}` : `/my-agent?owner=${sub.provider}`;
+  const trader = useTraders(sub.provider).traders.find((t) => t.ref.owner === sub.provider && t.name === name && !t.again);
+  const to = row ? rowPath(row) : trader ? traderPath(trader) : name ? `/agents/${sub.provider}/${workId(sub.provider, name)}` : `/my-agent?owner=${sub.provider}`;
   return <Link to={to} onClick={close}>{title}{split ? `, ${PART[split.seats]}` : null}</Link>;
 }
 function GainLink({ rental, close }: { rental: { owner: string; n: number }; close: () => void }) {

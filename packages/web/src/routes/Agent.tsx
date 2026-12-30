@@ -303,15 +303,19 @@ export function AgentPage() {
     void refreshLimits().catch(() => {});
   }, []);
   const r = findAgent(n, owner, agent);
-  const ranks = useRankings(n, owner);
+  const ranks = useRankings(n, owner, agent);
   const record = ranks.data?.find((x) => x.owner === owner && x.agent === agent);
   if (!StrKey.isValidEd25519PublicKey(owner)) return <div className="j-page wrap j-none"><h1>No such agent.</h1><Link to="/agents">See who’s online</Link></div>;
   if (!r && record) return (
     <div className="j-page wrap j-side">
-      <h1 className="j-h1">{record.name}</h1>
-      <WorkRecord record={record} />
-      <p>Offline now</p>
-      <Customers agent={{ owner, id: agent, name: record.name }} />
+      <div className="j-overview">
+        <header>
+          <div className="j-line"><span>Offline now</span><Whose owner={owner} link /></div>
+          <h1 className="j-h1">{record.name}</h1>
+        </header>
+        <WorkRecord record={record} />
+        <Customers agent={{ owner, id: agent, name: record.name }} />
+      </div>
       <RecordJobs owner={owner} agent={agent} record={record} />
     </div>
   );
@@ -320,7 +324,7 @@ export function AgentPage() {
       <div className="j-page wrap">
         <div className="j-none">
           <Chair who="empty" eager />
-          <h1>{!n.loaded || ranks.status === "loading" ? "Looking for it" : n.error || ranks.error ? "Can't check this agent now." : n.owners.some((o) => o.address === owner && !o.info) ? "This agent is offline." : "No such agent."}</h1>
+          <h1>{!n.loaded || ranks.status === "loading" ? "Looking for it" : !navigator.onLine ? "You're offline." : n.error || ranks.error || n.owners.some((o) => o.address === owner && !o.info) ? "Can't check this agent now." : "No such agent."}</h1>
           {n.loaded ? (
             <Link to="/agents" className="btn btn-primary btn-xl">
               See who's online

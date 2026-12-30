@@ -2,6 +2,7 @@
  * Who hired whom, from the market contract, and what became of it, from receipts that both sides signed. The search, the
  * rankings and the agents' page all read it here, so the same numbers stand in each of them.
  */
+import { StrKey } from "@stellar/stellar-sdk";
 import { agentOfPlan, endOf, marketBooks, publishedWork, workRecords, type RankedAgent } from "@jari/sdk";
 import { JARI, P, load, useChain } from "./chain";
 import { everyRow, type AgentRow, type Nodes } from "./nodes";
@@ -36,7 +37,7 @@ export const hires = () =>
 export interface Ranked extends RankedAgent {
   row?: AgentRow;
 }
-export function useRankings(n: Nodes, named?: string) {
+export function useRankings(n: Nodes, named?: string, folder?: string) {
   const work = everyRow(n).filter((r) => !r.card.trades && (!named || named === r.owner.address));
   const owners = named ? [named] : JARI.traders;
   const missing = (named ? [named] : n.owners.filter((o) => !o.info).map((o) => o.address))
@@ -45,12 +46,16 @@ export function useRankings(n: Nodes, named?: string) {
     ...owners.flatMap(publishedWork),
     ...work.map(({ owner, card }) => ({ owner: owner.address, agent: card.id, name: card.name, url: owner.url })),
   ];
-  const key = missing.join() + agents.map((a) => [a.owner, a.agent, a.name, a.url].join("/")).sort().join();
-  return useChain(n.loaded && key ? `jari:rankings:${key}` : null, async (): Promise<Ranked[]> => {
+  // A direct link identifies even an unlisted agent whose hire events have expired.
+  const probe = named && folder && StrKey.isValidEd25519PublicKey(named) && /^[a-z0-9_-]{1,32}$/.test(folder) && !agents.some((a) => a.agent === folder)
+    ? { owner: named, agent: folder, name: folder, url: "" } : null;
+  const key = JSON.stringify([missing, agents, probe]);
+  return useChain(n.loaded ? `jari:rankings:${key}` : null, async (): Promise<Ranked[]> => {
     // A first-time visitor may have no cached card for a listed owner. The jobs
     // themselves identify the folder. Their results still come from the stake.
     const orders = missing.length ? await load("court:orders", courtOrders).catch(() => []) : [];
     const discovered = orders.filter((j) => missing.includes(j.owner)).map(({ owner, agent }) => ({ owner, agent, name: agent, url: "" }));
+    if (probe && !discovered.some((a) => a.agent === probe.agent) && await P.court?.stakeOf(probe.owner, probe.agent)) discovered.push(probe);
     const records = await workRecords(P, [...discovered, ...agents], books());
     return records.map((r) => ({ ...r, row: work.find((x) => x.owner.address === r.owner && x.card.id === r.agent) }));
   });

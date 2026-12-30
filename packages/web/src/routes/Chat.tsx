@@ -178,7 +178,7 @@ export function Chat() {
         <div className="j-page wrap">
           <div className="j-none">
             <Chair who="empty" off eager />
-            <h1>This agent is offline.</h1>
+            <h1>{!navigator.onLine ? "You're offline." : n.error || n.owners.some((o) => o.address === owner && !o.info) ? "Can't check this agent now." : "No such agent."}</h1>
             <Link to="/agents" className="btn btn-primary btn-xl">
               See who's online
             </Link>
