@@ -107,9 +107,8 @@ export class Runner {
             if ("exit" in l) return;
           }
         }
-      } catch (e) {
-        if (signal.aborted) return;
-        throw e;
+      } catch {
+        // the line broke: said below, or it was us
       }
       if (signal.aborted) return;
       throw new Error(res.statusCode === 200 ? "The Runner's container stopped in the middle." : ((JSON.parse(buf) as { error?: string }).error ?? `The Runner answered HTTP ${res.statusCode}.`));
