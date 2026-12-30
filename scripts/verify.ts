@@ -103,7 +103,7 @@ for (const c of claims) {
   let why = "";
   if (ok && c.expect === "failed" && c.reason) {
     // while RPC retains the tx, its diagnostic events name the contract error
-    const want = /(registry|escrow|intents|market|budget|referee)\.(\w+)/.exec(c.reason);
+    const want = /(registry|escrow|intents|market|budget|referee|record|court|bond|split|gain)\.(\w+)/.exec(c.reason);
     const wantCode = /#(\d+)/.exec(c.reason)?.[1];
     const res = await p.chain.server.getTransaction(c.hash);
     if (res.status === "FAILED" && (want || wantCode)) {

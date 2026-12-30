@@ -81,6 +81,9 @@ function Hero() {
       </h1>
       <p className="fp-give">Give this to your agent</p>
       <Line text={LINE} big />
+      <Link to="/cheat" className="fp-cheat">
+        Or try to cheat
+      </Link>
       <div className="fp-you">
         <Chair who="you" eager />
       </div>

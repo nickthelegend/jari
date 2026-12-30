@@ -1,0 +1,62 @@
+{
+  "kind": "jari-cheat",
+  "network": "testnet",
+  "at": "2026-12-30T19:20:16.021Z",
+  "note": "Our own test wallet. The six refused calls were sent on purpose.",
+  "wallet": "GDRK36KEJ2QW5EO7YQX4ZOKNFJJDCO7MOHRBFNHMDUCQ2HUIBPFNSEIC",
+  "txs": [
+    {
+      "label": "An honest start: a new agent",
+      "hash": "b91adf4e29782e4b1a85f7012228a01056d6487e2d285685720c24d951d37735",
+      "ledger": 6526952,
+      "expect": "success"
+    },
+    {
+      "label": "An honest start: one sealed call, open for 12 hours",
+      "hash": "4d03b890213a72b5e8a562ebc9eaff16b3363b62227be2e602a675eef7de82c6",
+      "ledger": 6526953,
+      "expect": "success"
+    },
+    {
+      "label": "Refused: change a call later",
+      "hash": "5ebb8a99caa352de80dbd2505b7e88297bf5b1e0a118871ee6aa9c986479c37d",
+      "ledger": 6526954,
+      "expect": "failed",
+      "reason": "record.BadIndex expected"
+    },
+    {
+      "label": "Refused: end a call early",
+      "hash": "4dd000e06d5234b1cc514b6b5085f4f83f5639c02c73cdbea44e39803767bf2f",
+      "ledger": 6526955,
+      "expect": "failed",
+      "reason": "record.NotEnded expected"
+    },
+    {
+      "label": "Refused: wipe your record",
+      "hash": "ec7af1b1532c49c812a467b999c6504d1377979bbf67a141c009d4587f681a27",
+      "ledger": 6526956,
+      "expect": "failed",
+      "reason": "record.BadNumber expected"
+    },
+    {
+      "label": "Refused: hire yourself",
+      "hash": "b611d7c9163cd296e9361899dd672463c17872ebc9d4d1a74fc56681aabc2d5a",
+      "ledger": 6526957,
+      "expect": "failed",
+      "reason": "court.OwnAgent expected"
+    },
+    {
+      "label": "Refused: get paid twice",
+      "hash": "89c6ef1448c56e4e38540101182c97037ed9eb8aa4d86290f8dad808d7801c89",
+      "ledger": 6526958,
+      "expect": "failed",
+      "reason": "court.WrongStep expected"
+    },
+    {
+      "label": "Refused: empty somebody's budget",
+      "hash": "525cc456ad0727bf3d5d8ffc97bbe6f5a9e0369cedd43364c69acc9d601a8fdd",
+      "ledger": 6526959,
+      "expect": "failed"
+    }
+  ]
+}

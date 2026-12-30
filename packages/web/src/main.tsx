@@ -56,6 +56,7 @@ import { SwapDetail } from "./routes/SwapDetail";
 import { Solvers } from "./routes/Solvers";
 import { Plans } from "./routes/Plans";
 import { Budget } from "./routes/Budget";
+import { Cheat } from "./routes/Cheat";
 import { Proof } from "./routes/Proof";
 import { Docs } from "./routes/Docs";
 import { Broken, NotFound } from "./routes/NotFound";
@@ -94,6 +95,7 @@ const router = createBrowserRouter([
       { path: "/solvers", element: <Solvers /> },
       { path: "/plans", element: <Plans /> },
       { path: "/budget", element: <Budget /> },
+      { path: "/cheat", element: <Cheat /> },
       { path: "/proof", element: <Proof /> },
       { path: "/docs", element: <Docs /> },
       { path: "*", element: <NotFound /> },

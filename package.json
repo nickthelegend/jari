@@ -29,6 +29,7 @@
     "verify:jari": "tsx scripts/verify-jari.ts",
     "solver": "pnpm run build:node >/dev/null && node packages/solver-sdk/dist/cli.js",
     "hire": "tsx scripts/hire.ts",
+    "cheat": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/cheat.ts",
     "solver:try": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/solver-try.ts",
     "refund:expired": "tsx scripts/refund-expired.ts",
     "budget:new": "tsx scripts/new-budget.ts",
