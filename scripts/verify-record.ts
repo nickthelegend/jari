@@ -92,16 +92,28 @@ const books = await marketBooks(jari);
 const names = [...new Set(books.plans.filter((p) => p.provider === owner).map((p) => agentOfPlan(p.name)))].filter((n) => n !== null && !agents.some((a) => a.name.toLowerCase() === n.toLowerCase())) as string[];
 if (!agents.length && !names.length) throw new Error(`${owner} has no agent on Stellar`);
 const at = url ?? (await jari.registry.get(owner, Role.Provider))?.endpoint;
-const info = at ? await nodeInfo(at, 10_000).catch(() => null) : null;
+/** An owner's server is one computer. Four tries before saying that it can't be seen, and then the reason. */
+let why = "";
+async function ownersAnswer<T>(ask: () => Promise<T>): Promise<T | null> {
+  for (const wait of [2_000, 5_000, 10_000, 0])
+    try {
+      return await ask();
+    } catch (e) {
+      why = e instanceof Error ? `${e.message}${e.cause instanceof Error ? ` (${e.cause.message})` : ""}` : String(e);
+      if (wait) await new Promise((go) => setTimeout(go, wait));
+    }
+  return null;
+}
+const info = at ? await ownersAnswer(() => nodeInfo(at, 10_000)) : null;
 for (const name of names) {
   const id = info?.owner === owner ? info.agents.find((a) => a.name === name)?.id : undefined;
-  const papers = id ? await jobPapers(at!, id).catch(() => null) : null;
+  const papers = id ? await ownersAnswer(() => jobPapers(at!, id)) : null;
   const r = jobsRecord(jari.market.id, owner, name, books, papers);
   if (!r.hired) continue;
   console.log(`\n${name}: hired ${r.hired} times by ${r.payers} wallets, paid ${fromUnits(r.paid)} USDC, ${fromUnits(r.back)} came back`);
   if (!papers) {
     unseen++;
-    console.log(`  CAN'T SEE  its receipts: ${at ? `${at} doesn't give them` : "its owner lists no address"}. How its jobs ended can't be said.`);
+    console.log(`  CAN'T SEE  its receipts: ${at ? `${at} doesn't give them${why && `: ${why}`}` : "its owner lists no address"}. How its jobs ended can't be said.`);
     continue;
   }
   for (const x of papers.receipts) check(signedReceipt(owner, jari.market.id, x, x.sig), `the owner's signature under job ${x.job}`);
