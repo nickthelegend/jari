@@ -1075,7 +1075,7 @@ fn a_budget_pays_and_gets_it_back() {
     let w = world();
     let (boss, key) = (&w.p[0], Address::generate(&w.env));
     let kinds = Map::from_array(&w.env, [(symbol_short!("job"), 5 * U)]);
-    let b = BudgetClient::new(&w.env, &w.env.register(Budget, (boss.clone(), key.clone(), w.usdc.clone(), Caps { per_day: 5 * U, per_provider_day: 5 * U, per_kind: kinds })));
+    let b = BudgetClient::new(&w.env, &w.env.register(Budget, (boss.clone(), key.clone(), w.usdc.clone(), Caps { per_day: 5 * U, per_provider_day: 5 * U, per_kind: kinds }, None::<pumasi_budget::Venues>)));
     b.fund(boss, &(5 * U));
     let all = PRICE + 3 * FEE;
     // the key that may spend decides about the job, and the money is the budget's
@@ -1409,4 +1409,36 @@ fn money_in_is_money_out() {
     }
     std::println!("untaken, accepted, quiet, late, not done, done, undecided: {:?}", &ends[1..]);
     assert!(ends[1..].iter().all(|n| *n > 20), "some way to end was hardly tried: {ends:?}");
+}
+
+#[test]
+fn hiring_budget_binds_approval_to_the_written_job() {
+    use pumasi_budget::{Hire, Recipient, Rules, Venues};
+    let w = world();
+    let e = &w.env;
+    let (boss, key) = (&w.p[0], Address::generate(e));
+    let all = PRICE + 3 * FEE;
+    let caps = Caps { per_day: all, per_provider_day: all, per_kind: Map::from_array(e, [(symbol_short!("job"), all)]) };
+    let venues = Venues { court: w.c.address.clone(), market: Address::generate(e) };
+    let b = BudgetClient::new(e, &e.register(Budget, (boss.clone(), key.clone(), w.usdc.clone(), caps, Some(venues))));
+    b.fund(boss, &all);
+    let who = Recipient { owner: w.owner.clone(), id: w.s("reviewer"), plan: None };
+    let t = w.now();
+    b.set_rules(&Rules { per_hire: all, per_day: all, ask_above: PRICE, ends: t + 100, allowed: soroban_sdk::vec![e, who.clone()] });
+    let h = Hire {
+        recipient: who, kind: symbol_short!("job"), amount: all, reason: w.s("Review the answer"),
+        args: (&b.address, &key, &w.owner, w.s("reviewer"), PRICE, w.s("Name three rivers."), t + 900, t + 2000, w.salt(1)).into_val(e),
+    };
+    let id = b.ask_owner(&h);
+    b.approve_request(&id);
+    let mut changed = h.clone();
+    changed.args.set(5, w.s("A different job").into_val(e));
+    assert!(b.try_hire(&changed, &Some(id)).is_err());
+    changed.args.set(3, w.s("other").into_val(e));
+    assert!(b.try_ask_owner(&changed).is_err());
+    let job: BytesN<32> = b.hire(&h, &Some(id)).try_into_val(e).unwrap();
+    assert_eq!(w.job(&job).payer, b.address);
+    assert_eq!(w.has(&b.address), 0);
+    w.c.cancel(&job);
+    assert_eq!(w.has(&b.address), all);
 }

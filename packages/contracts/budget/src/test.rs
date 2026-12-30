@@ -87,7 +87,7 @@ fn w() -> W {
     let owner = Address::generate(&env);
     let agent = Address::generate(&env);
     let provider = Address::generate(&env);
-    let b = BudgetClient::new(&env, &env.register(Budget, (owner.clone(), agent.clone(), usdc.clone(), caps(&env))));
+    let b = BudgetClient::new(&env, &env.register(Budget, (owner.clone(), agent.clone(), usdc.clone(), caps(&env), None::<Venues>)));
     StellarAssetClient::new(&env, &usdc).mint(&owner, &(1_000 * U));
     b.fund(&owner, &(100 * U));
     W { usdc, xlm, owner, agent, provider, esc, it, m, b, sk: SigningKey::from_bytes(&[3u8; 32]), env }
@@ -369,7 +369,7 @@ fn negative_caps_are_refused_at_construction() {
     let mut c = caps(&env);
     c.per_provider_day = -5;
     let a = Address::generate(&env);
-    env.register(Budget, (a.clone(), a.clone(), a, c));
+    env.register(Budget, (a.clone(), a.clone(), a, c, None::<Venues>));
 }
 
 #[test]
@@ -412,3 +412,5 @@ fn only_the_owner_can_collect() {
     }]);
     assert!(w.b.try_collect(&w.xlm).is_err());
 }
+
+mod hiring;

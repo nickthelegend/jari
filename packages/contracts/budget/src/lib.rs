@@ -24,6 +24,9 @@ use soroban_sdk::{
     symbol_short, token, vec, Address, Env, IntoVal, Map, Symbol, TryFromVal, Val, Vec,
 };
 
+mod rules;
+pub use rules::*;
+
 pub const MAX_CHANNELS: u32 = 20;
 /// Day counters live in temporary storage for three days.
 const SPENT_TTL: u32 = 3 * DAY_LEDGERS;
@@ -56,6 +59,14 @@ pub enum Error {
     TooManyChannels = 11,
     /// A `channel` spend whose target did not return a u64 channel id.
     BadReturn = 12,
+    Paused = 13,
+    Ended = 14,
+    PerHire = 15,
+    NotAllowed = 16,
+    AskFirst = 17,
+    BadRequest = 18,
+    QueueFull = 19,
+    NoPlan = 20,
 }
 
 #[contracttype]
@@ -82,6 +93,9 @@ pub struct Status {
     pub token: Address,
     pub balance: i128,
     pub revoked: bool,
+    pub paused: bool,
+    /// Empty on general budgets, one entry on hiring budgets.
+    pub rules: Vec<Rules>,
     /// Current UTC day (ledger timestamp / 86400).
     pub day: u64,
     pub spent_today: i128,
@@ -98,6 +112,11 @@ enum Key {
     Token,
     Caps,
     Revoked,
+    Paused,
+    Rules,
+    Venues,
+    Requests,
+    Next,
     Channels,
     Day(u64),
     Provider(u64, Address),
@@ -177,7 +196,9 @@ fn spent(env: &Env, k: &Key) -> i128 {
 
 fn add_spent(env: &Env, k: &Key, v: i128) {
     env.storage().temporary().set(k, &v);
-    env.storage().temporary().extend_ttl(k, SPENT_TTL, SPENT_TTL);
+    env.storage()
+        .temporary()
+        .extend_ttl(k, SPENT_TTL, SPENT_TTL);
 }
 
 fn balance(env: &Env) -> i128 {
@@ -193,11 +214,34 @@ pub struct Budget;
 
 #[contractimpl]
 impl Budget {
-    pub fn __constructor(env: Env, owner: Address, agent: Address, token: Address, caps: Caps) {
-        if !check_caps(&caps) {
+    pub fn __constructor(
+        env: Env,
+        owner: Address,
+        agent: Address,
+        token: Address,
+        caps: Caps,
+        venues: Option<Venues>,
+    ) {
+        if !check_caps(&caps) || owner == agent {
             panic_with_error!(&env, Error::BadCaps);
         }
         let s = env.storage().instance();
+        s.set(&Key::Paused, &false);
+        s.set(&Key::Next, &0u64);
+        s.set(&Key::Requests, &Vec::<Request>::new(&env));
+        if let Some(v) = venues {
+            s.set(&Key::Venues, &v);
+            s.set(
+                &Key::Rules,
+                &Rules {
+                    per_day: caps.per_day,
+                    per_hire: caps.per_day,
+                    ends: u64::MAX,
+                    ask_above: caps.per_day,
+                    allowed: Vec::new(&env),
+                },
+            );
+        }
         s.set(&Key::Owner, &owner);
         s.set(&Key::Agent, &agent);
         s.set(&Key::Token, &token);
@@ -219,7 +263,12 @@ impl Budget {
         let token: Address = inst(&env, &Key::Token);
         token::Client::new(&env, &token).transfer(&from, &this(&env), &amount);
         bump_instance(&env);
-        Funded { from, amount, balance: balance(&env) }.publish(&env);
+        Funded {
+            from,
+            amount,
+            balance: balance(&env),
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -235,95 +284,29 @@ impl Budget {
     ) -> Result<Val, Error> {
         let agent: Address = inst(&env, &Key::Agent);
         agent.require_auth();
-        if inst::<bool>(&env, &Key::Revoked) {
-            return Err(Error::Revoked);
-        }
-        if amount <= 0 {
-            return Err(Error::BadAmount);
-        }
-        let token: Address = inst(&env, &Key::Token);
-        let me = this(&env);
-        if target == token || target == me {
+        if env.storage().instance().has(&Key::Venues) {
             return Err(Error::BadTarget);
         }
-        let caps: Caps = inst(&env, &Key::Caps);
-        let kind_cap = caps.per_kind.get(kind.clone()).ok_or(Error::KindNotAllowed)?;
-        let day = today(&env);
-        let (kd, kp, kk) =
-            (Key::Day(day), Key::Provider(day, provider.clone()), Key::Kind(day, kind.clone()));
-        let spent_today = spent(&env, &kd) + amount;
-        let provider_today = spent(&env, &kp) + amount;
-        let kind_today = spent(&env, &kk) + amount;
-        if spent_today > caps.per_day {
-            return Err(Error::CapPerDay);
-        }
-        if provider_today > caps.per_provider_day {
-            return Err(Error::CapPerProvider);
-        }
-        if kind_today > kind_cap {
-            return Err(Error::CapPerKind);
-        }
-
-        let before = balance(&env);
-        env.authorize_as_current_contract(vec![
-            &env,
-            InvokerContractAuthEntry::Contract(SubContractInvocation {
-                context: ContractContext {
-                    contract: token.clone(),
-                    fn_name: symbol_short!("transfer"),
-                    args: (me.clone(), target.clone(), amount).into_val(&env),
-                },
-                sub_invocations: Vec::new(&env),
-            }),
-        ]);
-        let res: Val = env.invoke_contract(&target, &func, args);
-        let after = balance(&env);
-        if before - after != amount {
-            return Err(Error::NotPulled);
-        }
-
-        let mut channel = None;
-        if kind == symbol_short!("channel") {
-            let id = u64::try_from_val(&env, &res).map_err(|_| Error::BadReturn)?;
-            let mut chans: Vec<ChannelRef> = inst(&env, &Key::Channels);
-            if chans.len() >= MAX_CHANNELS {
-                return Err(Error::TooManyChannels);
-            }
-            chans.push_back(ChannelRef { market: target.clone(), id });
-            env.storage().instance().set(&Key::Channels, &chans);
-            channel = Some(id);
-        }
-        add_spent(&env, &kd, spent_today);
-        add_spent(&env, &kp, provider_today);
-        add_spent(&env, &kk, kind_today);
-        bump_instance(&env);
-        Spent {
-            kind,
-            provider,
-            amount,
-            target,
-            func,
-            day,
-            spent_today,
-            provider_today,
-            kind_today,
-            balance: after,
-            channel,
-        }
-        .publish(&env);
-        Ok(res)
+        pay(env, kind, provider, amount, target, func, args)
     }
 
     pub fn set_caps(env: Env, caps: Caps) -> Result<(), Error> {
         let owner: Address = inst(&env, &Key::Owner);
         owner.require_auth();
+        if env.storage().instance().has(&Key::Venues) {
+            return Err(Error::BadTarget);
+        }
         if !check_caps(&caps) {
             return Err(Error::BadCaps);
         }
         env.storage().instance().set(&Key::Caps, &caps);
         bump_instance(&env);
-        CapsSet { per_day: caps.per_day, per_provider_day: caps.per_provider_day, per_kind: caps.per_kind }
-            .publish(&env);
+        CapsSet {
+            per_day: caps.per_day,
+            per_provider_day: caps.per_provider_day,
+            per_kind: caps.per_kind,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -357,8 +340,13 @@ impl Budget {
             }
         }
         bump_instance(&env);
-        BudgetRevoked { owner, returned, channels_closing: closing, channels_skipped: skipped }
-            .publish(&env);
+        BudgetRevoked {
+            owner,
+            returned,
+            channels_closing: closing,
+            channels_skipped: skipped,
+        }
+        .publish(&env);
         Ok(returned)
     }
 
@@ -394,7 +382,12 @@ impl Budget {
             client.transfer(&this(&env), &owner, &amount);
         }
         bump_instance(&env);
-        Collected { owner, asset, amount }.publish(&env);
+        Collected {
+            owner,
+            asset,
+            amount,
+        }
+        .publish(&env);
         Ok(amount)
     }
 
@@ -405,6 +398,8 @@ impl Budget {
             agent: inst(&env, &Key::Agent),
             token: inst(&env, &Key::Token),
             balance: balance(&env),
+            rules: match Self::my_rules(env.clone()) { Some(r) => vec![&env, r], None => Vec::new(&env) },
+            paused: inst(&env, &Key::Paused),
             revoked: inst(&env, &Key::Revoked),
             day,
             spent_today: spent(&env, &Key::Day(day)),
@@ -426,6 +421,106 @@ impl Budget {
     pub fn is_revoked(env: Env) -> bool {
         inst(&env, &Key::Revoked)
     }
+}
+
+fn pay(
+    env: Env,
+    kind: Symbol,
+    provider: Address,
+    amount: i128,
+    target: Address,
+    func: Symbol,
+    args: Vec<Val>,
+) -> Result<Val, Error> {
+    if inst::<bool>(&env, &Key::Paused) {
+        return Err(Error::Paused);
+    }
+    if inst::<bool>(&env, &Key::Revoked) {
+        return Err(Error::Revoked);
+    }
+    if amount <= 0 {
+        return Err(Error::BadAmount);
+    }
+    let token: Address = inst(&env, &Key::Token);
+    let me = this(&env);
+    if target == token || target == me {
+        return Err(Error::BadTarget);
+    }
+    let caps: Caps = inst(&env, &Key::Caps);
+    let kind_cap = caps
+        .per_kind
+        .get(kind.clone())
+        .ok_or(Error::KindNotAllowed)?;
+    let day = today(&env);
+    let (kd, kp, kk) = (
+        Key::Day(day),
+        Key::Provider(day, provider.clone()),
+        Key::Kind(day, kind.clone()),
+    );
+    let spent_today = spent(&env, &kd) + amount;
+    let provider_today = spent(&env, &kp) + amount;
+    let kind_today = spent(&env, &kk) + amount;
+    if spent_today > caps.per_day {
+        return Err(Error::CapPerDay);
+    }
+    if provider_today > caps.per_provider_day {
+        return Err(Error::CapPerProvider);
+    }
+    if kind_today > kind_cap {
+        return Err(Error::CapPerKind);
+    }
+
+    let before = balance(&env);
+    env.authorize_as_current_contract(vec![
+        &env,
+        InvokerContractAuthEntry::Contract(SubContractInvocation {
+            context: ContractContext {
+                contract: token.clone(),
+                fn_name: symbol_short!("transfer"),
+                args: (me.clone(), target.clone(), amount).into_val(&env),
+            },
+            sub_invocations: Vec::new(&env),
+        }),
+    ]);
+    let res: Val = env.invoke_contract(&target, &func, args);
+    let after = balance(&env);
+    if before - after != amount {
+        return Err(Error::NotPulled);
+    }
+
+    let mut channel = None;
+    if kind == symbol_short!("channel") {
+        let id = u64::try_from_val(&env, &res).map_err(|_| Error::BadReturn)?;
+        let mut chans: Vec<ChannelRef> = inst(&env, &Key::Channels);
+        if chans.len() >= MAX_CHANNELS {
+            return Err(Error::TooManyChannels);
+        }
+        chans.push_back(ChannelRef {
+            market: target.clone(),
+            id,
+        });
+        env.storage().instance().set(&Key::Channels, &chans);
+        channel = Some(id);
+    }
+    add_spent(&env, &kd, spent_today);
+    add_spent(&env, &kp, provider_today);
+    add_spent(&env, &kk, kind_today);
+    bump_instance(&env);
+    Spent {
+        kind,
+        provider,
+        amount,
+        target,
+        func,
+        day,
+        spent_today,
+        provider_today,
+        kind_today,
+        balance: after,
+        channel,
+    }
+    .publish(&env);
+    Ok(res)
 }
 
 #[cfg(test)]

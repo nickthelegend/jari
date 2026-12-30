@@ -133,6 +133,14 @@ Codes 1–3 are shared; 10–25 are jobs, 30–44 tasks and 50–52 purchases. G
 | 10 | `NotRevoked` | sweep() before revoke(). |
 | 11 | `TooManyChannels` | The budget already tracks MAX_CHANNELS open channels. |
 | 12 | `BadReturn` | A `channel` spend whose target did not return a u64 channel id. |
+| 13 | `Paused` | Ask the owner to resume spending. |
+| 14 | `Ended` | The budget or job has expired. Ask for a new date. |
+| 15 | `PerHire` | Lower the amount to the per-hire limit. |
+| 16 | `NotAllowed` | Choose an agent on the owner’s list. |
+| 17 | `AskFirst` | Ask the owner to approve this hire. |
+| 18 | `BadRequest` | Check the reason, expiry and exact approved request. |
+| 19 | `QueueFull` | Wait for an owner decision or expiry. |
+| 20 | `NoPlan` | Choose a listed agent with a market plan. |
 
 ## Host traps (not contract error codes)
 
