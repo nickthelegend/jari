@@ -4,9 +4,9 @@
  */
 import { useEffect, useState } from "react";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { TESTNET, agentWords, find, txEvents, type Words } from "@jari/sdk";
+import { TESTNET, agentWords, byRecord, find, txEvents, type Words } from "@jari/sdk";
 import { P, useChain } from "./chain";
-import { hires, type Hire } from "./books";
+import { recordFor, hires, type Hire, type Ranked } from "./books";
 import { STATE, courtOrders, workPath } from "./court";
 import { agentPath, everyRow, useNodes, type AgentRow } from "./nodes";
 import { D, PROOF, txUrl } from "./recorded";
@@ -28,6 +28,18 @@ export interface Found {
 }
 export const rowPath = (r: AgentRow) => (r.card.trades ? `/traders/${r.owner.address}/${r.card.id}` : agentPath(r));
 export const agentsFor = (q: string, rows: AgentRow[]) => find(q, rows, (r) => agentWords({ card: r.card, owner: r.owner.address, ownerName: r.owner.name })).map((h) => h.item);
+
+/** A goal asks for available agents. Archive hits belong to the header search. */
+export function goalAgents(q: string, rows: AgentRow[], ranks?: Ranked[]) {
+  const online = rows.filter((r) => r.card.state === "online");
+  const hits = find(q, online, (r) => agentWords({ card: r.card, owner: r.owner.address, ownerName: r.owner.name }));
+  const matches = hits.sort((a, b) => {
+    const x = recordFor(ranks, a.item);
+    const y = recordFor(ranks, b.item);
+    return b.score - a.score || (x && y ? byRecord(x, y) : 0);
+  }).map((h) => h.item);
+  return matches.length ? matches : online.filter((r) => r.card.hires && r.card.id === "foreman");
+}
 
 /** What a reader could ask for in words. How the contracts were set up is found by its transaction only. */
 const SAID = PROOF.filter((p) => p.area !== "Setup");

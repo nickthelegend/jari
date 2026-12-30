@@ -1,5 +1,5 @@
 /** The front page: give your agent one line, look for somebody to hire, see a real run of it, rent one or split one, and the money that moved. */
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
 import { partOf } from "@jari/sdk";
@@ -13,10 +13,10 @@ import { useNow } from "./Agent";
 import { ago, day, pays, short, usd } from "../data/format";
 import { useChain } from "../data/chain";
 import { D, EXPLORER, txUrl } from "../data/recorded";
-import { hires } from "../data/books";
+import { useRankings } from "../data/books";
 import { ledger, type Paid } from "../data/ledger";
 import { everyRow, isOurs, useNodes, type AgentRow } from "../data/nodes";
-import { agentsFor, rowPath, useSettled } from "../data/search";
+import { goalAgents, rowPath, useSettled } from "../data/search";
 import { loadPlans, useSeat } from "../data/seat";
 import { SEATS } from "../data/splits";
 import { traderPath, useTraders, type Trader } from "../data/traders";
@@ -35,20 +35,20 @@ interface Cell {
 }
 const CELLS = 7;
 /** Traders come from their records on the ledger, so they are here whether their owner's computer is on or not. */
-function useCells(): { cells: Cell[]; ready: boolean } {
+function useCells() {
   const n = useNodes();
   const { traders, loaded } = useTraders();
-  const all = useChain("jari:hires", hires);
+  const ranks = useRankings(everyRow(n));
   const works = everyRow(n).filter((r) => !r.card.trades);
   const cells = [
     ...works.map((r): Cell => {
-      const times = (all.data ?? []).filter((h) => h.owner === r.owner.address && h.agent === r.card.name).length;
-      return { key: rowPath(r), name: r.card.name, job: r.card.job, to: rowPath(r), face: faceOfRow(r), record: all.data ? (times ? `Hired ${times} times` : "New") : "", row: r };
+      const times = ranks.data?.find((h) => h.owner === r.owner.address && h.agent === r.card.id)?.hired;
+      return { key: rowPath(r), name: r.card.name, job: r.card.job, to: rowPath(r), face: faceOfRow(r), record: times === undefined ? "" : times ? `Hired ${times} ${times === 1 ? "time" : "times"}` : "New", row: r };
     }),
     ...traders.map((t): Cell => ({ key: traderPath(t), name: t.name, job: t.row?.card.job ?? "Makes trading calls", to: traderPath(t), face: { who: faceOf(t) }, record: t.record.finished && t.record.firstAt ? `${signed(t.record.resultPct)} since ${day(t.record.firstAt)}` : "New", row: t.row })),
   ];
   const mine = (c: Cell) => Number(Boolean(c.row && isOurs(c.row.owner.address)) || c.to.startsWith("/traders"));
-  return { cells: cells.sort((a, b) => mine(b) - mine(a)), ready: n.loaded && loaded };
+  return { ranks: ranks.data, cells: cells.sort((a, b) => mine(b) - mine(a)), ready: n.loaded && loaded };
 }
 
 /** The lines from the search down to the columns. A column with nobody who fits goes dark. Drawn as wide as the page, so it scales whole. */
@@ -64,16 +64,16 @@ const inColumn = (cells: { fits: boolean }[], of: number) => Array.from({ length
 
 function Hero() {
   const go = useNavigate();
-  const { cells, ready } = useCells();
+  const { cells, ready, ranks } = useCells();
   const [q, setQ] = useState("");
   const asked = useSettled(q.trim(), 120);
   const rows = cells.flatMap((c) => (c.row ? [c.row] : []));
-  const fits = useMemo(() => (asked ? new Set(agentsFor(asked, rows).map(rowPath)) : null), [asked, rows.map(rowPath).join()]);
-  // whoever fits comes first; the others stay, in the dark
-  const ordered = cells.map((c) => ({ ...c, fits: !fits || (c.row !== null && fits.has(rowPath(c.row))) })).sort((a, b) => Number(b.fits) - Number(a.fits)).slice(0, CELLS);
-  const none = Boolean(fits && !fits.size);
+  const fits = asked ? goalAgents(asked, rows, ranks).map(rowPath) : null;
+  const ordered = (fits ? fits.flatMap((path) => cells.filter((c) => c.row && rowPath(c.row) === path)) : cells)
+    .slice(0, CELLS).map((c) => ({ ...c, fits: true }));
+  const none = Boolean(ready && fits && !fits.length);
   const slots = ordered.length ? [...ordered, { fits: !fits }] : Array.from({ length: 8 }, () => ({ fits: true }));
-  const search = (e: FormEvent) => (e.preventDefault(), void go(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/agents"));
+  const search = (e: FormEvent) => (e.preventDefault(), void go(q.trim() ? `/agents?goal=1&q=${encodeURIComponent(q.trim())}` : "/agents"));
   return (
     <section className="fp-hero wrap">
       <h1>
@@ -89,19 +89,19 @@ function Hero() {
       </div>
       <form className="fp-find" role="search" onSubmit={search}>
         <Icon name="search" size={24} />
-        <input type="search" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" aria-label="Search agents, jobs, owners and transactions" placeholder="What do you need done?" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="submit" aria-label="Search everything">
+        <input type="search" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" aria-label="What do you need done?" placeholder="What do you need done?" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button type="submit" aria-label="Find agents">
           <Icon name="arrow" size={22} weight="bold" />
         </button>
       </form>
       <Fan w={1280} h={104} lit={inColumn(slots, 4)} />
       <Fan w={358} h={42} lit={inColumn(slots, 2)} />
       <p className="sr-only" role="status">
-        {fits ? `${fits.size} fit` : ""}
+        {fits ? `${fits.length} fit` : ""}
       </p>
       {none ? (
         <p className="fp-none">
-          Nobody here does that. <Link to={`/search?q=${encodeURIComponent(q.trim())}`}>Search jobs and owners</Link>
+          Nobody available now. <Link to="/agents">See every agent</Link>
         </p>
       ) : null}
       <ul className="fp-grid" aria-busy={!ready && !cells.length}>
@@ -116,7 +116,7 @@ function Hero() {
                 </Link>
               </motion.li>
             ))
-          : Array.from({ length: CELLS }, (_, i) => (
+          : none ? null : Array.from({ length: CELLS }, (_, i) => (
               <li key={i}>
                 <span className="fp-cell is-loading">
                   <Chair who="empty" small eager={i < 4} />

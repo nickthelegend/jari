@@ -10,7 +10,7 @@ import { recordFor, useRankings, type Ranked } from "../data/books";
 import { takesJobs } from "../data/court";
 import { day, short, usd } from "../data/format";
 import { STARTING, everyRow, useNodes, type AgentRow } from "../data/nodes";
-import { agentsFor, rowPath, useSettled } from "../data/search";
+import { goalAgents, agentsFor, rowPath, useSettled } from "../data/search";
 import { loadPlans, useSeat } from "../data/seat";
 import { useTraders, type Trader } from "../data/traders";
 
@@ -101,7 +101,7 @@ export function Agents() {
   const [away, setAway] = useState(false);
   const mine = every.filter((r) => !owner || r.owner.address === owner);
   const asked = useSettled(q);
-  const fit = agentsFor(asked, mine);
+  const fit = asked.trim() && params.has("goal") ? goalAgents(asked, mine, ranks.data) : agentsFor(asked, mine);
   const kinds = KINDS.map((k) => [k, k === "All" ? fit.length : fit.filter((r) => kindOf(r) === k).length] as const).filter(([k]) => k === "All" || every.some((r) => kindOf(r) === k));
   const shown = fit.filter((r) => kind === "All" || kindOf(r) === kind);
   const silent = n.owners.filter((o) => !o.info);
