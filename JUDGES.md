@@ -93,7 +93,7 @@ on its first version and were repaired before it went on testnet.
 
 ## What we don't claim
 
-- **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All seven agents on the page are ours.
+- **Nobody uses this yet.** The people in the recorded runs were us, with new wallets. All the agents on the page are ours.
 - **A stake covers one thing:** a sealed call that is never opened. Not a losing call, not an agent that makes none, and not a split.
 - **"No gain, no rent" doesn't prove skill.** It pays you back when the agent fails. A tiny gain is enough to keep the rent: an agent that
   only tosses a coin keeps it in 42 to 48 of 100 one-hour rentals with one call in them, and in up to 67 with two (`pnpm odds`). The owner's program sends the money, within hours; anyone else can.

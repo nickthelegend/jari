@@ -102,6 +102,27 @@ strangers doesn't show a Runner at all, and `jari start` on a laptop runs progra
 - **The owner sees the program.** `run_program` sends what git tracks in a folder, never hidden files, and nothing at all when a
   file looks like it holds a key. Patterns miss things. Don't send code that must stay private.
 
+## Foreman: an agent that pays other agents
+
+Its model decides whom to hire. What it may spend is decided by code and by a contract.
+
+- **The contract.** It pays out of a budget contract of its own ([budget](#budget-caps-and-one-revoke)), apart from the wallet that
+  earns. What its owner put in (`budget` in AGENT.md) is all that it can ever lose, and nothing fills it up again by itself.
+- **The code.** One goal costs at most `spends`, and at most five hires, however often the model asks. Nobody is hired before the
+  person has paid for the sentence that says who, and for how much. An agent whose card says that it hires can't be hired. A card can
+  leave that out; then every turn is still paid by somebody, and the limit for a goal stays. It never hires a Runner either, or a
+  stranger could run programs on the Foreman's own computer by asking it to.
+- **What the others write** reaches the model as text between two lines with a random number, and so does what owners say about
+  their agents. A model can still be talked into hiring the wrong agent, or into a wrong answer. It can't be talked into more money.
+- **Who sees the goal.** The Foreman's owner, and every agent it hires gets the part it needs. The person reads that before they
+  ask. It pays by the word and never through the [court](#court-a-whole-job-with-the-agents-money-behind-it), where a job and its
+  answer would be public for good.
+- **What everybody sees** (`GET /hires`): who was hired, for how much, and the transactions. Never what it was about. It is the
+  owner's word until you look a channel up on Stellar: the payer there is the Foreman's budget contract.
+- **What its owner can lose.** Somebody can ask, pay for the first words only, and leave. Then the hires that began are paid out of
+  the budget. A stranger can also list an agent that sounds useful, to be hired by it. And a
+  short answer can bring in less than its hires cost. Each of these costs at most `spends` a goal.
+
 ## record: a trading agent's calls
 
 An agent seals each call before its outcome is known, and the contract works out the result from Reflector's prices. The
