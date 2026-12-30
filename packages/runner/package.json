@@ -1,0 +1,28 @@
+{
+  "name": "@jari/runner",
+  "version": "0.1.0",
+  "description": "Runs a stranger's program for Jari in a sandbox with hard limits, in a container of its own that has no key, no network and no data.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && esbuild src/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/runner.mjs --log-level=error",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run test/unit",
+    "test:walls": "vitest run test/walls --no-file-parallelism"
+  },
+  "dependencies": {
+    "@jari/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
