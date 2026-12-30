@@ -1,0 +1,31 @@
+{
+  "kind": "jari-one-call",
+  "madeBy": "packages/node/test/testnet/sales.test.ts, with RUN_LONG=1",
+  "record": {
+    "contract": "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY",
+    "owner": "GBDZG3RAO22IKIG73YNZW3NEKWTBBFDIBFLZHZHNBY5LST65FBPHLMNF",
+    "n": 0
+  },
+  "call": {
+    "index": 0,
+    "seal": "78fc5ab42ae170eea7aad987d9c1a24625b26d7d6d07a4108a045b17f040e6d2",
+    "commitTx": "7088f3d869adc9042ff7574d66b9a7cf98fdbb427fac2d29311a0f85dfe1a632",
+    "startsAt": "2026-12-30T08:00:00.000Z",
+    "endsAt": "2026-12-30T08:30:00.000Z"
+  },
+  "price": "500000",
+  "sales": [
+    {
+      "who": "GASDL6UGZSIIOXWH2NB6VFBRDRKE2KY5ZNOK7NNVQWLEERRQ2HKWL4QB",
+      "tx": "4385fb23cc0e1577a1ed279af04a408e4e692231fd7d71fb2d01bfed9eea7a20",
+      "at": "2026-12-30T07:50:47Z"
+    },
+    {
+      "who": "GASFW4HTM43VKRT2VOKHV2HB3MUQUXMJD3A5M4S5ZQQIB4VNYY7K3IOF",
+      "tx": "fc7372ea3f615d43024fe8ffb1abd0626b6cda22f41e71ed26347c73ff98b3ef",
+      "at": "2026-12-30T07:51:02Z",
+      "backTx": "199ce805274012759c0b2145ee81841b3107efe4870d9c7733fb0f2b3de428b7",
+      "backAt": "2026-12-30T08:30:07Z"
+    }
+  ]
+}
