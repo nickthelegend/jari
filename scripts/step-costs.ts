@@ -11,7 +11,7 @@ const d = JSON.parse(readFileSync(DEPLOYMENTS, "utf8"));
 const c = connect(d);
 const usdc = TESTNET.usdc.sac;
 // an owner and a person who both exist on testnet and hold USDC; a split or a budget subscribes as a contract ("C…"), and that can't pay a fee
-const sub = (await c.market.allSubs()).findLast((s) => s.subscriber.startsWith("G"));
+const sub = (await c.market.allSubs()).filter((s) => s.subscriber.startsWith("G")).at(-1);
 if (!sub) throw new Error("No wallet has subscribed on this market yet, so there is nobody to work the costs out for.");
 const plan = await c.market.plan(sub.plan);
 const [owner, person] = [plan.provider, sub.subscriber];
