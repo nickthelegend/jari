@@ -11,7 +11,7 @@ import { Most, Short } from "./Agent";
 import { errText, useCost } from "../data/chain";
 import { ago, pays, usd } from "../data/format";
 import { useTrees, type Tree } from "../data/foreman";
-import { everyRow, useNodes, type AgentRow } from "../data/nodes";
+import { everyRow, isOurs, useNodes, type AgentRow } from "../data/nodes";
 import { outOfReach, useReach } from "../data/reach";
 import { agentsFor, rowPath } from "../data/search";
 import { limitOp } from "../data/seat";
@@ -146,7 +146,7 @@ function Working({ w, rows, onNew }: { w: Work; rows: AgentRow[]; onNew: () => v
 function WhoHired({ t, rows }: { t: Tree; rows: AgentRow[] }) {
   const chair = (owner: string, name: string) => {
     const r = rows.find((x) => x.owner.address === owner && x.card.name === name);
-    return <Chair {...(r ? faceOfRow(r) : { who: "empty" as const })} small />;
+    return <Chair {...(r ? faceOfRow(r) : { who: isOurs(owner) ? name.toLowerCase() : "other" })} small />;
   };
   return (
     <li className="tm-hired">

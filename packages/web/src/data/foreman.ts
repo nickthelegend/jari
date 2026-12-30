@@ -5,11 +5,12 @@
  * drawn. The amounts are the contract's. Without such a job there is nothing to show, and the page shows nothing.
  */
 import { hiresOf, readTree, type HireTree } from "@jari/sdk";
-import { hires, type Hire } from "./books";
+import { books, hires, type Hire } from "./books";
 import { useChain } from "./chain";
 import type { AgentRow } from "./nodes";
 import { runs } from "./recorded";
 
+type Paid = Pick<Hire, "id" | "owner" | "paid">;
 export interface Tree {
   id: string;
   /** The agent that hired, as the contract or its card names it. */
@@ -18,21 +19,23 @@ export interface Tree {
   /** While it is online. */
   row?: AgentRow;
   /** The person's own payment, when it is on Stellar already. */
-  first: Hire | null;
+  first: Paid | null;
   /** Seconds. */
   at: number;
   working: boolean;
   hired: (Hire & { tx?: string })[];
 }
-/** What of a list the contract knows. `row`: the agent whose owner sent it; a recording has none, and then its own payment has to be there. */
-export function checked(trees: HireTree[], all: Hire[], row?: AgentRow): Tree[] {
+/** What of a list the contract knows. `row`: the agent whose owner sent it; a recording has none, and then its own payment has to be there. `paid`: every payment by the word, also from before a limit named its agent. */
+export function checked(trees: HireTree[], all: Hire[], row?: AgentRow, paid: Paid[] = all): Tree[] {
+  const purse = new Map(paid.map((p) => [p.id, p]));
   const by = new Map(all.filter((h) => h.kind === "limit").map((h) => [h.id, h]));
   const seen = new Set<string>();
   return trees.flatMap((t): Tree[] => {
     if (row && (t.agent !== row.card.id || t.owner !== row.owner.address)) return [];
-    const own = "channel" in t.pay ? by.get(t.pay.channel) : undefined;
-    const first = own && own.owner === t.owner && (!row || own.agent === row.card.name) ? own : null;
-    const name = row?.card.name ?? first?.agent;
+    const own = "channel" in t.pay ? purse.get(t.pay.channel) : undefined;
+    const said = own && by.get(own.id)?.agent;
+    const first = own && own.owner === t.owner && (!row || said === row.card.name) ? own : null;
+    const name = row?.card.name ?? (first ? (said ?? t.agent.replace(/^./, (c) => c.toUpperCase())) : undefined);
     const hired = t.hires.flatMap((h) => {
       const real = h.channel ? by.get(h.channel) : undefined;
       if (!real || real.payer !== t.budget || real.owner !== h.owner || seen.has(real.id)) return [];
@@ -49,11 +52,11 @@ export function useTrees(rows: AgentRow[]): Tree[] {
   const foremen = rows.filter((r) => r.card.hires);
   const key = foremen.map((r) => `${r.owner.url}/${r.card.id}`).sort().join();
   const q = useChain(key || recorded.length ? `jari:trees:${key}` : null, async () => {
-    const all = await hires();
+    const [all, b] = await Promise.all([hires(), books()]);
     // an owner whose server doesn't answer has nothing to show now; the recordings stay
     const live = await Promise.all(foremen.map(async (r) => checked(await hiresOf(r.owner.url).catch(() => []), all, r)));
     const got = live.flat();
-    return [...got, ...checked(recorded, all).filter((t) => !got.some((x) => x.id === t.id))].sort((a, b) => b.at - a.at);
+    return [...got, ...checked(recorded, all, undefined, b.channels.map((c) => ({ id: `${c.id}`, owner: c.payee, paid: c.settled }))).filter((t) => !got.some((x) => x.id === t.id))].sort((a, b) => b.at - a.at);
   });
   return q.data ?? [];
 }

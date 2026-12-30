@@ -58,6 +58,9 @@ describe("who the Foreman hired", () => {
     const paid = [...all, { ...limit("1", "CPERSON", "GF", 500n), agent: "Foreman" }];
     expect(checked(list([{ channel: "7", owner: "GA" }]), all)).toEqual([]);
     expect(checked(list([{ channel: "7", owner: "GA" }]), paid)[0]).toMatchObject({ name: "Foreman", owner: "GF", first: { paid: 500n } });
+    // a payment from before a limit named its agent
+    expect(checked(list([{ channel: "7", owner: "GA" }]), all, undefined, [{ id: "1", owner: "GF", paid: 700n }])[0]).toMatchObject({ name: "Foreman", first: { paid: 700n } });
+    expect(checked(list([{ channel: "7", owner: "GA" }]), all, undefined, [{ id: "1", owner: "GX", paid: 700n }])).toEqual([]);
   });
   it("is nothing for another agent's tree", () => expect(checked(list([{ channel: "7", owner: "GA" }], { owner: "GX" }), all, foreman)).toEqual([]));
   it("is there for each of our recorded goals, and those owners are marked as ours", () => {
