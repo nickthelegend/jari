@@ -1,12 +1,13 @@
 /** What Stellar says about paying addresses. No receipts or owner-supplied flags. */
 import { StrKey } from "@stellar/stellar-sdk";
 import { OURS, type Jari } from "./deployments.js";
+import { Role } from "./types.js";
 import { sv } from "./scval.js";
 import { fromUnits } from "./network.js";
 import { agentOfPlan, marketBooks, type MarketBooks } from "./jobs.js";
 import type { AgentRecord } from "./record.js";
 import type { Stake } from "./court.js";
-import { settlements, venues, type Archive } from "./customer-events.js";
+import { combine, settlements, validArchive, type Archive } from "./customer-events.js";
 import saved from "./settlements.json" with { type: "json" };
 
 // Friendbot creates unrelated testnet wallets. Verified by test/record-customers.ts.
@@ -191,19 +192,37 @@ function history(url: string, address: string) {
   return page;
 }
 
-// The saved ids locate ledger entries. Always read the money and parties from those entries.
-// Once the gap is too large for three RPC pages, keep recent evidence and report the gap.
-async function indexOf(c: Jari) {
-  const { oldestLedger, latestLedger } = await c.chain.server.getHealth();
-  const prior: Archive | null = saved.contracts.join() === venues(c).join() && saved.through <= latestLedger ? saved : null;
-  const from = Math.max((prior?.through ?? 0) + 1, oldestLedger + 20, latestLedger - 29999);
-  const recent = await settlements(c, from, latestLedger, 3);
-  const since = prior && prior.through + 1 === from ? prior.from : from;
-  return {
-    since, through: recent.through, latestLedger,
-    market: { ...prior?.market, ...recent.market }, jobs: { ...prior?.jobs, ...recent.jobs },
-    rents: [...(prior?.rents ?? []), ...recent.rents],
+export const packagedArchive = (c: Jari): Archive | null => validArchive(c, saved) ? saved : null;
+
+// As on the page, use our published owner's registry address. A missing listing,
+// a slow lookup or an older server must not make the package unusable.
+async function publishedArchive(c: Jari): Promise<Archive | null> {
+  const signal = AbortSignal.timeout(1500);
+  const load = async () => {
+    const info = await c.registry.get(OURS[0], Role.Provider);
+    if (signal.aborted || info?.who !== OURS[0] || !info.endpoint.startsWith("https://")) return null;
+    const url = info.endpoint.replace(/\/$/, "") + "/settlements";
+    const response = await fetch(url, { signal, redirect: "error", credentials: "omit" });
+    if (!response.ok || Number(response.headers.get("content-length")) > 2_000_000) return null;
+    const value = await response.json();
+    return validArchive(c, value) ? value : null;
   };
+  return Promise.race([
+    load().catch(() => null),
+    new Promise<null>((resolve) => signal.addEventListener("abort", () => resolve(null), { once: true })),
+  ]);
+}
+
+// The ids locate ledger entries. Always read the money and parties from those entries.
+export async function indexOf(c: Jari) {
+  const [{ oldestLedger, latestLedger }, remote] = await Promise.all([c.chain.server.getHealth(), publishedArchive(c)]);
+  let prior = packagedArchive(c);
+  if (prior && prior.through > latestLedger) prior = null;
+  if (remote && remote.through <= latestLedger && (!prior || (remote.through > prior.through && remote.from <= prior.from))) prior = remote;
+  const from = Math.max((prior?.through ?? 0) + 1, oldestLedger);
+  const recent = await settlements(c, from, latestLedger);
+  const index = combine(prior, recent);
+  return { ...index, latestLedger };
 }
 const indexes = new WeakMap<Jari, { until: number; result: ReturnType<typeof indexOf> }>();
 function sharedIndex(c: Jari) {
@@ -224,9 +243,11 @@ export async function readCustomers(c: Jari, a: CustomerAgent): Promise<Customer
   const validRecord = trading && trading.owner === owner && trading.name === id && trading.contract === c.record?.id;
   const facts = (incomeComplete: boolean) => customerFacts({ owner, wallet: validRecord ? trading.signer : undefined, payments, histories, operators, incomeComplete });
   try {
-    const [books, stake, index] = await Promise.all([
-      a.books ?? marketBooks(c), a.stake ?? c.court?.stakeOf(owner, id), sharedIndex(c),
-    ]);
+    // Court lookups need the index and stake, but needn't wait for all the market books.
+    const work = Promise.all([a.stake ?? c.court?.stakeOf(owner, id), sharedIndex(c)]).then(async ([stake, index]) => ({
+      stake, index, jobs: stake?.done && c.court ? await c.court.jobs(Object.keys(index.jobs)).catch(() => null) : [],
+    }));
+    const [books, { stake, index, jobs }] = await Promise.all([a.books ?? marketBooks(c), work]);
     const plans = new Set(books.plans.filter((p) => p.provider === owner && agentOfPlan(p.name) === name).map((p) => p.id));
     const token = c.deployment.tokens.usdc;
     let complete = trading === undefined || !!validRecord;
@@ -242,7 +263,7 @@ export async function readCustomers(c: Jari, a: CustomerAgent): Promise<Customer
       if (amount) payments.push({ payer: sub.subscriber, amount, tx: index.market["sub" + sub.id] });
     }
     if (stake?.done && c.court) {
-      const jobs = await c.court.jobs(Object.keys(index.jobs));
+      if (!jobs) return facts(false);
       const paid = jobs.filter((j) => j && j.owner === owner && j.agent === id && (j.end === "accepted" || j.end === "quiet" || j.end === "done"));
       if (paid.length !== stake.done) complete = false;
       for (const j of paid) if (j) payments.push({ payer: j.payer, amount: j.price, tx: index.jobs[j.id] });
@@ -255,7 +276,7 @@ export async function readCustomers(c: Jari, a: CustomerAgent): Promise<Customer
         if (r?.earned && r.owner === owner && r.n === trading.n) payments.push({ payer: r.who, amount: r.offer.price, tx: ids[i].tx });
         else complete = false;
       });
-      if (index.since > c.deployment.contracts.gain.deployLedger || index.through < index.latestLedger) {
+      if (index.from > c.deployment.contracts.gain.deployLedger || index.through < index.latestLedger) {
         if (await c.gain.agent(trading)) complete = false;
       }
     }

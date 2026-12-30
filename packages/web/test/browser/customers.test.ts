@@ -46,6 +46,18 @@ it("opens customer evidence on demand without changing rank, then checks the sam
     await page.locator(evidence).waitFor();
     expect(calls).toHaveLength(1);
     await fits();
+    // A cold agent page can still locate the reviewer's payments without our server's list.
+    let missed = false;
+    await page.route("**/settlements", (r) => {
+      missed = true;
+      return r.abort();
+    });
+    await page.reload();
+    await page.locator(".j-customers summary").filter({ hasText: `${expected.customers} customer` }).click();
+    await page.locator(".j-customers").getByText(`Largest customer paid ${expected.biggest_share_pct}%.`).waitFor();
+    expect(missed).toBe(true);
+    await fits();
+    await page.unroute("**/settlements");
     // Lose access to payment histories, while keeping the contracts readable.
     await page.route("**/accounts/*/payments?*", (r) => r.abort());
     await page.reload();

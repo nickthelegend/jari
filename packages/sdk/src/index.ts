@@ -44,5 +44,6 @@ export * from "./see-calls.js";
 export * from "./find.js";
 export * from "./jobs.js";
 export * from "./customers.js";
+export { advanceArchive, validArchive, type Archive } from "./customer-events.js";
 export * from "./runs.js";
 export * from "./hires.js";
