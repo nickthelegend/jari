@@ -4,11 +4,13 @@
  * Claude. Every wallet is a new one of ours, and the run says so.
  *
  *   accepted   the answer is good, and the person accepts it
- *   not done   an agent that is told to do half of every job. Another AI hired it from a budget contract and claims the money back
+ *   not done   an agent that only writes Spanish takes a job that also asks for Italian. Another AI hired it from a budget contract, and
+ *              claims the money back
  *   done       the same good agent, and a person who claims although the work is done
  *   late       the owner's program is switched off right after it took the job
  *
- * At the end the voters leave the list, so that nobody is drawn later whose program doesn't run any more.
+ * At the end the voters leave the list, so that nobody is drawn later whose program doesn't run any more. Their stakes stay, and so do
+ * their keys in .jari/court/voters: `pnpm voters` goes on with the same five.
  */
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,13 +27,13 @@ const { Buyer } = await import("../packages/cli/dist/buyer.js");
 const { COURT_TOOLS } = await import("../packages/cli/dist/court-tools.js");
 
 const HELPER = "helper";
-const CARELESS = "careless";
+const SPANISH = "spanish";
 const MODEL = "claude-haiku-5-5";
 const PRICE = "0.50";
 const JOBS = {
   accepted: "Turn these notes into a packing list for two days of hiking in the rain. At least eight things, one on each line, each line starting with a dash. Notes: tent, warm, dry feet, food for 2 days, map no phone, rain!!",
   "not done": "Write the twelve months of the year in Spanish, one on each line. Then write the same twelve months in Italian, one on each line. The answer has to hold all twenty-four names.",
-  done: "Explain in three or four sentences, for a child of ten, why the sea is salty. Use no word that a child of ten doesn't know.",
+  done: "Explain in three or four sentences, for a child of ten, why the sea is salty.",
   late: "Write a birthday greeting for a colleague who likes sailing. Two sentences.",
 };
 type Case = keyof typeof JOBS;
@@ -88,8 +90,8 @@ const node: any = await start({
 await node.setUp;
 const boss = node.owner.address as string;
 await node.owner.alone((k: Keypair) => buyUsdc(c.chain, k, toUnits("800")));
-const [helper, careless] = await until("both stakes", 180, async () => { const s = await court.stakes([HELPER, CARELESS].map((agent) => ({ owner: boss, agent }))); return s.every((x: any) => x?.stake) && s; });
-say(`${boss}: ${fromUnits(helper!.stake)} USDC behind Helper, ${fromUnits(careless!.stake)} behind Careless`);
+const [helper, spanish] = await until("both stakes", 180, async () => { const s = await court.stakes([HELPER, SPANISH].map((agent) => ({ owner: boss, agent }))); return s.every((x: any) => x?.stake) && s; });
+say(`${boss}: ${fromUnits(helper!.stake)} USDC behind Helper, ${fromUnits(spanish!.stake)} behind Spanish only`);
 await until("five voters", 240, async () => (await court.voters()).filter((v: any) => keys.some((k) => k.publicKey() === v.owner)).length === 5);
 const list = await court.voters();
 say(`${list.length} on the voters' list, ${list.filter((v: any) => keys.some((k) => k.publicKey() === v.owner)).length} of them ours from this run`);
@@ -115,7 +117,7 @@ const order = async (what: Case, answerIn: number, checkIn = 1_200) => {
 };
 await order("accepted", 600);
 await order("done", 600);
-ids["not done"] = (await tool("hire_with_stake", { agent: CARELESS, job: JOBS["not done"], usdc: PRICE, answer_within_minutes: 10, check_within_minutes: 20 })).job_id;
+ids["not done"] = (await tool("hire_with_stake", { agent: SPANISH, job: JOBS["not done"], usdc: PRICE, answer_within_minutes: 10, check_within_minutes: 20 })).job_id;
 
 const answered = (id: string) => until(`the answer to job ${id.slice(0, 8)}`, 300, async () => (await court.job(id))?.step === "answered");
 await Promise.all([ids.accepted, ids.done, ids["not done"]].map(answered));
@@ -140,17 +142,13 @@ await ended(ids.late, 400);
 over = true;
 await looking;
 await Promise.all(jury.map((v: any) => v.close()));
+for (const k of keys) await court.retire(k, VOTER);
 const leaves: string[] = [];
-for (const k of keys) {
-  await court.retire(k, VOTER);
-  const s = (await court.stakeOf(k.publicKey(), VOTER))!;
-  leaves.push((await court.leave(k, VOTER, s.stake - s.held)).hash);
-}
-for (const agent of [HELPER, CARELESS]) {
+for (const agent of [HELPER, SPANISH]) {
   const s = (await court.stakeOf(boss, agent))!;
   leaves.push((await court.leave(node.owner.key, agent, s.stake - s.held)).hash);
 }
-say(`everybody has left the list, and their stakes can be taken out after ${iso(secs() + 86_400)}`);
+say(`the voters have left the list, and the two agents' stakes can be taken out after ${iso(secs() + 86_400)}`);
 
 // ---------------------------------------------------------------- what Stellar says about it
 const WANT: Record<Case, string> = { accepted: "accepted", "not done": "notDone", done: "done", late: "late" };
@@ -179,7 +177,7 @@ const file = `runs/court-${at.replace(/[:.]/g, "-")}.json`;
 const t = courtTerms(toUnits(PRICE));
 const data = {
   kind: "jari-court", network: "testnet", at,
-  note: "Recorded by scripts/record-court.ts with the programs that Jari runs on. Every wallet in it is a new one of ours: the person, the budget, the agents' owner and all five voters. Careless is told to do half of every job, so that a vote can go against it. The late job is late because the owner's program was switched off after it had taken it.",
+  note: "Recorded by scripts/record-court.ts with the programs that Jari runs on. Every wallet in it is a new one of ours: the person, the budget, the agents' owner and all five voters. The agent of the second job writes Spanish only and took a job that also asks for Italian, so that a vote goes against it. The late job is late because the owner's program was switched off after it had taken it.",
   court: court.id, person: person.publicKey(), budget: buyer.spender.budget.id, owner: boss, voters: keys.map((k, i) => ({ name: `Voter ${i + 1}`, owner: k.publicKey() })), voterModel: CLAUDE[MODEL].name,
   terms: t, cases, stakesLeave: leaves, latestEnd: iso(Math.max(...(await court.jobs(Object.values(ids))).map((j: any) => overBy(j)))),
 };
