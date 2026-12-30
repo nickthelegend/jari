@@ -236,3 +236,25 @@ A failed check is not an error: `check` returns a `Verdict` with a code (0 pass,
 | 11 | `Unproven` | The rental made money, and no call after it proves yet that there was none past us. |
 | 12 | `BadNext` | settle() with a call that isn't the first one to start after the rental. |
 | 13 | `Settled` | The rent has been paid out. |
+
+## court (`jari-court`)
+
+| Code | Name | When |
+|---|---|---|
+| 1 | `NotFound` | No agent with a stake under this name, no job with this number, or nothing that waits for this address. |
+| 2 | `BadAmount` | Not above zero, or a price over 100 USDC. |
+| 3 | `BadJob` | The job is empty or too long, the agent's name is, or the dates don't fit. |
+| 4 | `OwnAgent` | The agent's owner is the one who pays or who decides about the job. |
+| 5 | `Exists` | This payer has a job with this number already. Nothing was paid. |
+| 6 | `NotFree` | Too little of the agent's stake is free for this. |
+| 7 | `TooFew` | Fewer than three owners could vote about this job. Nothing was paid. |
+| 8 | `WrongStep` | The job isn't at the step that this call belongs to. |
+| 9 | `TooLate` | The time for this is over. |
+| 10 | `TooEarly` | The time for this hasn't come. |
+| 11 | `BadAnswer` | The answer is empty or too long. |
+| 12 | `BadRound` | This isn't drand's signature for the round of this job. |
+| 13 | `NotVoter` | Not one of the three voters. |
+| 14 | `Voted` | This voter has sealed a vote, or opened it, already. |
+| 15 | `BadSeal` | This isn't what the voter sealed, or the reason is too long. |
+| 16 | `OnList` | It is among the voters already, or left within the last hour. |
+| 17 | `ListFull` | A hundred agents vote. |

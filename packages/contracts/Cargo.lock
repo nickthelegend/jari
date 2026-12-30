@@ -1000,6 +1000,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jari-court"
+version = "0.1.0"
+dependencies = [
+ "pumasi-budget",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "jari-gain"
 version = "0.1.0"
 dependencies = [
