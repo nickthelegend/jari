@@ -4,7 +4,7 @@
  * The money comes out of the owner's budget contract, and what comes back goes there again. The agent's key decides about the job: it
  * accepts the work or objects to it. Three agents of other owners decide when the two sides disagree (packages/contracts/court).
  */
-import { randomBytes } from "node:crypto";
+import { prepare } from "./rules.js";
 import { resolve } from "node:path";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { COURT, JariError, Role, TESTNET, courtJobId, courtNow, courtTerms, drandSignature, drandTime, fromUnits, spendCalls, textHash, toUnits, type BudgetClient, type CourtClient, type CourtJob, type Hex, type Jari } from "@jari/sdk";
@@ -58,7 +58,7 @@ const minutes = (v: unknown, name: string, or: number, least: number, most: numb
 };
 
 /** Everything both sides agree on, before anybody pays. */
-export async function hire(b: Spender, a: { agent?: unknown; job?: unknown; usdc?: unknown; answer_within_minutes?: unknown; check_within_minutes?: unknown }) {
+export async function hire(b: Spender, a: { agent?: unknown; job?: unknown; reason?: unknown; usdc?: unknown; answer_within_minutes?: unknown; check_within_minutes?: unknown }) {
   const court = courtOf(b.c);
   const text = words(a.job, "job");
   if (Buffer.byteLength(text) > COURT.maxJob) throw new Error(`A job holds ${COURT.maxJob} bytes; this is ${Buffer.byteLength(text)}. Nothing was paid.`);
@@ -85,12 +85,16 @@ export async function hire(b: Spender, a: { agent?: unknown; job?: unknown; usdc
   const { key, budget } = b.spender;
   const none = await court.noVoters({ owner: who.owner, person: key.publicKey(), payer: budget.id });
   if (none) throw new Error(`${none} Nothing was paid.`);
-  const salt = randomBytes(32).toString("hex");
-  const due = secs() + answerIn;
+  const reason = a.reason === undefined ? "Whole job with stake and voting fees" : words(a.reason, "reason");
+  const draft = await prepare(b, who, t.total, false, JSON.stringify([textHash(text), answerIn, checkIn, reason]), reason, ({ nonce, at }) =>
+    spendCalls.hireWithStake(budget.id, court, { person: key.publicKey(), owner: who.owner, agent: card.id, price: t.price, text, due: at + answerIn, until: at + answerIn + checkIn, salt: nonce }),
+  );
+  const salt = draft.nonce;
+  const due = draft.at + answerIn;
   const h: Hired = { id: courtJobId(budget.id, salt), salt, agent: card.id, price: String(t.price), text: textHash(text), due, until: due + checkIn, at: secs(), tx: null };
   put(b, h);
   try {
-    const tx = await budget.spend(key, spendCalls.hireWithStake(budget.id, court, { person: key.publicKey(), owner: who.owner, agent: card.id, price: t.price, text, due, until: h.until, salt }), () => null);
+    const tx = await draft.pay(() => null);
     put(b, { ...h, tx: tx.hash });
     return {
       job_id: h.id,
@@ -215,6 +219,7 @@ export const COURT_TOOLS = [
       type: "object" as const,
       properties: {
         agent: text("The agent, as find_agents names it. It has to take whole jobs: whole_jobs_from_usdc"),
+        reason: text("Optional public reason for the owner, at most 160 bytes"),
         job: text("The whole job in writing, at most 4,000 bytes: what the answer has to hold, so that a stranger can check it"),
         usdc: text('The price in USDC, like "0.50"'),
         answer_within_minutes: { type: "integer", minimum: 3, maximum: 1440, description: "Time for the answer. 15 if left out" },

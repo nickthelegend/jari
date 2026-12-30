@@ -11,7 +11,8 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { NotRun, TESTNET, agentWords, asData, checkProgram, find, fromUnits, plainText, toUnits } from "@jari/sdk";
-import { readJson, writeJson } from "@jari/node/files";
+import { checkRules } from "./rules.js";
+import { sha256, readJson, writeJson } from "@jari/node/files";
 import { NO_RUNNER, type Answer, type Buyer, type Limit, type RunResult } from "./buyer.js";
 import { pick, type OnlineAgent } from "./online.js";
 import { pack } from "./pack.js";
@@ -118,7 +119,8 @@ export async function plan(b: Buyer, asked: WorkAsked): Promise<Plan> {
   const open = rows.filter(({ p }) => !p.usdc).length;
   if (given > most) throw new NotRun(`The parts together may cost ${fromUnits(given)} USDC, and the limit for all is ${fromUnits(most)}.`);
   const share = open ? (most - given) / BigInt(open) : 0n;
-  const inIt = toUnits((await b.status()).in_it_usdc);
+  const status = await b.spender.budget.status();
+  const inIt = status.balance;
 
   const jobs: Plan["jobs"] = [];
   const parts: Part[] = [];
@@ -152,6 +154,13 @@ export async function plan(b: Buyer, asked: WorkAsked): Promise<Plan> {
   }
   const sum = jobs.reduce((n, j) => n + BigInt(j.most), 0n);
   if (sum > inIt) throw new NotRun(`This may cost ${fromUnits(sum)} USDC, and there is ${fromUnits(inIt)} in the budget. Nothing was paid.`);
+  // Ask before starting any part, so retrying the plan cannot pay earlier parts twice.
+  for (const [i, { a }] of rows.entries()) checkRules(status, a, BigInt(jobs[i].most), true);
+  if (status.rules && sum + status.spentToday > status.rules.perDay) throw new NotRun("Lower the combined limits to fit today's remaining budget.");
+  for (const [i, { a }] of rows.entries()) {
+    if (status.rules && BigInt(jobs[i].most) > status.rules.askAbove)
+      await b.prepareLimit(a, BigInt(jobs[i].most), partReason(i), false, partKey(jobs, i));
+  }
   const work: Work = { work_id: randomBytes(4).toString("hex"), state: "working", began: new Date().toISOString(), limit_usdc: fromUnits(most), paid_usdc: "0", back_usdc: "0", parts };
   return { work, alive: Date.now(), jobs };
 }
@@ -178,13 +187,15 @@ const told = (p: Part) => ({
 
 /** The payment of one part. Today that is a limit in the market contract: the words or seconds are paid as they come. */
 export interface Paying {
-  open: (a: OnlineAgent, most: bigint, work: string) => Promise<Limit>;
+  open: (a: OnlineAgent, most: bigint, work: string, reason: string, context: string) => Promise<Limit>;
   ask: (a: OnlineAgent, l: Limit, question: string, maxWords?: number) => string;
   settle: (l: Limit) => Promise<{ hash: string; paid: string; back: string }>;
 }
 // PLACE FOR THE STAKE CONTRACT: a job with an owner's stake behind it, and a way to take the money back, is another `Paying`.
 // `doWork` takes whichever it is given and knows nothing else about money.
-const byLimit = (b: Buyer): Paying => ({ open: (a, most, work) => b.newLimit(a, most, work), ask: (a, l, q, w) => b.askOn(a, l, q, w), settle: (l) => b.settle(l) });
+const partReason = (i: number) => `Part ${i + 1} of group work`;
+const partKey = (jobs: Plan["jobs"], i: number) => sha256(JSON.stringify([i, jobs]));
+const byLimit = (b: Buyer): Paying => ({ open: (a, most, work, reason, context) => b.newLimit(a, most, work, reason, false, context), ask: (a, l, q, w) => b.askOn(a, l, q, w), settle: (l) => b.settle(l) });
 
 /** An owner's server writes two answers at a time for one address (gate.ts there). A third would be turned away, so it waits here. */
 const AT_ONCE = 2;
@@ -225,7 +236,7 @@ export async function doWork(b: Buyer, id: string, pay: Paying = byLimit(b), cha
     let before: Promise<unknown> = Promise.resolve();
     for (const [i, p] of parts.entries()) {
       const j = w.jobs[i];
-      const a = pick(online, p.agent);
+      const a = pick(online.filter((x) => x.owner === p.owner), p.agent);
       const mine = async (opened: Promise<unknown>) => {
         let l: Limit | undefined;
         let free = () => {};
@@ -233,7 +244,7 @@ export async function doWork(b: Buyer, id: string, pay: Paying = byLimit(b), cha
           await opened;
           if (stop) return put(p, { state: "stopped" });
           put(p, { state: "paying" });
-          l = await pay.open(a, BigInt(j.most), id);
+          l = await pay.open(a, BigInt(j.most), id, partReason(i), partKey(w.jobs, i));
           put(p, { channel: l.channel, limit_tx: l.openTx, state: "waiting" });
         } catch (e) {
           return put(p, { state: "failed", error: (e as Error).message });

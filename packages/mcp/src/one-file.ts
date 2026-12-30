@@ -32,7 +32,7 @@ Without a word it is an MCP server (stdio):
 process.env.JARI_LOCAL_DIR ||= join(homedir(), ".jari");
 
 const [, , word, ...rest] = process.argv;
-const buyer = new Buyer(connect(testnet as unknown as Deployment));
+const buyer = new Buyer(connect(testnet as unknown as Deployment), undefined, undefined, word === "--owner" || Boolean(word && word !== "work"));
 const show = (o: unknown) => console.log(JSON.stringify(o, null, 1));
 const say = (s: Step) => console.log(`${s.text}${s.tx ? `\n  ${TESTNET.explorer}/tx/${s.tx}` : ""}`);
 const me = () => {
@@ -41,6 +41,7 @@ const me = () => {
 };
 
 async function run() {
+  if (word === "--owner") return serve(buyer, VERSION);
   if (!word) return process.stdin.isTTY ? console.log(HELP) : serve(buyer, VERSION);
   if (["help", "--help", "-h"].includes(word)) return console.log(HELP);
   if (word === "version") return console.log(`${VERSION}  ${me().sha256}`);

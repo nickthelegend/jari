@@ -26,8 +26,13 @@ describe("jari for other AI agents", () => {
   const call = async (name: string, args: Record<string, unknown> = {}) => (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
 
   it("can list, limit, ask, stop and take back, and has no tool that subscribes, withdraws or pays anyone else", async () => {
-    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["set_up", "find_agents", "budget", "set_limit", "ask", "run_program", "read_answer", "stop", "take_back", "give_work", "read_work", "stop_work", "read_record", "buy_call", "hire_with_stake", "job_status", "accept_work", "claw_back"]);
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["check_agent", "my_rules", "waiting_requests", "set_rules", "approve_request", "reject_request", "pause", "close", "hire", "ask_owner", "set_up", "find_agents", "budget", "set_limit", "ask", "run_program", "read_answer", "stop", "take_back", "give_work", "read_work", "stop_work", "read_record", "buy_call", "hire_with_stake", "job_status", "accept_work", "claw_back"]);
   });
+  it("checks a display name and refuses an owner decision in the agent session", async () => {
+    const r = await call("check_agent", { agent: "cOdE reviewer" });
+    expect(JSON.parse(r.content[0].text)).toMatchObject({ agent: "reviewer", owner: expect.stringMatching(/^G/), name: "Code reviewer" });
+    expect(await call("approve_request", { request: "1", owner: true })).toMatchObject({ isError: true });
+  },60000);
   it("finds who fits, among everybody in the registry whose server answers", async () => {
     const all = JSON.parse((await call("find_agents")).content[0].text) as { agent: string; owner: string; hire_with: string; record?: { calls: number } }[];
     const fits = JSON.parse((await call("find_agents", { for: "somebody to check my code" })).content[0].text) as { agent: string; fits: string[] }[];

@@ -13,7 +13,7 @@ import { serve } from "./serve.js";
 
 if (process.env.JARI_MCP_TOOLS === "earlier") await import("./earlier.js");
 else {
-  const buyer = new Buyer(connect(JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? new URL("../../../deployments/testnet.json", import.meta.url), "utf8")) as Deployment));
+  const buyer = new Buyer(connect(JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? new URL("../../../deployments/testnet.json", import.meta.url), "utf8")) as Deployment), undefined, undefined, process.argv[2] === "--owner");
   // give_work starts this file again with "work <id>", so that the work goes on by itself
   if (process.argv[2] === "work" && process.argv[3]) await doWork(buyer, process.argv[3]);
   else await serve(buyer, "0.4.0");

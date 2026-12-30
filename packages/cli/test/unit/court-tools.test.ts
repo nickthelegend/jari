@@ -63,7 +63,7 @@ beforeEach(() => {
         clawBack: did("claw_back", (j) => Object.assign(j, { step: "voting" }), true),
       },
     } as any,
-    spender: { key, budget: { id: budget, spend: async (_: Keypair, s: SpendCall) => { if (fail) throw fail; spent.push(s); return { hash: "tx-hire" }; } } as any },
+    spender: { key, budget: { id: budget, status: async () => ({ revoked: false }), spend: async (_: Keypair, s: SpendCall) => { if (fail) throw fail; spent.push(s); return { hash: "tx-hire" }; } } as any },
   };
 });
 const order = { agent: "helper", job: "Name three rivers, with their length.", usdc: "1" };
@@ -82,6 +82,15 @@ describe("hire_with_stake", () => {
     expect(r.job_id).toMatch(/^[0-9a-f]{64}$/);
     const secs = (Date.parse(r.you_can_object_until) - Date.parse(r.answer_by)) / 1000;
     expect(secs).toBe(600);
+  });
+  it("checks the full price including the vote before putting a job on file", async () => {
+    const total = courtTerms(U).total;
+    Object.assign(b.spender.budget, {
+      status: async () => ({ balance: 2n * U, spentToday: 0n, rules: { ends: BigInt(now() + 3600), allowed: [], perHire: total - 1n, perDay: 2n * U, askAbove: U } }),
+    });
+    cards = [card({ name: "A helpful agent" })];
+    await expect(tool("hire_with_stake", { ...order, agent: "A HELPFUL agent" })).rejects.toThrow("including fees");
+    expect(spent).toHaveLength(0);
   });
   it("pays nothing when it can't work out", async () => {
     const no = async (over: object, why: RegExp) => expect(tool("hire_with_stake", { ...order, ...over })).rejects.toThrow(why);
