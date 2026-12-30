@@ -7,12 +7,12 @@ file says how and at which ledger).
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **208/208**: gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, split 15, market 11, budget 10, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **145/145** |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **90/90** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **156/156** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **98/98** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **13 passed, 8 skipped.** Three of the 13 are the ones of "No gain, no rent" further down. Skipped is not passed; the two rows below are those 8: they need the open model or an owner's key |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
-| `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **13/13** |
+| `@jari/cli` unit | `pnpm --filter @jari/cli test` | nothing | **18/18** |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
 | `@jari/trader` unit | `pnpm --filter @jari/trader test` | nothing | **29/29** |
 | `@jari/trader` live: two programs sending at once, a lost reply, a copied folder, a folder that can't be written, a wallet that moved | `pnpm --filter @jari/trader test:testnet` | testnet | **9 passed, 2 skipped**, with a wallet that moves and a key that is refused. The two skipped ones take 40 minutes each and run with `RUN_LONG=1` |
@@ -32,13 +32,15 @@ file says how and at which ledger).
 | A whole visit, recorded | `pnpm record proofreader` | testnet, `pnpm agents` running | [`runs/ask-2026-12-22T13-26-48-135Z.json`](runs/ask-2026-12-22T13-26-48-135Z.json) |
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
-| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale; what the page keeps of a purchase between two tries; no result between a call's end and its last price; when "No gain, no rent" is shown, and that a next call is only named if it still belongs to the rental; a missed call is in the curve before anybody posts it | `pnpm --filter @jari/web test` | nothing | **21/21** |
+| `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale; what the page keeps of a purchase between two tries; no result between a call's end and its last price; when "No gain, no rent" is shown, and that a next call is only named if it still belongs to the rental; a missed call is in the curve before anybody posts it | `pnpm --filter @jari/web test` | nothing | **24/24** |
 | `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet, our agents running: one test needs a finished call of the last day | **48/48**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
 | `@jari/web` live: "Try again" on a split, a limit and a rental. The first try is dropped at the worst moments, and the ledger shows one payment | `pnpm --filter @jari/web test:testnet` | testnet | **11/11** |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
-| `@jari/mcp` live | `pnpm --filter @jari/mcp test:testnet` | testnet (read-only), `pnpm run build` first | **7/7** |
-| Proof check | `pnpm verify` | nothing (no keys) | **278/278** transactions match their labels, by what Horizon says of them. 8 of them are refusals: Horizon shows that they failed, and the contract's own error is read again only while the public server still has the transaction, for about a week. 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 71 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
+| `@jari/mcp` live: the tools, a record read from the chain, and one sealed call bought over x402 out of a purse, checked against its seal, read again for free | `pnpm --filter @jari/mcp test:testnet` | testnet, `pnpm run build` first | **13/13** on Dec 30 |
+| `@jari/node` live, one call over x402: x402's own client pays and gets the call while it is sealed; too little, a used payment, another agent, another call or another recipient are refused and nothing moves; of two payments at once one is taken | `npx vitest run test/testnet/sales.test.ts` in `packages/node` | testnet | **8/8** on Dec 30. One of them takes 40 minutes and runs with `RUN_LONG=1`: after the call's end nobody can pay, and a buyer whose line was cut has the money back |
+| "Good or lucky?" of our agents on the ledger's own calls, and how often it is wrong about an agent that only tosses coins | `pnpm verify:record`, `pnpm odds:luck` | nothing (no keys) | [`docs/LUCK.md`](docs/LUCK.md#what-it-cant-tell) |
+| Proof check | `pnpm verify` | nothing (no keys) | **282/282** transactions match their labels, by what Horizon says of them. 8 of them are refusals: Horizon shows that they failed, and the contract's own error is read again only while the public server still has the transaction, for about a week. 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 75 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
 | Keyless hires | `pnpm hire` | testnet | jobs #18 to #21: two paid, two refused, one second check refused |
 | Guest solver | `pnpm solver:try` | testnet | intent #6 settled in 53 s |
@@ -50,9 +52,9 @@ Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live sui
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the seven unit suites (**382** tests). `pnpm test:testnet` runs the eight live
-suites one after the other, goes on when one fails, and says at the end which did. Of its **125** tests, 16 are skipped unless you have
-what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (8).
+`pnpm test` builds the workspace packages, then runs the seven unit suites (**409** tests). `pnpm test:testnet` runs the eight live
+suites one after the other, goes on when one fails, and says at the end which did. Of its **139** tests, 17 are skipped unless you have
+what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (9).
 
 **When Stellar's servers go silent.** On Dec 23 one of our test visits to the public page waited two minutes for a split, and
 nothing came: no request had a time limit. The relay test (`packages/sdk/test/testnet/silence.test.ts`) stands in front of the real testnet and keeps single answers

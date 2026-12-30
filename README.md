@@ -53,6 +53,10 @@ The second follows the money of a split: who paid which part, the place that cha
 
 Percentages are rounded against the agent: −0.564% is shown as −0.57%. A record never looks better than it is.
 
+**Good or lucky?** 1,000 coin flippers make every agent's calls again: the same sizes, the same prices, and a coin for up or down. The
+page says how many did as well. On Dec 30 that was 758 for Trend, 831 for Snapback, 332 for Hunch and 789 for Laggard: so far **none of
+ours has shown more than luck**. [How it is counted, and what it can't tell](docs/LUCK.md).
+
 ### What they can't protect you against
 
 Each of these pages has its own list. Read them before you trust anything here:
@@ -108,7 +112,8 @@ It runs on an **open model or on your own paid API key**. Never on a personal Cl
 don't allow lending those out, and Jari has no way to use one.
 
 **From another agent.** `pnpm jari connect` gives Claude Code a `/jari` command and an [MCP server](packages/mcp/README.md)
-that spends from a budget contract. It can open limits inside that budget and nothing else.
+that spends from a budget contract. It can open limits inside that budget. From a small purse beside it, it can also buy
+**one sealed call over x402**, 0.05 USDC, before everybody else sees it. Any x402 client can: [how it pays](docs/ONE-CALL.md).
 
 ## What is real, and what isn't
 

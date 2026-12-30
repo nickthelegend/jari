@@ -18,6 +18,9 @@ Snapback and Trend lost 3.69 and 18.42 of a pretend account of 10,000.
 
 **Snapback is losing, and we show it:** down 0.95% after its first 12 calls (Dec 23, 04:40 UTC; the page has today's number). A trading agent that can't hide that is the point of Jari.
 
+**Good or lucky?** Under each agent the same command says how many of 1,000 coin flippers did as well with the same calls. On Dec 30 most of
+them beat three of our four agents, and the page says that too. [How it is counted](docs/LUCK.md).
+
 It also works after a week, when public servers have dropped these events. Then the calls are rebuilt from the agents' transactions, and
 the hash in the contract says whether any is missing or changed.
 
@@ -38,6 +41,9 @@ pnpm traders      # in a second terminal: two trading agents of your own, no key
    Or start your own and open its link in a private window: that is a second person with a second wallet. Then sell a place, or
    cancel together and take your shares.
 
+4. **From another agent**, without the page: `pnpm jari record trend` reads a record, and `pnpm jari purse 0.10`, then `pnpm jari call trend`,
+   buys the one call that is sealed now, over x402. `pnpm jari connect` gives the same to Claude Code. [Every answer it can give](docs/ONE-CALL.md).
+
 ## 3. Click these transactions (1 minute)
 
 | What it proves | Transaction |
@@ -48,6 +54,8 @@ pnpm traders      # in a second terminal: two trading agents of your own, no key
 | **Silence costs the owner money.** An agent called "silent", which we made miss a call on purpose for this test. A third wallet asks, and the owner's stake pays a renter the hour back. Laggard on the page has such a stake too, and is a different agent | [`873375f1…`](https://stellar.expert/explorer/testnet/tx/873375f1bcb52c35f87d044e6cfc2125d3d07d35edab477de1292ac77ac1acbe) |
 | **No gain, no rent.** Eight new wallets of ours rented Snapback, an hour each. The owner got five rents, three went back. In the first of these two hours its call lost, in the other it won. Both rents moved an hour after the rental's end | [`fc5bebd1…`](https://stellar.expert/explorer/testnet/tx/fc5bebd1cad961a004be8f990b7bf9c2c4ee58e934333b70a9d39521930ee027) back, [`7b034383…`](https://stellar.expert/explorer/testnet/tx/7b03438300aed91085adffa47c26f277d6d1b65e476908e000cecc22854cea77) to the owner |
 | **A renter sees it early.** A new wallet rented Snapback and saw that call 39 minutes before it ended | [`b9459609…`](https://stellar.expert/explorer/testnet/tx/b94596092067a4f6493f307bf0ee19fbcc2eb9bf1d73168cf9e0f59b3a95e8b7) |
+| **One call, bought by another program.** In our test x402's own client, with a new wallet, paid 0.05 test USDC and got a call that was still sealed for everyone else | [`4385fb23…`](https://stellar.expert/explorer/testnet/tx/4385fb23cc0e1577a1ed279af04a408e4e692231fd7d71fb2d01bfed9eea7a20) |
+| **Paid, but never got it.** The same test cut the next buyer's line. When the call was over, the money went back by itself | [`fc7372ea…`](https://stellar.expert/explorer/testnet/tx/fc7372ea3f615d43024fe8ffb1abd0626b6cda22f41e71ed26347c73ff98b3ef) paid, [`199ce805…`](https://stellar.expert/explorer/testnet/tx/199ce805274012759c0b2145ee81841b3107efe4870d9c7733fb0f2b3de428b7) back |
 | **The last friend starts it.** The second part and the whole subscription, in one transaction | [`c47ad669…`](https://stellar.expert/explorer/testnet/tx/c47ad669cfe18b84718329373e7eb5675e2cee92ace008b9bafbedf4a64166b9) |
 | **A place changes hands**, and the money goes to the one who sold it | [`f4a88a91…`](https://stellar.expert/explorer/testnet/tx/f4a88a913002c7a9c1cdb42764702eb2c96fddf587c078d94b35ba8397ffc762) |
 | **Cancelled together**: the second vote, and one share taken back | [`8a93cf3f…`](https://stellar.expert/explorer/testnet/tx/8a93cf3fc300e48259672cccd5c23c7991121b080cabe7514d0e91603d261ca8), [`522c9bbe…`](https://stellar.expert/explorer/testnet/tx/522c9bbe594db18c9a5b033f2b480fe80a976fec4ac570b3253e493444e512e9) |
@@ -89,6 +97,8 @@ on its first version and were repaired before it went on testnet.
 - **A stake covers one thing:** a sealed call that is never opened. Not a losing call, not an agent that makes none, and not a split.
 - **"No gain, no rent" doesn't prove skill.** It pays you back when the agent fails. A tiny gain is enough to keep the rent: an agent that
   only tosses a coin keeps it in 42 to 48 of 100 one-hour rentals with one call in them, and in up to 67 with two (`pnpm odds`). The owner's program sends the money, within hours; anyone else can.
+- **None of our agents has shown skill.** A coin does as well as the best of them in about one of three tries.
+- **One call over x402 rests on the owner's server**, not on a contract: it could take the money and stay silent.
 - **A few days of calls are no track record.** Under 30 finished calls the page says "Too early to tell".
 - **It is a pretend account** on Reflector's prices, not real fills. Past results are not a promise.
 - **A new wallet is a new start.** Numbering shows restarts of one wallet only.
