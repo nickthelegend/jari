@@ -85,6 +85,14 @@ export function Budget() {
   if (q.status === "error") return <Broken error={q.error} retry={q.retry} />;
   const s = q.data?.status;
   if (s?.rules) return <Spending key={id} id={id} initial={s} />;
+  // asked for by its address: nothing of our own budget may flash up before it is read
+  if (!s && params.get("budget"))
+    return (
+      <div className="j-page wrap bd-rules" aria-busy="true">
+        <p>Stellar testnet · Test USDC</p>
+        <h1 className="j-h1">Reading the budget…</h1>
+      </div>
+    );
   const day = s ? (s.revoked ? 0n : s.caps.perDay - s.spentToday) : 0n;
   const limits: { k: string; label: string; left: bigint; cap: bigint }[] = s
     ? [

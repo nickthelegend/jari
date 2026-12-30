@@ -26,6 +26,17 @@ it("manages a budget at 390px and sees new requests without reloading", async ()
     const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
     const see = (text: string) => page.getByText(text, { exact: true }).waitFor();
     const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    let shot = 0;
+    const picture = async () => {
+      if (!process.env.SHOTS) return;
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `${process.env.SHOTS}/rules-${++shot}.png` });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${process.env.SHOTS}/rules-${shot}-wide.png` });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(300);
+    };
     const url = new URL(local.url);
     await page.goto(url.origin + url.pathname + url.search);
     await see("Your AI’s budget");
@@ -44,6 +55,7 @@ it("manages a budget at 390px and sees new requests without reloading", async ()
     expect(await page.getByRole("button", { name: "Save rules" }).isDisabled()).toBe(true);
     await page.getByText("Any", { exact: true }).click();
     await fits();
+    await picture();
     await click("Save rules");
     await see("Ask above 0.1 USDC");
     expect(await owner.myRules()).toMatchObject({ per_hire_usdc: "0.6", per_day_usdc: "1" });
@@ -53,6 +65,7 @@ it("manages a budget at 390px and sees new requests without reloading", async ()
       await expect(agent.prepareLimit(seller, toUnits("0.2"), reason)).rejects.toThrow("request " + (i + 1));
       await see(reason);
       await fits();
+      if (i) await picture();
       await click(i ? "Approve" : "Reject");
       await see(i ? "Approved · Waiting for retry" : "Nothing waiting");
     }
