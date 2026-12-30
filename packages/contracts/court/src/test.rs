@@ -1135,6 +1135,20 @@ fn everything_can_be_read_from_the_events() {
 }
 
 #[test]
+fn a_client_computes_the_same_numbers() {
+    let env = Env::default();
+    let get = |k: &str| include_str!("../testdata/vectors.txt").lines().find_map(|l| l.strip_prefix(k)?.strip_prefix(' ')).unwrap();
+    let hex = |k: &str| -> BytesN<32> {
+        let b: StdVec<u8> = (0..32).map(|i| u8::from_str_radix(&get(k)[2 * i..2 * i + 2], 16).unwrap()).collect();
+        BytesN::from_array(&env, &b.try_into().unwrap())
+    };
+    let who = |k: &str| Address::from_str(&env, get(k));
+    assert_eq!(hash(&env, (&who("payer"), &hex("salt")).into_val(&env)), hex("job"));
+    let seal = (&who("court"), &hex("job"), &who("voter"), false, &String::from_str(&env, get("reason")), &hex("salt"));
+    assert_eq!(hash(&env, seal.into_val(&env)), hex("seal"));
+}
+
+#[test]
 fn a_job_outlives_its_storage() {
     let w = world();
     let id = w.voting(0);
