@@ -207,7 +207,7 @@ pnpm test:contracts   # the contract tests; needs Rust: https://rustup.rs
 ```
 
 GitHub Actions did all of this on a clean machine on Dec 30, from this README alone
-([fresh-clone.yml](.github/workflows/fresh-clone.yml)), at [`e354287`](https://github.com/nickthelegend/jari/commit/e354287).
+([fresh-clone.yml](.github/workflows/fresh-clone.yml)), at [`29e581a`](https://github.com/nickthelegend/jari/commit/29e581a).
 
 The counts, and how each number was made, are in [TESTING.md](TESTING.md). For judges: [JUDGES.md](JUDGES.md).
 

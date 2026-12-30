@@ -4,8 +4,8 @@ Tests that touch a chain use Stellar testnet. Contract tests use the Soroban hos
 
 ### Spending rules on Dec 30
 
-**On GitHub's machines everything ran and passed** that evening: the 260 contract tests, the 602 unit tests and the typecheck at
-[`29e581a`](https://github.com/nickthelegend/jari/commit/29e581a), and the 36 browser tests at [`e354287`](https://github.com/nickthelegend/jari/commit/e354287).
+**On GitHub's machines everything ran and passed** that evening: the 260 contract tests, the 602 unit tests, the typecheck
+and the 36 browser tests, at [`29e581a`](https://github.com/nickthelegend/jari/commit/29e581a).
 
 Before that we ran it on a Mac, in a sandbox that forbids some things. The contract workspace passed **260/260** with `cargo test --release --workspace -j 1`.
 The typecheck, Node build, web build and proof check passed. Of the 600 unit tests of that hour **579 passed, 20 were skipped or left out and one failed**.
