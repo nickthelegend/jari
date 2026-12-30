@@ -37,6 +37,7 @@
     "verify:job": "pnpm run build:node >/dev/null && tsx scripts/verify-job.ts",
     "costs": "pnpm --filter @jari/sdk run build >/dev/null && tsx scripts/step-costs.ts",
     "odds": "node scripts/odds.mjs",
+    "odds:luck": "tsx scripts/luck-odds.ts",
     "record:save": "tsx scripts/record-save.ts",
     "record:start": "tsx scripts/record-start.ts",
     "record:rent": "tsx scripts/record-rent.ts",

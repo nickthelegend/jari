@@ -12,7 +12,7 @@
  * Ends with 0 when everything agrees, 1 when something is wrong, and 2 when some calls can't be seen and the rest agrees.
  */
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { FeedHistory, RECORD, agentsOf, connect, foldEvents, outcome, readAgent, readCalls, recallCalls, savedRecord, sealOf, startOf, wholeFrom, type Call, type CallList } from "../packages/sdk/src/index.ts";
+import { FeedHistory, LUCK, RECORD, agentsOf, connect, foldEvents, luckOf, outcome, readAgent, readCalls, recallCalls, savedRecord, sealOf, startOf, wholeFrom, type Call, type CallList } from "../packages/sdk/src/index.ts";
 import { OWNER, copyOf, readDeployment } from "./lib.ts";
 
 const d = readDeployment();
@@ -79,6 +79,9 @@ for (let a of agents) {
   const unposted = calls.filter((c) => c.state === "missed" && a.open.some((o) => o.index === c.index)).reduce((s, c) => s + c.size, 0n);
   check(account - unposted === a.account && won === a.won, "the totals aren't the calls added up");
   console.log(`  ${events.length} events fold to the hash on chain; ${asked} prices compared with the ones Reflector published`);
+  const luck = luckOf(a, calls);
+  check(luck !== null, "the coin flippers' calls aren't the ones on chain");
+  if (luck) console.log(`  good or lucky? ${luck.asGood === null ? `too early to tell: ${luck.tosses} tosses, it takes ${LUCK.enough}` : `${luck.asGood} of ${luck.flippers.length.toLocaleString("en")} coin flippers did as well or better`} (docs/LUCK.md)`);
 }
 console.log(bad ? `\n${bad} wrong` : unseen ? "\nWhat can be seen agrees" : "\nEverything agrees");
 process.exit(bad ? 1 : unseen ? 2 : 0);
