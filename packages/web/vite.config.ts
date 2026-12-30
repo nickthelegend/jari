@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { SITE, bundle } from "../mcp/bundle.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -46,10 +47,46 @@ function jariRuns(): Plugin {
   };
 }
 
-/** Link previews only take a full address for the share card. SITE_URL is where the page will live; Vercel says so by itself. */
+/** Where the page will live. SITE_URL says it; Vercel says so by itself. */
+const site = (process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "")).replace(/\/$/, "");
+
+/**
+ * /SKILL.md and /jari.mjs: what "Give this to your agent" leads to. Both are made from this repository when the page is
+ * built, and virtual:jari-one-file has the SHA-256 for the page to show.
+ */
+function oneFile(): Plugin {
+  const id = "virtual:jari-one-file";
+  const made = new Map<string, ReturnType<typeof bundle>>();
+  const at = (where: string) => made.get(where) ?? made.set(where, bundle(where)).get(where)!;
+  return {
+    name: "jari-one-file",
+    resolveId: (s) => (s === id ? "\0" + id : null),
+    async load(s) {
+      if (s !== "\0" + id) return null;
+      const { sha256, file } = await at(site || SITE);
+      return `export const sha256 = ${JSON.stringify(sha256)};\nexport const bytes = ${file.length};\n`;
+    },
+    async generateBundle() {
+      const { file, skill } = await at(site || SITE);
+      this.emitFile({ type: "asset", fileName: "jari.mjs", source: file });
+      this.emitFile({ type: "asset", fileName: "SKILL.md", source: skill });
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? "").split("?")[0];
+        if (path !== "/jari.mjs" && path !== "/SKILL.md") return next();
+        at(`http://${req.headers.host}`).then(({ file, skill }) => {
+          res.setHeader("content-type", path === "/SKILL.md" ? "text/markdown; charset=utf-8" : "text/javascript; charset=utf-8");
+          res.end(path === "/SKILL.md" ? skill : file);
+        }, next);
+      });
+    },
+  };
+}
+
+/** Link previews only take a full address for the share card. */
 function shareCard(): Plugin {
-  const site = process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
-  return { name: "jari-share-card", transformIndexHtml: (html) => html.replace('content="/art/og-card', () => `content="${site.replace(/\/$/, "")}/art/og-card`) };
+  return { name: "jari-share-card", transformIndexHtml: (html) => html.replace('content="/art/og-card', () => `content="${site}/art/og-card`) };
 }
 
 /** A page on the web says which commit it was built from: <meta name="commit">. */
@@ -59,7 +96,7 @@ function builtFrom(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), jariRuns(), shareCard(), builtFrom()],
+  plugins: [react(), jariRuns(), oneFile(), shareCard(), builtFrom()],
   define: { global: "globalThis" },
   resolve: { alias: { buffer: "buffer/" } },
   server: { port: Number(process.env.JARI_WEB_PORT ?? 5188) },
