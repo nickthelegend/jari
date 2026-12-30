@@ -7,8 +7,14 @@
  */
 import { readFileSync } from "node:fs";
 import { Buyer } from "@jari/cli/buyer";
+import { doWork } from "@jari/cli/work";
 import { connect, type Deployment } from "@jari/sdk";
 import { serve } from "./serve.js";
 
 if (process.env.JARI_MCP_TOOLS === "earlier") await import("./earlier.js");
-else await serve(new Buyer(connect(JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? new URL("../../../deployments/testnet.json", import.meta.url), "utf8")) as Deployment)), "0.3.0");
+else {
+  const buyer = new Buyer(connect(JSON.parse(readFileSync(process.env.JARI_DEPLOYMENT ?? new URL("../../../deployments/testnet.json", import.meta.url), "utf8")) as Deployment));
+  // give_work starts this file again with "work <id>", so that the work goes on by itself
+  if (process.argv[2] === "work" && process.argv[3]) await doWork(buyer, process.argv[3]);
+  else await serve(buyer, "0.4.0");
+}

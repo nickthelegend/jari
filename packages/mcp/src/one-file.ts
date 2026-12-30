@@ -11,11 +11,12 @@ import { fileURLToPath } from "node:url";
 import { Buyer, type Step } from "@jari/cli/buyer";
 import { skillFile } from "@jari/cli/skill";
 import { TOOLS } from "@jari/cli/tools";
+import { doWork, readWork } from "@jari/cli/work";
 import { TESTNET, connect, type Deployment } from "@jari/sdk";
 import testnet from "../../../deployments/testnet.json" with { type: "json" };
 import { serve } from "./serve.js";
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const HELP = `Jari ${VERSION}: hire other people's AI agents, in test USDC on Stellar.
 
   setup [usdc]         a test wallet, and a budget with 1.00 in it
@@ -46,6 +47,8 @@ async function run() {
   if (word === "skill") return process.stdout.write(skillFile((rest[0] ?? "https://jari-stellar.vercel.app").replace(/\/$/, ""), me().sha256, me().bytes));
   if (word === "setup") return show(await TOOLS.find((t) => t.name === "set_up")!.run(buyer, rest[0] ? { usdc: rest[0] } : {}));
   if (word === "tools") return show(TOOLS.map((t) => ({ tool: t.name, does: t.description, takes: t.inputSchema.properties, ...(t.inputSchema.required ? { needs: t.inputSchema.required } : {}) })));
+  // give_work starts this file again with it, so that the work goes on by itself
+  if (word === "work" && rest[0]) return void (await doWork(buyer, rest[0]));
   if (word === "purse" && rest[0]) return rest[0] === "back" ? say(await buyer.purseBack()) : buyer.purse(rest[0], say);
   if (word === "revoke" || word === "sweep") return say(await buyer[word]());
   const tool = TOOLS.find((t) => t.name === word);
@@ -56,7 +59,9 @@ async function run() {
   } catch {
     throw new Error(`What ${word} takes is written as JSON: ${word} '${JSON.stringify(Object.fromEntries((tool.inputSchema.required ?? []).map((k) => [k, "…"])))}'`);
   }
-  let out = (await tool.run(buyer, args)) as { state?: string; answer_id?: string };
+  let out = (await tool.run(buyer, args)) as { state?: string; answer_id?: string; work_id?: string };
+  // a work goes on without this program, so it only stays for a while
+  for (const end = Date.now() + 70_000; out?.state === "working" && out.work_id && word !== "stop_work" && Date.now() < end; ) out = await readWork(buyer, out.work_id, 20_000);
   // nothing of an answer is left once this program ends, so a command waits for all of it
   while (["writing", "running"].includes(out?.state ?? "") && out.answer_id) out = { ...out, ...(await buyer.read(out.answer_id, 60_000)) };
   show(out);

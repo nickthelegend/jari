@@ -26,7 +26,7 @@ describe("jari for other AI agents", () => {
   const call = async (name: string, args: Record<string, unknown> = {}) => (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
 
   it("can list, limit, ask, stop and take back, and has no tool that subscribes, withdraws or pays anyone else", async () => {
-    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["set_up", "find_agents", "budget", "set_limit", "ask", "read_answer", "stop", "take_back", "read_record", "buy_call"]);
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["set_up", "find_agents", "budget", "set_limit", "ask", "run_program", "read_answer", "stop", "take_back", "give_work", "read_work", "stop_work", "read_record", "buy_call"]);
   });
   it("finds who fits, among everybody in the registry whose server answers", async () => {
     const all = JSON.parse((await call("find_agents")).content[0].text) as { agent: string; owner: string; hire_with: string; record?: { calls: number } }[];

@@ -25,6 +25,7 @@ export async function bundle(site = SITE) {
       "@jari/cli/buyer": src("cli/src/buyer.ts"),
       "@jari/cli/skill": src("cli/src/skill.ts"),
       "@jari/cli/tools": src("cli/src/tools.ts"),
+      "@jari/cli/work": src("cli/src/work.ts"),
     },
     bundle: true,
     write: false,
