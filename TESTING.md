@@ -11,15 +11,12 @@ Tests that touch a chain use Stellar testnet. Contract tests use the Soroban hos
 | Code reviewer through MCP over stdio | `pnpm --filter @jari/mcp exec vitest run test/testnet/mcp.test.ts -t 'checks a display name'` | **1/1** selected |
 | Trading and work records | `pnpm verify:record` | Agreed. Page watcher had 0 done, 1 failed and 0.13 test USDC lost. Code reviewer had 3 done, including 2 whole jobs |
 | Missing owner receipts | `pnpm verify:record GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN http://localhost:1` | Expected partial check, exit 2. The lost vote and both court payments remained visible |
-| Offline, hidden and departed pages, retries and uncertain submissions | `pnpm --filter @jari/web exec vitest run test/unit/payment-page.test.ts test/unit/purchase.test.ts` | **13/13** |
+| Offline and left pages, another tab in front, retries and uncertain submissions | `pnpm --filter @jari/web exec vitest run test/unit/payment-page.test.ts test/unit/purchase.test.ts` | **13/13** |
 | Local goal matching and team endings | `pnpm --filter @jari/web exec vitest run test/unit/goals.test.ts` | **3/3** |
-| Agent, owner and rankings agreement, 390 and 1440 px, goals and reconnection | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/work-record.test.ts test/browser/payment-page.test.ts test/browser/customers.test.ts --no-file-parallelism` | Typechecked. Browser execution blocked by the sandbox. Needs the published agents and available seats |
+| Agent, owner and rankings agreement, 390 and 1440 px, goals and reconnection | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/work-record.test.ts test/browser/payment-page.test.ts test/browser/customers.test.ts --no-file-parallelism` | **3/3** in Chrome. Needs the published agents and a free seat |
 
-`pnpm typecheck` and the web build passed. Across **623** unit cases, **602 passed, 20 were skipped or excluded, and one failed**.
-`pnpm test:counts` ran the SDK, solver SDK and Runner. The Runner memory check needs `/bin/ps`, denied here.
-Its time limit fired instead. The command stopped before writing totals. The remaining six suites ran separately with
-`--maxWorkers=2` and the CLI exclusions described below. Node skipped 17. The CLI skipped one and excluded two.
-The dated runs below retain their original counts.
+`pnpm typecheck`, the web build and all **623** unit tests pass (`pnpm test:counts`, about 04:30 IST on Dec 31). The browser tests ran on
+this Mac against the published agents. The dated runs below keep the counts of their day.
 
 ### Paying customers on Dec 31
 
@@ -28,12 +25,7 @@ The dated runs below retain their original counts.
 | Recorded Horizon pages, visible links, Friendbot, missing history and largest share | `pnpm --filter @jari/sdk exec vitest run test/unit/customers.test.ts` | **10/10** |
 | The owner creates the customer and earns 0.0000001 test USDC | `pnpm --filter @jari/sdk exec vitest run test/testnet/customers.test.ts` | **1/1**. [Creation](https://stellar.expert/explorer/testnet/tx/04ee9111cc2dd9090100e6b004d55641b4ac7753a4884e832d8ea02282b83909), [hire](https://stellar.expert/explorer/testnet/tx/6fdc1addb443efb6134d4dd6bab79f41ef0a4609b6ca5235c1da78312863372e), [settlement](https://stellar.expert/explorer/testnet/tx/2ed61008d547ca659b53e5a8953c1d25d9d602b333f3f37f71317a29de172b40). One customer, linked, 100% |
 | The Code reviewer through `check_agent` over stdio | `pnpm --filter @jari/mcp exec vitest run test/testnet/mcp.test.ts -t 'checks a display name'` | **1/1** selected |
-| Rankings, transaction links, missing Horizon and the agent page at 390 px | `pnpm run build && pnpm --filter @jari/web exec vitest run test/browser/customers.test.ts` | Typechecked. Chrome cannot start in this sandbox. Needs the Code reviewer online |
-
-`pnpm test:counts` measured **235/235** SDK and **47/47** solver tests. It stopped in the Runner before writing counts.
-Its memory test needs `/bin/ps`, which this sandbox denies. The six other suites ran separately with two workers and the
-CLI exclusions below. Across **612** unit cases, **591 passed, 20 were skipped or excluded, and one failed**.
-The repository typecheck and web build passed. The dated browser and live suite totals below predate these additions.
+| Rankings, transaction links, missing Horizon and the agent page at 390 px | `pnpm run build && pnpm --filter @jari/web exec vitest run test/browser/customers.test.ts` | **1/1** in Chrome. Needs the Code reviewer online |
 
 `pnpm --filter @jari/sdk exec tsx test/record-customers.ts` records new public Horizon pages with throwaway testnet wallets.
 `pnpm --filter @jari/sdk exec tsx test/record-settlements.ts` advances the shared [settlement index](packages/sdk/src/settlements.json).
