@@ -44,12 +44,18 @@ describe("settlement lookups", () => {
     const { c, events } = client();
     for (const value of [
       { ...newer, contracts: [...newer.contracts].reverse() }, { ...newer, rents: {} },
-      { ...newer, through: tip + 1 }, { ...newer, from: newer.from + 1 }, { ...newer, through: saved.through - 1 },
+      { ...newer, through: tip + 101 }, { ...newer, from: newer.from + 1 }, { ...newer, through: saved.through - 1 },
     ]) {
       publish(value);
       await indexOf(c);
       expect(events.mock.lastCall![0].startLedger).toBe(saved.through + 1);
     }
+  });
+  it("takes a list that is a few ledgers ahead of the public node", async () => {
+    const { c, events } = client();
+    publish({ ...newer, through: tip + 3 });
+    expect((await indexOf(c)).through).toBe(tip + 3);
+    expect(events).not.toHaveBeenCalled();
   });
   it("checks every key, hash, ledger, address and rental number", () => {
     const { c } = client();

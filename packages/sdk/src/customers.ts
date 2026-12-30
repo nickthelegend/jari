@@ -218,7 +218,8 @@ export async function indexOf(c: Jari) {
   const [{ oldestLedger, latestLedger }, remote] = await Promise.all([c.chain.server.getHealth(), publishedArchive(c)]);
   let prior = packagedArchive(c);
   if (prior && prior.through > latestLedger) prior = null;
-  if (remote && remote.through <= latestLedger && (!prior || (remote.through > prior.through && remote.from <= prior.from))) prior = remote;
+  // Stellar's public nodes can be some ledgers behind the one our server asked.
+  if (remote && remote.through <= latestLedger + 100 && (!prior || (remote.through > prior.through && remote.from <= prior.from))) prior = remote;
   const from = Math.max((prior?.through ?? 0) + 1, oldestLedger);
   const recent = await settlements(c, from, latestLedger);
   const index = combine(prior, recent);
