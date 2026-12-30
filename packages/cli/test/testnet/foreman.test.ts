@@ -103,7 +103,7 @@ describe("the Foreman, on testnet", () => {
     const { r } = await ask("My secret goal");
     expect(r).toMatchObject({ state: "finished" });
     const text = (r as { text: string }).text;
-    expect(text).toContain("Hiring from my own budget, at most 0.2 USDC: Loud, Loud.");
+    expect(text).toContain("My hiring budget covers up to 0.2 USDC. Hiring Loud, Loud.");
     expect(text).toContain("ONE TWO THREE");
     expect(text).toContain("SAY IT LOUDER");
     // nobody who runs programs or hires others is on the list that the model gets

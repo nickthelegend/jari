@@ -211,7 +211,7 @@ export class Foreman {
         // equal shares leave crumbs: rounded up, so that "at most" stays true
         const most = fromUnits(((job.hires.reduce((n, h) => n + toUnits(h.limit_usdc), 0n) + 999n) / 1000n) * 1000n);
         // our own words, not the model's: who gets how much. They are paid before anybody is
-        await beside.say({ type: "text", delta: `\n\nHiring from my own budget, at most ${most} USDC: ${job.hires.map((h) => h.agent_name).join(", ")}.` });
+        await beside.say({ type: "text", delta: `\n\nMy hiring budget covers up to ${most} USDC. Hiring ${job.hires.map((h) => h.agent_name).join(", ")}.` });
         if (cut.signal.aborted) throw new Error("stopped");
         void show([...before, ...job.hires]);
         const going = job.start((hires) => void show([...before, ...hires]), cut.signal);
