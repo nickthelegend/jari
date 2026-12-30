@@ -1,4 +1,5 @@
 /** One trading agent: its record first, then what it costs to see the calls, then every call it ever made. */
+import { Customers } from "../ui/Customers";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
@@ -396,6 +397,7 @@ export function TraderPage() {
           </div>
           <h1 className="j-h1">{t.name}</h1>
           {row ? <p>{row.card.job}</p> : null}
+          <Customers key={owner + r.n} agent={{ owner, id: t.id, name: t.name, trading: r }} />
         </div>
       </header>
       <div className="t-main">

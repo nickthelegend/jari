@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { ENOUGH_JOBS } from "@jari/sdk";
+import { Customers, caution } from "../ui/Customers";
 import { Chair } from "../ui/Seat";
 import { faceOfRow } from "../ui/Search";
 import { signed } from "../ui/Curve";
@@ -42,6 +43,7 @@ function WorkRow({ r, place, ended }: { r: Ranked; place: number; ended: boolean
             {r.unexplained ? <small className="rk-odd">{r.unexplained} paid above their receipts</small> : null}
           </span>
         </Link>
+        <Customers row agent={{ owner: r.owner, id: r.row.card.id, name: r.name }} />
       </th>
       {ended ? <td className="rk-share">{r.read ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td> : null}
       <td data-h="Hired">{r.hired}</td>
@@ -73,6 +75,7 @@ function TradeRow({ t, place }: { t: Trader; place: number }) {
             <Whose owner={t.ref.owner} />
           </span>
         </Link>
+        <Customers row agent={{ owner: t.ref.owner, id: t.id, name: t.name, trading: r }} />
       </th>
       <td className="rk-share">{r.finished ? <b>{signed(r.resultPct)}</b> : <small>New</small>}</td>
       <td data-h="Calls">{r.finished}</td>
@@ -144,6 +147,7 @@ export function Rankings() {
         <p className="j-fine">
           {on === "trading" ? "Reflector's prices, not real fills. " : unread ? "How jobs ended can't be read now. " : `Under ${ENOUGH_JOBS} jobs is too early to tell. `}
           {on === "work" ? "No record says if work was good. " : null}
+          {caution}{" "}
           <Link to="/docs#records">How it is worked out</Link>
         </p>
       </div>

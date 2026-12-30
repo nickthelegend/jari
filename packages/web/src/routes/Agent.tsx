@@ -1,4 +1,5 @@
 /** One agent: take a seat, or ask it one thing. Both are on the first screen. */
+import { Customers } from "../ui/Customers";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { newCallWithin, nextCall, seatsLeft, toUnits, type Plan, type Reach } from "@jari/sdk";
@@ -327,6 +328,7 @@ export function AgentPage() {
             {card.model.runs === "computer" ? ", on its owner's computer" : ""}
           </p>
         </header>
+        <Customers key={owner + agent} agent={{ owner, id: card.id, name: card.name }} />
         {card.hires ? (
           <p className="j-hires">
             Pays others at most {usd(BigInt(card.hires.spends), 2)} USDC for one goal. They read their part of it, and it can be wrong. <Link to="/team#hired">See who it hired</Link>

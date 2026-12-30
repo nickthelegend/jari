@@ -652,3 +652,14 @@ body:has(.rk) .nav-inner { background: #161616; }
   .bk-list li > span:empty { display: none; }
   .bk-list li > span:nth-of-type(2) { text-align: left; }
 }
+
+/* Evidence stays in its row, outside the link that opens the agent. */
+.j-customers { min-width: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.j-customers summary { cursor: pointer; color: var(--ink); font-weight: 560; padding: 6px 0; }
+.j-customers summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.j-customers p, .t-head .j-customers p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.j-customers ul { list-style: none; padding: 0; margin: 0; }
+.j-customers li { padding: 8px 0; border-top: 1px solid #393939; }
+.j-customers a, .rk tbody th .j-customers a { display: inline-flex; gap: 4px; min-height: 0; color: var(--ink); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.j-customers .tx-link { margin-right: 6px; }
+.rk .j-customers { max-width: 245px; padding-bottom: 8px; }
