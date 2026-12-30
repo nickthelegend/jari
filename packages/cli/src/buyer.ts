@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
-  BudgetClient, NotRun, TESTNET, ask, buyUsdc, checkProgram, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, exitText, fromUnits, hourPlan, toUnits, tokenBalance, trustUsdc,
+  BudgetClient, NotRun, TESTNET, ask, buyUsdc, checkProgram, closeChannel, commit, commitKeyFromSeed, commitPublicKeyHex, countWords, deployBudgetContract, ensureFunded, exitText, fromUnits, hourPlan, joinParts, toUnits, tokenBalance, trustUsdc,
   type AnswerReceipt, type Asking, type Exit, type Jari, type Program,
 } from "@jari/sdk";
 import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node/files";
@@ -351,6 +351,8 @@ export class Buyer {
     if (a.card.maxChars && question.length > a.card.maxChars) throw new Error(`${a.card.name} takes up to ${a.card.maxChars} characters; this is ${question.length}. Nothing was sent.`);
     const r: Running = { id: randomUUID().slice(0, 8), limit, text: "", steps: [], seconds: a.card.runs ? 0 : null, wake: [], asking: undefined as unknown as Asking };
     const change = () => r.wake.splice(0).forEach((w) => w());
+    // an agent that corrects a text goes through it part by part
+    const parts: { source: string; sep: string; fixed: string }[] = [];
     r.asking = ask({
       url: a.url,
       info: a.info,
@@ -366,8 +368,10 @@ export class Buyer {
       onEvent: (e) => {
         if (e.type === "second" && r.seconds !== null) r.seconds = e.n;
         if (e.type === "tool" && e.ok !== undefined) r.steps.push(e.denied ? `${e.note}: refused, ${e.denied}` : e.note);
+        if (e.type === "part") parts.push({ source: e.source, sep: e.sep, fixed: "" });
         if (e.type === "text") {
-          r.text += e.delta;
+          if (parts.length) parts.at(-1)!.fixed += e.delta;
+          r.text = parts.length ? joinParts(parts, false) : r.text + e.delta;
           if (maxWords && countWords(r.text) >= maxWords) r.asking.stop();
         }
         change();
@@ -377,7 +381,7 @@ export class Buyer {
       (d) => {
         r.receipt = d.receipt;
         r.agreed = d.agreed;
-        r.text = d.text || r.text;
+        r.text = parts.length ? joinParts(parts, d.receipt.ending === "finished") : d.text || r.text;
         change();
       },
       (e: Error) => {

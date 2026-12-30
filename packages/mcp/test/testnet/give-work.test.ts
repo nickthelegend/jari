@@ -10,7 +10,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
-import { TESTNET, connect, ensureFunded, toUnits, trustUsdc } from "@jari/sdk";
+import { TESTNET, connect, ensureFunded, splitParts, toUnits, trustUsdc } from "@jari/sdk";
 import { Desk, Owner, REPO, Runner, Weights, deployment, findAgents, makeAgent, serve, type Agent } from "@jari/node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bundle } from "../../bundle.mjs";
@@ -28,7 +28,12 @@ const plain = (id: string, name: string, job: string, edits: boolean, answer: (t
   here: () => true,
   state: () => ({ state: "online" }),
   async *run(text) {
-    for (const w of answer(text).split(/(?<=\s)/)) yield { type: "text", delta: w };
+    // one that corrects goes through the text part by part, as the Proofreader does
+    const parts = edits ? splitParts(text) : [{ text, sep: "" }];
+    for (const [index, p] of parts.entries()) {
+      if (edits) yield { type: "part", index, total: parts.length, source: p.text, sep: p.sep };
+      if (!("code" in p)) for (const w of answer(p.text).split(/(?<=\s)/)) yield { type: "text", delta: w };
+    }
   },
 });
 const agents = [runner, plain("reader", "Reader", "Says back what it was given", false, (t) => t), plain("mender", "Mender", "Corrects one word", true, (t) => t.replace("adress", "address"))];

@@ -29,7 +29,7 @@ export class Proofreader {
     for (const [index, p] of parts.entries()) {
       if (signal.aborted) return;
       yield { type: "part", index, total: parts.length, source: p.text, sep: p.sep };
-      if (!p.text.trim()) continue;
+      if (p.code || !p.text.trim()) continue;
       const pipe = new Pipe<string>();
       const done = this.fix(p.text, (t) => pipe.push(t), signal).then(
         () => pipe.end(),
