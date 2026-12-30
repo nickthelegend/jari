@@ -54,7 +54,7 @@ export type Say = (h: Happening) => void;
 
 const PAY_WAIT_MS = 10_000;
 const IDLE_CLOSE_MS = 10 * 60_000;
-const MAX_WAITING = { computer: 8, api: 8, runs: 4 };
+const MAX_WAITING = { computer: 8, api: 8, runs: 4, hires: 4 };
 const HISTORY_TURNS = 24;
 /** A renter gets this many of the newest calls. The older ones are open on the ledger, for everyone. */
 const CALLS_SHOWN = 20;
@@ -76,7 +76,7 @@ export class Desk {
   private readonly payers = new Map<string, string>();
   private readonly jobs = new Map<string, Job>();
   private readonly onChannel = new Map<string, Job>();
-  private readonly lanes = { computer: new Line(1), api: new Line(3), runs: new Line(AT_ONCE) };
+  private readonly lanes = { computer: new Line(1), api: new Line(3), runs: new Line(AT_ONCE), hires: new Line(2) };
   private readonly talks = new Map<string, { at: number; messages: unknown[] }>();
   private readonly recentFile = resolve(localDir(), "node/jobs.json");
   private recent: DeskJob[];
@@ -178,6 +178,7 @@ export class Desk {
           ...(a.sample ? { sample: a.sample } : {}),
           ...(a.caution ? { caution: a.caution } : {}),
           ...(a.runs ? { runs: a.runs } : {}),
+          ...(a.hires ? { hires: a.hires } : {}),
           ...(a.trades ? { trades: { ...a.trades, record: this.recordOf(a.id) } } : {}),
           ...(a.staked?.task && this.c.court ? { task: String(a.staked.task) } : {}),
         };
@@ -202,7 +203,7 @@ export class Desk {
     const offline = new Refused("offline", state.reason ?? "This agent is offline.", 503);
     // someone who holds a seat is let through to the check below, so that this period is never charged. So is someone who has
     // set a limit: being turned away with one goes into the agent's record
-    if (state.state !== "online" && !(state.reason === SPENT && "sub" in q.pay) && !("channel" in q.pay)) throw offline;
+    if (state.state !== "online" && !(state.reason?.includes(SPENT) && "sub" in q.pay) && !("channel" in q.pay)) throw offline;
     if (typeof q.text !== "string" || !q.text.trim()) throw new Refused("empty", "Write something first.");
     if (q.text.length > agent.maxChars) throw new Refused("too_long", `That is ${q.text.length.toLocaleString("en-US")} characters; ${agent.name} takes ${agent.maxChars.toLocaleString("en-US")} at a time.`, 413);
     if (agent.runs)
@@ -288,7 +289,7 @@ export class Desk {
     try {
       emit({ type: "start", job: job.id, ahead: lane.ahead });
       await lane.run(async () => {
-        const run = agent.run(q.text, signal, this.talk(`${agent.id}:${line}`));
+        const run = agent.run(q.text, signal, this.talk(`${agent.id}:${line}`), { job: job.id, pay: q.pay });
         for await (const e of run) {
           if (signal.aborted) break;
           if (e.type === "part") meter.part();
