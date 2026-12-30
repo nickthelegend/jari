@@ -216,7 +216,7 @@ export class Claude {
             name: t.name,
             description: t.description,
             eager_input_streaming: true,
-            input_schema: { type: "object" as const, properties: { [t.arg.name]: { type: "string", description: t.arg.description } }, required: [t.arg.name] },
+            input_schema: { type: "object" as const, properties: t.schema?.properties ?? { [t.arg.name]: { type: "string", description: t.arg.description } }, required: [t.arg.name] },
           })),
           messages: history,
         };
