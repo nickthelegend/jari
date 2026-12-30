@@ -4,7 +4,7 @@ name: agents
 
 on:
   push:
-    branches: [main, economy]
+    branches: [main, economy, court]
     paths: ["deploy/**", "agents/**", "packages/sdk/**", "packages/runner/**", "packages/node/**", "packages/cli/**", "pnpm-lock.yaml", ".github/workflows/agents.yml"]
   workflow_dispatch:
 
@@ -37,6 +37,8 @@ jobs:
         run: bash deploy/check.sh refuses
       - name: It runs behind Traefik as on the server
         run: bash deploy/check.sh serves
+      - name: The voters are off by default, stop without a key, and fit into their memory
+        run: bash deploy/check.sh voters
       - name: Strangers' programs run in a container of their own, and every wall stands
         run: bash deploy/check.sh runner
       - name: Its wallet can move in from another computer

@@ -116,7 +116,8 @@ services:
     profiles: [voters]
     image: hk-jari
     platform: linux/amd64
-    entrypoint: ["node", "packages/node/dist/voters.js"]
+    # five wallets in one small process. How much it takes: bash deploy/check.sh voters
+    entrypoint: ["node", "--max-old-space-size=96", "--max-semi-space-size=2", "packages/node/dist/voters.js"]
     command: []
     restart: unless-stopped
     stop_grace_period: 60s
@@ -139,8 +140,14 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    mem_limit: 256m
-    memswap_limit: 256m
+    # the program touches this file each time it has looked. Five minutes without that, and it is started again: silence costs stake
+    healthcheck:
+      test: ["CMD-SHELL", "find /data/voters/alive -mmin -5 | grep -q . || kill -TERM 1"]
+      interval: 60s
+      timeout: 10s
+      start_period: 60s
+    mem_limit: 192m
+    memswap_limit: 192m
     cpus: 0.25
     pids_limit: 64
     logging:

@@ -6,7 +6,9 @@
  * one owner: us. So each is written into the public registry as run by the team, and the page can say whose vote it was. They also end
  * every job whose date is over, so nobody has to come back for their money.
  *
- *   JARI_VOTERS=5  JARI_VOTER_STAKE=2  JARI_VOTER_MODEL=claude-haiku-5-5  JARI_TEAM=1
+ * `pnpm voters --leave` takes them off the list again.
+ *
+ *   JARI_VOTERS=5 JARI_VOTER_STAKE=2  JARI_VOTER_MODEL=claude-haiku-5-5  JARI_TEAM=1
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -79,17 +81,33 @@ export async function voters(o: VotersOn): Promise<Court[]> {
   return out;
 }
 
+/** Takes them off the list, so that nobody is drawn who isn't there any more. Their stakes stay. Stop the program first: it would put them back. */
+export async function leaveList(c: Jari, keys: Keypair[], say: Say = plainSay) {
+  if (!c.court) throw new Error("this deployment has no contract for jobs with a stake");
+  const on = new Set((await c.court.voters()).map((v) => v.owner));
+  for (const [i, key] of keys.entries()) {
+    if (!on.has(key.publicKey())) say({ kind: "note", text: `Voter ${i + 1} isn't on the list` });
+    else say({ kind: "note", text: `Voter ${i + 1} has left the list`, tx: (await c.court.retire(key, VOTER)).hash });
+  }
+}
+
 async function main() {
   readPointedKey();
   const count = Number(process.env.JARI_VOTERS ?? 5);
   if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error("JARI_VOTERS is a whole number from 1 to 20");
+  const keys = () => Array.from({ length: count }, (_, i) => walletOf(i + 1));
+  if (process.argv[2] === "--leave") return leaveList(connect(deployment()), keys());
   const stake = toUnits(process.env.JARI_VOTER_STAKE ?? "2");
   if (stake < COURT.voterKeeps) throw new Error(`JARI_VOTER_STAKE is at least ${fromUnits(COURT.voterKeeps)}`);
   const model = process.env.JARI_VOTER_MODEL ?? "claude-haiku-5-5";
   if (!CLAUDE[model]) throw new Error(`JARI_VOTER_MODEL is one of ${Object.keys(CLAUDE).join(", ")}`);
   const claude = new Claude(new Spend(resolve(localDir(), "node/spend.json"), undefined, "voters"));
   if (!claude.ready) throw new Error("Setup required: the voters read with Claude and need ANTHROPIC_API_KEY, or ANTHROPIC_ENV_FILE with a file that holds it. An agent on the open model votes without a key: write `votes: yes` into its AGENT.md");
-  const all = await voters({ c: connect(deployment()), keys: Array.from({ length: count }, (_, i) => walletOf(i + 1)), think: claudeThinks(claude, model), stake, team: process.env.JARI_TEAM === "1", model: CLAUDE[model].name, file: (i) => resolve(localDir(), `voters/${i + 1}.json`) });
+  const of = keys();
+  // deploy/compose.yaml starts this again when nothing was written here for five minutes: a vote that isn't given costs stake
+  const alive = () => writeFileSync(resolve(localDir(), "voters/alive"), "");
+  alive();
+  const all = await voters({ c: connect(deployment()), keys: of, think: claudeThinks(claude, model), stake, team: process.env.JARI_TEAM === "1", model: CLAUDE[model].name, file: (i) => resolve(localDir(), `voters/${i + 1}.json`) });
   plainSay({ kind: "note", text: `${count} voters look every 20 seconds. ${claude.spend.dailyUsd} dollars a day at most, together with the other agents of this folder` });
   let over = false;
   const quit = () => ((over = true), void Promise.all(all.map((v) => v.close())).then(() => process.exit(0)));
@@ -97,6 +115,7 @@ async function main() {
   process.on("SIGTERM", quit);
   while (!over) {
     await Promise.all(all.map((v, i) => v.tick().catch((e) => plainSay({ kind: "trouble", text: `Voter ${i + 1} could not look: ${(e as Error).message}` }))));
+    alive();
     await new Promise((r) => setTimeout(r, 20_000));
   }
 }

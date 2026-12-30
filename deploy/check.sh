@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What CI checks about the container (.github/workflows/agents.yml). Needs Docker, and the network "coolify".
-#   deploy/check.sh refuses|serves|runner|moves|sealed|speed
+#   deploy/check.sh refuses|serves|voters|runner|moves|sealed|speed
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # a server in CI has its own wallet, and is never put in the public registry or on sale
@@ -66,6 +66,13 @@ for a in d["agents"]: print("  ", a["name"], a["state"], a.get("reason", ""), fi
   works 2 || fail "they didn't come back: $(docker logs jari-traders-1 2>&1 | tail -5)"
   docker exec jari-traders-1 node -e "fetch('http://127.0.0.1:8790/health').then((r) => r.json()).then((h) => { if (h.owner !== '$owner') process.exit(1); console.log('they reach the server of', h.owner); }, () => process.exit(1))" || fail "they can't reach the server"
   $C stop traders >/dev/null 2>&1
+  ;;
+voters)
+  if $C config --services | grep -qx voters; then fail "the voters are on without COMPOSE_PROFILES=voters"; fi
+  export COMPOSE_PROFILES=voters
+  out=$($C run --rm -T --no-deps voters 2>&1) && fail "they went on without a key: $out"
+  grep "Setup required: the voters read with Claude" <<<"$out" || fail "they stopped for another reason: $out"
+  $C run --rm -T --no-deps --entrypoint node voters --max-old-space-size=96 --max-semi-space-size=2 --input-type=module - <deploy/voters-memory.mjs || fail "they don't fit into their memory"
   ;;
 runner)
   # the container for strangers' programs: first that it isn't there unless it is asked for, then every wall
