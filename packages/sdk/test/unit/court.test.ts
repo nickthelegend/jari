@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { hash } from "@stellar/stellar-sdk";
-import { Chain, COURT, CourtClient, TESTNET, courtJobId, courtNow, courtSeal, courtTerms, drandSignature, drandTime, longSignature, overBy, spendCalls, type CourtBallot, type CourtJob } from "../../src/index.js";
+import { Chain, COURT, CourtClient, TESTNET, courtJobId, courtNow, courtSeal, courtTerms, drandSignature, drandTime, drawOrder, longSignature, overBy, spendCalls, type CourtBallot, type CourtJob } from "../../src/index.js";
 
 const testdata = (f: string) => readFileSync(new URL(`../../../contracts/court/testdata/${f}`, import.meta.url), "utf8");
 const T0 = 1_798_000_000;
@@ -67,6 +67,14 @@ describe("drand", () => {
     await expect(drandSignature(1, (async () => new Response("no", { status: 404 })) as unknown as typeof fetch)).rejects.toThrow(/HTTP 404/);
     // another round than the one asked for is no answer
     await expect(drandSignature(1, (async () => Response.json({ round: 2, signature: short(long) })) as unknown as typeof fetch)).rejects.toThrow(/round 2/);
+  });
+  it("gives the three voters that the contract drew", () => {
+    // two real draws of the contract on testnet, on December 30 2026, out of the same five
+    const [a, b, c, d, e] = ["GCO4TEOTRDXYVKZTJ5HPMF72T2VXQGT4J45RPT2L6KTAIYJM3A6CUN2J", "GB7SJQKDF5FGKHVCLENQTO2WTRVY7ZZYZA7VZGBQWCAEXCVDZFK3UGGZ", "GALXRUNSRQZIVKSEEJW3UNCRLYKMZAAQDI77YIBD4U3IO3WZSYU7F2DF", "GBGSEPGKUCED5SUQ2O3C76OTFHCCHUSSNRKZ2L6TVA3DCO4IP4RS6WIM", "GCTJJV2JWL7XCT6I2KBSUB73ZVFISUS5CG3SJNZ4ROYH6OHMTO62U2PW"];
+    const voters = [e, d, c, b, a].map((owner) => ({ owner, agent: "voter" }));
+    const three = (signature: string, job: string) => drawOrder(signature, job, voters).slice(0, 3).map((v) => v.owner);
+    expect(three("b68a3d8f6592ef6afb3a2998704fb3fbfd0a45cfddee0d81f5f0533f44dd21f16396271830cc836e3e6b91e84c1482b9", "204e108513f8808c24870daaad36f39a26f25d0ed1f47cdd254d52604e7ab386")).toEqual([a, b, c]);
+    expect(three("8a028770f2363612665ef564a05f912c7f86b261aa94cb7679f028ca952735ae6f1281bc5d471cc8cba8cbe6abeb31cb", "9d71cc96ee166fb27230d20661846cfaea63feb279ee9e4cd4c739bcde2b3cd3")).toEqual([c, b, a]);
   });
   it("doesn't take rubbish", () => {
     for (const s of ["", "00".repeat(48), "c0" + "00".repeat(47), "ff".repeat(48)]) expect(() => longSignature(s)).toThrow();
