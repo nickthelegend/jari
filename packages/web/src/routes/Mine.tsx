@@ -108,7 +108,7 @@ function FindBooks() {
     >
       <label className="fs-field">
         <Icon name="wallet" size={22} />
-        <input aria-label="Your owner address" placeholder="Already online? Your address" autoComplete="off" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+        <input aria-label="Your owner address" placeholder="Your address" autoComplete="off" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
         <button type="submit" className="btn btn-primary">
           Open
         </button>

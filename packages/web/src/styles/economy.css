@@ -234,7 +234,7 @@ html:has(.rk) { --ground: #0d0d0d; }
 body:has(.rk) .nav::before { display: none; }
 .rk { padding-bottom: 80px; }
 .rk-top { position: relative; margin-top: calc(-1 * var(--nav-h)); padding: calc(var(--nav-h) + clamp(28px, 5vw, 64px)) 0 118px; background: var(--porcelain); color: #020202; overflow: hidden; }
-.rk-top h1 { color: #020202; max-width: 11ch; font-size: clamp(48px, 7.4vw, 108px); font-weight: 660; letter-spacing: -0.06em; line-height: 0.9; }
+.rk-top h1 { color: #020202; max-width: 10.5ch; font-size: clamp(48px, 5.8vw, 84px); font-weight: 660; letter-spacing: -0.06em; line-height: 0.9; }
 .rk-tabs { display: inline-flex; margin-top: 24px; padding: 4px; border-radius: 999px; background: #dcdcda; }
 .rk-tabs button { min-height: 46px; padding: 0 24px; border: 0; border-radius: 999px; background: none; color: #020202; font-size: 17px; font-weight: 600; }
 .rk-tabs [aria-pressed="true"] { background: #020202; color: var(--ink); }
@@ -368,6 +368,7 @@ body:has(.rk) .nav::before { display: none; }
   .fs-page .fs-hit { margin-inline: -8px; }
   .fs-hit { grid-template-columns: 48px minmax(0, 1fr) auto; }
   .fs-hit > svg { display: none; }
+  .fs-hit b { white-space: normal; }
   .fs-hit > .chair { width: 48px; height: 48px; }
   /* the table becomes a list: name and result on the first line, the numbers under them with their names */
   .rk-top { padding-bottom: 170px; }
@@ -448,6 +449,7 @@ body:has(.rk) .nav::before { display: none; }
 .wj-papers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .wj-papers article { padding: 26px 28px 30px; border-radius: 28px; }
 .wj-papers article:not(.wj-sheet) { background: #1a1a1a; }
+.wj-papers .wj-sheet h2 { color: inherit; }
 .wj-papers h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; opacity: 0.72; }
 .wj-papers p { max-height: 460px; margin-top: 12px; overflow-y: auto; font-size: 19px; line-height: 1.5; letter-spacing: -0.01em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .wj-moves { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }

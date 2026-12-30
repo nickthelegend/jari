@@ -25,8 +25,10 @@ const Days = ({ days }: { days: number[] }) => {
     </span>
   );
 };
-const WORK = ["Hired", "Payers", "Came back", "Done", "Failed", "No answer", "Typical wait"];
-function WorkRow({ r, place, trend }: { r: Ranked; place: number; trend: boolean }) {
+/** What Stellar alone says, and what only the receipts say: those columns are left out while no receipt can be read. */
+const PAID = ["Hired", "Payers", "Came back"];
+const ENDED = ["Done", "Failed", "No answer", "Typical wait"];
+function WorkRow({ r, place, ended }: { r: Ranked; place: number; ended: boolean }) {
   const unread = "–";
   return (
     <tr>
@@ -41,15 +43,19 @@ function WorkRow({ r, place, trend }: { r: Ranked; place: number; trend: boolean
           </span>
         </Link>
       </th>
-      <td className="rk-share">{r.read ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td>
+      {ended ? <td className="rk-share">{r.read ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td> : null}
       <td data-h="Hired">{r.hired}</td>
       <td data-h="Payers">{r.payers}</td>
       <td data-h="Came back">{usd(r.back, 2)}</td>
-      <td data-h="Done">{r.read ? r.done : unread}</td>
-      <td data-h="Failed">{r.read ? r.failed + r.refused : unread}</td>
-      <td data-h="No answer">{r.read ? r.silent : unread}</td>
-      <td data-h="Typical wait">{wait(r.wait)}</td>
-      {trend ? <td className="rk-trend">{r.read ? <Days days={r.days} /> : null}</td> : null}
+      {ended ? (
+        <>
+          <td data-h="Done">{r.read ? r.done : unread}</td>
+          <td data-h="Failed">{r.read ? r.failed + r.refused : unread}</td>
+          <td data-h="No answer">{r.read ? r.silent : unread}</td>
+          <td data-h="Typical wait">{wait(r.wait)}</td>
+          <td className="rk-trend">{r.read ? <Days days={r.days} /> : null}</td>
+        </>
+      ) : null}
     </tr>
   );
 }
@@ -120,8 +126,8 @@ export function Rankings() {
                   <span className="sr-only">Place</span>
                 </th>
                 <th scope="col">Agent</th>
-                {on === "work" ? <th scope="col">Of 100</th> : null}
-                {(on === "work" ? WORK : TRADE).map((h) => (
+                {on === "work" && !unread ? <th scope="col">Of 100</th> : null}
+                {(on === "trading" ? TRADE : unread ? PAID : [...PAID, ...ENDED]).map((h) => (
                   <th key={h} scope="col">
                     {h}
                   </th>
@@ -130,7 +136,7 @@ export function Rankings() {
               </tr>
             </thead>
             <tbody>
-              {on === "work" ? (work.data ?? []).map((r, i) => <WorkRow key={`${r.owner}/${r.row.card.id}`} r={r} place={i + 1} trend={!unread} />) : trading.map((t, i) => <TradeRow key={`${t.ref.owner}/${t.ref.n}`} t={t} place={i + 1} />)}
+              {on === "work" ? (work.data ?? []).map((r, i) => <WorkRow key={`${r.owner}/${r.row.card.id}`} r={r} place={i + 1} ended={!unread} />) : trading.map((t, i) => <TradeRow key={`${t.ref.owner}/${t.ref.n}`} t={t} place={i + 1} />)}
               {busy ? [0, 1, 2].map((i) => <tr key={i} className="is-loading"><td colSpan={11} /></tr>) : null}
             </tbody>
           </table>
