@@ -74,3 +74,22 @@ function play(seed: string, bets: Bet[]): number[] {
     }
   return sums;
 }
+
+/** The longest record somebody can type. */
+export const TYPED_MOST = 10_000;
+/**
+ * For a record that somebody only tells: "8 right out of 10". So many of 1,000 coin flippers get at least as many right, on average.
+ * Nothing is drawn here, because there is no agent to draw it for: it is the sum of the chances. It knows nothing of sizes, prices and
+ * costs, and it believes the two numbers. null when they aren't a record.
+ */
+export function coinsWith(right: number, of: number): number | null {
+  if (![right, of].every(Number.isSafeInteger) || of < 1 || of > TYPED_MOST || right < 0 || right > of) return null;
+  // the chance of exactly k right, as a logarithm: 2^-10000 is too small for a number
+  let log = -of * Math.LN2;
+  let sum = 0;
+  for (let k = 0; k <= of; k++) {
+    if (k >= right) sum += Math.exp(log);
+    log += Math.log((of - k) / (k + 1));
+  }
+  return Math.min(1, sum) * LUCK.flippers;
+}

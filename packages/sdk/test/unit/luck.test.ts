@@ -1,7 +1,7 @@
 /** "Good or lucky?": the count on cases whose answer is known, and that an agent which only tosses a coin isn't called good more often than it should be. */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { LUCK, RECORD, luckOf, luckSeed, outcome, type AgentRecord, type Call } from "../../src/index.js";
+import { LUCK, RECORD, coinsWith, luckOf, luckSeed, outcome, type AgentRecord, type Call } from "../../src/index.js";
 
 const ref = { contract: "CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY", owner: "GB3T3ZH6GXEEN6CLTXQOQDLA6D7DYSDIS3E5O6X2H3J3KDUAFGWGC5NN" };
 const HOUR = 3600;
@@ -130,5 +130,28 @@ describe("agents that only toss a coin", () => {
       });
     };
     near(below(doubling, 10, 50, 500), 20, 65, 80);
+  });
+});
+
+describe("a record that somebody types", () => {
+  it("counts the coins that get as many right, like a table of chances", () => {
+    // 45 + 10 + 1 of 1,024 rows of ten tosses have eight, nine or ten right
+    expect(coinsWith(8, 10)).toBeCloseTo((56 / 1024) * 1000, 9);
+    expect(coinsWith(10, 10)).toBeCloseTo(1000 / 1024, 9);
+    expect(coinsWith(0, 10)).toBeCloseTo(1000, 9);
+    expect(coinsWith(1, 1)).toBeCloseTo(500, 9);
+  });
+  it("long records too, where a single chance is too small to write down", () => {
+    expect(coinsWith(5_000, 10_000)!).toBeCloseTo(504, 0);
+    expect(coinsWith(5_100, 10_000)!).toBeCloseTo(23.3, 0);
+    expect(coinsWith(10_000, 10_000)).toBe(0);
+  });
+  it("agrees with coins that are really tossed", () => {
+    const next = dice(7);
+    const right = many(20_000, () => many(40, () => next() < 0.5).filter(Boolean).length);
+    expect(Math.abs(right.filter((x) => x >= 25).length / 20 - coinsWith(25, 40)!)).toBeLessThan(8);
+  });
+  it("two numbers that are no record give none", () => {
+    for (const [right, of] of [[11, 10], [-1, 10], [0, 0], [1.5, 3], [Number.NaN, 10], [1, 10_001]]) expect(coinsWith(right, of)).toBeNull();
   });
 });
