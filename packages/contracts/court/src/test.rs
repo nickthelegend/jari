@@ -6,7 +6,7 @@ use pumasi_budget::{Budget, BudgetClient, Caps};
 use soroban_sdk::{
     testutils::{storage::Persistent as _, Address as _, Events as _, IssuerFlags, Ledger, MockAuth, MockAuthInvoke},
     token::StellarAssetClient,
-    vec, Bytes,
+    vec, Bytes, TryIntoVal,
 };
 use std::{cell::RefCell, string::String as Text, vec::Vec as StdVec};
 
@@ -223,7 +223,7 @@ fn accepted_and_the_agent_is_paid() {
     let id = w.hire(0);
     assert_eq!(w.has(&w.p[0]), 1_000 * U - PRICE - 3 * FEE);
     let j = w.job(&id);
-    assert_eq!((j.price, j.part, j.fee, j.step, j.end), (PRICE, PART, FEE, Step::Open, None));
+    assert_eq!((j.price, j.part, j.fee, j.step, j.end), (PRICE, PART, FEE, Step::Open, End::NotYet));
     w.c.take(&id);
     let a = w.me();
     assert_eq!((a.stake, a.held, a.running), (10 * U, PART + 3 * FEE, 1));
@@ -233,7 +233,7 @@ fn accepted_and_the_agent_is_paid() {
     w.sound();
     assert_eq!((w.has(&w.p[0]), w.has(&w.owner)), (1_000 * U - PRICE, PRICE));
     assert_eq!(w.me(), Agent { stake: 10 * U, done: 1, ..Default::default() });
-    assert_eq!((w.job(&id).step, w.job(&id).end), (Step::Over, Some(End::Accepted)));
+    assert_eq!((w.job(&id).step, w.job(&id).end), (Step::Over, End::Accepted));
 }
 
 #[test]
@@ -702,7 +702,7 @@ fn too_few_who_could_vote() {
     w.c.retire(&w.v[2], &w.s("voter"));
     assert!(!w.c.claw_back(&id));
     w.sound();
-    assert_eq!((w.job(&id).step, w.job(&id).end, w.me().held, w.me().undecided), (Step::Over, Some(End::Undecided), 0, 1));
+    assert_eq!((w.job(&id).step, w.job(&id).end, w.me().held, w.me().undecided), (Step::Over, End::Undecided, 0, 1));
     assert_eq!((w.has(&w.p[0]), w.has(&w.owner)), (1_000 * U, 0));
 }
 
@@ -1166,7 +1166,7 @@ impl Dice {
 /// nobody left but one who presses `end`, every job is over and every unit is where the table in README.md says.
 #[test]
 fn money_in_is_money_out() {
-    let mut ends = [0u32; 7];
+    let mut ends = [0u32; 8];
     for seed in 1..=50u64 {
         let mut d = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let w = world();
@@ -1226,7 +1226,7 @@ fn money_in_is_money_out() {
             if j.step != Step::Over {
                 w.c.end(id);
             }
-            ends[w.job(id).end.unwrap() as usize] += 1;
+            ends[w.job(id).end as usize] += 1;
             w.sound();
         }
         assert_eq!((w.me().held, w.me().running), (0, 0));
@@ -1242,6 +1242,6 @@ fn money_in_is_money_out() {
         }
         assert_eq!((w.has(&w.c.address), total(&w)), (0, all), "seed {seed}");
     }
-    std::println!("untaken, accepted, quiet, late, not done, done, undecided: {ends:?}");
-    assert!(ends.iter().all(|n| *n > 20), "some way to end was hardly tried: {ends:?}");
+    std::println!("untaken, accepted, quiet, late, not done, done, undecided: {:?}", &ends[1..]);
+    assert!(ends[1..].iter().all(|n| *n > 20), "some way to end was hardly tried: {ends:?}");
 }

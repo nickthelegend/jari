@@ -136,18 +136,19 @@ pub enum Step {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum End {
+    NotYet = 0,
     /// Nobody took it, or the person took it back before.
-    Untaken = 0,
-    Accepted = 1,
+    Untaken = 1,
+    Accepted = 2,
     /// The person said nothing until the date.
-    Quiet = 2,
+    Quiet = 3,
     /// No answer in time.
-    Late = 3,
+    Late = 4,
     /// Two of three voters.
-    NotDone = 4,
-    Done = 5,
+    NotDone = 5,
+    Done = 6,
     /// Too few voters, or no two that say the same.
-    Undecided = 6,
+    Undecided = 7,
 }
 
 #[contracttype]
@@ -187,7 +188,7 @@ pub struct Job {
     pub ballots: Vec<Ballot>,
     pub seal_by: u64,
     pub open_by: u64,
-    pub end: Option<End>,
+    pub end: End,
 }
 
 #[contracttype]
@@ -389,14 +390,14 @@ fn finish(env: &Env, id: &BytesN<32>, mut j: Job, end: End) -> End {
     let (mut to_payer, to_owner) = match end {
         End::Accepted | End::Quiet | End::Done => (all, j.price),
         End::Late | End::NotDone => (j.price + all + j.part, 0),
-        End::Untaken | End::Undecided => (j.price + all, 0),
+        End::NotYet | End::Untaken | End::Undecided => (j.price + all, 0),
     };
     if matches!(end, End::Late | End::NotDone) {
         a.stake -= j.part;
         a.lost += j.part;
     }
     match end {
-        End::Untaken => {}
+        End::NotYet | End::Untaken => {}
         End::Accepted | End::Quiet | End::Done => a.done += 1,
         End::Late => a.late += 1,
         End::NotDone => a.failed += 1,
@@ -440,7 +441,7 @@ fn finish(env: &Env, id: &BytesN<32>, mut j: Job, end: End) -> End {
     }
     store(env, &j.owner, &j.agent, &a);
     j.step = Step::Over;
-    j.end = Some(end);
+    j.end = end;
     keep(env, id, &j);
     Ended { job: id.clone(), owner: j.owner.clone(), end, to_payer, to_owner, to_voters }.publish(env);
     pay(env, &j.owner, to_owner);
@@ -578,7 +579,7 @@ impl Court {
         let (part, fee) = terms(price);
         let j = Job {
             payer, person, owner, agent, price, fee, part, text: env.crypto().sha256(&text.to_bytes()).to_bytes(), answer: None, made, due, until,
-            step: Step::Open, asked: 0, round: 0, ballots: Vec::new(&env), seal_by: 0, open_by: 0, end: None,
+            step: Step::Open, asked: 0, round: 0, ballots: Vec::new(&env), seal_by: 0, open_by: 0, end: End::NotYet,
         };
         if load(&env, &j.owner, &j.agent)?.free() < j.reserve() {
             return Err(Error::NotFree);

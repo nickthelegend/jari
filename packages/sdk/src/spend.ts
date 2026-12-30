@@ -8,6 +8,7 @@ import type { SpendCall } from "./contracts/budget.js";
 import type { EscrowClient, OpenJobArgs, PostTaskArgs, LockPurchaseArgs } from "./contracts/escrow.js";
 import type { IntentsClient, PostSwapArgs } from "./contracts/intents.js";
 import type { MarketClient, OpenChannelArgs } from "./contracts/market.js";
+import { courtTerms, type CourtClient, type HireArgs } from "./court.js";
 import type { MilestoneIn } from "./types.js";
 
 /** What open_job pulls: every milestone amount plus fee x verifier count. */
@@ -18,6 +19,10 @@ export function jobTotal(ms: MilestoneIn[]): bigint {
 export const spendCalls = {
   openJob(budget: string, escrow: EscrowClient, a: Omit<OpenJobArgs, "buyer">): SpendCall {
     return { kind: "job", provider: a.provider, amount: jobTotal(a.milestones), target: escrow.id, func: "open_job", args: escrow.openJobArgs({ ...a, buyer: budget }) };
+  },
+  /** A job with the agent's stake behind it. `person` is the key that spends: it accepts the work or objects, and what comes back goes to the budget. */
+  hireWithStake(budget: string, court: CourtClient, a: Omit<HireArgs, "payer"> & { person: string }): SpendCall {
+    return { kind: "job", provider: a.owner, amount: courtTerms(a.price).total, target: court.id, func: "hire", args: court.hireArgs({ ...a, payer: budget }) };
   },
   /** `provider` for a swap is the intents contract (the cap is per counterparty). */
   postSwap(budget: string, intents: IntentsClient, a: Omit<PostSwapArgs, "user">): SpendCall {
