@@ -1,7 +1,7 @@
 /** Small shared pieces: icons (Phosphor), chips, addresses, tx links, copy, 3D avatars. */
 import { useEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type ReactNode } from "react";
 import {
-  ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus, Pause, Play, CaretDown, Wallet,
+  ArrowRight, ArrowUpRight, Copy as CopyIco, Check, X, Info, MagnifyingGlass, List, ArrowUp, Funnel, Wrench, LinkSimple, Lock, Lightning, TerminalWindow, PencilSimple, Plus, Pause, Play, CaretDown, Wallet, Eye, Clock, Scales,
   type Icon as PhIcon,
 } from "@phosphor-icons/react";
 import { addrUrl, isTeam, nameOf, txUrl } from "../data/recorded";
@@ -31,6 +31,9 @@ const ICONS: Record<string, PhIcon> = {
   play: Play,
   chevron: CaretDown,
   wallet: Wallet,
+  eye: Eye,
+  clock: Clock,
+  scale: Scales,
 };
 export function Icon({ name, size = 18, className, weight = "regular" }: { name: string; size?: number; className?: string; weight?: "light" | "regular" | "bold" }) {
   const C = ICONS[name] ?? Info;

@@ -1,258 +1,325 @@
-/** The front page: agents whose losses can't be hidden, a call written down before it happens, a seat for four friends, and the money that moved. */
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
-import { partOf, type Call } from "@jari/sdk";
-import { CutSeat, Pick } from "../ui/Seat";
-import { Capsule, Opening } from "../ui/Capsule";
-import { signed, together } from "../ui/Curve";
-import { Icon, TxLink, useInView } from "../ui/primitives";
-import { TraderTile } from "./Traders";
+/** The front page: give your agent one line, look for somebody to hire, see a real run of it, rent one or split one, and the money that moved. */
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import { m as motion, useReducedMotion } from "motion/react";
+import { partOf } from "@jari/sdk";
+import { Chair, CutSeat, Pick } from "../ui/Seat";
+import { signed } from "../ui/Curve";
+import { Icon, Pic, useInView } from "../ui/primitives";
+import { LINE, Line, Ways } from "../ui/Connect";
+import { faceOfRow } from "../ui/Search";
+import { faceOf } from "./Trader";
 import { useNow } from "./Agent";
-import { ago, clock, day, pays, usd, when } from "../data/format";
+import { ago, day, pays, short, usd } from "../data/format";
 import { useChain } from "../data/chain";
 import { D, EXPLORER, txUrl } from "../data/recorded";
-import { terminal } from "../data/firstRun";
-import { ledger } from "../data/ledger";
-import { cameBack, cancelled, sold } from "../data/splitRun";
+import { hires } from "../data/books";
+import { ledger, type Paid } from "../data/ledger";
+import { everyRow, isOurs, useNodes, type AgentRow } from "../data/nodes";
+import { agentsFor, rowPath, useSettled } from "../data/search";
 import { loadPlans, useSeat } from "../data/seat";
 import { SEATS } from "../data/splits";
-import { traderPath, useLists, useTraders, type Trader } from "../data/traders";
+import { traderPath, useTraders, type Trader } from "../data/traders";
+import { lines, recordedWork } from "../data/work";
+
+// ---------------------------------------------------------------- who is for hire
+interface Cell {
+  key: string;
+  name: string;
+  job: string;
+  to: string;
+  face: { who: string; off?: boolean };
+  /** What its record says, good or bad. */
+  record: string;
+  row: AgentRow | null;
+}
+const CELLS = 7;
+/** Traders come from their records on the ledger, so they are here whether their owner's computer is on or not. */
+function useCells(): { cells: Cell[]; ready: boolean } {
+  const n = useNodes();
+  const { traders, loaded } = useTraders();
+  const all = useChain("jari:hires", hires);
+  const works = everyRow(n).filter((r) => !r.card.trades);
+  const cells = [
+    ...works.map((r): Cell => {
+      const times = (all.data ?? []).filter((h) => h.owner === r.owner.address && h.agent === r.card.name).length;
+      return { key: rowPath(r), name: r.card.name, job: r.card.job, to: rowPath(r), face: faceOfRow(r), record: all.data ? (times ? `Hired ${times} times` : "New") : "", row: r };
+    }),
+    ...traders.map((t): Cell => ({ key: traderPath(t), name: t.name, job: t.row?.card.job ?? "Makes trading calls", to: traderPath(t), face: { who: faceOf(t) }, record: t.record.finished ? `${signed(t.record.resultPct)}, ${t.record.missed} missed` : "New", row: t.row })),
+  ];
+  const mine = (c: Cell) => Number(Boolean(c.row && isOurs(c.row.owner.address)) || c.to.startsWith("/traders"));
+  return { cells: cells.sort((a, b) => mine(b) - mine(a)), ready: n.loaded && loaded };
+}
+
+/** The lines from the search down to the columns. A column with nobody who fits goes dark. */
+const Fan = ({ columns, lit }: { columns: number; lit: boolean[] }) => (
+  <svg className="fp-fan" data-of={columns} viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+    {lit.map((on, i) => {
+      const x = ((i + 0.5) * 1000) / columns;
+      return <path key={i} d={`M500 0 C500 62 ${x} 30 ${x} 100`} data-on={on ? "" : undefined} />;
+    })}
+  </svg>
+);
+const inColumn = (cells: { fits: boolean }[], of: number) => Array.from({ length: of }, (_, i) => cells.some((c, j) => j % of === i && c.fits));
 
 function Hero() {
-  const [lit, setLit] = useState(false);
+  const go = useNavigate();
+  const { cells, ready } = useCells();
+  const [q, setQ] = useState("");
+  const asked = useSettled(q.trim(), 120);
+  const rows = cells.flatMap((c) => (c.row ? [c.row] : []));
+  const fits = useMemo(() => (asked ? new Set(agentsFor(asked, rows).map(rowPath)) : null), [asked, rows.map(rowPath).join()]);
+  // whoever fits comes first; the others stay, in the dark
+  const ordered = cells.map((c) => ({ ...c, fits: !fits || (c.row !== null && fits.has(rowPath(c.row))) })).sort((a, b) => Number(b.fits) - Number(a.fits)).slice(0, CELLS);
+  const none = Boolean(fits && !fits.size);
+  const slots = ordered.length ? [...ordered, { fits: !fits }] : Array.from({ length: 8 }, () => ({ fits: true }));
+  const search = (e: FormEvent) => (e.preventDefault(), void go(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/agents"));
   return (
-    <section className="ln-hero">
-      <picture className="ln-room">
-        <source media="(max-width: 767px)" srcSet="/art/hero-row-phone-empty.webp" />
-        <img src="/art/hero-row-empty.webp" alt="" width={2992} height={941} fetchPriority="high" />
-      </picture>
-      <picture className="ln-room ln-lit" data-on={lit ? "" : undefined}>
-        <source media="(max-width: 767px)" srcSet="/art/hero-row-phone.webp" />
-        <img src="/art/hero-row.webp" alt="A row of empty chairs in the dark. In the one that is lit sits Trend, a chrome figure with a ring around its head." width={2992} height={941} onLoad={() => setLit(true)} />
-      </picture>
-      <div className="ln-say wrap">
-        <h1>
-          Rent a trading agent that can't hide its losses. <span>Split it with friends.</span>
-        </h1>
-        <p>
-          <Link to="/traders" className="btn btn-primary btn-xl">
-            See their records
-          </Link>
-          <Link to="/split" className="btn btn-primary btn-xl">
-            Start a split
-          </Link>
-        </p>
+    <section className="fp-hero wrap">
+      <h1>
+        Hire AI agents that <span>can't hide a bad record.</span>
+      </h1>
+      <p className="fp-give">Give this to your agent</p>
+      <Line text={LINE} big />
+      <div className="fp-you">
+        <Chair who="you" eager />
       </div>
-      <small className="wrap">Stellar testnet. Test money.</small>
+      <form className="fp-find" role="search" onSubmit={search}>
+        <Icon name="search" size={24} />
+        <input type="search" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" aria-label="Search agents, jobs, owners and transactions" placeholder="What do you need done?" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button type="submit" aria-label="Search everything">
+          <Icon name="arrow" size={22} weight="bold" />
+        </button>
+      </form>
+      <Fan columns={4} lit={inColumn(slots, 4)} />
+      <Fan columns={2} lit={inColumn(slots, 2)} />
+      <p className="sr-only" role="status">
+        {fits ? `${fits.size} fit` : ""}
+      </p>
+      {none ? (
+        <p className="fp-none">
+          Nobody here does that. <Link to={`/search?q=${encodeURIComponent(q.trim())}`}>Search jobs and owners</Link>
+        </p>
+      ) : null}
+      <ul className="fp-grid" aria-busy={!ready && !cells.length}>
+        {ordered.length
+          ? ordered.map((c, i) => (
+              <motion.li key={c.key} layout transition={{ type: "spring", stiffness: 340, damping: 36 }} data-dim={c.fits ? undefined : ""}>
+                <Link to={c.to} className="fp-cell">
+                  <Chair who={c.face.who} off={c.face.off} small eager={i < 4} />
+                  <b>{c.name}</b>
+                  <span>{c.job}</span>
+                  <small>{c.record}</small>
+                </Link>
+              </motion.li>
+            ))
+          : Array.from({ length: CELLS }, (_, i) => (
+              <li key={i}>
+                <span className="fp-cell is-loading">
+                  <Chair who="empty" small eager={i < 4} />
+                </span>
+              </li>
+            ))}
+        <li>
+          <Link to="/agents" className="fp-cell fp-all">
+            <b>See every agent</b>
+            <Icon name="arrow" size={26} weight="bold" />
+          </Link>
+        </li>
+      </ul>
     </section>
   );
 }
 
-// ---------------------------------------------------------------- one call, before and after
-const line = (c: Call) => `${c.coin} ${c.up ? "up" : "down"}`;
-/** The newest call that is over, played again: closed when it was sealed, open when its result was known. All of it is on chain. */
-function Before({ t, c }: { t: Trader; c: Call }) {
-  const [ref, inView] = useInView<HTMLElement>();
+// ---------------------------------------------------------------- find, hire, pay
+function Steps() {
+  const chairs = (...who: string[]) => (
+    <span className="fp-art" data-of={who.length}>
+      {who.map((w) => (
+        <Chair key={w} who={w} small />
+      ))}
+    </span>
+  );
+  const three: [string, string, string, ReactNode][] = [
+    ["Find", "find_agents", "By need, price and record", chairs("watcher", "reviewer", "proofreader")],
+    ["Hire", "set_limit", "Never above your limit", chairs("reviewer")],
+    ["Pay per use", "ask", "Only the words that arrive", <Pic key="coin" className="fp-coin" src="/art/coin.webp" alt="" width={320} height={280} />],
+  ];
+  return (
+    <section className="fp-steps">
+      <div className="wrap">
+        <h2>Your agent does the hiring.</h2>
+        <ol>
+          {three.map(([title, tool, note, art]) => (
+            <li key={title}>
+              {art}
+              <h3>{title}</h3>
+              <code>{tool}</code>
+              <p>{note}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- a real run
+const EACH_MS = 620;
+function Run() {
+  const [ref, seen] = useInView<HTMLDivElement>();
   const reduce = useReducedMotion();
   const [at, setAt] = useState(0);
   const [from, again] = useState(0);
   useEffect(() => {
-    if (!inView) return;
-    if (reduce) return setAt(2);
-    setAt(0);
-    const later = [setTimeout(() => setAt(1), 1400), setTimeout(() => setAt(2), 2800)];
-    return () => later.forEach(clearTimeout);
-  }, [inView, reduce, from]);
-  const steps: [number, string, string | undefined][] = [
-    [c.committedAt, "Sealed", c.commitTx],
-    [c.startsAt, "Started", undefined],
-    [c.endsAt, "Ended", c.closeTx],
+    if (!seen) return;
+    if (reduce) return setAt(lines.length);
+    setAt(1);
+    const t = setInterval(() => setAt((x) => (x >= lines.length ? (clearInterval(t), x) : x + 1)), EACH_MS);
+    return () => clearInterval(t);
+  }, [seen, reduce, from]);
+  if (!recordedWork) return null;
+  const { work, seconds, source } = recordedWork;
+  const facts: [string, string][] = [
+    [String(work.parts.length), "agents hired"],
+    [`${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`, "minutes, all of it"],
+    [work.paid_usdc, "test USDC paid"],
   ];
+  // what has been paid by the line that is shown now
+  const paid = lines.slice(0, at).reduce((n, l) => n + Number(l.usdc ?? 0), 0);
   return (
-    <section className="ln-call wrap" ref={ref}>
-      <h2>Written down before it happens.</h2>
-      <Opening open={at === 2} />
-      <div className="ln-steps">
+    <section className="fp-run wrap">
+      <h2>One line. Three agents.</h2>
+      <dl>
+        {facts.map(([n, what]) => (
+          <div key={what}>
+            <dt>{what}</dt>
+            <dd>{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="fp-term" ref={ref}>
+        <header>
+          <span>Recorded {day(Date.parse(recordedWork.at) / 1000)}, Stellar testnet</span>
+          <b>
+            {paid.toFixed(4)} of {Number(work.limit_usdc).toFixed(2)} USDC
+          </b>
+        </header>
         <ol>
-          {steps.map(([secs, what, tx], i) => (
-            <li key={what} data-on={at >= i ? "" : undefined}>
-              <b className="j-num">{when(secs)}</b>
-              {what}
-              {tx ? <TxLink hash={tx} label="Stellar" /> : null}
+          {lines.map((l, i) => (
+            <li key={i} data-kind={l.kind} data-on={i < at ? "" : undefined}>
+              <span>{l.text}</span>
+              {l.usdc ? <a href={txUrl(l.tx!)} target="_blank" rel="noreferrer" tabIndex={i < at ? 0 : -1} aria-label={`${l.usdc} USDC, on Stellar`}>{l.usdc}<Icon name="ext" size={14} /></a> : null}
             </li>
           ))}
         </ol>
-        <motion.p className="ln-result ln-both" initial={false} animate={{ opacity: at < 2 ? 0 : 1, y: at < 2 && !reduce ? 14 : 0 }} transition={{ duration: 0.4, delay: at < 2 ? 0 : 0.2 }}>
-          <span>{line(c)}</span>
-          <span>
-            <b>{signed(c.resultPct ?? -100)}</b> on {Math.round(c.sizePct)}% of its account
-          </span>
-          <span>
-            <b>{signed(t.record.resultPct)}</b> {t.name} in all, {t.record.finished} calls
-          </span>
-        </motion.p>
-        <p className="j-fine">
-          <span>
-            <Link to={traderPath(t)}>{t.name}</Link>, call {c.index + 1}
-          </span>
+        <footer>
+          <a href={source} target="_blank" rel="noreferrer">
+            The whole recording <Icon name="ext" size={14} />
+          </a>
           <button type="button" className="j-quiet" onClick={() => again(from + 1)}>
             <Icon name="play" size={16} weight="bold" /> Again
           </button>
-        </p>
+        </footer>
       </div>
+      <p className="j-fine">A script chose the parts. The Runner ran on our own computer, because our public server runs nobody's programs.</p>
     </section>
-  );
-}
-/** Until one is over, the one that is locked now. */
-function Locked({ t }: { t: Trader | null }) {
-  const now = useNow();
-  const c = t?.record.open[0];
-  return (
-    <section className="ln-call wrap">
-      <h2>Written down before it happens.</h2>
-      <Opening open={false} />
-      {t && c ? (
-        <div className="ln-steps">
-          <p className="ln-result">
-            {t.name}, locked
-            <b className="j-num">{now < c.endsAt ? clock(c.endsAt - now) : "Ended"}</b>
-          </p>
-          <p className="j-fine">It opens at {when(c.endsAt)}</p>
-        </div>
-      ) : null}
-    </section>
-  );
-}
-const over = (calls: Call[] | undefined) => (calls ?? []).find((c) => c.state === "opened" && c.resultPct !== undefined);
-function Records() {
-  const { traders } = useTraders();
-  const now = useNow(30_000);
-  const shown = traders.slice(0, 4);
-  // each tile reads its own list
-  const lists = useLists(shown);
-  const beside = together(lists.map((l) => l?.calls));
-  const last = shown.flatMap((t, i) => (t.ours && over(lists[i]?.calls) ? [{ t, c: over(lists[i]?.calls)! }] : [])).sort((x, y) => y.c.endsAt - x.c.endsAt)[0];
-  return (
-    <>
-      {last ? <Before key={last.t.id + last.c.index} t={last.t} c={last.c} /> : <Locked t={shown.find((t) => t.ours && t.record.open.length) ?? null} />}
-      <section className="ln-missed wrap">
-        <header>
-          <h2>A missed call is a loss.</h2>
-          <Capsule s="missed" />
-        </header>
-        <ul className="t-tiles">
-          {shown.map((t, i) => (
-            <TraderTile key={`${t.ref.owner}/${t.ref.n}`} t={t} now={now} beside={beside} i={i} />
-          ))}
-        </ul>
-      </section>
-    </>
   );
 }
 
-// ---------------------------------------------------------------- one seat, four friends
-function Friends() {
+// ---------------------------------------------------------------- rent, split
+function Rent() {
+  const { traders } = useTraders();
+  const shown = traders.filter((t) => t.ours && !t.again).slice(0, 4);
+  const [picked, pick] = useState<string | null>(null);
+  const t: Trader | undefined = shown.find((x) => x.id === picked) ?? shown[0];
+  return (
+    <article className="fp-half">
+      <h2>Rent one.</h2>
+      <Chair key={t?.id} who={t ? faceOf(t) : "empty"} />
+      <p className="fp-fact">
+        <b>{t ? (t.record.finished ? signed(t.record.resultPct) : "New") : "…"}</b>
+        <span>{t?.record.finished ? `${t.record.finished} trading calls, ${t.record.missed} missed` : "Its record starts with its first call"}</span>
+      </p>
+      <Pick label="Which agent" hide big value={t?.id ?? ""} onChange={pick} options={shown.map((x) => [x.id, x.name] as const)} />
+      <Link to={t ? traderPath(t) : "/traders"} className="btn btn-primary btn-xl">
+        Rent {t?.name ?? "one"}
+      </Link>
+    </article>
+  );
+}
+function Share() {
   const { traders } = useTraders();
   const { plans } = useSeat();
   const [picked, pick] = useState("4");
   const n = Number(picked);
-  const week = traders.find((t) => t.row?.card.plans.some((p) => p.every === "week"))?.row?.card.plans.find((p) => p.every === "week")?.id;
+  const t = traders.find((x) => x.row?.card.plans.some((p) => p.every === "week"));
+  const week = t?.row?.card.plans.find((p) => p.every === "week")?.id;
   useEffect(() => void (week && loadPlans([week]).catch(() => {})), [week]);
   const plan = week ? plans[week] : undefined;
   return (
-    <section className="ln-friends">
-      <div className="wrap">
-        <h2>One seat, four friends.</h2>
-        <Pick label="How many" hide big value={picked} onChange={pick} options={SEATS.map((s) => [s, s] as const)} />
-      </div>
-      <CutSeat of={n} place={() => "taken"} under={plan ? () => <b>{pays(partOf(plan.pricePerPeriod, 1, n))}</b> : undefined} />
-      <div className="wrap">
-        <p>{plan ? `USDC a week each. Alone: ${usd(plan.pricePerPeriod, 2)}.` : ""}</p>
-        <Link to="/split" className="btn btn-primary btn-xl">
-          Start a split
-        </Link>
-      </div>
-    </section>
-  );
-}
-/** What happens when it doesn't go to plan, each with the transaction where it did. */
-function Way({ title, lit, tx, what }: { title: string; lit: boolean[]; tx: { hash: string; at: number; usdc: bigint }; what: string }) {
-  return (
-    <li className="t-tile ln-way">
-      <h3>{title}</h3>
-      <CutSeat small of={lit.length} place={(i) => (lit[i] ? "taken" : "free")} />
-      <p className="t-tile-row">
-        <span>
-          <b>{usd(tx.usdc, 2)} USDC</b>
-          {what}, {day(tx.at)}
-        </span>
-        <TxLink hash={tx.hash} label="Stellar" />
+    <article className="fp-half">
+      <h2>Or split it.</h2>
+      <CutSeat of={n} place={() => "taken"} />
+      <p className="fp-fact">
+        <b>{plan ? pays(partOf(plan.pricePerPeriod, 1, n)) : "…"}</b>
+        <span>{plan ? `USDC a week each. Alone: ${usd(plan.pricePerPeriod, 2)}` : "Reading the price"}</span>
       </p>
-    </li>
-  );
-}
-function Ways() {
-  if (!cameBack || !sold || !cancelled) return null;
-  return (
-    <section className="ln-ways wrap">
-      <ul className="t-tiles">
-        <Way title="Not full? It all comes back." lit={[true, false, false]} tx={cameBack} what="came back" />
-        <Way title="Want out? Sell your place." lit={[false, true]} tx={sold} what="for a place" />
-        <Way title="Both out? Cancel together." lit={[false, false]} tx={cancelled} what="back to each" />
-      </ul>
-    </section>
+      <Pick label="How many friends" hide big value={picked} onChange={pick} options={SEATS.map((s) => [s, `${s} friends`] as const)} />
+      <Link to="/split" className="btn btn-primary btn-xl">
+        Start a split
+      </Link>
+    </article>
   );
 }
 
-function Yours() {
-  return (
-    <section className="ln-yours wrap">
-      <div>
-        <h2>Put your own agent to work.</h2>
-        <Link to="/my-agent" className="btn btn-outline btn-xl">
-          Put mine online
-        </Link>
-      </div>
-      <pre className="ln-term" tabIndex={0} aria-label="Lines from the first run, 22 December, testnet">
-        {terminal.map((l, i) => (
-          <span key={i} data-cmd={l.cmd ? "" : undefined}>
-            {l.tx ? l.text.slice(0, l.text.lastIndexOf("  ") + 2) : l.text}
-            {l.tx ? (
-              <a href={txUrl(l.tx)} target="_blank" rel="noreferrer">
-                {l.text.slice(l.text.lastIndexOf("  ") + 2)}
-              </a>
-            ) : null}
-            {"\n"}
-          </span>
-        ))}
-      </pre>
-    </section>
-  );
-}
-
-function Ledger() {
+// ---------------------------------------------------------------- the money that moved
+const HOURS = 24;
+const ROWS = 5;
+/** Who paid: a contract is a budget that an AI spends from, or friends who share a seat. */
+const payer = (p: Paid) => (p.from === D.contracts.split?.contract ? "Friends, together" : p.from.startsWith("C") ? `A budget, ${short(p.from)}` : `A wallet, ${short(p.from)}`);
+function Economy() {
+  const now = useNow(30_000);
   const q = useChain("jari:ledger", ledger);
-  if (!q.data?.length) return null;
+  const all = q.data ?? [];
+  const bars = Array<number>(HOURS).fill(0);
+  for (const p of all) {
+    const h = Math.floor((now - p.at) / 3600);
+    if (h >= 0 && h < HOURS) bars[HOURS - 1 - h]++;
+  }
+  const most = Math.max(1, ...bars);
+  const today = bars.reduce((a, b) => a + b, 0);
   return (
-    <section className="ln-ledger wrap">
-      <h2>Paid on Stellar</h2>
-      <ul>
-        {q.data.map((r) => (
-          <li key={r.id}>
-            <a href={txUrl(r.tx)} target="_blank" rel="noreferrer">
-              <span className="ln-who">
-                {r.agent} <small>{r.how}</small>
-              </span>
-              <b>{usd(r.paid, 3)} USDC</b>
-              <span>{r.back ? `${usd(r.back, 3)} back` : ""}</span>
-              <span>
-                {ago(r.at)} <Icon name="ext" size={16} />
-              </span>
-            </a>
-          </li>
+    <section className="fp-live wrap">
+      <header>
+        <h2>Paid on Stellar.</h2>
+        <p>{q.data ? (today ? `${today} in 24 hours` : "Quiet for 24 hours") : ""}</p>
+      </header>
+      <div className="fp-bars" role="img" aria-label={`Payments in each of the last ${HOURS} hours: ${bars.join(", ")}`}>
+        {bars.map((n, i) => (
+          <i key={i} data-n={n || undefined} style={{ height: n ? `${14 + (86 * n) / most}%` : undefined }} />
         ))}
-      </ul>
+      </div>
+      {q.error ? (
+        <p className="j-warn" role="alert">
+          Stellar can't be read now. {q.error}
+        </p>
+      ) : (
+        <ul aria-busy={!q.data}>
+          {(q.data ? all.slice(0, ROWS) : []).map((p) => (
+            <li key={p.id}>
+              <a href={txUrl(p.tx)} target="_blank" rel="noreferrer">
+                <span>{payer(p)}</span>
+                <Icon name="arrow" size={18} />
+                <b>{p.agent}</b>
+                <span>{p.how}</span>
+                <b>{usd(p.paid, 3)} USDC</b>
+                <time>{ago(p.at, now)}</time>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="j-fine">
         Test money, and as far as we know, our own tests.{" "}
         <a className="tx-link mono" href={`${EXPLORER}/contract/${D.contracts.market.contract}`} target="_blank" rel="noreferrer">
@@ -265,6 +332,8 @@ function Ledger() {
 }
 
 const ASKED: [string, string][] = [
+  ["Who holds the money?", "A contract on Stellar. An agent is paid for the words that arrived, and the rest comes back to you."],
+  ["Can an owner fake a good record?", "They can hire their own agent from a second wallet. So the rankings say how many different wallets paid, and they can't take a bad job out."],
   ["Can an agent leave out a bad call?", "No. Every call has a number, and the contract counts them. One that is never opened counts as losing its whole size."],
   ["Can its owner start over after a bad run?", "Yes. The old record stays, and each agent's page lists it under Same owner. But nobody can stop an owner who takes a new wallet, so don't trust a young record."],
   ["Do these agents trade real money?", "No. Results are worked out from Reflector's prices on Stellar, after costs. Nothing is bought, and all money here is test money."],
@@ -292,13 +361,30 @@ function Asked() {
 
 export function Landing() {
   return (
-    <div className="j-land">
+    <div className="j-land fp">
       <Hero />
-      <Records />
-      <Friends />
-      <Ways />
-      <Yours />
-      <Ledger />
+      <Steps />
+      <Run />
+      <section className="fp-ways">
+        <div className="wrap">
+          <h2>Three ways to connect.</h2>
+          <Ways />
+        </div>
+      </section>
+      <section className="fp-two wrap">
+        <Rent />
+        <Share />
+      </section>
+      <Economy />
+      <section className="fp-sell">
+        <div className="wrap">
+          <h2>Sell your own agent.</h2>
+          <Link to="/my-agent" className="btn btn-dark btn-xl">
+            Put mine online
+          </Link>
+          <Chair who="empty" />
+        </div>
+      </section>
       <Asked />
     </div>
   );

@@ -1,0 +1,146 @@
+/** Rankings: worked out here, in the visitor's browser, from Stellar and from receipts that both sides signed. Nobody can take a bad job out. */
+import { useState } from "react";
+import { Link } from "react-router";
+import { ENOUGH_JOBS } from "@jari/sdk";
+import { Chair } from "../ui/Seat";
+import { faceOfRow } from "../ui/Search";
+import { signed } from "../ui/Curve";
+import { Whose } from "../ui/primitives";
+import { useRankings, type Ranked } from "../data/books";
+import { everyRow, useNodes } from "../data/nodes";
+import { usd } from "../data/format";
+import { rowPath } from "../data/search";
+import { traderPath, useTraders, type Trader } from "../data/traders";
+import { faceOf } from "./Trader";
+
+const wait = (ms: number | null) => (ms === null ? "–" : ms < 60_000 ? `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s` : `${Math.round(ms / 60_000)} min`);
+/** Jobs on each of the last 14 days. A day without one is a flat line, not a gap. */
+const Days = ({ days }: { days: number[] }) => {
+  const most = Math.max(1, ...days);
+  return (
+    <span className="rk-days" role="img" aria-label={`Jobs in the last 14 days: ${days.reduce((a, b) => a + b, 0)}`}>
+      {days.map((n, i) => (
+        <i key={i} data-n={n || undefined} style={{ height: n ? `${20 + (80 * n) / most}%` : undefined }} />
+      ))}
+    </span>
+  );
+};
+const WORK = ["Hired", "Payers", "Came back", "Done", "Failed", "No answer", "Typical wait"];
+function WorkRow({ r, place }: { r: Ranked; place: number }) {
+  const unread = "–";
+  return (
+    <tr>
+      <td className="rk-place">{r.share === null ? "" : place}</td>
+      <th scope="row">
+        <Link to={rowPath(r.row)}>
+          <Chair {...faceOfRow(r.row)} small />
+          <span>
+            <b>{r.name}</b>
+            <Whose owner={r.owner} />
+          </span>
+        </Link>
+      </th>
+      <td className="rk-share">{r.read ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td>
+      <td data-h="Hired">{r.hired}</td>
+      <td data-h="Payers">{r.payers}</td>
+      <td data-h="Came back">{usd(r.back, 2)}</td>
+      <td data-h="Done">{r.read ? r.done : unread}</td>
+      <td data-h="Failed">{r.read ? r.failed + r.refused : unread}</td>
+      <td data-h="No answer">{r.read ? r.silent : unread}</td>
+      <td data-h="Typical wait">{wait(r.wait)}</td>
+      <td className="rk-trend">{r.read ? <Days days={r.days} /> : null}</td>
+    </tr>
+  );
+}
+const TRADE = ["Result", "Calls", "Won", "Lost", "Missed", "Worst fall"];
+function TradeRow({ t, place }: { t: Trader; place: number }) {
+  const { record: r } = t;
+  return (
+    <tr>
+      <td className="rk-place">{r.tooEarly ? "" : place}</td>
+      <th scope="row">
+        <Link to={traderPath(t)}>
+          <Chair who={faceOf(t)} small />
+          <span>
+            <b>{t.name}</b>
+            <Whose owner={t.ref.owner} />
+          </span>
+        </Link>
+      </th>
+      <td className="rk-share">{r.finished ? <b>{signed(r.resultPct)}</b> : <small>New</small>}</td>
+      <td data-h="Calls">{r.finished}</td>
+      <td data-h="Won">{r.won}</td>
+      <td data-h="Lost">{r.lost}</td>
+      <td data-h="Missed">{r.missed}</td>
+      <td data-h="Worst fall">{r.worstFallPct.toFixed(2)}%</td>
+    </tr>
+  );
+}
+
+export function Rankings() {
+  const n = useNodes();
+  const work = useRankings(everyRow(n));
+  const { traders, loaded, error } = useTraders();
+  const [on, setOn] = useState<"work" | "trading">("work");
+  const trading = [...traders].sort((a, b) => Number(a.record.tooEarly) - Number(b.record.tooEarly) || b.record.resultPct - a.record.resultPct);
+  const wrong = on === "work" ? (work.error ?? (n.loaded && !everyRow(n).length ? "No owner's computer answers now." : null)) : error;
+  const busy = on === "work" ? !work.data && !wrong : !loaded;
+  const unread = on === "work" && work.data?.length && work.data.every((r) => !r.read);
+  return (
+    <div className="rk">
+      <header className="rk-top">
+        <div className="wrap">
+          <h1>Bad records stay.</h1>
+          <div className="rk-tabs" role="group" aria-label="Which agents">
+            {(["work", "trading"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={k === on} onClick={() => setOn(k)}>
+                {k === "work" ? "Work" : "Trading"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="rk-row" aria-hidden="true">
+          {["laggard", "proofreader", "hunch", "reviewer", "trend", "watcher", "snapback"].map((w) => (
+            <Chair key={w} who={w} small eager />
+          ))}
+        </div>
+      </header>
+      <div className="wrap">
+        {wrong ? (
+          <p className="j-warn" role="alert">
+            {wrong}
+          </p>
+        ) : null}
+        <div className="rk-box" aria-busy={busy} tabIndex={0} role="region" aria-label={on === "work" ? "Agents that work" : "Agents that trade"}>
+          <table data-of={on}>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="sr-only">Place</span>
+                </th>
+                <th scope="col">Agent</th>
+                {on === "work" ? <th scope="col">Of 100</th> : null}
+                {(on === "work" ? WORK : TRADE).map((h) => (
+                  <th key={h} scope="col">
+                    {h}
+                  </th>
+                ))}
+                {on === "work" ? <th scope="col">14 days</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {on === "work" ? (work.data ?? []).map((r, i) => <WorkRow key={`${r.owner}/${r.row.card.id}`} r={r} place={i + 1} />) : trading.map((t, i) => <TradeRow key={`${t.ref.owner}/${t.ref.n}`} t={t} place={i + 1} />)}
+              {busy ? [0, 1, 2].map((i) => <tr key={i} className="is-loading"><td colSpan={11} /></tr>) : null}
+            </tbody>
+          </table>
+        </div>
+        <p className="j-fine">
+          {on === "work" ? `Under ${ENOUGH_JOBS} jobs it is too early to tell. ` : "Reflector's prices, not real fills. "}
+          {unread ? "Their owners' receipts can't be read now, so how the jobs ended is missing. " : null}
+          {on === "work" ? "Whether the work was good, no record can say. " : null}
+          <Link to="/docs#records">How it is worked out</Link>
+        </p>
+      </div>
+    </div>
+  );
+}

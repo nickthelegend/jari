@@ -143,7 +143,7 @@ export function useNodes(): Nodes {
 }
 /** The order of every list here, as on the traders' page: the agents Jari runs come first, everybody else's after them. */
 export const oursFirst = (a: AgentRow, b: AgentRow) => Number(isOurs(b.owner.address)) - Number(isOurs(a.owner.address));
-const everyRow = (n: Nodes): AgentRow[] => n.owners.flatMap((owner) => (owner.info?.agents ?? []).map((card) => ({ owner, card }))).sort(oursFirst);
+export const everyRow = (n: Nodes): AgentRow[] => n.owners.flatMap((owner) => (owner.info?.agents ?? []).map((card) => ({ owner, card }))).sort(oursFirst);
 /** The ones that take questions. Trading agents have their own pages. */
 export const rowsOf = (n: Nodes): AgentRow[] => everyRow(n).filter((r) => !r.card.trades);
 /** Whose plan it is, if their server says so. */

@@ -24,6 +24,7 @@ import "./styles/proof.css";
 import "./styles/jari.css";
 import "./styles/traders.css";
 import "./styles/split.css";
+import "./styles/economy.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router";
@@ -34,6 +35,8 @@ import { Layout } from "./ui/Shell";
 import { Landing } from "./routes/Landing";
 import { Agents } from "./routes/Agents";
 import { AgentPage } from "./routes/Agent";
+import { Find } from "./routes/Find";
+import { Rankings } from "./routes/Rankings";
 import { Told } from "./routes/Told";
 import { TraderPage } from "./routes/Trader";
 import { Traders } from "./routes/Traders";
@@ -63,6 +66,8 @@ const router = createBrowserRouter([
       { path: "/", element: <Landing /> },
       { path: "/agents", element: <Agents /> },
       { path: "/agents/:owner/:agent", element: <AgentPage /> },
+      { path: "/search", element: <Find /> },
+      { path: "/rankings", element: <Rankings /> },
       { path: "/traders", element: <Traders /> },
       { path: "/luck", element: <Told /> },
       { path: "/traders/:owner/:agent", element: <TraderPage /> },

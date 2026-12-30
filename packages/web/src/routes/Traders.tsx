@@ -7,6 +7,7 @@ import { signed, together, type Beside } from "../ui/Curve";
 import { LuckMark, useLuck } from "../ui/Luck";
 import { Whose } from "../ui/primitives";
 import { Chair } from "../ui/Seat";
+import { SealedCall } from "../ui/Moments";
 import { clock, day, when } from "../data/format";
 import { refreshSubs, seatEnds, seatWith, sharedBy, useSeat } from "../data/seat";
 import { runs, useGains } from "../data/gain";
@@ -86,6 +87,7 @@ export function Traders() {
           Reflector's prices, not real fills. Past results are not a promise. <Link to="/luck">Check any record</Link>
         </p>
       ) : null}
+      {traders.length ? <SealedCall traders={traders} /> : null}
     </div>
   );
 }

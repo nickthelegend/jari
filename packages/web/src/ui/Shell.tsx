@@ -2,13 +2,15 @@
 import { useEffect } from "react";
 import { Link, NavLink, useLocation, useOutlet } from "react-router";
 import { m as motion, useReducedMotion } from "motion/react";
+import { SearchButton } from "./Search";
 import { WalletButton } from "./Wallet";
 import { D } from "../data/recorded";
 
 const LINKS = [
-  ["/traders", "Traders"],
-  ["/split", "Split"],
   ["/agents", "Agents"],
+  ["/rankings", "Rankings"],
+  ["/traders", "Rent"],
+  ["/split", "Split"],
   ["/my-agent", "My agent"],
 ] as const;
 
@@ -48,6 +50,7 @@ function Nav() {
           <span className="chip chip-muted nav-net" title={`Stellar testnet · ${D.rpc}`}>
             Testnet
           </span>
+          <SearchButton />
           <WalletButton />
         </div>
       </div>
@@ -55,7 +58,7 @@ function Nav() {
   );
 }
 
-const FOOT = [["/traders", "Traders"], ["/split", "Split"], ["/agents", "Agents"], ["/chat", "Chat"], ["/my-agent", "My agent"], ["/docs", "Docs"], ["/earlier", "Earlier work"]] as const;
+const FOOT = [["/agents", "Agents"], ["/rankings", "Rankings"], ["/traders", "Rent"], ["/split", "Split"], ["/chat", "Chat"], ["/my-agent", "My agent"], ["/docs", "Docs"], ["/earlier", "Earlier work"]] as const;
 function Footer() {
   return (
     <footer className="foot-sm">

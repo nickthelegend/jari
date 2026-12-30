@@ -6,6 +6,7 @@ import { Chair, CutSeat, Pick, State, sitter, type Place } from "../ui/Seat";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Doing, Progress, useRun } from "../ui/Run";
 import { signed } from "../ui/Curve";
+import { SplitWays } from "../ui/Moments";
 import { faceOf } from "./Trader";
 import { Most, Short, useNow } from "./Agent";
 import { useCost } from "../data/chain";
@@ -126,6 +127,7 @@ export function SplitHome() {
   const [look, setLook] = useState("");
   const shown = rows.find((r) => keyOf(r) === look) ?? rows.find((r) => weekOf(r));
   return (
+    <>
     <div className="j-page wrap s-home">
       <h1 className="j-h1">Split a seat</h1>
       {free.length ? (
@@ -178,6 +180,8 @@ export function SplitHome() {
         ) : null}
       </div>
     </div>
+    <SplitWays />
+    </>
   );
 }
 
