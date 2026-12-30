@@ -85,6 +85,7 @@ const router = createBrowserRouter([
       { path: "/earlier", element: <Earlier /> },
       { path: "/app", element: <AppPage /> },
       { path: "/hire", element: <Navigate to="/app" replace /> },
+      { path: "/rent", element: <Navigate to="/traders" replace /> },
       { path: "/market", element: <Market /> },
       { path: "/market/:address", element: <Worker /> },
       { path: "/jobs", element: <Jobs /> },
