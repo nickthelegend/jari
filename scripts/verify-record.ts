@@ -1,6 +1,9 @@
 /**
- * Works out a trading agent's record again from public data, with no key: every seal, every start, every result and the
- * totals. Both prices of every call are looked up in the transactions with which Reflector published them.
+ * Works out the records of an owner's agents again from public data, with no key.
+ *
+ * Trading agents: every seal, every start, every result and the totals. Both prices of every call are looked up in the
+ * transactions with which Reflector published them. The others: how often each was hired, what it was paid and what came
+ * back, from Stellar; how its jobs ended, from the receipts at its owner's server, whose signatures are checked here.
  *
  *   pnpm verify:record                       # Jari's own agents
  *   pnpm verify:record <owner> [url]         # another owner's
@@ -12,11 +15,12 @@
  * Ends with 0 when everything agrees, 1 when something is wrong, and 2 when some calls can't be seen and the rest agrees.
  */
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { FeedHistory, LUCK, RECORD, agentsOf, connect, foldEvents, luckOf, outcome, readAgent, readCalls, recallCalls, savedRecord, sealOf, startOf, wholeFrom, type Call, type CallList } from "../packages/sdk/src/index.ts";
+import { FeedHistory, LUCK, RECORD, Role, agentOfPlan, agentsOf, connect, foldEvents, fromUnits, jobPapers, jobsRecord, luckOf, marketBooks, nodeInfo, outcome, readAgent, readCalls, recallCalls, savedRecord, sealOf, signedReceipt, startOf, wholeFrom, type Call, type CallList } from "../packages/sdk/src/index.ts";
 import { OWNER, copyOf, readDeployment } from "./lib.ts";
 
 const d = readDeployment();
-const { chain } = connect(d);
+const jari = connect(d);
+const { chain } = jari;
 const record = d.contracts.record!;
 const [owner = OWNER, url] = process.argv.slice(2);
 let bad = 0;
@@ -28,7 +32,6 @@ const feed = new FeedHistory(chain, record.deployLedger, record.feed);
 const day = (at: number) => `${new Date(at * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 const agents = await agentsOf(chain, record.contract, owner);
-if (!agents.length) throw new Error(`${owner} has no trading agent on chain`);
 /** 0 to 3, 7 */
 const ranges = (n: number[]) => n.flatMap((x, i) => (n[i - 1] === x - 1 ? [] : [`${x}${n.includes(x + 1) ? ` to ${n.find((y) => y > x && !n.includes(y + 1))}` : ""}`])).join(", ");
 
@@ -82,6 +85,31 @@ for (let a of agents) {
   const luck = luckOf(a, calls);
   check(luck !== null, "the coin flippers' calls aren't the ones on chain");
   if (luck) console.log(`  good or lucky? ${luck.asGood === null ? `too early to tell: ${luck.tosses} tosses, it takes ${LUCK.enough}` : `${luck.asGood} of ${luck.flippers.length.toLocaleString("en")} coin flippers did as well or better`} (docs/LUCK.md)`);
+}
+
+// ---------------------------------------------------------------- the agents that do jobs
+const books = await marketBooks(jari);
+const names = [...new Set(books.plans.filter((p) => p.provider === owner).map((p) => agentOfPlan(p.name)))].filter((n) => n !== null && !agents.some((a) => a.name.toLowerCase() === n.toLowerCase())) as string[];
+if (!agents.length && !names.length) throw new Error(`${owner} has no agent on Stellar`);
+const at = url ?? (await jari.registry.get(owner, Role.Provider))?.endpoint;
+const info = at ? await nodeInfo(at, 10_000).catch(() => null) : null;
+for (const name of names) {
+  const id = info?.owner === owner ? info.agents.find((a) => a.name === name)?.id : undefined;
+  const papers = id ? await jobPapers(at!, id).catch(() => null) : null;
+  const r = jobsRecord(jari.market.id, owner, name, books, papers);
+  if (!r.hired) continue;
+  console.log(`\n${name}: hired ${r.hired} times by ${r.payers} wallets, paid ${fromUnits(r.paid)} USDC, ${fromUnits(r.back)} came back`);
+  if (!papers) {
+    unseen++;
+    console.log(`  CAN'T SEE  its receipts: ${at ? `${at} doesn't give them` : "its owner lists no address"}. How its jobs ended can't be said.`);
+    continue;
+  }
+  for (const x of papers.receipts) check(signedReceipt(owner, jari.market.id, x, x.sig), `the owner's signature under job ${x.job}`);
+  check(r.done + r.failed + r.refused + r.stopped === papers.receipts.length, `${papers.receipts.length} receipts, and not all of them belong to a payment on Stellar`);
+  check(!r.unexplained, `${r.unexplained} limits paid more than their receipts say`);
+  console.log(`  ${r.done} done, ${r.failed} failed, ${r.refused} turned away, ${r.silent} without an answer, ${r.stopped} stopped by the payer`);
+  console.log(`  ${papers.receipts.length} receipts signed by the owner, ${r.both} of them by the payer too${r.wait === null ? "" : `; half began within ${(r.wait / 1000).toFixed(1)} s`}`);
+  console.log(`  ${r.share === null ? "too early to tell" : `${r.share} of 100 done`}`);
 }
 console.log(bad ? `\n${bad} wrong` : unseen ? "\nWhat can be seen agrees" : "\nEverything agrees");
 process.exit(bad ? 1 : unseen ? 2 : 0);
