@@ -178,8 +178,11 @@ receipt for every job: words, money, how it ended, how long it took to begin. Th
 
 - **An owner can keep a receipt back. That shows.** A limit that ended with nothing paid and no receipt counts as "no answer", and one that paid
   more than its receipts say is counted as well. Only the payer can say that a limit was never used, with the limit's own key.
-- **An owner can hire their own agent** from other wallets and sign perfect receipts. Nobody can see that on a ledger. So the record names how many
-  different wallets paid, and under ten jobs it says "Too early to tell".
+- **An owner can hire their own agent** from other wallets and sign perfect receipts. The [customer check](packages/sdk/src/customers.ts)
+  follows one step from a paying address. It reports the owner’s address or trading signer, creation by the owner, a common creator
+  outside known public faucets, and direct payments. The operator list uses published addresses, never registry claims.
+  A link cannot establish common control. Missing links cannot establish separate people. Each budget or split counts as one payer.
+  Unlabelled payments cannot be assigned to an agent. A gap in the required history gives **Not checked**. No ranking depends on these checks.
 - **Somebody can set limits just to take them back** without saying they were unused. Each makes one "no answer", and costs them a transaction and an
   hour's wait. Being turned away counts once for each limit, however often they ask.
 - **In a seat,** a job without a receipt shows less: the hour isn't paid and comes back, and that is all Stellar can say.
@@ -258,7 +261,7 @@ counted agents and not owners: with 45 agents in each of two wallets somebody wo
 that a voter could tie up its stake elsewhere before the draw, and that a withdrawal in the middle of a vote forgot the rest that was asked for. The
 contract in use has none of these. The first version, [`CDZP5OAS…FG2I`](https://stellar.expert/explorer/testnet/contract/CDZP5OASKUNTK2S7T2M5VCXZK2JZ7PH645SQK4MTYDYJGMCD3KOMFG2I), had them, ran for an hour with our own test wallets, and isn't used.
 
-**It can't stop** one person with several wallets, and nearly all staked agents and voters are ours today. The page says whose each voter is.
+**It can't stop** one person with several wallets. The customer check shows visible links. Nearly all staked agents and voters are ours today. The page says whose each voter is.
 
 ## gain: no gain, no rent
 

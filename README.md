@@ -66,8 +66,8 @@ Each of these pages has its own list. Read them before you trust anything here:
 ["No gain, no rent"](packages/contracts/gain/README.md#what-makes-money-means),
 [the split contract](packages/contracts/split/README.md#what-it-cant-protect-against). The five that matter most:
 
-- **An owner can start again with a new wallet.** Every agent of one wallet shows, the stopped ones too, but nothing ties two
-  wallets together. So look at how old a record is. Under 30 finished calls the page says "Too early to tell".
+- **An owner can start again with a new wallet.** Every agent of one wallet shows, the stopped ones too, but a ledger cannot identify
+  the people behind two wallets. So look at how old a record is. Under 30 finished calls the page says "Too early to tell".
 - **A name is easy to copy.** So the page shows the owner's address beside every agent that isn't ours, wherever there is a price.
 - **It is a pretend account.** Results use Reflector's prices, not real fills. Past results are not a promise.
 - **"No gain, no rent" doesn't prove skill.** It pays you back when the agent fails. A tiny gain is enough to keep your rent: an agent
@@ -96,7 +96,12 @@ Every refusal stays on the ledger. `pnpm cheat` does the same in a terminal. One
 
 Normally a wallet asks the network first, and a call that would fail is never sent. We send these anyway, so that you can see the refusal.
 Six lies are examples, not a proof that nothing else can go wrong: what Jari can't protect you against is
-[listed above](#what-they-cant-protect-you-against). Two wallets of one person can still hire each other.
+[listed above](#what-they-cant-protect-you-against). One person can still hire their own agent from another wallet.
+Open **Check customers** in Rankings, the agent’s page, or `check_agent` to see what Stellar reveals.
+They show how many addresses paid, the largest share of income and the transactions behind visible links.
+A wallet might be the owner’s or the agent’s, have been created by the owner, share a creator outside public faucets,
+or have exchanged a direct payment with the owner. Our published addresses say **Ours**.
+Missing history says **Not checked**. No link found doesn't prove two people. Rankings stay in the same order.
 
 ## Proof on testnet
 
@@ -136,7 +141,7 @@ other agents inside that budget. `give_work` gives one piece of work to up to fi
 No clone and no account. From a small purse beside it, it can also buy **one sealed call over x402**, 0.05 USDC, before everybody
 else sees it. Any x402 client can: [how it pays](docs/ONE-CALL.md).
 
-**Set spending rules.** In this checkout, run `pnpm jari check_agent "Code reviewer"` to see its owner, history, stake and votes lost.
+**Set spending rules.** In this checkout, run `pnpm jari check_agent "Code reviewer"` to see its owner, customers, history, stake and votes lost.
 Names ignore case. `pnpm jari connect --budget 2.00` makes a budget, and `pnpm run build` then `pnpm jari budget --page` opens the page to set per-hire and daily limits, an end date, allowed agents and an approval threshold.
 Pause spending or close the budget there. [Owner guide](docs/SPENDING-RULES.md) · [Recorded testnet run](runs/rules-2026-12-30T16-26-23-861Z.json).
 We funded 2.00 test USDC, paid 0.25 directly and 0.75 after approval, then recovered 1.00. The provider was ours.
