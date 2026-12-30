@@ -2,7 +2,7 @@
  * Every transaction of Jari's recorded runs (runs/*.json), with its name and the part of Jari it shows. `pnpm verify` looks each of
  * them up, and the page at /proof lists them: one list for both. No imports, so that a browser can use it too.
  */
-export type JariPart = "Calls" | "Rentals" | "No gain, no rent" | "Splits" | "Visits" | "Setup";
+export type JariPart = "Calls" | "Rentals" | "No gain, no rent" | "Splits" | "Visits" | "Paid calls" | "Setup";
 export interface JariTx {
   file: string;
   label: string;
@@ -49,6 +49,10 @@ export function jariRunTxs(file: string, d: any): JariTx[] {
       add("No gain, no rent", `${it}: paid, and the rent waits in the contract`, r.rentTx);
       add("No gain, no rent", `${it}: ${r.settled?.earned ? "the calls made money, so the owner gets it" : "no gain, so the renter has it back"}`, r.settled?.tx);
     });
+  for (const s of d.kind === "jari-one-call" ? d.sales : []) {
+    add("Paid calls", `${call}: bought by another program, over x402${s.backTx ? ", and its line broke" : ""}`, s.tx);
+    add("Paid calls", `${call}: that program never got it, so the money goes back`, s.backTx);
+  }
   add("Visits", `Visit ${channel}: a limit is set`, m?.openTx ?? d.openTx);
   add("Visits", `Visit ${channel}: closed, the unused rest goes back`, m?.closed?.hash ?? d.closeTx);
   add("Rentals", `${seat}: paid`, d.seat?.subscribeTx);

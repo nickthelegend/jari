@@ -9,6 +9,7 @@
  * A trading agent rented: what the renter saw gives the hash that was sealed before, and the order of times is right.
  * A call nobody opened: a stranger posted it once the time was over, and the contract took its whole size.
  * A stake: the same, and each renter got the hour back out of the owner's money.
+ * One call over x402: paid to the owner while it was sealed and not over, and what wasn't delivered came back after its end.
  */
 import { pathToFileURL } from "node:url";
 import { BudgetClient, Meter, backBy, countWords, fromUnits, horizonTx, readAgent, recallCalls, sealOf, sha256Hex, toUnits, unitsFinished, verifyCommitment } from "../packages/sdk/src/index.ts";
@@ -89,6 +90,23 @@ export async function verifyJari(check: (ok: boolean, what: string) => void) {
         check((tx as any)?.source_account === d.stranger && d.stranger !== record.owner && still[0] === null, `${file} rental ${x.rental}: a wallet that isn't the owner's asked for it, and it can't be asked for again`);
       }
       check(now?.missed.length === 1 && now.held === 0n && String(now.stake) === d.stake.after && BigInt(d.stake.before) - BigInt(d.stake.after) === d.paid.reduce((n: bigint, x: any) => n + BigInt(x.usdc), 0n), `${file}: that money came out of the owner's stake`);
+    }
+    if (d.kind === "jari-one-call") {
+      const { call: m, record } = d;
+      const c = (await recallCalls(p.chain, record)).calls.find((x) => x.index === m.index);
+      check(!!c && c.seal === m.seal && c.commitTx === m.commitTx && c.endsAt * 1000 === Date.parse(m.endsAt), `${file} call ${m.index}: it is in the agent's record, with that seal and that end`);
+      const sealed = Date.parse((await horizonTx(m.commitTx))?.created_at ?? "");
+      /** Exactly the price, from one to the other, and nothing else. */
+      const went = async (tx: string, from: string, to: string) => {
+        const moved = await movedIn(tx);
+        return moved.length === 2 && moved.every((x) => toUnits(x.usdc.replace("-", "")) === BigInt(d.price) && x.who === (x.usdc.startsWith("-") ? from : to));
+      };
+      for (const s of d.sales) {
+        const [paid, back] = await Promise.all([horizonTx(s.tx), s.backTx ? horizonTx(s.backTx) : null]);
+        const at = Date.parse(paid?.created_at ?? "");
+        check((await went(s.tx, s.who, record.owner)) && sealed <= at && at < Date.parse(m.endsAt), `${file} call ${m.index}: ${s.who.slice(0, 4)}… paid the owner ${usd(d.price)} USDC while the call was sealed and not over`);
+        if (s.backTx) check((await went(s.backTx, record.owner, s.who)) && Date.parse(back?.created_at ?? "") >= Date.parse(m.endsAt), `${file} call ${m.index}: ${s.who.slice(0, 4)}… never got it and had the same back after its end`);
+      }
     }
     if (d.kind === "jari-gain") {
       const { calls } = await recallCalls(p.chain, d.record, copyOf(d.record.owner, d.agent.id));
