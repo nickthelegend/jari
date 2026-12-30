@@ -37,6 +37,7 @@ import { Agents } from "./routes/Agents";
 import { AgentPage } from "./routes/Agent";
 import { Find } from "./routes/Find";
 import { Rankings } from "./routes/Rankings";
+import { Work, WorkPage } from "./routes/Work";
 import { Told } from "./routes/Told";
 import { TraderPage } from "./routes/Trader";
 import { Traders } from "./routes/Traders";
@@ -68,6 +69,8 @@ const router = createBrowserRouter([
       { path: "/agents/:owner/:agent", element: <AgentPage /> },
       { path: "/search", element: <Find /> },
       { path: "/rankings", element: <Rankings /> },
+      { path: "/work", element: <Work /> },
+      { path: "/work/:id", element: <WorkPage /> },
       { path: "/traders", element: <Traders /> },
       { path: "/luck", element: <Told /> },
       { path: "/traders/:owner/:agent", element: <TraderPage /> },
