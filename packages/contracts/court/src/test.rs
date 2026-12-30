@@ -1142,7 +1142,7 @@ fn told(w: &W) -> StdVec<(Text, StdVec<ScVal>, StdVec<ScVal>)> {
     let read = |e: &soroban_sdk::xdr::ContractEvent| {
         let soroban_sdk::xdr::ContractEventBody::V0(b) = &e.body;
         let word = |v: &ScVal| match v {
-            ScVal::Symbol(s) => s.to_string(),
+            ScVal::Symbol(s) => s.to_utf8_string_lossy(),
             _ => panic!("{v:?}"),
         };
         assert_eq!((word(&b.topics[0]).as_str(), b.topics.len()), ("court", if word(&b.topics[1]) == "stake" { 3 } else { 4 }));
