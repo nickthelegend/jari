@@ -72,6 +72,17 @@ async function settle(id: string, i: number, channel: string) {
   const closed = limitOf(channel)?.closed;
   patchPart(id, i, { paid: closed?.paid, back: closed?.back, settleTx: closed?.hash });
 }
+/** An owner's server writes two answers at a time for one visitor and turns a third away, so it waits here. */
+const AT_ONCE = 2;
+const writing = new Map<string, { n: number; next: (() => void)[] }>();
+export async function place(url: string): Promise<() => void> {
+  const at = writing.get(url) ?? { n: 0, next: [] };
+  writing.set(url, at);
+  if (at.n >= AT_ONCE) await new Promise<void>((go) => at.next.push(go));
+  else at.n++;
+  // its server counts an answer until a moment after the last word
+  return () => void setTimeout(() => (at.next.length ? at.next.shift()!() : at.n--), 300);
+}
 /** Returns the work's number once it is on its way; the page follows it with `useTeams`. */
 export function giveWork(limit: string, asked: Asked[], step: (s: Step) => void): Promise<string> {
   const id = `${Date.now()}`;
@@ -90,12 +101,14 @@ export function giveWork(limit: string, asked: Asked[], step: (s: Step) => void)
             save();
             ready(id);
           }
-          patchPart(id, i, { state: "working", channel: l.channel, limitTx: l.openTx });
+          patchPart(id, i, { state: "waiting", channel: l.channel, limitTx: l.openTx });
           save();
           busy.push(
             (async () => {
               try {
-                const { text, receipt } = await askOn(row, l, task, (t) => patchPart(id, i, { text: t }));
+                const free = await place(row.owner.url);
+                patchPart(id, i, { state: "working" });
+                const { text, receipt } = await askOn(row, l, task, (t) => patchPart(id, i, { text: t })).finally(free);
                 patchPart(id, i, { text, words: receipt.words, state: "settling" });
                 await settle(id, i, l.channel);
                 patchPart(id, i, { state: "done" });

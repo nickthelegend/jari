@@ -1,11 +1,11 @@
 /** What the new pages say about money and records, checked against the recorded runs they come from. */
 import { describe, expect, it } from "vitest";
-import { toUnits } from "@jari/sdk";
+import { readTree, toUnits, type HireTree } from "@jari/sdk";
 import { lines, recordedWork } from "../../src/data/work";
-import { MOST, TEAM_LIMITS, shareOf } from "../../src/data/team";
+import { MOST, TEAM_LIMITS, place, shareOf } from "../../src/data/team";
 import { checked } from "../../src/data/foreman";
 import type { Hire } from "../../src/data/books";
-import type { AgentRow } from "../../src/data/nodes";
+import { isOurs, type AgentRow } from "../../src/data/nodes";
 import { PROOF, runs } from "../../src/data/recorded";
 
 describe("the run on the front page", () => {
@@ -27,11 +27,23 @@ describe("a team", () => {
     for (const l of TEAM_LIMITS) for (let n = 1; n <= MOST; n++) expect(toUnits(shareOf(l, n)) * BigInt(n)).toBeLessThanOrEqual(toUnits(l));
   });
 });
+it("asks one owner's server for two answers at a time, and the third waits for a place", async () => {
+  const one = await place("http://a");
+  await place("http://a");
+  let third = false;
+  const wait = place("http://a").then(() => (third = true));
+  await place("http://b"); // another owner's server has places of its own
+  await new Promise((go) => setTimeout(go, 400));
+  expect(third).toBe(false);
+  one();
+  await wait;
+  expect(third).toBe(true);
+});
 describe("who the Foreman hired", () => {
   const foreman = { owner: { address: "GF" }, card: { id: "foreman", name: "Foreman" } } as unknown as AgentRow;
   const limit = (id: string, payer: string, owner: string, paid: bigint): Hire => ({ id, kind: "limit", agent: "A", owner, payer, paid, back: 0n, at: Number(id), open: false });
   const all = [limit("7", "CBUDGET", "GA", 100n), limit("8", "CBUDGET", "GB", 200n), limit("9", "GSOMEBODY", "GA", 900n)];
-  const list = (hires: unknown[], more = {}) => [{ id: "j", agent: "foreman", owner: "GF", budget: "CBUDGET", state: "finished", pay: { channel: "1" }, hires, ...more }];
+  const list = (hires: unknown[], more = {}) => [{ id: "j", agent: "foreman", owner: "GF", budget: "CBUDGET", state: "finished", pay: { channel: "1" }, hires, ...more }] as unknown as HireTree[];
   it("is drawn with what the contract says was paid, not with what the owner says", () => {
     const [t] = checked(list([{ channel: "7", owner: "GA", paid_usdc: "999" }, { channel: "8", owner: "GB" }]), all, foreman);
     expect(t.hired.map((h) => h.paid)).toEqual([100n, 200n]);
@@ -47,9 +59,14 @@ describe("who the Foreman hired", () => {
     expect(checked(list([{ channel: "7", owner: "GA" }]), all)).toEqual([]);
     expect(checked(list([{ channel: "7", owner: "GA" }]), paid)[0]).toMatchObject({ name: "Foreman", owner: "GF", first: { paid: 500n } });
   });
-  it("is nothing for another agent's tree, or an answer that isn't a list", () => {
-    expect(checked(list([{ channel: "7", owner: "GA" }], { owner: "GX" }), all, foreman)).toEqual([]);
-    for (const x of [null, {}, 3, [null, 1]]) expect(checked(x, all, foreman)).toEqual([]);
+  it("is nothing for another agent's tree", () => expect(checked(list([{ channel: "7", owner: "GA" }], { owner: "GX" }), all, foreman)).toEqual([]));
+  it("is there for each of our recorded goals, and those owners are marked as ours", () => {
+    const goals = runs.filter((r) => r.data.kind === "jari-foreman");
+    expect(goals).toHaveLength(3);
+    for (const g of goals) {
+      expect(readTree(g.data.tree)?.hires.length).toBeGreaterThan(1);
+      expect(isOurs(g.data.tree.owner)).toBe(true);
+    }
   });
 });
 it("every transaction that the search knows is a whole one", () => {

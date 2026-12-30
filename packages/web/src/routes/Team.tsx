@@ -248,7 +248,7 @@ export function Team() {
         </section>
       ) : null}
       {trees.length ? (
-        <section className="tm-tree">
+        <section className="tm-tree" id="hired">
           <h2>Who hired whom</h2>
           <ul>
             {trees.slice(0, 3).map((x) => (

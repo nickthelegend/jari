@@ -4,6 +4,7 @@
  * looked up in the market contract, and one that isn't there, was paid out of another purse or went to another owner isn't
  * drawn. The amounts are the contract's. Without such a job there is nothing to show, and the page shows nothing.
  */
+import { hiresOf, readTree, type HireTree } from "@jari/sdk";
 import { hires, type Hire } from "./books";
 import { useChain } from "./chain";
 import type { AgentRow } from "./nodes";
@@ -23,40 +24,34 @@ export interface Tree {
   working: boolean;
   hired: (Hire & { tx?: string })[];
 }
-const HASH = /^[0-9a-f]{64}$/;
 /** What of a list the contract knows. `row`: the agent whose owner sent it; a recording has none, and then its own payment has to be there. */
-export function checked(trees: unknown, all: Hire[], row?: AgentRow): Tree[] {
+export function checked(trees: HireTree[], all: Hire[], row?: AgentRow): Tree[] {
   const by = new Map(all.filter((h) => h.kind === "limit").map((h) => [h.id, h]));
   const seen = new Set<string>();
-  return (Array.isArray(trees) ? trees : []).slice(0, 50).flatMap((t: any): Tree[] => {
-    if (!t || typeof t.id !== "string" || !Array.isArray(t.hires)) return [];
+  return trees.flatMap((t): Tree[] => {
     if (row && (t.agent !== row.card.id || t.owner !== row.owner.address)) return [];
-    const own = typeof t.pay?.channel === "string" ? by.get(t.pay.channel) : undefined;
+    const own = "channel" in t.pay ? by.get(t.pay.channel) : undefined;
     const first = own && own.owner === t.owner && (!row || own.agent === row.card.name) ? own : null;
     const name = row?.card.name ?? first?.agent;
-    const hired = t.hires.slice(0, 5).flatMap((h: any) => {
-      const real = typeof h?.channel === "string" ? by.get(h.channel) : undefined;
+    const hired = t.hires.flatMap((h) => {
+      const real = h.channel ? by.get(h.channel) : undefined;
       if (!real || real.payer !== t.budget || real.owner !== h.owner || seen.has(real.id)) return [];
       seen.add(real.id);
-      return [{ ...real, tx: [h.settle_tx, h.limit_tx].find((x) => typeof x === "string" && HASH.test(x)) }];
+      return [{ ...real, tx: h.settle_tx ?? h.limit_tx }];
     });
-    return name && hired.length ? [{ id: t.id, name, owner: t.owner, row, first, at: Math.min(...hired.map((h: Hire) => h.at)), working: Boolean(row) && t.state === "working", hired }] : [];
+    return name && hired.length ? [{ id: t.id, name, owner: t.owner, row, first, at: Math.min(...hired.map((h) => h.at)), working: Boolean(row) && t.state === "working", hired }] : [];
   });
 }
-const recorded = runs.filter((r) => r.data.kind === "jari-foreman").map((r) => r.data.tree);
+const recorded = runs.filter((r) => r.data.kind === "jari-foreman").flatMap((r) => readTree(r.data.tree) ?? []);
 
 /** The last jobs of every agent that hires others, newest first. */
 export function useTrees(rows: AgentRow[]): Tree[] {
-  const foremen = rows.filter((r) => Boolean((r.card as { hires?: unknown }).hires));
+  const foremen = rows.filter((r) => r.card.hires);
   const key = foremen.map((r) => `${r.owner.url}/${r.card.id}`).sort().join();
   const q = useChain(key || recorded.length ? `jari:trees:${key}` : null, async () => {
     const all = await hires();
-    const live = await Promise.all(
-      foremen.map(async (r) => {
-        const res = await fetch(`${r.owner.url}/hires`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
-        return res?.ok ? checked(((await res.json().catch(() => null)) as { trees?: unknown } | null)?.trees, all, r) : [];
-      }),
-    );
+    // an owner whose server doesn't answer has nothing to show now; the recordings stay
+    const live = await Promise.all(foremen.map(async (r) => checked(await hiresOf(r.owner.url).catch(() => []), all, r)));
     const got = live.flat();
     return [...got, ...checked(recorded, all).filter((t) => !got.some((x) => x.id === t.id))].sort((a, b) => b.at - a.at);
   });
