@@ -61,4 +61,4 @@ many buy the same one, and renters have it too. The seal proves that the call wa
 record first, and [how many coin flippers did as well](LUCK.md).
 
 It is tested on testnet with x402's own client: [`sales.test.ts`](../packages/node/test/testnet/sales.test.ts), and through the MCP
-server: [`one-call.testnet.test.ts`](../packages/mcp/test/one-call.testnet.test.ts).
+server: [`one-call.test.ts`](../packages/mcp/test/testnet/one-call.test.ts).

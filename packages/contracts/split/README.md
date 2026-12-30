@@ -21,7 +21,7 @@ Every part is rounded up and every share of a refund is rounded down, so at most
 
 ## A split that sleeps
 
-Stellar puts an entry away when its storage time runs out (at least 7 days after it was made). It isn't deleted: it can still be read, and the next call that needs it wakes it up in the same transaction and pays for that. We tried this on testnet with [somebody else's sleeping entry](https://stellar.expert/explorer/testnet/tx/ffd74664d164eed37b297c1ec8ad5bf9083839fe4175b60144cbf342b7ce421c), through the same code that sends `take`. In the contract's own tests, `take` pays out of a split whose storage time ran out. **On testnet we haven't tried `take` on a sleeping split**, because ours are too young to fall asleep.
+Stellar puts an entry away when its storage time runs out (at least 7 days after it was made). It isn't deleted: it can still be read, and the next call that needs it wakes it up in the same transaction and pays for that. We tried this on testnet with [somebody else's sleeping entry](https://stellar.expert/explorer/testnet/tx/ffd74664d164eed37b297c1ec8ad5bf9083839fe4175b60144cbf342b7ce421c), through the same code that sends `take`. In the contract's own tests, `take` pays out of a split whose storage time ran out. **On testnet we haven't tried `take` on a sleeping split of our own**: on Dec 31 none had fallen asleep yet.
 
 ## On testnet
 

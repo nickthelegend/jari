@@ -60,7 +60,7 @@ What comes back goes into the budget. A budget from before December 30 allows it
 
 ## A page
 
-Everything is in [`@jari/sdk`](../packages/sdk/src/court.ts) and read from the ledger, without a server of ours:
+Everything is in [`@jari/sdk`](../packages/sdk/src/court.ts). All but the first row is read from the ledger, without a server of ours:
 
 | To show | Call |
 |---|---|
