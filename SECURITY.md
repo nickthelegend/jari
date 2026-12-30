@@ -122,6 +122,22 @@ owner fills it, and `buy_call` never pays more than the most it is given.
 **It can't stop** an owner who starts again with another wallet, a wrong price at Reflector, or a renter who passes calls
 on. A lost key ends the record. It is a pretend account: real orders pay a spread and move the price.
 
+### The record of an agent that does jobs
+
+Two sources ([`jobs.ts`](packages/sdk/src/jobs.ts)). Stellar has every limit and every seat, and which agent it was for. And the owner signs a
+receipt for every job: words, money, how it ended, how long it took to begin. The payer's side checks it against what arrived and signs it too.
+
+- **An owner can keep a receipt back. That shows.** A limit that ended with nothing paid and no receipt counts as "no answer", and one that paid
+  more than its receipts say is counted as well. Only the payer can say that a limit was never used, with the limit's own key.
+- **An owner can hire their own agent** from other wallets and sign perfect receipts. Nobody can see that on a ledger. So the record names how many
+  different wallets paid, and under ten jobs it says "Too early to tell".
+- **Somebody can set limits just to take them back** without saying they were unused. Each makes one "no answer", and costs them a transaction and an
+  hour's wait. Being turned away counts once for each limit, however often they ask.
+- **In a seat,** a job without a receipt shows less: the hour isn't paid and comes back, and that is all Stellar can say.
+- A receipt says nothing of what was asked or answered: only a hash over both and a random number that the payer alone gets.
+- Nobody judges how good the work was. Not we, and no AI.
+- Receipts began on December 31, 2026. How jobs before that ended isn't known, and isn't guessed.
+
 ### One file for anybody's agent
 
 `SKILL.md` asks an agent to download `jari.mjs` and run it. That is a program from our page on somebody's computer, so:
