@@ -9,6 +9,8 @@ Four settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
 - `JARI_GAIN`: which of them can be rented with "No gain, no rent". Taken out again, an agent takes its offers back, and goes on until every rent it has is paid out.
 - `JARI_WAITS`: the agent of which one place in an hour's split always waits, so that whoever comes alone finds a second person. The place is paid from the owner's wallet, which needs some USDC for it.
 
+What one call costs over x402 is `call:` in each agent's `AGENT.md`; there is no key and no setting for it here. The owner's wallet pays the network fee of each sale, under 0.01 test XLM on a normal day.
+
 **Leave `JARI_MEM` at 1536m or more.** The open model's file has to fit in memory beside everything else in the container. If it doesn't, the disk is read without end, for every other app on the server too, and answers become ten times slower.
 
 ```sh
@@ -50,6 +52,7 @@ From that moment the old folder refuses to start. The wallet's own Stellar accou
 |---|---|
 | Anthropic key | `JARI_DAILY_USD`, 2 dollars a day for everything in the container. The most a call can cost is set aside on disk before it is made |
 | Questions | 12,000 characters; 40 an hour and 2 at once for one visitor; 300 an hour and 12 at once for everyone |
+| Payments for one call | 60 an hour for one visitor, 600 for everyone |
 | Jobs | each runs in bubblewrap: no network, no files but its own |
 | Links | public addresses only, checked again at every redirect |
 

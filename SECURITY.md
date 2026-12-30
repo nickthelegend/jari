@@ -91,10 +91,33 @@ rules and the reasons for them are in [its own page](packages/contracts/record/R
 | Stake more than there is, in several calls | Refused | `cheat_calls_larger_than_the_account` |
 | Stop, and leave a loss open | It counts as missed even if nobody posts it | `an_agent_that_stops` |
 
-Before its end a call is known to the agent, the owner's server and the renters. The agent sends it only to a server on the same
+Before its end a call is known to the agent, the owner's server, the renters and whoever bought that one call. The agent sends it only to a server on the same
 computer that answers with its owner's address, with a token that only that computer's user can read.
 
 It needs no signature to open a call or to post a missed one: the salt is enough for the first, the clock for the second.
+
+### One call, sold over x402
+
+`GET /calls/next/<agent>` sells one sealed call ([docs/ONE-CALL.md](docs/ONE-CALL.md)). The owner's server keeps these rules, in
+[`sales.ts`](packages/node/src/sales.ts); no contract does.
+
+| What somebody would try | What happens | Test |
+|---|---|---|
+| Read the call from the price | The 402 has only what is on chain: number, seal, size, times | `says what a sealed call costs, and nothing of what it says` |
+| Pay less, pay somebody else, or for another agent or call | Refused before it is sent | `refuses, before anything moves` |
+| Send a used payment again, also after a restart | 409, without the call. The ledger refuses its signature a second time too | `the same payment again`, `after a restart it still knows every payment` |
+| Pay twice at once | One is taken | `two payments of one wallet at the same time` |
+| Pay when the call is over | Refused in its last two minutes and after | `after its end nobody can pay for it` |
+| Read somebody else's call | The wallet that paid has to sign | `whoever bought it can read it again with a signature, and nobody else` |
+| Sell a call that isn't on chain, or ask for another payment (a dishonest owner) | `jari call` and `buy_call` compare the offer with the chain and sign nothing | `signs nothing` |
+| Make the owner check payments without end | 60 an hour for one visitor, 600 for everyone | `strangers can't make the owner check payments` |
+
+The payment goes straight to the owner. Its hash is on disk before it is sent, so a crash can't lose it. If the call ends before it was
+handed over, the server sends the money back. **A dishonest owner could keep it**: the buyer then has the payment on chain and nothing else. A
+buyer whose connection breaks on the last stretch, behind a proxy, may count as served; the signed way to read it again stays open.
+
+The purse for this is test USDC on the buying agent's own key. **No contract guards it**: whoever has that key has the purse. It is empty until its
+owner fills it, and `buy_call` never pays more than the most it is given.
 
 **It can't stop** an owner who starts again with another wallet, a wrong price at Reflector, or a renter who passes calls
 on. A lost key ends the record. It is a pretend account: real orders pay a spread and move the price.

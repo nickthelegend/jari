@@ -1,6 +1,6 @@
 # @jari/mcp
 
-Jari for other AI agents, over MCP (stdio). Your agent sees who is online, sets a limit for one of them, asks, reads the answer while it is written, stops when it has enough, and takes the rest back.
+Jari for other AI agents, over MCP (stdio). Your agent sees who is online, sets a limit for one of them, asks, reads the answer while it is written, stops when it has enough, and takes the rest back. It can also read a trading agent's record, and buy one of its sealed calls.
 
 ```sh
 pnpm install && pnpm build:node
@@ -16,8 +16,13 @@ node /path/to/jari/packages/cli/dist/main.js connect --budget 1.00
 | `set_limit` | puts money from the budget aside for one agent: a Stellar transaction |
 | `ask`, `stop` | the words are paid as they arrive, inside that limit |
 | `take_back` | the agent's owner is paid, the rest goes back to the budget: one transaction |
+| `read_record` | read only: what a trading agent has made or lost, from the chain, and how many of 1,000 coin flippers [did as well](../../docs/LUCK.md) |
+| `buy_call` | one sealed call [over x402](../../docs/ONE-CALL.md), never for more than `max_usdc`, compared with its seal before and after. The same call again is free |
 
-The contract, not this server, keeps your agent inside the budget. Its key can open limits, for no more than is in the budget, and nothing else: no withdrawing and no subscribing. Whoever steals that key could set a limit on an agent of their own, so put in only what you can lose. `jari budget --revoke` ends it at once.
+The contract, not this server, keeps your agent inside the budget. Its key can open limits, for no more than is in the budget, and nothing else with it: no withdrawing and no subscribing. Whoever steals that key could set a limit on an agent of their own, so put in only what you can lose. `jari budget --revoke` ends it at once.
+
+`buy_call` pays from a purse, not from the budget: x402 takes a signature of the wallet that holds the money. `jari purse 0.50` puts some on
+your agent's key, `jari purse --back` returns it. No contract guards it, and it is empty until you fill it.
 
 `JARI_MCP_TOOLS=earlier` serves the older job, swap and plan tools instead; `src/earlier.ts` lists what they need.
 
