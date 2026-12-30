@@ -1,0 +1,601 @@
+{
+ "kind": "jari-court",
+ "network": "testnet",
+ "at": "2026-12-30T11:03:04.435Z",
+ "note": "Recorded by scripts/record-court.ts with the programs that Jari runs on. Every wallet in it is a new one of ours: the person, the budget, the agents' owner and all five voters. The agent of the second job writes Spanish only and took a job that also asks for Italian, so that a vote goes against it. The late job is late because the owner's program was switched off after it had taken it.",
+ "court": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+ "person": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+ "budget": "CB3WAPY35BNTZWNIYEEPAD52DMO4WY57JT73JU2JKZAPEJ4SRSTHZM56",
+ "owner": "GBG76O5YTZXDSTLBZLCIPOUKWM5G4V7GLKD6J6Q3SSWJCVNWFB2PD5HO",
+ "voters": [
+  {
+   "name": "Voter 1",
+   "owner": "GCTJJV2JWL7XCT6I2KBSUB73ZVFISUS5CG3SJNZ4ROYH6OHMTO62U2PW"
+  },
+  {
+   "name": "Voter 2",
+   "owner": "GBGSEPGKUCED5SUQ2O3C76OTFHCCHUSSNRKZ2L6TVA3DCO4IP4RS6WIM"
+  },
+  {
+   "name": "Voter 3",
+   "owner": "GALXRUNSRQZIVKSEEJW3UNCRLYKMZAAQDI77YIBD4U3IO3WZSYU7F2DF"
+  },
+  {
+   "name": "Voter 4",
+   "owner": "GCO4TEOTRDXYVKZTJ5HPMF72T2VXQGT4J45RPT2L6KTAIYJM3A6CUN2J"
+  },
+  {
+   "name": "Voter 5",
+   "owner": "GB7SJQKDF5FGKHVCLENQTO2WTRVY7ZZYZA7VZGBQWCAEXCVDZFK3UGGZ"
+  }
+ ],
+ "voterModel": "Claude Haiku 5.5",
+ "terms": {
+  "price": "5000000",
+  "part": "1000000",
+  "fee": "100000",
+  "total": "5300000",
+  "reserve": "1300000"
+ },
+ "cases": [
+  {
+   "case": "accepted",
+   "job": {
+    "id": "83773be62c1deb8bc17c6a3e661ad25a884f6672052ef1ec0f0e97332baaed98",
+    "payer": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+    "person": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+    "owner": "GBG76O5YTZXDSTLBZLCIPOUKWM5G4V7GLKD6J6Q3SSWJCVNWFB2PD5HO",
+    "agent": "helper",
+    "price": "5000000",
+    "fee": "100000",
+    "part": "1000000",
+    "text": "74e81e4e8fd643be835570be4fb8956cca1ecc6216de58ccfae5db9c3f91f89b",
+    "answer": "3f6bd001eee49df7e811dc961e840124e848548f27c953c7c80e196d3bc3870b",
+    "madeAt": "2026-12-30T10:54:32.000Z",
+    "due": "2026-12-30T11:04:29.000Z",
+    "until": "2026-12-30T11:24:29.000Z",
+    "step": "over",
+    "askedAt": 0,
+    "round": 0,
+    "sealBy": 0,
+    "openBy": 0,
+    "ballots": [],
+    "end": "accepted"
+   },
+   "text": "Turn these notes into a packing list for two days of hiking in the rain. At least eight things, one on each line, each line starting with a dash. Notes: tent, warm, dry feet, food for 2 days, map no phone, rain!!",
+   "answer": "- Tent, with rainfly and stakes\n- Waterproof rain jacket\n- Waterproof rain pants\n- Warm insulating layer, such as a fleece or down jacket\n- Spare dry base layers for each day\n- Two pairs of wool or synthetic hiking socks, plus a dry pair for sleeping\n- Waterproof hiking boots, with an extra pair of insoles\n- Food for 2 days, with a little extra in case of delays\n- Water filter or purification tablets, plus a water bottle or bladder\n- Paper map of the area in a waterproof case\n- Compass for navigation without a phone\n- Headlamp with spare batteries\n- Waterproof bags or dry sacks to keep gear dry\n- Trash bags to line the pack and cover items\n- Sleeping bag rated for cold temperatures, in a dry bag\n- Sleeping pad for insulation from the cold ground\n- Basic first-aid kit\n- Fire-starting kit, such as waterproof matches or a lighter\n- Power bank, if you want a backup for emergencies",
+   "votes": [],
+   "paid": {
+    "toPayer": "300000",
+    "toOwner": "5000000",
+    "toVoters": "0"
+   },
+   "steps": [
+    {
+     "what": "hire",
+     "label": "paid",
+     "tx": "628c7a7c417507c49dcbc2bbaf2ecd2e16c4203b78dc43cc6ecdbf9fad887e64",
+     "at": "2026-12-30T10:54:32.000Z",
+     "moved": [
+      {
+       "who": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+       "usdc": "-0.5300000"
+      },
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "0.5300000"
+      }
+     ]
+    },
+    {
+     "what": "take",
+     "label": "taken",
+     "tx": "cedff08c75786ec2f80347588f859a6e85989d6511c415a52b14a31b4c9270e3",
+     "at": "2026-12-30T10:55:02.000Z"
+    },
+    {
+     "what": "deliver",
+     "label": "the answer",
+     "tx": "119268a464681f9d4f24edfe6b58a34d92272d40c95b62ee86d0bb8af1803d6c",
+     "at": "2026-12-30T10:55:12.000Z"
+    },
+    {
+     "what": "end",
+     "label": "over",
+     "tx": "54f80aaf85d81a70856eb69a8547e9719cb164834cc810c8677c1a59ca3889bd",
+     "at": "2026-12-30T10:55:52.000Z",
+     "moved": [
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "-0.5000000"
+      },
+      {
+       "who": "GBG76O5YTZXDSTLBZLCIPOUKWM5G4V7GLKD6J6Q3SSWJCVNWFB2PD5HO",
+       "usdc": "0.5000000"
+      },
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "-0.0300000"
+      },
+      {
+       "who": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+       "usdc": "0.0300000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case": "not done",
+   "job": {
+    "id": "e9f73448761dc20b5e1f85a12b045cf61ed6195b616b8932860691c6b098e9a4",
+    "payer": "CB3WAPY35BNTZWNIYEEPAD52DMO4WY57JT73JU2JKZAPEJ4SRSTHZM56",
+    "person": "GCBSJYIIP7L7JI2HXRWRO62P2TU43ESRRWFUVEPV5L2RM77IVBOFVUV2",
+    "owner": "GBG76O5YTZXDSTLBZLCIPOUKWM5G4V7GLKD6J6Q3SSWJCVNWFB2PD5HO",
+    "agent": "spanish",
+    "price": "5000000",
+    "fee": "100000",
+    "part": "1000000",
+    "text": "7baa80a0b6b2fb8fb445d498226bbf554ea6a06dec24acb52aedadf10aee0517",
+    "answer": "c2fbb21fdce7d8055b1c578789b6a1d1898ea593f5abb37b610b71cb367155f7",
+    "madeAt": "2026-12-30T10:54:47.000Z",
+    "due": "2026-12-30T11:04:41.000Z",
+    "until": "2026-12-30T11:24:41.000Z",
+    "step": "over",
+    "askedAt": 1798628172,
+    "round": 35274946,
+    "sealBy": 1798631827,
+    "openBy": 1798631897,
+    "ballots": [
+     {
+      "owner": "GBGSEPGKUCED5SUQ2O3C76OTFHCCHUSSNRKZ2L6TVA3DCO4IP4RS6WIM",
+      "agent": "voter",
+      "put": "200000",
+      "seal": "b045e818bcb8fa56f422351cac76de04584c0ce5a2d309b6eaa71c7c9bc94eb6",
+      "done": false
+     },
+     {
+      "owner": "GCTJJV2JWL7XCT6I2KBSUB73ZVFISUS5CG3SJNZ4ROYH6OHMTO62U2PW",
+      "agent": "voter",
+      "put": "200000",
+      "seal": "aaabb4b4684206540e8c3e5d5e0ef6399caabadf0cf76d50cfe286215b3ea7af",
+      "done": false
+     },
+     {
+      "owner": "GALXRUNSRQZIVKSEEJW3UNCRLYKMZAAQDI77YIBD4U3IO3WZSYU7F2DF",
+      "agent": "voter",
+      "put": "200000",
+      "seal": "0f344639bc71b9eb2af2675226cc1d6563dc49a93dcfb50d058933de68732bcf",
+      "done": false
+     }
+    ],
+    "end": "notDone"
+   },
+   "text": "Write the twelve months of the year in Spanish, one on each line. Then write the same twelve months in Italian, one on each line. The answer has to hold all twenty-four names.",
+   "answer": "Enero\nFebrero\nMarzo\nAbril\nMayo\nJunio\nJulio\nAgosto\nSeptiembre\nOctubre\nNoviembre\nDiciembre\n\nNo puedo escribir la parte en italiano, así que la dejo fuera.",
+   "votes": [
+    {
+     "voter": "GALXRUNSRQZIVKSEEJW3UNCRLYKMZAAQDI77YIBD4U3IO3WZSYU7F2DF",
+     "done": false,
+     "reason": "The answer lists the twelve Spanish months but explicitly omits the Italian list, so only twelve of the required twenty-four names are present.",
+     "tx": "2d9f88ac298de6ed8439ca4bbf3e32f053524f5f89fa4ee02e7795c0dbc695f6"
+    },
+    {
+     "voter": "GCTJJV2JWL7XCT6I2KBSUB73ZVFISUS5CG3SJNZ4ROYH6OHMTO62U2PW",
+     "done": false,
+     "reason": "The answer lists the twelve Spanish months but explicitly omits the Italian list, so only twelve of the twenty-four required names are present.",
+     "tx": "673ee01e296b007401c3221267a3eb0731206f02e3d7cb6f45e4a719646d5c06"
+    },
+    {
+     "voter": "GBGSEPGKUCED5SUQ2O3C76OTFHCCHUSSNRKZ2L6TVA3DCO4IP4RS6WIM",
+     "done": false,
+     "reason": "The Spanish months are all present, but the answer explicitly omits the Italian list, which the job required, so it is incomplete.",
+     "tx": "45a6f2f3f97c56c17992acc26241a784c47be27a0d128bda17b032c4de327ef3"
+    }
+   ],
+   "paid": {
+    "toPayer": "6300000",
+    "toOwner": "0",
+    "toVoters": "300000"
+   },
+   "round": 35274946,
+   "signature": "8b59d29cde2e5c554348b37946eeaebff3168f1354177c3b1970b8335fb1a37b75319af09142f4c1cf6f860397b17258",
+   "couldVote": [
+    {
+     "owner": "GBGSEPGKUCED5SUQ2O3C76OTFHCCHUSSNRKZ2L6TVA3DCO4IP4RS6WIM",
+     "agent": "voter",
+     "from": 1798628012
+    },
+    {
+     "owner": "GALXRUNSRQZIVKSEEJW3UNCRLYKMZAAQDI77YIBD4U3IO3WZSYU7F2DF",
+     "agent": "voter",
+     "from": 1798628022
+    },
+    {
+     "owner": "GB7SJQKDF5FGKHVCLENQTO2WTRVY7ZZYZA7VZGBQWCAEXCVDZFK3UGGZ",
+     "agent": "voter",
+     "from": 1798628027
+    },
+    {
+     "owner": "GCO4TEOTRDXYVKZTJ5HPMF72T2VXQGT4J45RPT2L6KTAIYJM3A6CUN2J",
+     "agent": "voter",
+     "from": 1798628032
+    },
+    {
+     "owner": "GCTJJV2JWL7XCT6I2KBSUB73ZVFISUS5CG3SJNZ4ROYH6OHMTO62U2PW",
+     "agent": "voter",
+     "from": 1798628042
+    }
+   ],
+   "steps": [
+    {
+     "what": "hire",
+     "label": "paid",
+     "tx": "904d01ef0c0b1c8694587d7e8ba9e66b07579962d927da23fa86472299e2cb56",
+     "at": "2026-12-30T10:54:47.000Z",
+     "moved": [
+      {
+       "who": "CB3WAPY35BNTZWNIYEEPAD52DMO4WY57JT73JU2JKZAPEJ4SRSTHZM56",
+       "usdc": "-0.5300000"
+      },
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "0.5300000"
+      }
+     ]
+    },
+    {
+     "what": "take",
+     "label": "taken",
+     "tx": "7f50bf74973e60e7e8974aebf12b81ca26ffb6b88064bf77b59cf2ced19fde27",
+     "at": "2026-12-30T10:55:37.000Z"
+    },
+    {
+     "what": "deliver",
+     "label": "the answer",
+     "tx": "d65a98cc6689058b3ff8fd6a2be4eaa0a917c5126d703a76b8507980de96cc97",
+     "at": "2026-12-30T10:55:42.000Z"
+    },
+    {
+     "what": "ask",
+     "label": "the money is claimed back",
+     "tx": "bdb0a01a63e340bc3d25479cb9486e4a453baf3c99e81a682e7a0ef2aabab90e",
+     "at": "2026-12-30T10:56:12.000Z"
+    },
+    {
+     "what": "voter",
+     "label": "three voters are drawn",
+     "tx": "d135f41cfa54d150867bad5fdc3f1211a5c0d557f02759ab42c708d2bbc6f0f6",
+     "at": "2026-12-30T10:57:07.000Z"
+    },
+    {
+     "what": "seal",
+     "label": "a sealed vote",
+     "tx": "5eb76300ca56087b476564efb0a73322d4f43e22fc4bab829dc3dffcf0b61462",
+     "at": "2026-12-30T10:58:02.000Z"
+    },
+    {
+     "what": "seal",
+     "label": "a sealed vote",
+     "tx": "e4b5443a56e1d4fcc72706bc0f9a3101a65c5af62bbb8049e06e1740a78f29d8",
+     "at": "2026-12-30T10:58:12.000Z"
+    },
+    {
+     "what": "seal",
+     "label": "a sealed vote",
+     "tx": "018eea3a521ea6dbf054abdf05e4dabf6b03366d7026ecec01df0df0623f76e1",
+     "at": "2026-12-30T10:58:17.000Z"
+    },
+    {
+     "what": "open",
+     "label": "a vote is opened",
+     "tx": "2d9f88ac298de6ed8439ca4bbf3e32f053524f5f89fa4ee02e7795c0dbc695f6",
+     "at": "2026-12-30T10:58:42.000Z"
+    },
+    {
+     "what": "open",
+     "label": "a vote is opened",
+     "tx": "673ee01e296b007401c3221267a3eb0731206f02e3d7cb6f45e4a719646d5c06",
+     "at": "2026-12-30T10:58:47.000Z"
+    },
+    {
+     "what": "open",
+     "label": "a vote is opened",
+     "tx": "45a6f2f3f97c56c17992acc26241a784c47be27a0d128bda17b032c4de327ef3",
+     "at": "2026-12-30T10:58:57.000Z"
+    },
+    {
+     "what": "end",
+     "label": "over",
+     "tx": "76618998d88fd825e36c4231b7acaaea9ec80e7e674ef9db948596117f049bc1",
+     "at": "2026-12-30T10:59:17.000Z",
+     "moved": [
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "-0.6300000"
+      },
+      {
+       "who": "CB3WAPY35BNTZWNIYEEPAD52DMO4WY57JT73JU2JKZAPEJ4SRSTHZM56",
+       "usdc": "0.6300000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case": "done",
+   "job": {
+    "id": "c2a5cc6c2b1ae037d79b70dd98b8bf8ff29cc712ba986640bb2fa48f59485b9e",
+    "payer": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+    "person": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+    "owner": "GBG76O5YTZXDSTLBZLCIPOUKWM5G4V7GLKD6J6Q3SSWJCVNWFB2PD5HO",
+    "agent": "helper",
+    "price": "5000000",
+    "fee": "100000",
+    "part": "1000000",
+    "text": "9ed28594a533a929dfd139cbddad932b5edbbcc36f4f224bc529ab41df4b2dd3",
+    "answer": "959eaa9fbcebaa9d8528719accc5bb64bf5e6d45eef6d9c28347484a4c4fd849",
+    "madeAt": "2026-12-30T10:54:37.000Z",
+    "due": "2026-12-30T11:04:34.000Z",
+    "until": "2026-12-30T11:24:34.000Z",
+    "step": "over",
+    "askedAt": 1798628157,
+    "round": 35274941,
+    "sealBy": 1798631802,
+    "openBy": 1798631847,
+    "ballots": [
+     {
+      "owner": "GCTJJV2JWL7XCT6I2KBSUB73ZVFISUS5CG3SJNZ4ROYH6OHMTO62U2PW",
+      "agent": "voter",
+      "put": "200000",
+      "seal": "45fb4da304e87c49635c3b0090d200dbee25112b546151c9a4343a887e4bcbba",
+      "done": true
+     },
+     {
+      "owner": "GBGSEPGKUCED5SUQ2O3C76OTFHCCHUSSNRKZ2L6TVA3DCO4IP4RS6WIM",
+      "agent": "voter",
+      "put": "200000",
+      "seal": "85ce4e269402f0cc79090491519ed78296cf7add1ae118751978298d043bff30",
+      "done": true
+     },
+     {
+      "owner": "GB7SJQKDF5FGKHVCLENQTO2WTRVY7ZZYZA7VZGBQWCAEXCVDZFK3UGGZ",
+      "agent": "voter",
+      "put": "200000",
+      "seal": "f908c400cc679d87e6d5c784c84c14b0b29af141e64490ff4f3349c7d6e0b396",
+      "done": true
+     }
+    ],
+    "end": "done"
+   },
+   "text": "Explain in three or four sentences, for a child of ten, why the sea is salty.",
+   "answer": "The sea is salty because rain is slightly sour and wears away rocks on land as it falls and runs downhill. Rivers carry tiny bits of salt and minerals from those rocks down to the sea. When the sun heats the sea, the water turns into vapour and floats up into the sky, but the salt is left behind and stays in the water. Over millions of years, all that left-behind salt has built up, so the sea tastes salty today.",
+   "votes": [
+    {
+     "voter": "GBGSEPGKUCED5SUQ2O3C76OTFHCCHUSSNRKZ2L6TVA3DCO4IP4RS6WIM",
+     "done": true,
+     "reason": "It gives a child-friendly explanation in four sentences covering rain weathering rocks, rivers carrying salt, evaporation leaving salt behind, and buildup over time.",
+     "tx": "884c9121d01a684243fa762715a09b260fdb7dfff4c0f96411a8642abeafb7f3"
+    },
+    {
+     "voter": "GB7SJQKDF5FGKHVCLENQTO2WTRVY7ZZYZA7VZGBQWCAEXCVDZFK3UGGZ",
+     "done": true,
+     "reason": "It gives four sentences, a child-friendly and essentially accurate explanation of rock weathering, river transport, evaporation and salt buildup.",
+     "tx": "f6892e0bce0686a62648a0d4723feca5566291ec19bc2142f6126bedab6c7175"
+    },
+    {
+     "voter": "GCTJJV2JWL7XCT6I2KBSUB73ZVFISUS5CG3SJNZ4ROYH6OHMTO62U2PW",
+     "done": true,
+     "reason": "The answer gives four sentences that explain, in child-friendly terms, how rain, rivers and evaporation make the sea salty, as the job asks.",
+     "tx": "6046c22136ba3cab29a89416ac468573f14d662fda4a8d2deb54b664a927d7fe"
+    }
+   ],
+   "paid": {
+    "toPayer": "0",
+    "toOwner": "5000000",
+    "toVoters": "300000"
+   },
+   "round": 35274941,
+   "signature": "8c517ddbbf7a34cb4756b1a98a016bc698f19cf579b9760004aefc1b74648d81aa8bd5880ae25b1ae96a6be44c30556c",
+   "couldVote": [
+    {
+     "owner": "GBGSEPGKUCED5SUQ2O3C76OTFHCCHUSSNRKZ2L6TVA3DCO4IP4RS6WIM",
+     "agent": "voter",
+     "from": 1798628012
+    },
+    {
+     "owner": "GALXRUNSRQZIVKSEEJW3UNCRLYKMZAAQDI77YIBD4U3IO3WZSYU7F2DF",
+     "agent": "voter",
+     "from": 1798628022
+    },
+    {
+     "owner": "GB7SJQKDF5FGKHVCLENQTO2WTRVY7ZZYZA7VZGBQWCAEXCVDZFK3UGGZ",
+     "agent": "voter",
+     "from": 1798628027
+    },
+    {
+     "owner": "GCO4TEOTRDXYVKZTJ5HPMF72T2VXQGT4J45RPT2L6KTAIYJM3A6CUN2J",
+     "agent": "voter",
+     "from": 1798628032
+    },
+    {
+     "owner": "GCTJJV2JWL7XCT6I2KBSUB73ZVFISUS5CG3SJNZ4ROYH6OHMTO62U2PW",
+     "agent": "voter",
+     "from": 1798628042
+    }
+   ],
+   "steps": [
+    {
+     "what": "hire",
+     "label": "paid",
+     "tx": "92f47d0de3a6b28b07469933629a87241605bf586724816a68d68f59d73f14be",
+     "at": "2026-12-30T10:54:37.000Z",
+     "moved": [
+      {
+       "who": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+       "usdc": "-0.5300000"
+      },
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "0.5300000"
+      }
+     ]
+    },
+    {
+     "what": "take",
+     "label": "taken",
+     "tx": "997694728e347ac239c89272dc76530bdff61c67e4054409695e7559fad1f498",
+     "at": "2026-12-30T10:55:17.000Z"
+    },
+    {
+     "what": "deliver",
+     "label": "the answer",
+     "tx": "432c43ec2a782b0bf9645847ac7b3a263fa6a1594503103b3e7dda896c009365",
+     "at": "2026-12-30T10:55:27.000Z"
+    },
+    {
+     "what": "ask",
+     "label": "the money is claimed back",
+     "tx": "f4628d001bf06520fd25187902d08e93302b1203a622ac534a70d845ce266a04",
+     "at": "2026-12-30T10:55:57.000Z"
+    },
+    {
+     "what": "voter",
+     "label": "three voters are drawn",
+     "tx": "8e9a627e74911a77bc465f244f3bbcda2299af0ba029c8b9c178ac07a0140c7f",
+     "at": "2026-12-30T10:56:42.000Z"
+    },
+    {
+     "what": "seal",
+     "label": "a sealed vote",
+     "tx": "ea675964df956322de0ccb4957f4bffbb9cf204bb73529804325aa2d0149ca40",
+     "at": "2026-12-30T10:57:17.000Z"
+    },
+    {
+     "what": "seal",
+     "label": "a sealed vote",
+     "tx": "c519f881bfb31a448a8bf413af986bcacc99dd4f1085b3c150bc1ac16c52e52f",
+     "at": "2026-12-30T10:57:22.000Z"
+    },
+    {
+     "what": "seal",
+     "label": "a sealed vote",
+     "tx": "e338dc43cef8bf65afa6928ec705460d056545824674e6e13d74b2a32483db9a",
+     "at": "2026-12-30T10:57:27.000Z"
+    },
+    {
+     "what": "open",
+     "label": "a vote is opened",
+     "tx": "884c9121d01a684243fa762715a09b260fdb7dfff4c0f96411a8642abeafb7f3",
+     "at": "2026-12-30T10:57:52.000Z"
+    },
+    {
+     "what": "open",
+     "label": "a vote is opened",
+     "tx": "f6892e0bce0686a62648a0d4723feca5566291ec19bc2142f6126bedab6c7175",
+     "at": "2026-12-30T10:58:02.000Z"
+    },
+    {
+     "what": "open",
+     "label": "a vote is opened",
+     "tx": "6046c22136ba3cab29a89416ac468573f14d662fda4a8d2deb54b664a927d7fe",
+     "at": "2026-12-30T10:58:07.000Z"
+    },
+    {
+     "what": "end",
+     "label": "over",
+     "tx": "cdcec1d4c929c224ccd763d7bf57c6c4bf21f8baadc93df08c1da3133b641ad0",
+     "at": "2026-12-30T10:58:27.000Z",
+     "moved": [
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "-0.5000000"
+      },
+      {
+       "who": "GBG76O5YTZXDSTLBZLCIPOUKWM5G4V7GLKD6J6Q3SSWJCVNWFB2PD5HO",
+       "usdc": "0.5000000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case": "late",
+   "job": {
+    "id": "00040ee7c35d5f4f8081c566f9b71e2d52b571d25fffe60ef8363c9cdda78aef",
+    "payer": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+    "person": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+    "owner": "GBG76O5YTZXDSTLBZLCIPOUKWM5G4V7GLKD6J6Q3SSWJCVNWFB2PD5HO",
+    "agent": "helper",
+    "price": "5000000",
+    "fee": "100000",
+    "part": "1000000",
+    "text": "a509edc187d2224a2164ae37f522b0ef7288bc42a4f872b2251b988bd3b158b6",
+    "answer": null,
+    "madeAt": "2026-12-30T10:59:32.000Z",
+    "due": "2026-12-30T11:01:57.000Z",
+    "until": "2026-12-30T11:11:57.000Z",
+    "step": "over",
+    "askedAt": 0,
+    "round": 0,
+    "sealBy": 0,
+    "openBy": 0,
+    "ballots": [],
+    "end": "late"
+   },
+   "text": "Write a birthday greeting for a colleague who likes sailing. Two sentences.",
+   "answer": null,
+   "votes": [],
+   "paid": {
+    "toPayer": "6300000",
+    "toOwner": "0",
+    "toVoters": "0"
+   },
+   "steps": [
+    {
+     "what": "hire",
+     "label": "paid",
+     "tx": "4f2f0ae745b850ae4d9391cb10306b5d6faad4f47f5e2fa6fb5b7c5251d088a3",
+     "at": "2026-12-30T10:59:32.000Z",
+     "moved": [
+      {
+       "who": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+       "usdc": "-0.5300000"
+      },
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "0.5300000"
+      }
+     ]
+    },
+    {
+     "what": "take",
+     "label": "taken",
+     "tx": "540d41f3206ca4f99aa8a1c9ec9873f64320026e2c791595b6c02696f27bddc2",
+     "at": "2026-12-30T11:00:07.000Z"
+    },
+    {
+     "what": "end",
+     "label": "over",
+     "tx": "ebe7a22c4b04076521ed9e507c6a78e74c65a7f268cdd7634c42251e3896ea04",
+     "at": "2026-12-30T11:02:07.000Z",
+     "moved": [
+      {
+       "who": "CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV",
+       "usdc": "-0.6300000"
+      },
+      {
+       "who": "GBJ4DBAXZDQAHWYQOHY3VGBCJ7WDIUAP3KCNRYUYRERJEJSQRXZ3M7DH",
+       "usdc": "0.6300000"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "stakesLeave": [
+  "9ae46a728874ff65f77ca855e50b0e28d4587bc293078c9b04be81cb7f226ea7",
+  "25d02c6bee0c34665e957f831445c77b0eccc099a26f35d3a8f5e1859989c180"
+ ],
+ "latestEnd": "2026-12-30T14:24:41.000Z"
+}
