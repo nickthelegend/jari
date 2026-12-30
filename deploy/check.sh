@@ -77,7 +77,13 @@ voters)
   tar -C "$D" --exclude '._*' -cf - voters | docker run --rm -i -v jari_jari-data:/data --entrypoint tar hk-jari -C /data -xf -
   [ "$($C run --rm -T --no-deps --entrypoint stat voters -c '%U %a' /data/voters/check.secret)" = "node 600" ] || fail "they can't be read there"
   echo "--- five of them look at the real contract for two minutes"
-  $C run --rm -T --no-deps --entrypoint node voters --max-old-space-size=96 --max-semi-space-size=2 --input-type=module - <deploy/voters-memory.mjs || fail "they don't fit into their memory"
+  for m in ${VOTERS_TRY:-192m}; do
+    JARI_VOTERS_MEM=$m $C run -d --no-deps --name "look-$m" -v "$PWD/deploy/voters-memory.mjs:/look.mjs:ro" --entrypoint node voters --max-old-space-size=96 --max-semi-space-size=2 /look.mjs >/dev/null
+    code=$(docker wait "look-$m")
+    docker logs "look-$m" 2>&1 | tail -20
+    echo "with $m: exit $code, killed for memory: $(docker inspect -f '{{.State.OOMKilled}}' "look-$m")"
+  done
+  [ "$code" = 0 ] || fail "they don't work in $m"
   ;;
 runner)
   # the container for strangers' programs: first that it isn't there unless it is asked for, then every wall
