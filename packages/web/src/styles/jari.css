@@ -93,6 +93,8 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .j-stage .chair { position: relative; min-height: 0; }
 .j-side { display: grid; gap: 22px; align-content: start; padding-top: clamp(8px, 3.2svh, 36px); min-width: 0; }
 .j-side header { display: grid; gap: 10px; }
+.j-hires { font-size: 16px; line-height: 1.45; color: var(--ink-2); }
+.j-hires a { color: var(--ink); }
 .j-side header p:not(.j-fine) { font-size: 20px; line-height: 1.35; color: var(--ink-2); }
 .j-side .j-h1 { font-size: clamp(40px, 4.4vw, 64px); }
 .j-seat { display: grid; gap: 14px; padding: 20px; border-radius: 28px; background: #171717; }
@@ -172,7 +174,8 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
   .j-stage { grid-column: 2; grid-row: 1; position: relative; top: 0; height: min(25svh, 212px); }
   .j-side .j-h1 { font-size: clamp(33px, 9.4vw, 60px); }
   .j-side header p:not(.j-fine) { font-size: 17px; }
-  .j-side header { gap: 7px; }
+  .j-side header { gap: 7px; grid-template-columns: minmax(0, 1fr); }
+  .j-side header .j-line { flex-wrap: wrap; }
   .j-seat .j-box textarea { max-height: 150px; }
   .j-box .j-sample { position: absolute; top: 9px; right: 6px; }
   .j-seat, .j-need { padding: 14px; gap: 12px; }
