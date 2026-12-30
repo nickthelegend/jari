@@ -308,7 +308,8 @@ export class Desk {
         units = book.signed.calls - base;
         total = BigInt(book.signed.cumulative);
         book.credit = units >= due ? 3 : 1;
-        book.owed = book.signed.calls;
+        // what was delivered can still be paid: a signature that was on its way when the answer ended isn't turned away
+        book.owed = Math.max(book.signed.calls, base + due);
         book.usedAt = Date.now();
         this.channels.save();
       }

@@ -20,6 +20,7 @@ import {
 import { localDir, lock, readJson, writeJson, writeSecret } from "@jari/node";
 import { buyCall } from "./one-call.js";
 import { agents, pick, type OnlineAgent } from "./online.js";
+import { ownLine } from "./own-line.js";
 
 const REFUND_WAIT = 3600n;
 interface Limit {
@@ -303,6 +304,7 @@ export class Buyer {
       agent: a.card.id,
       text: question,
       payer: this.payer(limit),
+      send: ownLine,
       onSigned: (s) => {
         limit.calls = Math.max(limit.calls, s.calls);
         this.patch(limit.channel, (l) => (l.calls = Math.max(l.calls, s.calls)));

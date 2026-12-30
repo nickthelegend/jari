@@ -66,6 +66,8 @@ export function ask(o: {
   /** Units signed for, each time it goes up. Save it: it is the state of the channel. */
   onSigned?: (c: Commitment) => void;
   onEvent?: (e: AnswerEvent) => void;
+  /** How the question is sent. A program on Node 26 has to give one that uses a connection of its own, or its payments wait for the end of the answer. */
+  send?: typeof fetch;
 }): Asking {
   const url = o.url.replace(/\/$/, "");
   const { payer } = o;
@@ -113,7 +115,7 @@ export function ask(o: {
     const question = { market: o.info.market, owner: o.info.owner, agent: o.agent, pay, nonce, text: o.text };
     let res: Response;
     try {
-      res = await fetch(`${url}/ask`, {
+      res = await (o.send ?? fetch)(`${url}/ask`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ agent: o.agent, text: o.text, pay, nonce, sig: signQuestion(key, question), ...(signed ? { signed } : {}) }),
