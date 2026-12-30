@@ -1,0 +1,24 @@
+name: cheat
+
+# Six lies to our live testnet contracts, from a new wallet. By hand: no key and no secret. Green means that all six were refused.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cheat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.29.2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm cheat

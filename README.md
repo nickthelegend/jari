@@ -79,6 +79,25 @@ A split nobody touches for a week is put to sleep by the network, and the next c
 with somebody else's entry, through the same code. **`take` on a sleeping split of our own is untested**, because ours are
 too young to fall asleep.
 
+## Try to cheat
+
+[jari-stellar.vercel.app/cheat](https://jari-stellar.vercel.app/cheat) lets you send six lies to our live contracts, from a throwaway
+wallet with test money. They are real transactions. The contract refuses each one, and the refusal stays on the ledger. `pnpm cheat`
+does the same in a terminal. One recorded run:
+
+| The lie | What stopped it | Refused |
+|---|---|---|
+| Change a call after sealing it | The place is taken: `BadIndex` | [`5ebb8a99…`](https://stellar.expert/explorer/testnet/tx/5ebb8a99caa352de80dbd2505b7e88297bf5b1e0a118871ee6aa9c986479c37d) |
+| End a call early | `NotEnded` | [`4dd000e0…`](https://stellar.expert/explorer/testnet/tx/4dd000e06d5234b1cc514b6b5085f4f83f5639c02c73cdbea44e39803767bf2f) |
+| Start again under the same number, to lose the old record | `BadNumber` | [`ec7af1b1…`](https://stellar.expert/explorer/testnet/tx/ec7af1b1532c49c812a467b999c6504d1377979bbf67a141c009d4587f681a27) |
+| Hire yourself for a good record | `OwnAgent` | [`b611d7c9…`](https://stellar.expert/explorer/testnet/tx/b611d7c9163cd296e9361899dd672463c17872ebc9d4d1a74fc56681aabc2d5a) |
+| Get paid twice for one job | `WrongStep` | [`89c6ef14…`](https://stellar.expert/explorer/testnet/tx/89c6ef1448c56e4e38540101182c97037ed9eb8aa4d86290f8dad808d7801c89) |
+| Empty somebody else's budget | The network asks for its owner's signature | [`525cc456…`](https://stellar.expert/explorer/testnet/tx/525cc456ad0727bf3d5d8ffc97bbe6f5a9e0369cedd43364c69acc9d601a8fdd) |
+
+Normally a wallet asks the network first, and a call that would fail is never sent. We send these anyway, so that you can see the refusal.
+Six lies are examples, not a proof that nothing else can go wrong: what Jari can't protect you against is
+[listed above](#what-they-cant-protect-you-against). Two wallets of one person can still hire each other.
+
 ## Proof on testnet
 
 | | Transaction |
