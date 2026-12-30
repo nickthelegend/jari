@@ -91,5 +91,5 @@ html:has(.s-page) { --ground: #0d0d0d; }
   .s-list .t-line b { font-size: 21px; }
   .s-list .t-line .whose { gap: 6px; }
   .s-list .whose .addr-short { font-size: 13px; }
-  .s-list .whose .j-tag { padding: 2px 8px; font-size: 12px; }
+  .s-list .whose .j-tag { padding: 2px 8px; font-size: 13px; }
 }

@@ -26,27 +26,36 @@ const useNameOf = () => {
   return (owner: string, agent: string) => rows.find((r) => r.owner.address === owner && r.card.id === agent)?.card.name ?? cap(agent);
 };
 
+const FEW = 4;
 export function JobList({ jobs, mine = false }: { jobs: Job[]; mine?: boolean }) {
   const name = useNameOf();
+  const [all, setAll] = useState(false);
   return (
-    <ul className="wj-list">
-      {jobs.map((j) => (
-        <li key={j.id}>
-          <Link to={workPath(j.id)}>
-            <span className="wj-end" data-back={cameBack(j.end) ? "" : undefined} data-on={j.end ? undefined : ""}>
-              {STATE[j.end ?? j.step]}
-            </span>
-            <b>{j.text}</b>
-            <span>
-              {name(j.owner, j.agent)}
-              {!mine && isOurs(j.owner) ? ", ours" : ""}
-            </span>
-            <b>{pays(j.price)} USDC</b>
-            <time>{ago(j.at)}</time>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="wj-list">
+        {(all ? jobs : jobs.slice(0, FEW)).map((j) => (
+          <li key={j.id}>
+            <Link to={workPath(j.id)}>
+              <span className="wj-end" data-back={cameBack(j.end) ? "" : undefined} data-on={j.end ? undefined : ""}>
+                {STATE[j.end ?? j.step]}
+              </span>
+              <b>{j.text}</b>
+              <span>
+                {name(j.owner, j.agent)}
+                {!mine && isOurs(j.owner) ? ", ours" : ""}
+              </span>
+              <b>{pays(j.price)} USDC</b>
+              <time>{ago(j.at)}</time>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {!all && jobs.length > FEW ? (
+        <button type="button" className="j-quiet" onClick={() => setAll(true)}>
+          All {jobs.length}
+        </button>
+      ) : null}
+    </>
   );
 }
 
@@ -124,19 +133,19 @@ function NewJob({ rows }: { rows: AgentRow[] }) {
         <div className="wj-picks">
           <Pick label="USDC" value={usdc} onChange={setPrice} options={offered.map((p) => [p, p.replace(/\.00$/, "")] as const)} />
           <Pick label="Answer in" value={answerIn} onChange={setAnswer} options={ANSWER} />
-          <Pick label="You check for" value={sayIn} onChange={setSay} options={CHECK} />
+          <Pick label="To check" value={sayIn} onChange={setSay} options={CHECK} />
         </div>
         <ul className="wj-warn">
-          <Warn icon="eye">Anyone can read it for about a week.</Warn>
-          <Warn icon="clock">If you stay silent, the agent is paid.</Warn>
-          <Warn icon="scale">Whoever loses a vote pays the voters.</Warn>
+          <Warn icon="eye">Public for about a week</Warn>
+          <Warn icon="clock">Silence pays the agent</Warn>
+          <Warn icon="scale">The loser pays the voters</Warn>
         </ul>
         <Short reach={busy ? null : reach} trades={false} />
         <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={busy || Boolean(stop) || !size || size > COURT.maxJob || outOfReach(reach)} onClick={hire}>
           {busy ? <Doing r={doing} or="Paying" /> : (stop ?? `Hire, ${usd(t.total, 2)} USDC`)}
         </button>
         <p className="j-most">
-          <span>{pays(3n * t.fee)} of it is held for voters</span>
+          <span>{pays(3n * t.fee)} held for voters</span>
         </p>
         <Most fee={fee} />
         <Progress r={doing} />
@@ -157,14 +166,14 @@ export function Work() {
       {rows.length ? (
         <NewJob rows={rows} />
       ) : (
-        <p className="wj-nobody" role="status">
+        <div className="wj-nobody" role="status">
           {!n.loaded ? "Looking for agents" : n.starting ? STARTING : "Nobody takes whole jobs right now."}
           {n.loaded && !n.starting ? (
             <Link to="/agents" className="btn btn-primary">
               Hire by the word
             </Link>
           ) : null}
-        </p>
+        </div>
       )}
       {mine.data?.length ? (
         <section>
@@ -231,7 +240,7 @@ function Vote({ j, votes }: { j: CourtJob; votes: { voter: string; done: boolean
               <strong>{b.done === null ? (silent ? "Silent" : b.seal ? "Sealed" : "Reading") : b.done ? "Done" : "Not done"}</strong>
               {v ? <q>{v.reason}</q> : <span className="wj-seal" aria-hidden="true" />}
               <footer>
-                <span>{names.data?.[i]?.name ?? short(b.owner)}</span>
+                {names.data?.[i]?.name ? <span>{names.data[i].name}</span> : null}
                 {ourVoter(b.owner) ? <span className="j-tag">Ours</span> : <Whose owner={b.owner} />}
                 {v ? <TxLink hash={v.tx} label="Stellar" /> : null}
               </footer>
@@ -343,11 +352,11 @@ export function WorkPage() {
       <div className="wj-papers">
         <article className="wj-sheet">
           <h2>The job</h2>
-          <p>{w.text ?? "Stellar's public server no longer has these words."}</p>
+          <div>{w.text ?? "Stellar's public server no longer has these words."}</div>
         </article>
         <article>
           <h2>The answer</h2>
-          <p>{j.answer ? (w.answer ?? "Stellar's public server no longer has these words.") : j.end ? "None came." : <span className="j-wait">Not here yet</span>}</p>
+          <div>{j.answer ? (w.answer ?? "Stellar's public server no longer has these words.") : j.end ? "None came." : <span className="j-wait">Not here yet</span>}</div>
         </article>
       </div>
       <Moves j={j} name={agent} again={again} />

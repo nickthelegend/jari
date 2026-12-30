@@ -142,9 +142,8 @@ export function Rankings() {
           </table>
         </div>
         <p className="j-fine">
-          {on === "work" ? `Under ${ENOUGH_JOBS} jobs it is too early to tell. ` : "Reflector's prices, not real fills. "}
-          {unread ? "Their owners' receipts can't be read now, so how the jobs ended is missing. " : null}
-          {on === "work" ? "Whether the work was good, no record can say. " : null}
+          {on === "trading" ? "Reflector's prices, not real fills. " : unread ? "How jobs ended can't be read now. " : `Under ${ENOUGH_JOBS} jobs is too early to tell. `}
+          {on === "work" ? "No record says if work was good. " : null}
           <Link to="/docs#records">How it is worked out</Link>
         </p>
       </div>

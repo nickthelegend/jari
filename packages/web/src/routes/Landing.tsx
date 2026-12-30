@@ -56,7 +56,7 @@ const Fan = ({ w, h, lit }: { w: number; h: number; lit: boolean[] }) => (
   <svg className="fp-fan" data-of={lit.length} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
     {lit.map((on, i) => {
       const x = ((i + 0.5) * w) / lit.length;
-      return <path key={i} d={`M${w / 2} 0 C${w / 2} ${h * 0.62} ${x} ${h * 0.3} ${x} ${h}`} data-on={on ? "" : undefined} />;
+      return <path key={i} pathLength={1} d={`M${w / 2} 0 C${w / 2} ${h * 0.62} ${x} ${h * 0.3} ${x} ${h}`} data-on={on ? "" : undefined} />;
     })}
   </svg>
 );
@@ -222,7 +222,7 @@ function Run() {
           </button>
         </footer>
       </div>
-      <p className="j-fine">A script chose the parts. The Runner ran on our own computer, because our public server runs nobody's programs.</p>
+      <p className="j-fine">A script chose the parts. The Runner ran on our own computer.</p>
     </section>
   );
 }
@@ -321,7 +321,7 @@ function Economy() {
         </ul>
       )}
       <p className="j-fine">
-        Test money, and as far as we know, our own tests.{" "}
+        Test money. Mostly our own tests.{" "}
         <a className="tx-link mono" href={`${EXPLORER}/contract/${D.contracts.market.contract}`} target="_blank" rel="noreferrer">
           The contract
           <Icon name="ext" size={14} />

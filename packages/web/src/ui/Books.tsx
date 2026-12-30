@@ -3,14 +3,16 @@
  * their record. It needs nothing but the owner's address, so it is here for everybody, and for an owner whose computer is off.
  */
 import { Link } from "react-router";
-import { ENOUGH_JOBS, agentOfPlan, type Stake } from "@jari/sdk";
+import { agentOfPlan, type Stake } from "@jari/sdk";
 import { Chair, sitter } from "./Seat";
 import { Whose } from "./primitives";
 import { P, JARI, useChain } from "../data/chain";
 import { books, hires, useRankings } from "../data/books";
 import { court } from "../data/court";
 import { ledger } from "../data/ledger";
-import { pays, usd } from "../data/format";
+import { day, pays, usd } from "../data/format";
+import { useTraders } from "../data/traders";
+import { signed } from "./Curve";
 import { everyRow, isOurs, useNodes } from "../data/nodes";
 import { rowPath } from "../data/search";
 
@@ -31,6 +33,7 @@ export function Books({ owner }: { owner: string }) {
   const n = useNodes();
   const rows = everyRow(n).filter((r) => r.owner.address === owner);
   const ranks = useRankings(rows);
+  const { traders } = useTraders();
   const names = useChain(`plans:${owner}`, async () => {
     const b = await books();
     return [...new Set(b.plans.filter((p) => p.provider === owner && p.id >= JARI.plan).flatMap((p) => agentOfPlan(p.name) ?? []))];
@@ -43,21 +46,28 @@ export function Books({ owner }: { owner: string }) {
   const whole = useChain("jari:ledger", ledger);
   const earned = [...(paid.data ?? []), ...(whole.data ?? []).filter((p) => p.id.startsWith("w"))].filter((p) => p.owner === owner).reduce((s, p) => s + p.paid, 0n);
   const all = (stakes.data ?? []).flatMap((l) => (l.stake ? [l.stake] : []));
+  // the money behind trading agents lies in a contract of its own
+  const trades = traders.filter((t) => t.ref.owner === owner);
+  const bonds = useChain(P.bond && trades.length ? `bonds:${owner}:${trades.map((t) => t.ref.n).join()}` : null, async () => new Map((await P.bond!.agents(trades.map((t) => t.ref))).map((b, i) => [trades[i].name, b])));
+  const bonded = [...(bonds.data?.values() ?? [])].flatMap((b) => b ?? []);
+  const known = Boolean(stakes.data && (bonds.data || !P.bond || !trades.length));
   const sum = (k: "stake" | "held" | "lost") => all.reduce((s, x) => s + x[k], 0n);
-  const wrong = names.error ?? stakes.error ?? paid.error;
+  const wrong = names.error ?? stakes.error ?? bonds.error ?? paid.error;
   if (names.status === "ok" && !ids.length) return <p className="bk-none">Nobody works for this owner yet.</p>;
   return (
     <section className="bk" aria-label="Books">
       <dl className="bk-sum">
         <Num what="Earned from hires" n={paid.data ? usd(earned, 3) : "…"} />
-        <Num what="At stake" n={stakes.data ? pays(sum("stake")) : "…"} />
-        <Num what="Set aside for jobs" n={stakes.data ? pays(sum("held")) : "…"} />
+        <Num what="At stake" n={known ? pays(sum("stake") + bonded.reduce((x, b) => x + b.stake, 0n)) : "…"} />
+        <Num what="Set aside" n={known ? pays(sum("held") + bonded.reduce((x, b) => x + b.held, 0n)) : "…"} />
         <Num what="Lost" n={stakes.data ? pays(sum("lost")) : "…"} />
       </dl>
       <ul className="bk-list">
         {ids.map((id) => {
           const r = rows.find((x) => x.card.id === id);
           const rec = ranks.data?.find((x) => x.row.card.id === id);
+          const calls = r?.card.trades ? traders.find((t) => t.ref.owner === owner && t.name === r.card.name)?.record : undefined;
+          const bond = r?.card.trades ? bonds.data?.get(r.card.name) : undefined;
           const s = stakes.data?.find((x) => x.agent === id)?.stake;
           const to = r ? rowPath(r) : null;
           const name = r?.card.name ?? names.data?.find((x) => x.toLowerCase().replace(/ /g, "-") === id) ?? id;
@@ -65,8 +75,8 @@ export function Books({ owner }: { owner: string }) {
             <li key={id}>
               <Chair {...(r ? { ...sitter(r.card), ...(isOurs(owner) ? {} : { who: "other" }) } : { who: "empty", off: true })} small />
               <b>{to ? <Link to={to}>{name}</Link> : name}</b>
-              <span>{rec ? (rec.share === null ? `${rec.hired} times hired, under ${ENOUGH_JOBS} read` : `${rec.share} of 100 done`) : r?.card.trades ? "Its record is its calls" : r ? "" : "Offline"}</span>
-              <span>{s ? `${pays(s.free)} USDC free of ${pays(s.stake)}` : stakes.data ? "No stake" : ""}</span>
+              <span>{rec ? (`Hired ${rec.hired} times${rec.share === null ? "" : `, ${rec.share}% done`}`) : calls?.finished && calls.firstAt ? `${signed(calls.resultPct)} since ${day(calls.firstAt)}` : r ? "" : "Offline"}</span>
+              <span>{s ? `${pays(s.free)} USDC free of ${pays(s.stake)}` : bond ? `${pays(bond.stake)} USDC at stake` : known && all.length ? "No stake" : ""}</span>
               <span>{s && (s.done || s.failed || s.late) ? `${s.done} done, ${s.failed} failed, ${s.late} late` : ""}</span>
             </li>
           );

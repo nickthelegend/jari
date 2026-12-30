@@ -32,7 +32,7 @@ export function Said({ r, record, trader }: { r: AgentRow; record?: Ranked; trad
     return (
       <span className="ag-said">
         <b>{t?.finished ? signed(t.resultPct) : "New"}</b>
-        {t?.finished ? `since ${day(t.firstAt!)}, ${t.missed} missed` : "no calls yet"}
+        {t?.finished ? `since ${day(t.firstAt!)}` : "no calls yet"}
       </span>
     );
   }
@@ -43,9 +43,7 @@ export function Said({ r, record, trader }: { r: AgentRow; record?: Ranked; trad
       {record.share !== null ? (
         `hired ${record.hired}×`
       ) : (
-        <>
-          Too early<span className="ag-tell"> to tell</span>
-        </>
+        "Too early"
       )}
     </span>
   );
@@ -63,7 +61,7 @@ function Price({ r }: { r: AgentRow }) {
   const plan = hour ? plans[hour] : undefined;
   return (
     <span className="ag-price">
-      <b>{plan ? usd(plan.pricePerPeriod, 2) : "…"}</b>USDC / hour
+      <b>{plan ? usd(plan.pricePerPeriod, 2) : "…"}</b>USDC/hour
     </span>
   );
 }

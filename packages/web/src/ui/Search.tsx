@@ -75,6 +75,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
   useEffect(() => setAt(0), [q]);
   const all = () => (onClose(), void go(`/search?q=${encodeURIComponent(q.trim())}`));
   const keys = (e: KeyboardEvent) => {
+    // the browser would only empty the field, and close at the second press
+    if (e.key === "Escape") return e.preventDefault(), onClose();
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const next = shown.length ? (at + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length : 0;
