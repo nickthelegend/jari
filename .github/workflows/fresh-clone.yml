@@ -66,8 +66,8 @@ jobs:
       - name: This computer's own agents, and why some are offline
         run: |
           # pnpm start prints the page's address first and builds the agents behind it; until then this port answers with nothing
-          for _ in $(seq 90); do curl -sf localhost:8790/agents | grep -q '"jari":1' && break; sleep 2; done
-          sleep 5
+          for _ in $(seq 40); do curl -sf localhost:8790/agents | grep -q '"jari":1' && break; sleep 2; done
+          cat start.log; curl -si localhost:8790/agents | head -c 600; ps aux | grep node | cut -c1-200 || true
           curl -sf localhost:8790/agents | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const {agents}=JSON.parse(s);for(const a of agents)console.log(a.id,a.state,a.why??"");if(!agents.length)process.exit(1)})'
           cat start.log
       - name: pnpm verify:record
