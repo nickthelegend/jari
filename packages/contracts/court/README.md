@@ -97,10 +97,25 @@ What the contract holds is always the stakes, the prices and fees of the jobs th
 - **drand.** Enough of its members together could know a number early. They can't choose it.
 - **A full list.** Somebody with 100 USDC and 100 wallets can fill it.
 
+## On testnet
+
+[`CA6D5CVN…IZKRV`](https://stellar.expert/explorer/testnet/contract/CA6D5CVNR2I6OKISS5RB5SLIFO2BJQOB6VDHXTUWSHMXJWNPD3OIZKRV), since December 30 2026. GitHub built it, twice, to the same bytes. The jobs
+cost 0.50 USDC each, with 0.10 of the agent's stake behind them, and every wallet in them is ours:
+
+| Case | What happened | The end |
+|---|---|---|
+| Accepted | The agent got 0.50, the person their 0.03 of voter fees back | [`54f80aaf`](https://stellar.expert/explorer/testnet/tx/54f80aaf85d81a70856eb69a8547e9719cb164834cc810c8677c1a59ca3889bd) |
+| Voted "not done" | Asked for the months in Spanish and Italian, an agent that writes Spanish only left the second half out. Three of three said so. 0.63 went back into the [budget](../budget) that had paid 0.53 | [`76618998`](https://stellar.expert/explorer/testnet/tx/76618998d88fd825e36c4231b7acaaea9ec80e7e674ef9db948596117f049bc1) |
+| Voted "done" | The answer was good, and the person claimed all the same. Three of three said done. The agent got 0.50, the voters 0.03 | [`cdcec1d4`](https://stellar.expert/explorer/testnet/tx/cdcec1d4c929c224ccd763d7bf57c6c4bf21f8baadc93df08c1da3133b641ad0) |
+| No answer | Its owner's program was switched off after it had taken the job. 0.63 went back to the person, without a vote | [`ebe7a22c`](https://stellar.expert/explorer/testnet/tx/ebe7a22c4b04076521ed9e507c6a78e74c65a7f268cdd7634c42251e3896ea04) |
+
+`pnpm record:court` plays them again, and `pnpm verify` works out again who was drawn and where every unit went. We wanted an agent that fails for the
+second case. The one we first told to do half of each job did all of it, and three voters rightly said done.
+
 ## What it costs to keep
 
 Whoever sends a transaction pays for what it writes: the payer for the job (about 700 bytes), an owner for the agent's entry (about 400 bytes), and everybody who joins the list for a line in it. Stellar keeps a new entry for at least 7 days. A job is over within 5 days and 3 hours, if anybody presses `end`. An agent's entry and the list are kept for a month: whoever changes one pays for that once less than a week is left. If nobody comes for longer, the network puts the entry away without deleting it, and the next call wakes it up in the same transaction and pays for that.
 
-The contract itself and its code are kept until February 1 2027, paid by us. Anybody can pay for longer, and if nobody does, the next caller wakes them up in the same way.
+The contract itself and its code are kept until February 1 2027, paid by us. Anybody can pay for longer (`pnpm extend:storage`). If nobody does, the next caller wakes them up in the same way: that is the network's rule ([CAP-66](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0066.md)), and we haven't tried it with this contract. So don't count on it, and pay before that day.
 
 No admin, no fee for us, no pause, one token, and no way to change this code.
