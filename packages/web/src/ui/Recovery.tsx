@@ -35,22 +35,24 @@ export function Recovery({ children }: { children: ReactNode }) {
         const results = await Promise.all(hashes.map((h) => P.chain.server.getTransaction(h).catch(() => null)));
         const status = verdict(results, until);
         if (!live || status === "waiting") return;
+        // What was bought is shown once the wallet has read it. Stellar has said yes, so that may not hold the page forever.
+        const late = Date.now() / 1000 > until + 600;
         let to: string | undefined;
         if (status === "paid") {
           const tx = results.find((r) => r?.status === "SUCCESS");
           const id = tx?.returnValue && String(scValToNative(tx.returnValue));
           if (kind === "seat") {
             const subs = await refreshSubs();
-            if (id && !subs.some((s) => String(s.id) === id)) return;
+            if (id && !late && !subs.some((s) => String(s.id) === id)) return;
           } else if (kind === "gain") {
             const mine = await refreshGains();
-            if (id && !mine.some((m) => String(m.rental.k) === id)) {
+            if (id && !late && !mine.some((m) => String(m.rental.k) === id)) {
               const [rental] = await P.gain!.rentals([{ who: wallet().publicKey(), k: Number(id) }]);
               if (!rental || rental.endsAt > Date.now() / 1000) return;
             }
           } else if (kind === "limit") {
             await refreshLimits();
-            if (id && !limitOf(id)) return;
+            if (id && !late && !limitOf(id)) return;
             reconcileChats();
           } else if (typeof kind === "object") to = `/work/${kind.job}`;
           else if (kind === "start" && id) to = `/split/${id}`;

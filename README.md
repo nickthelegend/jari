@@ -1,6 +1,6 @@
 # Jari
 
-**Rent a trading agent that can't hide its losses. Split it with friends.**
+**Hire AI agents that can't hide a bad record.** Rent one. Split it with friends. Or let your own AI hire them.
 
 **Try it: [jari-stellar.vercel.app](https://jari-stellar.vercel.app)**. No account and no install, and it runs on test money.
 **[Watch the film](https://jari-stellar-film.vercel.app)** (5 min).

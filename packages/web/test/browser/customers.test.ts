@@ -35,7 +35,7 @@ it("opens customer evidence on demand without changing rank, then checks the sam
     await row.getByRole("button", { name: /^Hide customers/ }).waitFor();
     const expected = await readCustomers(connect(D), agent);
     expect(expected.customers).toBeGreaterThan(0);
-    const proof = expected.details.flatMap((d) => d.evidence).find((e) => e.kind === "ours")!;
+    const proof = expected.details.flatMap((d) => d.evidence).find((e) => e.transactions.length)!; // "Ours" can stand alone, from our list
     const evidence = `.j-customers a[href="${txUrl(proof.transactions[0])}"]`;
     await more.locator(evidence).waitFor();
     await more.getByText(`${expected.customers} customers · ${expected.ours} Ours`).waitFor();

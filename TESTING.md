@@ -10,35 +10,14 @@ Tests that touch a chain use Stellar testnet. Contract tests use the Soroban hos
 | Repeats, interrupted pages, pending purchases and call times | `pnpm --filter @jari/web exec vitest run test/unit/payment-page.test.ts test/unit/purchase.test.ts test/unit/pending.test.ts test/unit/press.test.ts test/unit/reasons.test.ts` | **22/22** |
 | Rankings, cold reads and the CLI/MCP lookup on Stellar testnet | `pnpm --filter @jari/cli exec vitest run test/testnet/work-record.test.ts` | **1/1** |
 | Workspace and production bundles | `pnpm run typecheck` and `pnpm run build` | Both passed |
-| Private goals, replacement buttons, pending payments, reconnection, customer evidence, phone layout and trading terms | After building, `pnpm --filter @jari/web exec vitest run test/browser/goal.test.ts test/browser/work-record.test.ts test/browser/payment-page.test.ts test/browser/customers.test.ts --no-file-parallelism` | Six checks written or extended. Typechecked. Chrome unavailable in this sandbox. |
+| Private goals, replacement buttons, pending payments, reconnection, customer evidence, phone layout and trading terms | After building, `pnpm --filter @jari/web exec vitest run test/browser/goal.test.ts test/browser/work-record.test.ts test/browser/payment-page.test.ts test/browser/customers.test.ts --no-file-parallelism` | **6/6** in Chrome. The first run failed twice: on a phone the job list hid whose job it was (fixed), and one check looked for a payment that an address known from our list doesn't need (check fixed) |
 
 A read of Stellar testnet and the published receipts compared `workRecords` with `readCustomers` for all four work agents.
 Both returned 20 for Proofreader, 15 for Code reviewer, 6 for Page watcher and 3 for Foreman. These are distinct settled
 addresses, including known test wallets. The totals can change. No payment or job was submitted for this check.
 
-Across nine suites, **632 passed, 20 were skipped or excluded and 1 failed** out of **653** tests.
-`node scripts/test-counts.mjs unit` stopped at Runner. The Mac sandbox blocks `/bin/ps`, so the process-tree memory
-check hit its time limit. The script stopped before writing the table. The SDK and web rows and the suite total below
-were updated from the individual results. Older passing results for Runner, Node and CLI are labelled by environment.
-
-| Suite | Passed | Skipped or excluded | Failed |
-|---|---:|---:|---:|
-| SDK | 254 | 0 | 0 |
-| Solver SDK | 47 | 0 | 0 |
-| Runner | 6 | 0 | 1 |
-| Node | 159 | 17 | 0 |
-| Trader | 29 | 0 | 0 |
-| CLI | 38 | 3 | 0 |
-| MCP | 8 | 0 | 0 |
-| Agent | 37 | 0 | 0 |
-| Web | 54 | 0 | 0 |
-
-After Runner, each remaining suite ran with `pnpm --filter @jari/<package> run test`, except CLI.
-Two CLI packaging cases create restricted filenames. The command below excluded them. One further CLI test skipped.
-
-```sh
-pnpm --filter @jari/cli exec vitest run test/unit -t '^(?!.*(is what git tracks|sends nothing at all when something looks like a key))' --maxWorkers=2
-```
+All **653** unit tests of the nine suites ran and passed (`node scripts/test-counts.mjs unit`, about 08:00 IST): SDK 254, Solver SDK 47,
+Runner 7, Node 176, Trader 29, CLI 41, MCP 8, Agent 37, Web 54.
 
 ### Earlier work records and interrupted purchases
 

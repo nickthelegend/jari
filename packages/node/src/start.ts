@@ -103,8 +103,9 @@ async function open(o: StartOptions, say: Say, free: () => void) {
       try {
         await owner.open();
         if (o.listed ?? outside) await owner.list(agents);
-        // an agent that can't work yet isn't put on sale: every plan costs a fee
-        if (!where.wordOnly) for (const a of agents) if (a.here() && a.state().state !== "offline") await owner.sell(a);
+        // An agent that can't work yet isn't put on sale: a plan stays on Stellar for good, and others would see an agent that never answers.
+        // One whose model comes later goes up then, below.
+        if (!where.wordOnly) for (const a of agents) if (a.here() && a.state().state === "online") await owner.sell(a);
         return true;
       } catch (e) {
         if (e instanceof GoneError) {
