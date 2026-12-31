@@ -38,7 +38,7 @@ once: `packages/node/test/unit/page.test.ts` gives it 14 such pages of 2 MB, and
 | Offline and left pages, another tab in front, retries and uncertain submissions | `pnpm --filter @jari/web exec vitest run test/unit/payment-page.test.ts test/unit/purchase.test.ts` | **13/13** |
 | Local goal matching and team endings | `pnpm --filter @jari/web exec vitest run test/unit/goals.test.ts` | **3/3** |
 | Agent, owner and rankings agreement, 390 and 1440 px, goals and reconnection | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/work-record.test.ts test/browser/payment-page.test.ts test/browser/customers.test.ts --no-file-parallelism` | **3/3** in Chrome. Needs the published agents and a free seat |
-| Every number of the rankings between 768 and 1280 px, and the bar with money in the wallet | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/work-record.test.ts -t tablet` | 1/1, on GitHub: [browser](.github/workflows/browser.yml) |
+| Every number of the rankings and the bar with money in the wallet, at twelve widths from 768 to 1440 px | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/work-record.test.ts -t tablet` | 1/1, on GitHub: [browser](.github/workflows/browser.yml) |
 
 Before the settlement update, `pnpm typecheck`, the web build and all **623** unit tests passed
 (`pnpm test:counts`, about 04:30 IST on Dec 31). The browser tests ran on this Mac against the published agents.

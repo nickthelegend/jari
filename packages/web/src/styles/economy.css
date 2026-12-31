@@ -301,10 +301,13 @@ body:has(.rk) .nav-inner { background: #161616; }
 }
 
 /* ---------------------------------------------------------------- narrower */
-@media (max-width: 1199px) {
-  .nav-net { display: none; }
+/* with an amount in the wallet the whole search field needs a window of 1440 px, or it lies over the links in the middle */
+@media (max-width: 1439px) {
   .fs-open span, .fs-open kbd { display: none; }
   .fs-open { width: 44px; justify-content: center; padding: 0; }
+}
+@media (max-width: 1239px) { .nav-net { display: none; } }
+@media (max-width: 1199px) {
   .ag-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fp-cell { grid-template-columns: 76px minmax(0, 1fr); padding-right: 12px; }
   .fp-cell .chair { width: 76px; }

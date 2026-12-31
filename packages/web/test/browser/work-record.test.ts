@@ -126,7 +126,7 @@ it("shows every number of the rankings on a tablet, and keeps the search off the
     for (const tab of ["Work", "Trading"]) {
       await page.locator(".rk-tabs").getByRole("button", { name: tab }).click();
       await page.locator(`.rk [data-h="${tab === "Work" ? "Hired" : "Calls"}"]`).first().waitFor();
-      for (const width of [768, 900, 1024, 1100, 1200, 1280]) {
+      for (const width of [768, 900, 1024, 1099, 1100, 1200, 1239, 1240, 1280, 1366, 1439, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await page.waitForTimeout(300);
         const seen = await page.evaluate(() => {
@@ -144,4 +144,4 @@ it("shows every number of the rankings on a tablet, and keeps the search off the
     await browser.close();
     await site.close();
   }
-}, 120_000);
+}, 180_000);
