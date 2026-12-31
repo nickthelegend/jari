@@ -86,7 +86,9 @@ let turn = 0;
 export async function refreshGains(): Promise<Mine[]> {
   if (!P.gain) return [];
   const my = ++turn;
-  const all = (await P.gain.mine(wallet().publicKey())).slice(-8);
+  const rentals = await P.gain.mine(wallet().publicKey());
+  // Never hide a still-running rental behind eight newer ones.
+  const all = rentals.filter((r, i) => i >= rentals.length - 8 || r.endsAt > nowSecs());
   const mine = await Promise.all(
     all.map(async (rental): Promise<Mine> => {
       if (rental.earned !== null) return { rental, now: null, waits: null };

@@ -317,12 +317,19 @@ export async function refreshLimits() {
 }
 
 // ---------------------------------------------------------------- seats (plans)
+let subsRead = 0;
+let subsApplied = 0;
 export async function refreshSubs() {
+  const read = ++subsRead;
   const me = wallet().publicKey();
   const [all, splits] = await Promise.all([P.market.allSubs(), P.split ? P.split.mine(me) : []]);
   const subs = all.filter((s) => s.subscriber === me || splits.some((x) => x.sub === s.id && x.state === "running"));
-  set({ all, splits, subs });
-  return subs;
+  // An earlier read can finish after a confirmed payment has become visible.
+  if (read > subsApplied) {
+    subsApplied = read;
+    set({ all, splits, subs });
+  }
+  return state.subs ?? subs;
 }
 /** The split behind a subscription, when this wallet only has a part of it. */
 export const sharedBy = (s: Seat, sub: Sub): Split | null => s.splits.find((x) => x.sub === sub.id) ?? null;

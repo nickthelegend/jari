@@ -26,7 +26,8 @@ it("waits for all missing hashes past the ledger deadline and accepts either con
   const missing = { status: "NOT_FOUND", latestLedgerCloseTime: 121 };
   expect(verdict([missing, null], 100)).toBe("waiting");
   expect(verdict([missing], 101)).toBe("waiting");
-  expect(verdict([missing], 100)).toBe("expired");
+  expect(verdict([{ ...missing, latestLedgerCloseTime: 321 }], 300)).toBe("expired");
+  expect(verdict([{ ...missing, latestLedgerCloseTime: 321, oldestLedgerCloseTime: 210 }], 300)).toBe("unknown");
   expect(verdict([missing, { ...missing, status: "SUCCESS" }], 100)).toBe("paid");
   expect(verdict([{ ...missing, status: "FAILED" }], 100)).toBe("failed");
 });

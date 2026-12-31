@@ -50,10 +50,13 @@ export function clearPending(key: string, attempt: Pending) {
   if (pending(key)?.hashes[0] === attempt.hashes[0]) localStorage.removeItem(key);
 }
 
-type Result = { status: string; latestLedgerCloseTime: number } | null;
+type Result = { status: string; latestLedgerCloseTime: number; oldestLedgerCloseTime?: number } | null;
 export function verdict(results: Result[], until: number) {
   if (results.some((r) => r?.status === "SUCCESS")) return "paid";
   if (results.some((r) => r?.status === "FAILED")) return "failed";
   // A missing hash before expiry or an unavailable RPC proves nothing.
-  return results.length && results.every((r) => r?.status === "NOT_FOUND" && r.latestLedgerCloseTime > until + 20) ? "expired" : "waiting";
+  if (!results.length || !results.every((r) => r?.status === "NOT_FOUND" && r.latestLedgerCloseTime > until + 20)) return "waiting";
+  // The signed transaction lasts 120 seconds. A lookup beyond RPC retention
+  // can rule out a future charge, but cannot rule out a past payment.
+  return results.some((r) => (r?.oldestLedgerCloseTime ?? 0) > until - 120) ? "unknown" : "expired";
 }

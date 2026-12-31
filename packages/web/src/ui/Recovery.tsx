@@ -3,7 +3,7 @@ import { scValToNative } from "@stellar/stellar-sdk";
 import { useLocation, useNavigate } from "react-router";
 import { P, forget } from "../data/chain";
 import { changed, clearPending, pendingKey, recovering, verdict, type Pending } from "../data/pending";
-import { hasPaid, reconcileChats, refreshLimits, refreshSubs, refreshWallet, wallet } from "../data/seat";
+import { hasPaid, limitOf, reconcileChats, refreshLimits, refreshSubs, refreshWallet, wallet } from "../data/seat";
 import { refreshGains } from "../data/gain";
 
 function watch(update: () => void) {
@@ -44,12 +44,15 @@ export function Recovery({ children }: { children: ReactNode }) {
             if (id && !subs.some((s) => String(s.id) === id)) return;
           } else if (kind === "gain") {
             const mine = await refreshGains();
-            if (id && !mine.some((m) => String(m.rental.k) === id)) return;
+            if (id && !mine.some((m) => String(m.rental.k) === id)) {
+              const [rental] = await P.gain!.rentals([{ who: wallet().publicKey(), k: Number(id) }]);
+              if (!rental || rental.endsAt > Date.now() / 1000) return;
+            }
           } else if (kind === "limit") {
             await refreshLimits();
+            if (id && !limitOf(id)) return;
             reconcileChats();
-          }
-          else if (typeof kind === "object") to = `/work/${kind.job}`;
+          } else if (typeof kind === "object") to = `/work/${kind.job}`;
           else if (kind === "start" && id) to = `/split/${id}`;
           forget("work:mine", "court:orders", "split:all");
           hasPaid();
@@ -59,7 +62,7 @@ export function Recovery({ children }: { children: ReactNode }) {
         live = false;
         clearPending(key, attempt);
         if (to) void go(to, { replace: true });
-        else setNotice(status === "paid" ? "Stellar confirmed your payment." : status === "failed" ? "Payment failed on Stellar." : "Payment expired. Check your wallet before retrying.");
+        else setNotice(status === "paid" ? "Stellar confirmed your payment." : status === "failed" ? "Payment failed on Stellar." : status === "unknown" ? "Stellar history unavailable. Check your wallet before retrying." : "Payment expired. Check your wallet before retrying.");
         window.dispatchEvent(new Event(changed));
       } catch {
         // Even after confirmation, wait for the wallet read to catch up.
