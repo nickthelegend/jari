@@ -1,3 +1,4 @@
+import { guardClick } from "./press";
 /** App shell: a floating island nav (the name, the links with a gliding pill, the wallet), a tab bar on a phone, route fade and the footer. */
 import { useEffect } from "react";
 import { Link, NavLink, useLocation, useOutlet } from "react-router";
@@ -129,7 +130,7 @@ export function Layout() {
         Skip to content
       </a>
       <Nav />
-      <main id="main">
+      <main id="main" onClickCapture={guardClick}>
         <RouteFade />
       </main>
       {/* a conversation fills the screen, and its message box takes the tab bar's place on a phone */}
