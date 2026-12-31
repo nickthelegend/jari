@@ -40,7 +40,10 @@ it("keeps goals in history across search, selection and reload without paying", 
       await page.getByLabel("Find agents").click();
       await page.waitForURL("**/agents");
       expect(await page.locator(".ag input").inputValue()).toBe(goal);
-      await page.locator('.ag-card[href$="/reviewer"]').first().click();
+      const reviewer = page.locator('.ag-card[href$="/reviewer"]').first();
+      await reviewer.locator(".ag-price").filter({ hasText: "counted in tens" }).waitFor();
+      expect(await reviewer.evaluate((card) => card.scrollWidth <= card.clientWidth && card.scrollHeight <= card.clientHeight)).toBe(true);
+      await reviewer.click();
       const check = async (q: string) => {
         const box = page.locator("#hire textarea");
         await box.waitFor();
