@@ -39,7 +39,7 @@ The dated runs below keep the counts of their day.
 | Throwaway testnet customer and owner | `pnpm --filter @jari/sdk exec vitest run test/testnet/customers.test.ts` | **1/1**. [Settlement](https://stellar.expert/explorer/testnet/tx/dfe53184bca26b9c350aab3b238f33dfd0dad7db1a19d323bd380691f3c46352) |
 | Agent page with the settlement server unreachable | `pnpm build:web && pnpm --filter @jari/web exec vitest run test/browser/customers.test.ts` | **1/1** in Chrome |
 
-Typecheck, Node build, web build and all **643** unit tests pass (`pnpm test:counts`, about 05:40 IST on Dec 31).
+Typecheck, Node build, web build and all **644** unit tests pass (`pnpm test:counts`, about 05:40 IST on Dec 31).
 
 The team server updates `/data/node/settlements.json` at startup and every 30 minutes. Its public `GET /settlements` response
 can be cached for five minutes. The reader uses the newer valid list from our server or the package, then scans the remaining
