@@ -1,6 +1,7 @@
 /** What Stellar says about paying addresses. No receipts or owner-supplied flags. */
 import { StrKey } from "@stellar/stellar-sdk";
-import { OURS, type Jari } from "./deployments.js";
+import { ourWallets } from "./ours.js";
+import { type Jari } from "./deployments.js";
 export { indexOf, packagedArchive } from "./income.js";
 import { sv } from "./scval.js";
 import { fromUnits } from "./network.js";
@@ -13,24 +14,6 @@ import { sharedIndex, settledJobs } from "./income.js";
 // Friendbot creates unrelated testnet wallets. Verified by test/record-customers.ts.
 // Add public faucets here by verified funding address, never by starting balance.
 const FAUCETS = new Set(["GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR"]);
-// The owners and budgets in runs/foreman-*.json and our renters in runs/gain-*.json.
-const RECORDED = [
-  "GARKDJHD7P5LRHVYXFR75NACOX6UVAPZBQ6MRXBILOVSTF4XMQCSL2Z2",
-  "CAOKYQOUCYGG2OLT4KNERSZWN4DDIOUNEIXFREN6VI2Z2G5OP5S5WTAN",
-  "GDNUQLIKNRBYL5FBFLVLYDR3DV2UUNQLKWQ2C563URBU3VGWQIVSMLCK",
-  "CB3N454SGAPFLD4DH3DN3EPYCJJZ53LTV4LXRABUJN64Z5QAL63ZSOZF",
-  "GD2FURNIA6DJKT3OTAEO5WBUZ3OZDQ7KP2NXCDTVTGKFTM2HZXY5QLR2",
-  "CB4N3SKK4JBLEEBO34EH4GK4SITDGGUI45DLOBHJDUPRXFTYUQAU4DYQ",
-  "GCVSRJLD5WWO5FFPBED4RFADAFLL7CFVR5TDH4ADAYDMEK3UU5AARQEM",
-  "GCSPP2B2XCFWIW5NCJSWH6BG3SNGYP5ERLNE7GVHEETTG4MQIZOKJKRR",
-  "GBMKP7LLPG7MFU2VDKLTZHEK7TSQNL7ZMPDOM5PFBYQN3UTUNWEA3BJA",
-  "GA33GNBVGQHDRBDGH5Q7EODV47HNGJTQRSDONR2FFEZWSY7QV5RZ5ROZ",
-  "GD4PLJEX7MSRJP36BDWD6W3WW2HP6J5AFVGVEIQ5EATNQS7FUKUSE6PY",
-  "GCROSTQTT7FTBBGSJXEMSLV5SVC526PI4SEQWNWQTFPFF7XBKWCI4FAC",
-  "GBDUMVZ72Q2SJ5BDMD3737X2O7FXCKVSRM45VUMZGIDGKYN7AQKL7JIQ",
-  "GC5HAW33OXQKBHKKW6LNBOLXF5ZDZQNONAPNCVVIBNJTZ7I67FSJCCAT",
-];
-
 export interface CustomerPayment {
   payer: string;
   amount: bigint;
@@ -102,7 +85,7 @@ export function customerFacts(input: {
   histories: Record<string, PaymentPage | undefined>; operators?: readonly string[];
 }): CustomerReport {
   const { owner, wallet, payments, histories, incomeComplete } = input;
-  const operators = new Set([...OURS, ...RECORDED, ...(input.operators ?? [])]);
+  const operators = new Set([...ourWallets(), ...(input.operators ?? [])]);
   const ownerOps = operations(histories[owner]);
   const made = creation(ownerOps, owner);
   const covered = coversAll(owner, histories[owner]);
@@ -144,8 +127,8 @@ export function customerFacts(input: {
     if (evidence.length) linked++;
     if (operators.has(address)) {
       ours++;
-      if (tx) add("ours", tx);
-      else complete = false;
+      add("ours", ...(tx ? [tx] : []));
+      if (!tx) complete = false;
     }
     return { address, paid_usdc: fromUnits(amount), evidence, complete };
   });
@@ -198,7 +181,7 @@ export async function readCustomers(c: Jari, a: CustomerAgent): Promise<Customer
   const { owner, id, name, trading } = a;
   const payments: CustomerPayment[] = [];
   const histories: Record<string, PaymentPage | undefined> = {};
-  const operators = [...Object.values(c.deployment.accounts), ...(c.deployment.voters ?? []), ...Object.values(c.deployment.contracts.budgets).map((b) => b.contract)];
+  const operators = [...ourWallets(c.deployment)];
   const validRecord = trading && trading.owner === owner && trading.name === id && trading.contract === c.record?.id;
   const facts = (incomeComplete: boolean) => customerFacts({ owner, wallet: validRecord ? trading.signer : undefined, payments, histories, operators, incomeComplete });
   try {

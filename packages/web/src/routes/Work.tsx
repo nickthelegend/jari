@@ -28,7 +28,7 @@ const useNameOf = () => {
 };
 
 const FEW = 4;
-export function JobList({ jobs, mine = false }: { jobs: Job[]; mine?: boolean }) {
+export function JobList({ jobs }: { jobs: Job[] }) {
   const name = useNameOf();
   const [all, setAll] = useState(false);
   return (
@@ -43,7 +43,7 @@ export function JobList({ jobs, mine = false }: { jobs: Job[]; mine?: boolean })
               <b>{j.text}</b>
               <span>
                 {name(j.owner, j.agent)}
-                {!mine && isOurs(j.owner) ? ", ours" : ""}
+                {isOurs(j.owner) ? ", Ours" : ""}
               </span>
               <b>{pays(j.price)} USDC</b>
               <time>{ago(j.at)}</time>
@@ -179,7 +179,7 @@ export function Work() {
       {mine.data?.length ? (
         <section>
           <h2>My jobs</h2>
-          <JobList jobs={mine.data} mine />
+          <JobList jobs={mine.data} />
         </section>
       ) : null}
       {others?.length ? (

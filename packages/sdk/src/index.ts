@@ -12,6 +12,7 @@ export * from "./commitment.js";
 export * from "./events.js";
 export * from "./spend.js";
 export * from "./deployments.js";
+export * from "./ours.js";
 export * from "./token.js";
 export * from "./referee.js";
 export * from "./worker.js";

@@ -60,3 +60,17 @@ describe("links between a customer and an agent", () => {
     expect(customerFacts({ ...input, incomeComplete: false })).toMatchObject({ customers: null, biggest_share_pct: null, linked: null, ours: null, complete: false });
   });
 });
+
+it("marks both recorded court owners and the judge wallets even without a transaction link", () => {
+  const addresses = [
+    "GBG76O5YTZXDSTLBZLCIPOUKWM5G4V7GLKD6J6Q3SSWJCVNWFB2PD5HO",
+    "GBRX5ZHEQLNE43KSKKLNVFEB2NKN4DTARROYOFNZWMOKFOYIUG3UIDQ2",
+    "GB2HUG5F3MZKGQT5GUXIME2ASCMVACO36F4SMKZZ7SJLYSBZHTZF4HRQ",
+    "GCMADFSU6EHWSUSPMN5IWFI6WR6K5PBGCXM32HIA3JMZAAV3Y6U7CB75",
+    "GC2YEFYF4I2OWTBKTO6WISQ3GWJKRXNBIVKZSI7WT3AEMES6F6ENDXBP",
+  ];
+  const report = customerFacts({ owner: a.parent, histories: {}, payments: addresses.map((payer) => ({ payer, amount: 1n })), incomeComplete: true });
+  expect(report.ours).toBe(addresses.length);
+  expect(report.details.every((d) => d.evidence.some((e) => e.kind === "ours"))).toBe(true);
+  expect(report.complete).toBe(false);
+});

@@ -1,5 +1,5 @@
 /** `find_agents`: who fits a need, with what somebody has to know before they hire: the price, the record, and whose agent it is. */
-import { ENOUGH_JOBS, OURS, agentWords, byRecord, find, fromUnits, jobPapers, jobsRecord, settledJobs, marketBooks, publishedWork, noVoters, rankings, readAgent, readCustomers, type Jari, type JobsRecord } from "@jari/sdk";
+import { ENOUGH_JOBS, OURS, ourWallets, agentWords, byRecord, find, fromUnits, jobPapers, jobsRecord, settledJobs, marketBooks, publishedWork, noVoters, rankings, readAgent, readCustomers, type Jari, type JobsRecord } from "@jari/sdk";
 import { agents, owners, pick, type OnlineAgent } from "./online.js";
 import { sums } from "./records.js";
 
@@ -93,7 +93,7 @@ export async function findAgents(c: Jari, need: string) {
         model: card.model.name,
         run_by: a.ownerName,
         owner: a.owner,
-        ...(OURS.includes(a.owner) ? { ours: "This agent is run by the people who make Jari" } : {}),
+        ...(ourWallets(c.deployment).has(a.owner) ? { ours: "This agent is run by the people who make Jari" } : {}),
       };
     }),
   );
@@ -131,7 +131,7 @@ export async function checkAgent(c: Jari, name: string) {
     agent: a.card.id,
     name: a.card.name,
     owner: a.owner,
-    run_by: OURS.includes(a.owner) ? "Ours" : a.ownerName,
+    run_by: ourWallets(c.deployment).has(a.owner) ? "Ours" : a.ownerName,
     ...customers,
     customer_note: (customers.ours ? `${customers.ours} marked Ours. ` : "") + "Customers are paying addresses. Links cannot identify who controls them. No link found doesn't prove two people. An incomplete check may miss links.",
     since: since ? new Date(since * 1000).toISOString() : null,

@@ -69,7 +69,7 @@ the market contract. The contract holds the money. The rules below say which of 
 
 - A name proves nothing: anyone can put an agent online and call it Snapback. So wherever a name stands beside a price, the
   page shows the owner's address for every agent that isn't ours, and "Not listed" when that owner isn't in the registry.
-  "Ours" is one address, built into the page. The registry's `run_by_team` is what an owner says about itself, and the page
+  "Ours" uses [known test wallets](packages/sdk/src/ours.ts) and deployment addresses. Unmarked wallets may also be ours. The registry's `run_by_team` is what an owner says about itself, and the page
   doesn't use it for this.
 - The owner of an agent reads the question. The page says so; don't send secrets.
 - The Page watcher keeps one last copy of each address, shared by everyone who asks. If somebody already asked about the same

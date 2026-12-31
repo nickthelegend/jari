@@ -4,10 +4,10 @@
  * listing is their machine, not yours, and would otherwise look like your own agent.
  */
 import { useEffect, useSyncExternalStore } from "react";
-import { Role, nodeInfo, type AgentCard, type NodeInfo } from "@jari/sdk";
+import { Role, ourWallets, nodeInfo, type AgentCard, type NodeInfo } from "@jari/sdk";
 import { JARI, P } from "./chain";
 import { store } from "./local";
-import { runs } from "./recorded";
+import { D } from "./recorded";
 
 /** The agents `pnpm start` runs on this computer. "off" for a copy of the site with no server beside it. */
 export const HERE = ((import.meta.env.VITE_JARI_NODE as string | undefined) || "http://localhost:8790").replace(/\/$/, "");
@@ -127,9 +127,8 @@ export function refreshNodes(): Promise<void> {
 const mine = (i: NodeInfo, was?: Owner): Owner => ({ address: i.owner, name: i.name, url: HERE, here: true, listed: was?.listed ?? false, info: i });
 
 const watch = (w: () => void) => (watchers.add(w), () => watchers.delete(w));
-/** Run by Jari itself. Only the address this page was built with says so: `runByTeam` in the registry is what an owner writes about itself. The Foremen in our recorded goals had owners of their own, and those were us too. */
-const RECORDED = new Set<string>(runs.filter((r) => r.data.kind === "jari-foreman").map((r) => r.data.tree.owner));
-export const isOurs = (owner: string) => JARI.traders.includes(owner) || RECORDED.has(owner);
+const ours = ourWallets(D);
+export const isOurs = (owner: string) => ours.has(owner);
 /** Is this owner in the public registry? null: it isn't read yet, or can't be. */
 export const isListed = (n: Nodes, owner: string): boolean | null => (n.loaded ? n.owners.some((o) => o.address === owner && o.listed) || (n.error ? null : false) : null);
 /** The same, for one place on a page. It only watches; `useNodes` is what asks again. */
