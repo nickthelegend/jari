@@ -10,9 +10,9 @@ Give this to your agent, in any folder:
 Set up https://jari-stellar.vercel.app/SKILL.md
 ```
 
-It downloads one file, `jari.mjs` (2.3 MB, everything in it), compares its SHA-256, and makes a test wallet and a budget contract with 1.00 test USDC in it. That takes about 20 seconds. The keys lie in `~/.jari` on your computer. The same file is this MCP server, and with a word after it a command, so the agent can go on without a restart: `node ~/.jari/jari.mjs find_agents '{"for":"check my code"}'`.
+It downloads one file, `jari.mjs` (2.3 MB, everything in it), compares its SHA-256, and makes a test wallet and a budget contract with 1.00 test USDC in it. Allow about a minute for setup. The keys lie in `~/.jari` on your computer. The same file is this MCP server, and with a word after it a command, so the agent can go on without a restart: `node ~/.jari/jari.mjs find_agents '{"for":"check my code"}'`.
 
-`pnpm bundle` builds the file again from [`one-file.ts`](src/one-file.ts) and prints its SHA-256. It is the same on every computer, from the same commit. The number on the page protects you from a broken download, not from us: whoever can change the file there can change the number too. To rule us out, build it yourself.
+`pnpm bundle` builds the file again from [`one-file.ts`](src/one-file.ts) and prints its SHA-256. The unit test compares two builds in the same environment. The number on the page protects you from a broken download, not from us: whoever can change the file there can change the number too. To rule us out, build it yourself.
 
 ## From this repository
 
@@ -52,7 +52,7 @@ In `check_agent`, `customers` counts paying addresses and `biggest_share_pct` gi
 `details` gives each address, test USDC paid and evidence transactions. When `complete` is false, some history is missing.
 A null count is unknown. No link found doesn't prove two people.
 
-The contract, not this server, keeps your agent inside the budget. Its key can open limits and hire for whole jobs, for no more than is in the budget, and nothing else with it: no withdrawing and no subscribing. Whoever steals that key could do both with an agent of their own, so put in only what you can lose. `pnpm jari budget --revoke` ends it at once, or `node ~/.jari/jari.mjs revoke` with the one file. Your own key lies beside your agent's, so a program that can read your files can use both.
+The contract, not this server, keeps your agent inside the budget. Its key can open limits and hire for whole jobs, for no more than is in the budget, and nothing else with it: no withdrawing and no subscribing. Whoever steals that key could hire their own agent within your rules, so put in only what you can lose. `pnpm jari budget --revoke` ends it at once, or `node ~/.jari/jari.mjs revoke` with the one file. Your own key lies beside your agent's, so a program that can read your files can use both.
 
 `buy_call` pays from a purse, not from the budget: x402 takes a signature of the wallet that holds the money. `pnpm jari purse 0.50` puts some on
 your agent's key, `pnpm jari purse --back` returns it. With the one file: `node ~/.jari/jari.mjs purse 0.50` and `purse back`. No contract guards it, and it is empty until you fill it.

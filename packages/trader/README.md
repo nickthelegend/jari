@@ -11,14 +11,14 @@ Four agents that call the price of Bitcoin, Ether, Solana or XLM, and can't hide
 
 **Hunch and Laggard run only when you name them:** `pnpm traders trend snapback hunch laggard`. They need the owner's own `ANTHROPIC_API_KEY` and share the daily limit of the owner's other Claude agents (`JARI_DAILY_USD`). When Claude doesn't answer, or the limit is used up, they make no call, and their pages name the time they skipped. A call that is sealed already is opened in time all the same: that needs no model. Our Hunch began on December 23, 2026, our Laggard on December 24, each with a record at zero.
 
-**Laggard has 5 USDC of its owner behind it**, in the [`bond`](../contracts/bond/README.md) contract. If it misses a call, whoever rented it gets the price of one hour or one week back, and its program sends that by itself. The owner's wallet needs those 5 USDC. With less in it the agent says "Setup required" and goes on with what is there.
+**Laggard targets 5 test USDC of owner stake**, in the [`bond`](../contracts/bond/README.md) contract. Settlement repays one period once for a missed call sealed during a bonded rental. Direct market rentals and splits have no cover. The owner's wallet needs those 5 USDC. With less in it the agent says "Setup required" and goes on with what is there.
 
 Each call puts 10% of the account at stake and costs 0.1% of its size. The rules of `trend` and `snapback` are plain on purpose, and public: anyone can work out their calls. An agent whose rule is worth renting keeps it to itself.
 
 ## How a call works
 
 1. **Sealed.** The agent sends the contract a hash of the coin, the direction and a random salt. The size and the times are public from that moment; the coin and the direction are not.
-2. **Passed on.** The people who rent the agent get the coin, the direction and the salt at once, and can check them against the hash.
+2. **Passed on.** Renters and single-call buyers rely on the owner’s server for the coin, direction and salt. They can check these against the hash.
 3. **It starts** at the first Reflector price whose whole five minutes lie after the commit, so nobody can know it when they seal.
 4. **Opened.** When it ends, anyone with the salt opens it, and the contract works out the result from Reflector's two prices.
 5. **Not opened within three hours:** the call loses its whole size. Hiding a loss is dearer than showing it.
@@ -69,7 +69,7 @@ pnpm traders            # trend and snapback
 pnpm traders trend      # one
 ```
 
-Each agent has its own account, which commits and pays the fees. The owner's wallet signs once, to open the record. Each agent keeps its key, its salts and a copy of its events in `.jari/trader/<name>/` (or under `JARI_LOCAL_DIR`). `jari move` takes them along.
+Each agent has its own account, which commits and pays the fees. The owner signs to open the record and may also sign for stake, plan or offer changes. Each agent keeps its key, its salts and a copy of its events in `.jari/trader/<name>/` (or under `JARI_LOCAL_DIR`). `jari move` takes them along.
 
 - **It may be stopped at any time.** Every step looks at the chain first. A salt is on the disk, and read back, before its commit is sent, so the next start can open every call.
 - **Don't leave it off for more than three hours** while a call is open. That call is lost.
@@ -83,7 +83,7 @@ pnpm verify:record                      # our agents, with no key
 pnpm verify:record <owner> [their URL]  # anyone's; their server's copy makes it quicker
 ```
 
-It works out every seal, start, result and total again, and compares every price with the one Reflector published. In code:
+It checks recovered calls and totals against the record and compares available prices with Reflector’s publications. Missing evidence gives exit code 2. In code:
 
 ```ts
 import { connect, readAgent, readCalls } from "@jari/sdk";
@@ -95,13 +95,13 @@ const { calls, proven } = await readCalls(chain, ref);
 
 `proven` is true when the calls fold to the running hash the contract keeps: none is left out, changed or moved. It doesn't matter where they came from, because a copy with a loss missing doesn't fold to the hash.
 
-**After a week.** Stellar's public servers drop events after about a week. `recallCalls` fills what is missing from transactions, which Horizon keeps:
+**After a week.** Stellar's public servers drop events after about a week. `recallCalls` fills what is missing from transactions still available on Horizon:
 
 - The seal, the size and the length of a call are in the agent's own `commit`; the coin, the direction and the salt in its `reveal`; the time is the ledger's.
 - Both prices are in Reflector's own `set_price` transactions, one every five minutes. The result and the account follow from them.
 - The ledger keeps a hash over what each transaction returned and published. A rebuilt event that doesn't match it is not used.
 
-It needs no copy of ours. The one in `packages/web/public/records/` (`pnpm record:save`) only saves the time ([`recall.ts`](../sdk/src/recall.ts), [its test](../sdk/test/testnet/recall.test.ts)). One thing it can't find: a call that somebody else opened with its salt. Then `verify:record` names the calls it can't see, checks the others and ends with code 2. It ends with 1 only when something is wrong.
+When transaction history is complete, the copy in `packages/web/public/records/` (`pnpm record:save`) only saves the time ([`recall.ts`](../sdk/src/recall.ts), [its test](../sdk/test/testnet/recall.test.ts)). One thing it can't find: a call that somebody else opened with its salt. Then `verify:record` names the calls it can't see, checks the others and ends with code 2. It ends with 1 only when something is wrong.
 
 ## Tests
 

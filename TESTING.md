@@ -2,6 +2,9 @@
 
 Tests that touch a chain use Stellar testnet. Contract tests use the Soroban host. Unit tests also use local fixtures and in-memory doubles.
 
+[CI at 2e4ffeb](https://github.com/nickthelegend/jari/actions/runs/52895997075) passed both [count checks](scripts/test-counts.mjs) on main.
+The 913 cases comprise 653 unit tests and 260 contract tests. Browser, live and sandbox wall checks are separate.
+
 ### December 31 follow-up
 
 | Check | Command | Result |
@@ -71,7 +74,7 @@ The reader gets amounts, payers and outcomes from the contracts.
 
 ### Spending rules on Dec 30
 
-**On GitHub's machines everything ran and passed** that evening: the 260 contract tests, the 602 unit tests, the typecheck
+**GitHub Actions passed these checks on Dec 30 UTC** (Dec 31 in India). The checks covered the 260 contract tests, the 602 unit tests, the typecheck
 and the 36 browser tests, at [`29e581a`](https://github.com/nickthelegend/jari/commit/29e581a).
 
 Before that we ran it on a Mac, in a sandbox that forbids some things. The contract workspace passed **260/260** with `cargo test --release --workspace -j 1`.
@@ -91,6 +94,10 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | Local owner HTTP session on testnet | `pnpm --filter @jari/web exec vitest run test/browser/rules.test.ts -t 'serves the built page'` after building | 1/1 |
 | Mobile owner controls, requests, rankings and team refresh | `pnpm run build && pnpm --filter @jari/web exec vitest run test/browser/rules.test.ts --no-file-parallelism` | 2/2 in Chrome, on GitHub's machines. Needs an online Foreman |
 
+### Suite counts and recorded runs
+
+Unit and contract totals track CI. Live results refer to the cases exercised at the time. Some commands now cover more cases.
+
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **260/260**: court 46, gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, budget 16, split 15, market 11, registry 6 |
@@ -99,7 +106,7 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | `@jari/runner`, what a stranger's program must not be able to do: 28 hostile programs against the sandbox | `pnpm test:walls` | Linux with bubblewrap, so on GitHub's machines in [CI](.github/workflows/ci.yml) | every wall stands |
 | Our voters' container: off by default, stops without a key, five look at the real contract for two minutes, and one that hangs is started again | `bash deploy/check.sh voters` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | 57 MB at most, of 192 |
 | The same programs through the Runner's own container, and what that container itself can reach | `bash deploy/check.sh runner` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | every wall stands |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **176/176** across runs (170 previously on GitHub’s machines and 6 new cases on this Mac). Latest sandbox run **159 passed, 17 skipped** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **176/176** in CI. A restricted sandbox run had **159 passed, 17 skipped** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **13 passed, 8 skipped.** Three of the 13 are the ones of "No gain, no rent" further down. Skipped is not passed; the two rows below are those 8: they need the open model or an owner's key |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
@@ -115,7 +122,7 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | `@jari/node` live, with "No gain, no rent": a renter sees the calls of the rental, and nobody else does | `npx vitest run test/testnet/gain.test.ts` in `packages/node` | testnet | **3/3** on Dec 24 |
 | A wallet with a trading record moves while a call is sealed; the new place opens it | `RUN_LONG=1 npx vitest run test/testnet/move.test.ts` in `packages/trader` | testnet, 40 minutes | **4/4** |
 | The same between two installs of the server's containers, each with its own data | `bash deploy/check.sh sealed` | Docker, testnet, 45 minutes | sealed at the first ([`b19692eb`](https://stellar.expert/explorer/testnet/tx/b19692ebb241da285eb22aa8573f0adb126ffef5ba1945f84165075d4afced45)), which then refused to seal another; opened in time at the second ([`366fc34b`](https://stellar.expert/explorer/testnet/tx/366fc34b9dd85beb0c593a7e33c0522ecb20b61e563f0eff103cc761c39cd2ae)); none missed |
-| Three browsers split a trading agent: start, find the free place without the link, join, open, sell, buy, cancel, share. A fourth finds no count of the free seats, loses its connection while paying, and rents once it is back. For a fifth the faucet never answers: after 20 seconds the page says so, and the second try works. And without Chrome: a missing account or no answer, and when a full agent has a seat again. "No gain, no rent" on the real Snapback, where nothing is paid: the terms, the other way to rent, an hour and a week, the finished rentals, one shared question for a visitor's own rentals, a ledger that doesn't answer | `pnpm test:browser` | testnet, Chrome | **28/28**, one file after the other. With the two rows for the spending rules and the six for "Try to cheat" above it is **36/36**, on every push that changes the page or our programs: [`browser.yml`](.github/workflows/browser.yml) |
+| Three browsers split a trading agent: start, find the free place without the link, join, open, sell, buy, cancel, share. A fourth finds no count of the free seats, loses its connection while paying, and rents once it is back. For a fifth the faucet never answers: after 20 seconds the page says so, and the second try works. And without Chrome: a missing account or no answer, and when a full agent has a seat again. "No gain, no rent" on the real Snapback, where nothing is paid: the terms, the other way to rent, an hour and a week, the finished rentals, one shared question for a visitor's own rentals, a ledger that doesn't answer | `pnpm test:browser` | testnet, Chrome | **28/28** in the earlier run, **36/36** with spending rules and cheat tests on Dec 30 UTC. The [browser workflow](.github/workflows/browser.yml) now includes the six follow-up cases above and runs on selected branches and paths. |
 | A stranger rents a trading agent and sees a call before its outcome | `pnpm record:rent` | testnet, both programs running, an hour | [`runs/rent-2026-12-22T18-06-22-570Z.json`](runs/rent-2026-12-22T18-06-22-570Z.json) |
 | A call that is never opened loses its whole size, and somebody else posts that | `pnpm record:miss`, and again with the owner's address after three and a half hours | testnet | [`runs/miss-2026-12-22T23-51-39-395Z.json`](runs/miss-2026-12-22T23-51-39-395Z.json) |
 | An agent with a stake is made to miss a call on purpose, and both its renters get their hour back | `pnpm record:stake`, and again with the two rentals after three and a half hours | testnet | [`runs/stake-2026-12-23T22-41-35-149Z.json`](runs/stake-2026-12-23T22-41-35-149Z.json) |
@@ -128,11 +135,11 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | `@jari/solver-sdk` unit | `pnpm --filter @jari/solver-sdk test` | nothing | **47/47** (3 files) |
 | `@jari/agent` unit | `pnpm --filter @jari/agent test` | nothing (no network, no LLM) | **37/37** (6 files) |
 | `@jari/web` unit: the reasons of finished calls arrive although the first look is without the owner's server; the small curves share one scale; what the page keeps of a purchase between two tries; no result between a call's end and its last price; when "No gain, no rent" is shown, and that a next call is only named if it still belongs to the rental; a missed call is in the curve before anybody posts it; the run on the front page adds up to its receipt; a team never sets more aside than its limit; one owner's server is asked for two answers at a time, and the third waits; who the Foreman hired is drawn only as far as the market contract has it | `pnpm --filter @jari/web test` | nothing | **54/54** |
-| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet, our agents running: one test needs a finished call of the last day | **48/48**, at any [price of storage](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
+| `@jari/sdk` live | `pnpm --filter @jari/sdk test:testnet` | testnet, our agents running: one test needs a finished call of the last day | **48/48** in the recorded run. See [storage costs](#what-a-step-costs-and-what-it-did-on-the-dear-day) |
 | `@jari/web` live: "Try again" on a split, a limit and a rental. The first try is dropped at the worst moments, and the ledger shows one payment | `pnpm --filter @jari/web test:testnet` | testnet | **11/11** |
 | `@jari/solver-sdk` live | `pnpm --filter @jari/solver-sdk test:testnet` | testnet (read-only) | **3/3** |
 | `@jari/agent` live | `pnpm --filter @jari/agent test:testnet` | testnet (a new wallet spends 0.001 test USDC) | **8/8** |
-| `@jari/mcp` unit: the one file is the same bytes every time it is built, says what is wrong, and works as a server; and SKILL.md names its number and only tools there are | `pnpm --filter @jari/mcp test` | nothing | **8/8** |
+| `@jari/mcp` unit: two local builds of the one file match, says what is wrong, and works as a server; and SKILL.md names its number and only tools there are | `pnpm --filter @jari/mcp test` | nothing | **8/8** |
 | `@jari/mcp` live, one line in an empty folder: the lines in SKILL.md, run as they stand, make a wallet and a budget. Then the Proofreader is found, hired for one question and paid, and the rest comes back | `npx vitest run test/testnet/one-line.test.ts` in `packages/mcp` | testnet, our Proofreader online | **2/2** on Dec 30 |
 | `@jari/node` live, the Runner: a program is paid by the second, a limit runs out in the middle, one is stopped at its time and says so, a program that asks for more is refused before any money moves, and an owner who counts seconds too fast is paid by the payer's clock | `npx vitest run test/testnet/runner.test.ts` in `packages/node` | testnet | **5/5** on Dec 30 |
 | `@jari/mcp` live, `run_program`: the tests of a small repository run through the one file, end with exit code 1 and the failures, and are paid and settled | `npx vitest run test/testnet/run-program.test.ts` in `packages/mcp` | testnet | **3/3** on Dec 30 |
@@ -141,7 +148,7 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | `@jari/mcp` live: the tools, a record read from the chain, and one sealed call bought over x402 out of a purse, checked against its seal, read again for free | `pnpm --filter @jari/mcp test:testnet` | testnet, `pnpm run build` first | **13/13** on Dec 30 |
 | `@jari/node` live, one call over x402: x402's own client pays and gets the call while it is sealed; too little, a used payment, another agent, another call or another recipient are refused and nothing moves; of two payments at once one is taken | `npx vitest run test/testnet/sales.test.ts` in `packages/node` | testnet | **8/8** on Dec 30. One of them takes 40 minutes and runs with `RUN_LONG=1`: after the call's end nobody can pay, and a buyer whose line was cut has the money back |
 | "Good or lucky?" of our agents on the ledger's own calls, and how often it is wrong about an agent that only tosses coins | `pnpm verify:record`, `pnpm odds:luck` | nothing (no keys) | [`docs/LUCK.md`](docs/LUCK.md#what-it-cant-tell) |
-| Proof check | `pnpm verify` | nothing (no keys) | **372/372** transactions match their labels, by what Horizon says of them. 14 of them are refusals: Horizon shows that they failed, and the contract's own error is read again only while the public server still has the transaction, for about a week. 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 125 checks of Jari's own runs. It ends with the day each contract's storage is paid until |
+| Proof check | `pnpm verify` | nothing (no keys) | **372/372** transactions match their labels, by what Horizon says of them. 14 of them are refusals: Horizon shows that they failed, and the contract's own error is read again only while the public server still has the transaction, for about a week. 2/2 settles, 3/3 pairs not ours, 8/8 referee jobs worked out again, and 125 checks of Jari's own runs. It reports storage dates for the [selected instances and code](scripts/kept.ts). The Horizon list in [verify.ts](scripts/verify.ts) includes court job transactions but omits the court upload and deployment |
 | Job re-check | `pnpm verify:job 30 31 12 17` | nothing (no keys, no LLM) | every check agrees with the chain; job #17's second milestone fails here as it did there |
 | Keyless hires | `pnpm hire` | testnet | jobs #18 to #21: two paid, two refused, one second check refused |
 | Guest solver | `pnpm solver:try` | testnet | intent #6 settled in 53 s |
@@ -149,25 +156,24 @@ they create restricted filenames. The Runner passed six. Its process-tree memory
 | Hero run | `pnpm hero` | `pumasi-*` CLI identities, testnet USDC | Dec 17: [`runs/hero-2026-12-17T19-42-24-079Z.json`](runs/hero-2026-12-17T19-42-24-079Z.json) |
 | Build | `pnpm build` and `pnpm typecheck` | nothing | every package and the web app |
 
-Rows without a date were run on Dec 22 or 23, 2026. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
+The following comparison is historical. On Dec 23 all seven live suites ran at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc),
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
 `pnpm test` builds the workspace packages, then runs the nine unit suites (**653** tests). `pnpm test:testnet` runs the eight live
 suites one after the other, goes on when one fails, and says at the end which did. Some live tests are skipped unless you have
-what they need: the open model (6), an owner's Anthropic key (2), or 40 minutes and more (9).
+what they need, such as the open model, an owner’s Anthropic key or time for long tests.
 
 **When Stellar's servers go silent.** On Dec 23 one of our test visits to the public page waited two minutes for a split, and
 nothing came: no request had a time limit. The relay test (`packages/sdk/test/testnet/silence.test.ts`) stands in front of the real testnet and keeps single answers
 to itself. A split is still paid, once: with any one answer missing, pressed twice at once, after a minute and a half without the
 ledger, and when the payment was never sent. The page's own functions have the same test in `packages/web/test/testnet`.
 
-**On GitHub's machines** CI passed on Dec 30 2026, at [`29e581a`](https://github.com/nickthelegend/jari/commit/29e581a). While the repository was private
+**On GitHub’s machines** CI passed on Dec 30 2026 UTC, at [`29e581a`](https://github.com/nickthelegend/jari/commit/29e581a). While the repository was private
 it didn't run, so the numbers from Dec 23 to 28 are from our Mac.
-[CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build on every push, and
+[CI](.github/workflows/ci.yml) runs the contract tests, the unit tests, the typecheck and the web build on pushes to main and selected branches and on pull requests. It also
 builds the container, starts it and asks it for the app and its workers. It has no keys, so most live suites run by hand. Without a
-key it can do these: [three people split a trading agent in Chrome](.github/workflows/browser.yml), [the agents in their two
-containers](.github/workflows/agents.yml), and [a clean machine that has only this repository's README](.github/workflows/fresh-clone.yml).
+key it can do these: [three people split a trading agent in Chrome](.github/workflows/browser.yml), [the agents and optional containers](.github/workflows/agents.yml), and [a fresh clone on manual dispatch or a `clone/**` push](.github/workflows/fresh-clone.yml).
 
 **On a clean machine.** GitHub cloned commit [`a0baa10`](https://github.com/nickthelegend/jari/commit/a0baa10) into an empty Linux
 container (Debian 12, Node 22, no pnpm, no Rust, no browser) and followed the README, on Dec 22 2026:
@@ -279,8 +285,7 @@ page says so.
 
 Stellar charges for keeping data, and the price follows how full the whole network is. On testnet a kilobyte for 30 days
 normally costs well under 1 XLM. On Dec 22 2026 testnet was over its target size and the price climbed to 190. At 18:40 UTC the
-network raised the target from 7 to 9 GB, and it fell to 0.20. By 23:04 UTC the target was 11 GB, and it fell further. **It can come back:** the network still grows, by about 0.6 GB a
-day, so Jari is built and tested for both.
+network raised the target from 7 to 9 GB, and it fell to 0.20. By 23:04 UTC the target was 11 GB, and it fell further. **It can come back:** storage prices vary with network usage.
 
 The page asks the network for every fee before the button is pressed, and says "up to": the network's estimate is about 15%
 above what it then charges. These are test XLM, from one real visit on the dear day (`pnpm record:visit`). Only the rent in a fee
@@ -350,14 +355,13 @@ limit, and once it is used up nobody is asked to pay. Without either: a public n
 redirect that leads to a private address is refused, and a public page is read no further than asked.
 
 **contracts** (`packages/contracts/*/src/test*.rs`; Soroswap factory, router and pairs and Blend v2 pool, factory,
-backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash-checked; nothing is mocked)
+backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, with recorded hashes. Host tests also use test doubles)
 - `record` (31): one test for each way to cheat we could think of (the names begin with `cheat_`; [SECURITY.md](SECURITY.md)
   lists them), a random life of an agent whose sums, size and hash must hold, and three tests on Reflector's own code and
   prices, copied from testnet.
 - `split` (15), against the real `market` and `registry`: filling up, leaving, the deadline, voting, each share after a
   cancel, selling a seat, the provider's say, and a split whose storage time ran out.
-- For these two, [GitHub](.github/workflows/contracts.yml) also runs the same tests on the built file, and builds that file
-  twice from nothing to compare them byte for byte.
+- For `record`, `split`, `bond`, `gain` and `court`, [GitHub](.github/workflows/contracts.yml) also tests the built Wasm and compares it with a fresh build byte for byte.
 - `referee` (19): exact quotes and matching invoices pay the worker inside `check`; one changed letter or a missing line
   refunds the buyer there; every rule names what is wrong; the largest task and answer fit; impossible tasks are refused
   before money moves; only the hired worker hands in, once; anyone may check, nobody twice; nobody can attest in the
@@ -429,8 +433,8 @@ backstop, emitter, comet and `oraclemock` are the real wasm from `vendor/`, hash
 - Many reads in one request agree with single reads; two hires in the same ledger from fresh wallets both go through.
 - `fee-limit` and `top-up`: the three ways above, to the stroop, and the wallet pays exactly what the network says it charged.
 - Deployed contracts return typed records (registry solvers with `run_by_team`, intents wiring to Soroswap and Blend, the settled hero intent, budget caps); the market contract builds the same commitment bytes as the SDK; over-cap spends and bids on a settled intent come back as named errors; one real tx (`budget.fund` sent by somebody else, signed by the owner only through a V2 auth entry), its event, which `readEvents` finds and decodes, and its refusal without the owner's signature.
-- The live router equals our math on 1-, 2- and 3-hop paths now; for both recorded settles, the plan the winning solver settled with predicted the on-chain `delivered` exactly.
+- The live test compares the router with our math on 1-, 2- and 3-hop paths. For both recorded settles, the plan the winning solver settled with predicted the on-chain `delivered` exactly.
 - Agent: a real MPP Charge round trip (402, signed USDC SAC transfer from a new wallet, 200 with a receipt whose tx is `successful` on Horizon); the agent server's health against the deployed contracts; what Ava is told about providers and about a job, equal to the registry and the escrow contract; a paid call naming the revoked v1 budget refused before any 402; the 402 for the registered price; work on another provider's job refused after an on-chain check.
 - The default MCP server lists 28 tools. With `JARI_MCP_TOOLS=earlier` the built stdio server lists 14 tools (no `revoke_budget` without the owner role), `list_providers` and `list_plans` read testnet, and a money tool without a key answers `Setup required: JARI_BUYER_SECRET`.
 
-**pnpm verify** also covers every `runs/e2e-*.json`: each escrow job's released / refunded / fee amounts against its milestones (and that they sum to the total), every Relay settle's royalty = delta x bps / 10000 against the settle's Horizon transfers, the channel's settled total and refund, the subscription refund, the purchase key against `key_hash` and the ciphertext against `ct_hash`, the yield split, the revoked budget at zero, and `verify:job` re-running every recorded verifier check from `runs/content`.
+**pnpm verify** also covers every `runs/e2e-*.json`: each escrow job's released / refunded / fee amounts against its milestones (and that they sum to the total), every Relay settle's royalty = delta x bps / 10000 against the settle's Horizon transfers, the channel's settled total and refund, the subscription refund, the purchase key against `key_hash` and the ciphertext against `ct_hash`, the yield split, the revoked budget at zero, and `verify:job` repeating deterministic checks and checking saved rubric scores from `runs/content`.

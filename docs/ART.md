@@ -1,8 +1,8 @@
 # Pumasi art
 
-Every image in `packages/web/public/art/` was generated with OpenAI's image model via Codex (`gpt-6.2-astra`, headless, `assets-codex.sh`) on 2026-12-18 for the v2 monochrome look. No Dribbble, Lapa or other reference image was uploaded, copied or traced.
+The original Pumasi images in `packages/web/public/art/` were generated with OpenAI's image model via Codex (`gpt-6.2-astra`, headless, `assets-codex.sh`) on 2026-12-18 for the v2 monochrome look. No Dribbble, Lapa or other reference image was uploaded, copied or traced.
 
-Post-processing (all files): converted to greyscale, low-alpha background haze under alpha 48 removed, 1px edge choke, then WebP (`cwebp -q 85 -alpha_q 90`, objects 640 px, avatars 320 px, scenes 1400 px). The OG card is a 1200x630 centre crop of `og-card`.
+Post-processing (original batches): converted to greyscale, low-alpha background haze under alpha 48 removed, 1px edge choke, then WebP (`cwebp -q 85 -alpha_q 90`, objects 640 px, avatars 320 px, scenes 1400 px). The OG card is a 1200x630 centre crop of `og-card`.
 
 Batch b6 regenerated `hero-scene`, `og-card` and `not-found` (the first versions had a tiny subject, an empty frame and a weak break); only the b6 prompts are the shipped ones for those three.
 

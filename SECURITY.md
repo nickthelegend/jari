@@ -557,7 +557,7 @@ contracts store an admin but expose no admin-only function.
   the page can read them. They hold Friendbot money and must never hold more.
 - **Identities a server makes for itself** are written to `.jari/agents.env` (mode 600, gitignored) before any money is
   sent to them, so an interrupted start can be resumed. In the container they live in the `/data` volume.
-- Every key lives in the stellar CLI keystore (`pnpm identities` creates `pumasi-*` identities). `pnpm run env`
+- `pnpm identities` stores the earlier `pumasi-*` identities in the Stellar CLI keystore. `pnpm run env`
   writes them into `.env` with mode 600; `.env` and `*.secret` are gitignored and only `.env.example` (empty values)
   is committed. Scripts print public keys and variable names only.
 - The Anthropic key is read from `ANTHROPIC_API_KEY` or a file named by `ANTHROPIC_ENV_FILE`, and is never logged.
