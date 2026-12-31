@@ -53,7 +53,9 @@ function Path({ c, marks }: { c: CallMessage; marks: PriceMark[] }) {
           <path d={line} className="t-path" />
           <circle cx={x(last.at)} cy={y(v.at(-1)!)} r={5} className="t-dot" />
         </svg>
-      ) : null}
+      ) : last ? null : (
+        <p role="status">Waiting for the first price</p>
+      )}
     </div>
   );
 }
@@ -78,7 +80,7 @@ function Running({ c, now, utc }: { c: CallMessage; now: number; utc: boolean })
       {began ? (
         <>
           <Path c={c} marks={marks} />
-          <dl>
+          <dl hidden={!marks.length}>
             <div>
               <dt>At the start</dt>
               <dd>{marks.length ? price(usd(marks[0].price)) : "…"}</dd>

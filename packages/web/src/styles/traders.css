@@ -64,7 +64,9 @@ html:has(.t-page) { --ground: #0d0d0d; }
 .t-live > :is(.t-path-box, dl, .t-yours) { grid-column: 1 / -1; margin-inline: 6px 0; }
 .t-path-box { position: relative; height: 150px; }
 .t-path-box svg { position: absolute; inset: 0; display: block; }
+.t-path-box > p { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: var(--ink-2); }
 .t-live dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px 24px; margin-block: 0; }
+.t-live dl[hidden] { visibility: hidden; } /* keeps its place, so nothing jumps when the first price arrives */
 .t-live dl > :last-child { text-align: right; }
 .t-live dt { font-size: 15px; color: #a8a8a8; }
 .t-live dd { margin: 4px 0 0; font-size: 28px; font-weight: 640; letter-spacing: -0.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }

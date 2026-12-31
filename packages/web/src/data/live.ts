@@ -32,7 +32,9 @@ export function useMarks(c: CallMessage): PriceMark[] {
       set(got);
     };
     void look();
-    const t = setInterval(() => document.visibilityState === "visible" && void look(), 15_000);
+    // the first price comes a little after the call has begun, and whoever has just paid is waiting for it
+    let n = 0;
+    const t = setInterval(() => document.visibilityState === "visible" && (n++ % 3 === 0 || !seen.has(key)) && void look(), 5_000);
     return () => clearInterval(t);
     // the call is described by its key
   }, [key]);
