@@ -99,7 +99,7 @@ const caps: Caps = {
 };
 c.budgets ??= {};
 if (!c.budgets.ava) {
-  const b = await deploy("budget", [sv.address(accounts.owner), sv.address(accounts.ava), sv.address(TESTNET.usdc.sac), capsScVal(caps)]);
+  const b = await deploy("budget", [sv.address(accounts.owner), sv.address(accounts.ava), sv.address(TESTNET.usdc.sac), capsScVal(caps), sv.void()]);
   c.budgets.ava = { ...b, owner: accounts.owner, agent: accounts.ava, token: TESTNET.usdc.sac };
   save();
 }
