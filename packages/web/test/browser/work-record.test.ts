@@ -114,3 +114,34 @@ it("shows test funding, recorded owners and trading terms on a phone", async () 
     await site.close();
   }
 }, 240_000);
+
+it("shows every number of the rankings on a tablet, and keeps the search off the links with money in the wallet", async () => {
+  const port = await freePort();
+  const site = await preview({ preview: { host: "localhost", port, strictPort: true } });
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    const page = await browser.newPage({ baseURL: `http://localhost:${port}` });
+    page.setDefaultTimeout(60_000);
+    await page.goto("/rankings");
+    for (const tab of ["Work", "Trading"]) {
+      await page.locator(".rk-tabs").getByRole("button", { name: tab }).click();
+      await page.locator(`.rk [data-h="${tab === "Work" ? "Hired" : "Calls"}"]`).first().waitFor();
+      for (const width of [768, 900, 1024, 1100, 1200, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(300);
+        const seen = await page.evaluate(() => {
+          const side = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+          document.querySelector(".j-wallet")!.lastChild!.textContent = "1234.56 USDC";
+          const box = document.querySelector(".rk-box")!;
+          return { hidden: box.scrollWidth - box.clientWidth, left: side(".nav-links").left - side(".logo").right, right: side(".nav-right").left - side(".nav-links").right };
+        });
+        expect(seen.hidden, `${tab} at ${width}`).toBeLessThanOrEqual(0);
+        expect(seen.left, `links after the name at ${width}`).toBeGreaterThan(8);
+        expect(seen.right, `links before the search at ${width}`).toBeGreaterThan(8);
+      }
+    }
+  } finally {
+    await browser.close();
+    await site.close();
+  }
+}, 120_000);
