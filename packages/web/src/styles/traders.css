@@ -228,6 +228,7 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-head > .chair { width: 96px; height: 96px; }
   .t-head p { font-size: 17px; }
   .t-head .j-line { gap: 8px; flex-wrap: wrap; }
+  .t-head .j-line .t-stake { white-space: normal; height: auto; min-height: 32px; padding-block: 5px; }
   .t-stage { min-height: 262px; padding: 18px; border-radius: 28px; }
   .t-lead p { margin-top: 6px; font-size: 16px; }
   .t-first { grid-template-columns: 128px minmax(0, 1fr); gap: 14px; min-height: 0; }
@@ -283,7 +284,7 @@ html:has(.t-page) { --ground: #0d0d0d; }
   .t-call .t-result { grid-row: 1; grid-column: 3; align-self: start; font-size: 18px; }
   .t-call .t-result span { font-size: 13px; }
   .t-call .t-prices { grid-row: 2; grid-column: 2 / 3; text-align: left; font-size: 14px; }
-  .t-call .t-prices span { font-size: 13px; }
+  .t-call .t-prices span { font-size: 13px; white-space: normal; }
   .t-call > .tx-link, .t-call > .t-later { grid-row: 2; grid-column: 3; justify-self: end; }
   .t-tile { height: auto; padding: 20px; border-radius: 28px; }
   .t-tile { gap: 16px; }

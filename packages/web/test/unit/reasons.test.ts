@@ -1,3 +1,4 @@
+import { callTime } from "../../src/data/format";
 /**
  * Why an agent made a call is known only to its owner's server. The page's first look at a record is often without that server,
  * because its address comes from the registry a moment later. The events and the reasons are Trend's own, as the public server gave them.
@@ -59,4 +60,10 @@ it("doesn't ask again until there is a new event", async () => {
   expect(asked).toHaveLength(before);
   expect(asked.every((u) => u === "/record/trend")).toBe(true);
   expect(why()).toEqual(saved.why);
+});
+
+it("keeps call rows on the UTC clock used for price observations across midnight", () => {
+  const at = Date.parse("2026-12-31T23:55:00Z") / 1000;
+  expect(callTime(at, true, false, at + 600)).toBe("31 Dec, 23:55 UTC");
+  expect(callTime(at + 600, true, true, at)).toBe("00:05 UTC");
 });

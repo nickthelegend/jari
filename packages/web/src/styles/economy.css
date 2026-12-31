@@ -304,6 +304,9 @@ body:has(.rk) .nav-inner { background: #161616; }
   .fp-steps li + li::before { display: none; }
 }
 @media (max-width: 767px) {
+  .nav-right { gap: 6px; }
+  .nav-right .nav-net { display: inline-flex; font-size: 13px; padding-inline: 6px; }
+  .nav-right .j-wallet { gap: 6px; padding-inline: 10px; }
   .j-tabs { grid-template-columns: repeat(5, auto); }
   /* what passes under the tabs fades out before it reaches them, so no line is ever half covered; and what is jumped to stops above them */
   html:has(.j-tabs):not(:has(.j-chat))::after { content: ""; position: fixed; z-index: 39; left: 0; right: 0; bottom: 0; height: calc(112px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, var(--ground) calc(56px + env(safe-area-inset-bottom)), transparent); pointer-events: none; }

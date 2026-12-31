@@ -180,7 +180,7 @@ export function TakeSeat({ r, terms }: { r: AgentRow; terms?: Terms }) {
             ) : null}
             {!good ? null : n === 1 ? " You can’t cancel this term." : ` Cancel returns unstarted ${every}s.`}
           </p>
-          {stake?.stake && good ? <p className="j-cover">{cover ? `If it misses a call, you get ${every === "hour" ? "an hour" : "a week"}'s price back, once.` : "All of its stake covers others now. This rental wouldn't be covered."}</p> : null}
+          {stake?.stake && good ? <p className="j-cover">{cover ? `Missed call? One ${every} refunded per rental.` : !stake.plans.includes(plan.id) ? `${every === "hour" ? "Hourly" : "Weekly"} rentals exclude missed-call refunds.` : `${usd(stake.stake - stake.held, 2)} USDC free. Missed-call cover needs ${usd(plan.pricePerPeriod, 2)} USDC. This rental wouldn't be covered.`}</p> : null}
           {good && !away && !busy ? <CallWarning r={r} now={now} periods={n} plan={plan} /> : null}
           <Short reach={busy ? null : reach} trades={rent} />
           <button type="button" className="btn btn-primary btn-xl" aria-busy={busy} disabled={!total || busy || away || outOfReach(reach)} onClick={() => total && void run((step) => subscribe(r, plan!, n, step, cover))}>

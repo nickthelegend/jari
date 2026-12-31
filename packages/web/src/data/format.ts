@@ -76,3 +76,12 @@ export const clock = (secs: number) => {
 };
 /** "22 Dec" */
 export const day = (at: number) => new Date(at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+/** Hunch and Laggard receive UTC prices. Keep the original reason intact. */
+export function callTime(at: number, utc: boolean, short = false, now = Date.now() / 1000) {
+  if (!utc) return short ? when(at, now).replace(/^.*, /, "") : when(at, now);
+  const d = new Date(at * 1000);
+  const date = !short && Math.floor(at / 86400) !== Math.floor(now / 86400)
+    ? d.toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }) + ", " : "";
+  return date + d.toISOString().slice(11, 16) + " UTC";
+}

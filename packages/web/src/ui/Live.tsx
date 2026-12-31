@@ -6,10 +6,10 @@ import { Capsule } from "./Capsule";
 import { signed } from "./Curve";
 import { Icon, TxLink } from "./primitives";
 import { show } from "./Run";
-import { clock, when } from "../data/format";
+import { callTime, clock, when } from "../data/format";
 import { standing, useMarks, useNotices } from "../data/live";
 import { paidAt } from "../data/seat";
-import type { Trader } from "../data/traders";
+import { utcReasons, type Trader } from "../data/traders";
 
 export const coinLine = (c: { coin?: string; up?: boolean }) => `${c.coin} ${c.up ? "up" : "down"}`;
 export const price = (p: number) => p.toLocaleString("en-US", p >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 5, minimumSignificantDigits: 5 });
@@ -58,7 +58,8 @@ function Path({ c, marks }: { c: CallMessage; marks: PriceMark[] }) {
   );
 }
 
-function Running({ c, now }: { c: CallMessage; now: number }) {
+function Running({ c, now, utc }: { c: CallMessage; now: number; utc: boolean }) {
+  const hour = (at: number) => callTime(at, utc, true);
   const marks = useMarks(c);
   const reduce = useReducedMotion();
   const last = standing(c, marks, now);
@@ -115,7 +116,7 @@ export function Live({ t, id, mine, next, opening, now }: { t: Trader; id: strin
   return (
     <div className="t-lives" ref={at}>
       {[...mine.values()].sort((a, b) => b.index - a.index).map((c) => (
-        <Running key={c.index} c={c} now={now} />
+        <Running utc={utcReasons(t)} key={c.index} c={c} now={now} />
       ))}
       {!mine.size && opening ? (
         <p className="t-live-next" aria-busy="true">
@@ -125,7 +126,7 @@ export function Live({ t, id, mine, next, opening, now }: { t: Trader; id: strin
       {next ? (
         <div className="t-live-next">
           <p>
-            Next call at <b>{hour(next)}</b>
+            Next call at <b>{callTime(next, utcReasons(t), true)}</b>
           </p>
           {notices.possible ? (
             <button type="button" className="btn btn-ghost" aria-pressed={notices.on} onClick={() => void notices.toggle()}>

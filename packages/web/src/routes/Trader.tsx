@@ -9,12 +9,12 @@ import { Curve, moved, signed, type Beside } from "../ui/Curve";
 import { GoodOrLucky, LuckMark, useLuck } from "../ui/Luck";
 import { Chair, State } from "../ui/Seat";
 import { Copy, Icon, TxLink, Whose } from "../ui/primitives";
-import { clock, day, usd, when } from "../data/format";
+import { callTime, clock, day, usd } from "../data/format";
 import { loadPlans, refreshSubs, seatWith, useSeat } from "../data/seat";
 import { takeBack, useOwed, useStake } from "../data/bond";
 import { Doing, Progress, useRun } from "../ui/Run";
 import { Live, coinLine, price } from "../ui/Live";
-import { traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
+import { utcReasons, traderPath, useCalls, useRented, useTraders, type List, type Trader } from "../data/traders";
 import { SplitCard } from "../ui/SplitCard";
 import { Ended, NO_GAIN, OfferCard, YoursAfter, YoursNow, theirs } from "../ui/Gain";
 import { nextIn, offerFor, offersIt, runs, useGain, useGains } from "../data/gain";
@@ -91,6 +91,7 @@ export const dueAt = (t: Trader, now: number) => (t.row?.card.state === "online"
 
 /** Before its first result there is no curve to show: only the call that waits, and when it can be read. */
 function First({ t, now }: { t: Trader; now: number }) {
+  const when = (at: number) => callTime(at, utcReasons(t));
   const c = t.record.open[0];
   const due = dueAt(t, now);
   return (
@@ -140,7 +141,8 @@ function Figures({ t }: { t: Trader }) {
 
 // ---------------------------------------------------------------- the calls
 /** Up to three wait at once, so each has its number. `say` is for one row only: what the lock is for. A renter's are open, and stand first on the page. */
-function Waiting({ c, now, say }: { say?: boolean; c: Pick<Call, "index" | "startsAt" | "endsAt" | "openBy"> & Partial<Call>; now: number }) {
+function Waiting({ c, now, say, utc }: { utc: boolean; say?: boolean; c: Pick<Call, "index" | "startsAt" | "endsAt" | "openBy"> & Partial<Call>; now: number }) {
+  const when = (at: number) => callTime(at, utc);
   const reduce = useReducedMotion();
   return (
     <motion.li layout={!reduce} className="t-now" initial={reduce ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 280, damping: 32 }}>
@@ -163,7 +165,7 @@ function Waiting({ c, now, say }: { say?: boolean; c: Pick<Call, "index" | "star
     </motion.li>
   );
 }
-const Done = ({ c, why }: { c: Call; why?: string }) => (
+const Done = ({ c, why, utc }: { c: Call; why?: string; utc: boolean }) => (
   <li className="t-call" data-state={c.state}>
     <Capsule s={c.state === "missed" ? "missed" : "open"} small />
     <div>
@@ -177,7 +179,7 @@ const Done = ({ c, why }: { c: Call; why?: string }) => (
         </>
       ) : null}
       <span>
-        {when(c.startsAt)} to {when(c.endsAt).replace(/^.*, /, "")}
+        {callTime(c.startsAt, utc).replace(/ UTC$/, "")} to {callTime(c.endsAt, utc, true)}
       </span>
     </p>
     <b className="t-result">
@@ -216,15 +218,15 @@ function Calls({ t, list, now, shown }: { t: Trader; list: List | null; now: num
           This list is not complete. It doesn't add up to the hash on Stellar, so don't trust it.
         </p>
       ) : null}
-      {skipped ? <p className="j-fine">No call at {when(skipped)}. It skipped that one.</p> : null}
+      {skipped ? <p className="j-fine">No call at {callTime(skipped, utcReasons(t))}. It skipped that one.</p> : null}
       <ul>
         <AnimatePresence initial={false}>
           {[...open].reverse().map((c) => (
-            <Waiting key={c.index} c={{ ...byIndex.get(c.index), ...c }} now={now} say={t.record.finished > 0 && c === open[0]} />
+            <Waiting utc={utcReasons(t)} key={c.index} c={{ ...byIndex.get(c.index), ...c }} now={now} say={t.record.finished > 0 && c === open[0]} />
           ))}
         </AnimatePresence>
         {(all ? gone : gone.slice(0, FIRST)).map((c) => (
-          <Done key={c.index} c={c} why={list?.why[c.index]} />
+          <Done utc={utcReasons(t)} key={c.index} c={c} why={list?.why[c.index]} />
         ))}
       </ul>
       {!all && gone.length > FIRST ? (
@@ -262,7 +264,9 @@ export function TraderLine({ t, now }: { t: Trader; now: number }) {
 /** The money its owner loses to its renters when it misses a call. An agent without any says nothing about it. */
 export function Stake({ t }: { t: Trader }) {
   const s = useStake(t.ref);
-  return s?.stake ? <span className="j-tag t-stake">{usd(s.stake, 2)} USDC at stake</span> : null;
+  if (!s?.stake) return null;
+  const plans = t.row?.card.plans.filter((p) => s.plans.some((id) => String(id) === p.id)).map((p) => p.every === "hour" ? "hourly" : "weekly");
+  return <span className="j-tag t-stake">{usd(s.stake, 2)} USDC staked · {plans?.length ? plans.join(" / ") + " plans" : "missed calls"}</span>;
 }
 /** It can be rented so that no gain costs nothing. */
 export function NoGain({ t }: { t: Trader }) {

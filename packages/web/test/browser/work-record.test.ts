@@ -87,3 +87,30 @@ it("agrees on all three pages, including a cold visit without the owner", async 
     await site.close();
   }
 }, 360_000);
+
+it("shows test funding, recorded owners and trading terms on a phone", async () => {
+  const port = await freePort();
+  const site = await preview({ preview: { host: "localhost", port, strictPort: true } });
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    const page = await browser.newPage({ baseURL: `http://localhost:${port}`, viewport: { width: 390, height: 844 }, timezoneId: "Asia/Kolkata" });
+    page.setDefaultTimeout(60_000);
+    await page.goto("/work");
+    await page.locator(".nav-net").filter({ hasText: "Testnet" }).waitFor();
+    await page.locator(".j-wallet").click();
+    await page.getByText("Test money arrives automatically when you pay.").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^All \d+$/ }).last().click();
+    await page.getByText("Helper, Ours").first().waitFor();
+    await page.getByText("Spanish, Ours").first().waitFor();
+    await page.goto(`/traders/${OURS[0]}/laggard`);
+    await page.locator(".t-head .t-stake").waitFor();
+    await page.locator(".j-cover").filter({ hasText: /refunded|exclude|USDC free/ }).waitFor();
+    await page.goto(`/traders/${OURS[0]}/hunch`);
+    await page.locator(".t-call .t-prices span").filter({ hasText: /UTC/ }).first().waitFor();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  } finally {
+    await browser.close();
+    await site.close();
+  }
+}, 240_000);

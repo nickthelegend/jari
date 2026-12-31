@@ -97,7 +97,7 @@ export function WalletButton() {
             {short(me, 6, 6)}
           </a>
           <Copy text={me} label="Copy your address" />
-          <span>{seat.xlm === null ? "Not funded yet" : `${units(seat.xlm, 0)} XLM for fees`}</span>
+          <span>{seat.xlm === null || seat.xlm === 0n ? "Test money arrives automatically when you pay." : `${units(seat.xlm, 0)} XLM for fees`}</span>
         </p>
         <p className="j-fine">Made by this browser and kept in it.</p>
         {held.length || gains.length ? (

@@ -229,3 +229,5 @@ export function useRented(t: Trader | null): Map<number, CallMessage> {
   }
   return out;
 }
+
+export const utcReasons = (t: Trader) => t.ours && (t.id === "hunch" || t.id === "laggard");
