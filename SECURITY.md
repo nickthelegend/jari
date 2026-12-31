@@ -37,6 +37,11 @@ the market contract. The contract holds the money. The rules below say which of 
   immediately before submitting. Reconnecting does not authorize another send. These checks depend on browser signals.
 - A transaction already submitted can still settle. A lost reply leaves the result uncertain. The page checks the submitted
   hashes on Stellar. An owner can still collect previously signed totals. An interrupted team may leave open limits in the wallet.
+- Before sending a purchase, the page records the wallet, page path, purchase kind, hashes and transaction expiry in local storage.
+  A whole job also has its public id. Reloading that path checks Stellar before offering another payment. The record contains
+  no question, signature or signed transaction. The browser must allow storage. Clearing it removes this protection.
+  Tabs can see changes to the record, but simultaneous presses in different tabs are not an atomic operation.
+- A goal travels in browser history state. Reloading the same entry can restore the goal. Sharing the page URL leaves it out.
 - It signs for complete ten-word blocks while streaming. A finished answer rounds up to the next block when needed.
   Stop freezes the count at the complete blocks received.
 - The key that signs totals is made for one limit and can't move anything else. The browser wallet and those keys sit in
