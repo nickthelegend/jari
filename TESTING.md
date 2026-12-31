@@ -3,7 +3,7 @@
 Tests that touch a chain use Stellar testnet. Contract tests use the Soroban host. Unit tests also use local fixtures and in-memory doubles.
 
 [CI at 2e4ffeb](https://github.com/nickthelegend/jari/actions/runs/52895997075) passed both [count checks](scripts/test-counts.mjs) on main.
-The 946 cases comprise 686 unit tests and 260 contract tests. Browser, live and sandbox wall checks are separate.
+The 947 cases comprise 687 unit tests and 260 contract tests. Browser, live and sandbox wall checks are separate.
 
 ### December 31 follow-up
 
@@ -114,7 +114,7 @@ Unit and contract totals track CI. Live results refer to the cases exercised at 
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **13 passed, 8 skipped.** Three of the 13 are the ones of "No gain, no rent" further down. Skipped is not passed; the two rows below are those 8: they need the open model or an owner's key |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
-| `@jari/cli` unit, with the screen of `jari talk` in 18 sizes and what a hostile answer can do to a terminal | `pnpm --filter @jari/cli test` | nothing | **56/56**, on GitHub's machines |
+| `@jari/cli` unit, with the screen of `jari talk` in 18 sizes and what a hostile answer can do to a terminal | `pnpm --filter @jari/cli test` | nothing | **57/57**, on GitHub's machines |
 | `@jari/cli` live, the Foreman: it hires two agents at once and pays them out of its own budget contract, the tree says what the ledger says, it can't hire a Runner on its own computer or itself, and a stop ends its hires too. Its model is a script here, so this shows the money and the limits, not how well a model plans | `npx vitest run test/testnet/foreman.test.ts` in `packages/cli` | testnet, two minutes | **4/4** on Dec 30 |
 | The Foreman with its real model, Claude Haiku: one goal in three parts, three tries, all kept. In [the first](runs/foreman-2026-12-30T11-52-26-477Z.json) it left the Page watcher out and said that nobody had checked that part. In [the second](runs/foreman-2026-12-30T11-57-38-661Z.json) it hired all three, and claimed to have checked something by hand. After each we changed what the model is told, never the answer. [The third](runs/foreman-2026-12-30T12-01-32-270Z.json) is right in all three parts, and doubts one date that the Page watcher had read correctly | `pnpm record:foreman`, with `ANTHROPIC_API_KEY` in `.env` | testnet, about $0.0013 of the owner's key a goal, and what the hired agents' owners pay for theirs | three goals on Dec 30, each payment checked by `pnpm verify:jari` |
 | `@jari/cli` live: a wallet moves to another folder, and the old one never starts again | `pnpm --filter @jari/cli test:testnet` | testnet | **3/3** |
@@ -165,7 +165,7 @@ The following comparison is historical. On Dec 23 all seven live suites ran at [
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the nine unit suites (**686** tests). `pnpm test:testnet` runs the eight live
+`pnpm test` builds the workspace packages, then runs the nine unit suites (**687** tests). `pnpm test:testnet` runs the eight live
 suites one after the other, goes on when one fails, and says at the end which did. Some live tests are skipped unless you have
 what they need, such as the open model, an owner’s Anthropic key or time for long tests.
 

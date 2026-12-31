@@ -25,6 +25,8 @@ const MOST = 2_000_000;
 
 export class TalkLog {
   readonly file: string;
+  /** Off for an agent that hires for strangers: their words are not its owner's to keep. */
+  keep = true;
   private quiet = false;
   private readonly told = new WeakSet<object>();
   constructor(dir: string) {
@@ -36,6 +38,7 @@ export class TalkLog {
     this.told.add(e);
   }
   add(who: string, e: Said) {
+    if (!this.keep) return;
     try {
       mkdirSync(dirname(this.file), { recursive: true });
       if (e.kind === "ask" && existsSync(this.file) && statSync(this.file).size > MOST) renameSync(this.file, this.file.replace(/\.jsonl$/, ".old.jsonl"));

@@ -22,6 +22,7 @@ export class Purse implements Hirer {
     dir = resolve(localDir(), "hirer", agent),
   ) {
     this.b = new Buyer(c, dir, () => this.here);
+    this.b.log.keep = false;
   }
   get budget() {
     return this.at;

@@ -1,9 +1,10 @@
 /** The screen of `jari talk`, and the file it reads. No network and no terminal: lines go in, and what would stand on the screen is looked at. */
-import { appendFileSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Buyer, NOT_TAKEN } from "../../src/buyer.js";
+import { Purse } from "../../src/hirer.js";
 import { TalkLog, reader, type Said } from "../../src/talk-log.js";
 import { COLOURS, PLAIN, Talk, cut, draw, plain, width, wrap, type Screen } from "../../src/talk-view.js";
 
@@ -59,6 +60,11 @@ describe("the file of what is said", () => {
     log.fail("Claude Code", e);
     log.fail("You", new Error("no"));
     expect(reader(log.file)()).toHaveLength(2);
+  });
+  it("isn't kept by an agent that hires for strangers", () => {
+    const h = new Purse({} as ConstructorParameters<typeof Purse>[0], "foreman", temp()) as unknown as { b: Buyer };
+    h.b.log.add("Your AI", ask);
+    expect(existsSync(h.b.log.file)).toBe(false);
   });
   it("is kept beside the budget that it belongs to", () => {
     const dir = temp();
