@@ -175,11 +175,9 @@ describe("splitting a trading agent", () => {
     await eve.unroute(/friendbot/);
     await press(eve, "Try again");
     await eve.waitForURL(/\/split\/\d+$/, { timeout: 180_000 });
-    // the page looks every 6 seconds: it finds the split gone before Stellar's answer about the payment back is in
-    await eve.route(/soroban-testnet/, async (r) => {
-      if (/"getTransaction"/.test(r.request().postData() ?? "")) await new Promise((ok) => setTimeout(ok, 15_000));
-      await r.continue().catch(() => {});
-    });
+    // For 16 seconds Stellar says nothing about the payment back. The page looks at the split every 6 seconds, so it finds it gone first.
+    let quiet = Infinity;
+    await eve.route(/soroban-testnet/, (r) => (/"getTransaction"/.test(r.request().postData() ?? "") && Date.now() < (quiet = Math.min(quiet, Date.now() + 16_000)) ? r.abort("internetdisconnected") : r.continue()));
     await press(eve, /^Leave/);
     await says(eve, "USDC is back");
     await eve.unrouteAll({ behavior: "ignoreErrors" });
