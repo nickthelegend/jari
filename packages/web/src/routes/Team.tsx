@@ -10,13 +10,13 @@ import { Doing, Progress, useRun } from "../ui/Run";
 import { Said } from "../ui/Said";
 import { Most, Short } from "./Agent";
 import { errText, useCost } from "../data/chain";
-import { ago, pays, usd } from "../data/format";
+import { ago, usd } from "../data/format";
 import { useTrees, type Tree } from "../data/foreman";
 import { everyRow, isOurs, useNodes, type AgentRow } from "../data/nodes";
 import { outOfReach, useReach } from "../data/reach";
 import { agentsFor, rowPath } from "../data/search";
-import { limitOp } from "../data/seat";
-import { MOST, TEAM_LIMITS, canJoin, giveWork, settleLate, shareOf, useTeams, type Part, type Team as Work } from "../data/team";
+import { limitOp, refreshLimits } from "../data/seat";
+import { MOST, TEAM_LIMITS, canJoin, giveWork, reconcileTeams, settleLate, shareOf, useTeams, type Part, type Team as Work } from "../data/team";
 import { toUnits } from "@jari/sdk";
 
 interface Seat {
@@ -85,20 +85,21 @@ function Row({ seats, on, onLook, onAdd, onDrop, parts }: { seats: { key: number
 }
 
 /** What each one did, and what all of it cost: one slip for the whole work. */
+const awaitingSettlement = (w: Work) => w.parts.some((p) => p.channel && p.paid === undefined);
 function Slip({ w }: { w: Work }) {
   const sum = (k: "paid" | "back") => w.parts.reduce((n, p) => n + BigInt(p[k] ?? 0), 0n);
   const [error, setError] = useState<string | null>(null);
-  const outstanding = w.parts.some((p) => p.channel && p.paid === undefined);
+  const outstanding = awaitingSettlement(w);
   return (
     <section className="tm-slip" aria-label="Receipt">
-      <h2>{w.over && !outstanding ? usd(sum("paid"), 4) : "…"}</h2>
+      <h2>{w.over && !outstanding ? usd(sum("paid"), 7) : "…"}</h2>
       <p>of {w.limit} USDC</p>
       <ul>
         {w.parts.map((p, i) => (
           <li key={i}>
             <b>{p.name}</b>
             <span>{p.words ? `${p.words} words` : DOES[p.state]}</span>
-            <b>{p.paid === undefined ? "–" : usd(BigInt(p.paid), 4)}</b>
+            <b>{p.paid === undefined ? "–" : usd(BigInt(p.paid), 7)}</b>
             <span className="tm-tx">
               {p.limitTx ? <TxLink hash={p.limitTx} label="Limit" /> : null}
               {p.settleTx ? <TxLink hash={p.settleTx} label="Paid" /> : null}
@@ -111,7 +112,7 @@ function Slip({ w }: { w: Work }) {
           </li>
         ))}
       </ul>
-      {w.over && !outstanding ? <p>{pays(sum("back"))} USDC came back.</p> : null}
+      {w.over && !outstanding ? <p>Refunded {usd(sum("back"), 7)} USDC.</p> : null}
       {error && outstanding ? <p role="alert">{error}</p> : null}
     </section>
   );
@@ -179,6 +180,10 @@ export function Team() {
   const n = useNodes();
   const rows = canJoin(n);
   const teams = useTeams();
+  const needsCheck = teams.some((t) => t.over && awaitingSettlement(t));
+  useEffect(() => {
+    if (needsCheck && navigator.onLine) void refreshLimits().then(reconcileTeams).catch(() => {});
+  }, [needsCheck]);
   const trees = useTrees(everyRow(n));
   const doing = useRun();
   const { busy } = doing;
@@ -247,7 +252,7 @@ export function Team() {
               <li key={t.id}>
                 <button type="button" onClick={() => setLook(t.id)}>
                   <b>{t.parts.map((p) => p.name).join(", ")}</b>
-                  <span>{usd(t.parts.reduce((n, p) => n + BigInt(p.paid ?? 0), 0n), 4)} USDC</span>
+                  <span>{!t.over || awaitingSettlement(t) ? "Settlement pending" : usd(t.parts.reduce((n, p) => n + BigInt(p.paid ?? 0), 0n), 7) + " USDC"}</span>
                   <time>{ago(t.at)}</time>
                 </button>
               </li>

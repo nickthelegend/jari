@@ -10,7 +10,7 @@ import { Icon, TxLink, Whose } from "../ui/primitives";
 import { clock, usd } from "../data/format";
 import { errText } from "../data/chain";
 import { agentPath, chatPath, findAgent, rowsOf, useNodes, type AgentRow } from "../data/nodes";
-import { LIMITS, askAgent, leaveChat, chatKey, isBusy, left, loadPlans, openLimit, refreshLimits, refreshSubs, seatWith, spent, stopAnswer, takeBack, takeBackAlone, useSeat, type Limit, type Turn } from "../data/seat";
+import { LIMITS, askAgent, interruptedCost, reconcileChats, leaveChat, chatKey, isBusy, left, loadPlans, openLimit, refreshLimits, refreshSubs, seatWith, spent, stopAnswer, takeBack, takeBackAlone, useSeat, type Limit, type Turn } from "../data/seat";
 import { GetModel, LIMIT_PICK, useNow, usual } from "./Agent";
 
 function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
@@ -34,7 +34,7 @@ function OneTurn({ r, t, limit }: { r: AgentRow; t: Turn; limit?: Limit }) {
       </div>
       {t.error ? (
         <p className="j-warn" role="alert">
-          {t.error.message}
+          {t.error.code === "checked" ? interruptedCost(t, limit) : t.error.message}
         </p>
       ) : null}
       {t.error?.code === "dear" ? <Past r={r} /> : null}
@@ -143,7 +143,7 @@ export function Chat() {
   const last = turns.at(-1);
   useEffect(() => {
     void refreshSubs().catch(() => {});
-    void refreshLimits().catch(() => {});
+    if (navigator.onLine) void refreshLimits().then(reconcileChats).catch(() => {});
   }, []);
   // stay with the newest words unless the person scrolled up to read
   const near = useRef(true);

@@ -532,13 +532,13 @@ export const getModel = (url: string) => call(`${url}/model`, {}).then(() => ref
 export function interruptedCost(t: Pick<Turn, "cost" | "limit">, l?: Limit) {
   if (!l) return t.limit ? "Check your limit in Wallet." : "Answer interrupted. No new charge signed.";
   const signed = `${usd(t.cost, 7)} USDC signed for this answer.`;
-  return signed + (l.closed ? ` Limit settled: ${usd(l.closed.paid, 7)} USDC. Refunded: ${usd(l.closed.back, 7)} USDC.` : " Limit still open.");
+  return signed + (l.closed ? ` Limit paid ${usd(l.closed.paid, 7)} USDC. Refunded ${usd(l.closed.back, 7)} USDC.` : " Limit still open.");
 }
 
 export function reconcileChats() {
   for (const [key, turns] of Object.entries(state.chats)) {
     for (const t of turns) {
-      if (t.error?.code !== "interrupted" && !t.error?.message.startsWith("You're offline.")) continue;
+      if (t.error?.code !== "interrupted" && t.error?.code !== "closed" && !t.error?.message.startsWith("You're offline.")) continue;
       const l = t.limit ? limitOf(t.limit) : undefined;
       patchTurn(key, t.id, { error: { code: "checked", message: interruptedCost(t, l) } });
     }
