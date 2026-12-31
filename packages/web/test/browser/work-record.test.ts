@@ -72,7 +72,7 @@ it("agrees on all three pages, including a cold visit without the owner", async 
       await field.press("Enter");
       await page.waitForURL("**/agents");
       await page.waitForFunction((href) => document.querySelector(".ag-grid a")?.getAttribute("href") === href, expected);
-      expect(await page.title()).toBe("Agents | Jari");
+      await page.waitForFunction(() => document.title === "Agents | Jari");
     }
     await page.goto("/agents/made-up/watcher");
     await page.getByRole("heading", { name: "No such agent." }).waitFor();
