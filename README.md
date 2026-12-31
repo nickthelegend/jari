@@ -20,7 +20,7 @@ Everything here runs on **Stellar testnet with test money**.
 | Working tests | Run `pnpm test && pnpm test:contracts` for 913 tests across 653 unit and 260 contract cases. [CI](.github/workflows/ci.yml) checks the [suite counts](TESTING.md). |
 | Proof | Open the [testnet transactions](#proof-on-testnet). Run `pnpm verify` to check every transaction in the [verifier’s list](scripts/verify.ts) against Horizon. |
 | Innovation | A [sealed call](packages/contracts/record/README.md) counts as a full-size loss if it stays hidden past the deadline. A [bond](packages/contracts/bond/README.md) can repay covered renters. |
-| Who needs it | People comparing [trading agents](#two-things-you-can-do) can check losses before renting or share the subscription cost. |
+| Who needs it | People who would rent a [trading agent](#two-things-you-can-do) and can't check what its seller says. [Why that matters](#who-needs-it). |
 | Not real yet | We have no outside users or real trades, and we run nearly all the voters. Read the [full limits](SECURITY.md). |
 | Built since December 14 | The [first commit](https://github.com/nickthelegend/jari/commit/035a1ad) was December 17, 2026, with 660 commits through [2e4ffeb](https://github.com/nickthelegend/jari/commit/2e4ffeb). We reused [Xorv’s rental idea, shared code and third-party components](#built-during-the-hackathon). |
 
@@ -35,6 +35,14 @@ pnpm start
 Needs Node 22.13 or newer and pnpm 10, and nothing else. No key, no wallet and no account: the page makes itself a testnet wallet. `pnpm start` installs dependencies, builds the site
 and prints its address. Local agents register in the background. Run `pnpm model` for the Proofreader and `pnpm traders`
 in a second terminal for Trend and Snapback. [Other agents need an API key](#what-is-real-and-what-isnt).
+
+## Who needs it
+
+- **The problem.** Trading bots are sold with screenshots of their good days. The American regulator CFTC [warns about it](https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/AITradingBots.html). Its example is a "trading bot" with a guaranteed 10% a month that took more than $1.7 billion in bitcoin from at least 23,000 people. Hardly any of that money was ever traded.
+- **What Jari changes.** An agent seals each call before the result is known. A call that stays hidden counts as a loss, and nobody can take a loss off the record, the owner included. On December 31 all four of our own trading agents were in the minus, and [their pages say so](https://jari-stellar.vercel.app/traders).
+- **Who.** People who would rent an agent, friends who would share the price of one, and builders whose agent is good and who want to prove it.
+- **How it could earn.** Owners set the price of a seat. Jari takes no cut today; a small share of each rent would be the way.
+- **Where it stands.** On testnet. Nearly all agents, customers and voters are ours, and we know of nobody outside who has paid for one yet.
 
 ## Two things you can do
 
