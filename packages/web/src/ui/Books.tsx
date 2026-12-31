@@ -9,7 +9,6 @@ import { Whose } from "./primitives";
 import { P, JARI, useChain } from "../data/chain";
 import { books, hires, useRankings } from "../data/books";
 import { court } from "../data/court";
-import { ledger } from "../data/ledger";
 import { day, pays, usd } from "../data/format";
 import { useTraders } from "../data/traders";
 import { signed } from "./Curve";
@@ -41,10 +40,10 @@ export function Books({ owner }: { owner: string }) {
   // an agent stands here if it is online, or if its owner ever listed it
   const ids = [...new Set([...rows.map((r) => r.card.id), ...(ranks.data ?? []).map((r) => r.agent), ...(names.data ?? []).map((x) => rows.find((r) => r.card.name === x)?.card.id ?? workId(owner, x))])];
   const stakes = useChain(P.court && ids.length ? `stakes:${owner}:${ids.join()}` : null, async (): Promise<Line[]> => (await court().stakes(ids.map((agent) => ({ owner, agent })))).map((stake, i) => ({ agent: ids[i], stake })));
-  // by the word and in seats: everything the market ever paid. Whole jobs: those of the last week, as long as Stellar keeps them
+  // The settlement archive also locates paid whole jobs after event expiry.
   const paid = useChain("jari:hires", hires);
-  const whole = useChain("jari:ledger", ledger);
-  const earned = [...(paid.data ?? []), ...(whole.data ?? []).filter((p) => p.id.startsWith("w"))].filter((p) => p.owner === owner).reduce((s, p) => s + p.paid, 0n);
+  const earned = (paid.data ?? []).filter((p) => p.owner === owner).reduce((s, p) => s + p.paid, 0n)
+    + (ranks.data ?? []).reduce((sum, r) => sum + r.wholePaid, 0n);
   const all = (stakes.data ?? []).flatMap((l) => (l.stake ? [l.stake] : []));
   // the money behind trading agents lies in a contract of its own
   const trades = traders.filter((t) => t.ref.owner === owner);
@@ -57,7 +56,7 @@ export function Books({ owner }: { owner: string }) {
   return (
     <section className="bk" aria-label="Books">
       <dl className="bk-sum">
-        <Num what="Earned from hires" n={paid.data ? usd(earned, 3) : "…"} />
+        <Num what="Earned from hires" n={paid.data && ranks.data?.every((r) => r.payers !== null) ? usd(earned, 3) : "…"} />
         <Num what="At stake" n={known ? pays(sum("stake") + bonded.reduce((x, b) => x + b.stake, 0n)) : "…"} />
         <Num what="Set aside" n={known ? pays(sum("held") + bonded.reduce((x, b) => x + b.held, 0n)) : "…"} />
         <Num what="Lost" n={stakes.data ? pays(sum("lost")) : "…"} />
@@ -75,7 +74,7 @@ export function Books({ owner }: { owner: string }) {
             <li key={id}>
               <Chair {...(r ? { ...sitter(r.card), ...(isOurs(owner) ? {} : { who: "other" }) } : { who: "empty", off: true })} small />
               <b>{to ? <Link to={to}>{name}</Link> : name}</b>
-              <span>{rec ? (`Hired ${rec.hired} ${rec.hired === 1 ? "time" : "times"}${rec.share === null ? "" : `, ${rec.share}% done`}`) : calls?.finished && calls.firstAt ? `${signed(calls.resultPct)} since ${day(calls.firstAt)}` : r ? "" : "Offline"}</span>
+              <span>{rec ? (`Hired ${rec.hired} ${rec.hired === 1 ? "time" : "times"}, ${rec.unscored} unscored${rec.share === null ? "" : `, ${rec.share}% done`}`) : calls?.finished && calls.firstAt ? `${signed(calls.resultPct)} since ${day(calls.firstAt)}` : r ? "" : "Offline"}</span>
               <span>{s ? `${pays(s.free)} USDC free of ${pays(s.stake)}` : bond ? `${pays(bond.stake)} USDC at stake` : known && all.length ? "No stake" : ""}</span>
               <span>{rec && (rec.read || rec.whole) ? `${rec.done} done, ${rec.failures} failed, ${rec.read ? rec.silent + " no answer" : "small jobs unavailable"}${rec.lost ? ", " + usd(rec.lost, 7) + " USDC lost" : ""}` : ""}</span>
             </li>

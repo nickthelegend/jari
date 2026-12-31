@@ -43,6 +43,7 @@ export * from "./cheat.js";
 export * from "./see-calls.js";
 export * from "./find.js";
 export * from "./jobs.js";
+export { settledJobs } from "./income.js";
 export * from "./customers.js";
 export { advanceArchive, validArchive, type Archive } from "./customer-events.js";
 export * from "./runs.js";

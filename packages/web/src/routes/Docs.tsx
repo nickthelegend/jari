@@ -170,7 +170,7 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          Hires, payers and refunds cover seats and limits. Signed receipts show how small jobs ended. An unused limit needs the payer’s signature. Otherwise an empty closed limit counts as unanswered.
+          Hires count limits, seats and whole jobs taken. One hire can cover several answers. Unscored hires have no counted outcome. Payers are distinct addresses with settled payments. Refunds cover seats and limits. Signed receipts show how small jobs ended. An unused limit needs the payer’s signature. Otherwise an empty closed limit counts as unanswered.
         </p>
         <p>
           Whole jobs count directly from Stellar. Payment includes cases where the customer stayed silent. Silence means payment, without praise. Lost votes and late answers count as failures. Stake lost includes missed voting duties.

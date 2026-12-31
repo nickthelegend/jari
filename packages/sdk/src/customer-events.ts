@@ -4,6 +4,9 @@ import { StrKey } from "@stellar/stellar-sdk";
 import type { Jari } from "./deployments.js";
 import { hex, native, sv } from "./scval.js";
 
+/** The server archives positive payments. Clients check the amounts again on Stellar. */
+export const paidAmount = (amount: bigint) => amount > 0n;
+
 export interface Settlements {
   market: Record<string, string>;
   jobs: Record<string, string>;
@@ -72,8 +75,8 @@ async function range(c: Jari, from: number, through: number): Promise<Archive> {
       const id = e.contractId?.toString();
       const [kind, , key, n] = e.topic.map(native);
       const data = native(e.value);
-      if (id === c.market.id && (kind === "sub" || (kind === "channel" && data.delta > 0n))) out.market[kind + key] = e.txHash;
-      if (id === c.court?.id && kind === "court" && data[2] > 0n) out.jobs[hex(key)!] = e.txHash;
+      if (id === c.market.id && (kind === "sub" || (kind === "channel" && paidAmount(data.delta)))) out.market[kind + key] = e.txHash;
+      if (id === c.court?.id && kind === "court" && paidAmount(data[2])) out.jobs[hex(key)!] = e.txHash;
       if (id === c.gain?.id && kind === "gain" && data[2]) out.rents.push({ owner: key, n, who: data[0], k: data[1], tx: e.txHash });
     }
     if (!page.cursor || page.cursor === cursor) break;

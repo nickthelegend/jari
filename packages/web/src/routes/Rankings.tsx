@@ -19,7 +19,7 @@ const wait = (ms: number | null) => (ms === null ? "–" : ms < 60_000 ? `${(ms 
 const Days = ({ days }: { days: number[] }) => {
   const most = Math.max(1, ...days);
   return (
-    <span className="rk-days" role="img" aria-label={`Jobs in the last 14 days: ${days.reduce((a, b) => a + b, 0)}`}>
+    <span className="rk-days" role="img" aria-label={`Small jobs in the last 14 days: ${days.reduce((a, b) => a + b, 0)}`}>
       {days.map((n, i) => (
         <i key={i} data-n={n || undefined} style={{ height: n ? `${20 + (80 * n) / most}%` : undefined }} />
       ))}
@@ -27,7 +27,7 @@ const Days = ({ days }: { days: number[] }) => {
   );
 };
 /** What Stellar alone says, and what only the receipts say: those columns are left out while no receipt can be read. */
-const PAID = ["Hired", "Payers", "Came back"];
+const PAID = ["Hired", "Payers", "Refunded"];
 const ENDED = ["Done", "Failed", "No answer", "Typical wait"];
 function WorkRow({ r, place, ended }: { r: Ranked; place: number; ended: boolean }) {
   const known = r.read || !!r.whole;
@@ -50,9 +50,9 @@ function WorkRow({ r, place, ended }: { r: Ranked; place: number; ended: boolean
           <CustomerButton name={r.name} open={open} set={setOpen} />
         </th>
         {ended ? <td className="rk-share">{known ? r.share === null ? <small>Too early to tell</small> : <b>{r.share}%</b> : <small>No receipts</small>}</td> : null}
-        <td data-h="Hired">{r.hired}</td>
-        <td data-h="Payers">{r.payers}</td>
-        <td data-h="Came back">{usd(r.back, 2)} USDC</td>
+        <td data-h="Hired">{r.hired}<small className="rk-note">{r.unscored} unscored</small></td>
+        <td data-h="Payers">{r.payers ?? "–"}<small className="rk-note">Settled</small></td>
+        <td data-h="Refunded">{usd(r.back, 2)} USDC<small className="rk-note">Seats, limits</small></td>
         {ended ? (
           <>
             <td data-h="Done">{known ? r.done : "–"}</td>
@@ -145,7 +145,7 @@ export function Rankings() {
                     {h}
                   </th>
                 ))}
-                {on === "work" && !unread ? <th scope="col">14 days</th> : null}
+                {on === "work" && !unread ? <th scope="col">14 days · receipts</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -156,7 +156,7 @@ export function Rankings() {
         </div>
         <p className="j-fine">
           {on === "trading" ? "Reflector's prices, not real fills. " : unread ? "How jobs ended can't be read now. " : `Under ${ENOUGH_JOBS} jobs is too early to tell. `}
-          {on === "work" ? "No record says if work was good. " : null}
+          {on === "work" ? "Hires count limits, seats and jobs taken. A hire can cover several answers. No record says if work was good. " : null}
           {caution}{" "}
           <Link to="/docs#records">How it is worked out</Link>
         </p>

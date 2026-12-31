@@ -74,7 +74,7 @@ describe("the record of an agent that does jobs", () => {
     expect(papers.receipts[0]).toMatchObject({ job: r.receipt.job, due: 2, units: 2, total: String(2n * PRICE), seen: { by: used.commitKey.publicKey() } });
     const said = JSON.stringify(papers);
     for (const secret of ["eleven", r.receipt.questionHash, r.receipt.answerHash, r.receipt.blind!]) expect(said).not.toContain(secret);
-    expect(await record()).toMatchObject({ hired: 1, payers: 1, paid: 0n, done: 1, both: 1, silent: 0, unexplained: 0 });
+    expect(await record()).toMatchObject({ hired: 1, payers: 0, paid: 0n, done: 1, both: 1, silent: 0, unexplained: 0 });
   }, 120_000);
 
   it("says when the agent failed, and when it turned somebody away: once, however often they try", async () => {

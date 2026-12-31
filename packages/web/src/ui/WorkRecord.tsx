@@ -38,6 +38,9 @@ export function RecordJobs({ owner, agent, record }: { owner: string; agent: str
   return (
     <section id="record-jobs" className="j-customers" aria-label="Jobs">
       <h2>Jobs</h2>
+      {record ? <p>{record.hired} hires · {record.limits} limits · {record.seats} seats · {record.taken} whole jobs taken.
+        {" "}{record.unscored} hires without scored outcomes. {record.counted} outcomes scored.
+        {" "}One hire can cover several answers.</p> : null}
       {all.error ? <p>Whole jobs unavailable.</p> : all.status === "loading" ? <p>Reading whole jobs…</p> : <p>Older whole jobs may be missing here.</p>}
       <ul>{rows.map((r) => <li key={r.key}>{r.line}{r.at ? <time> · {ago(r.at)}</time> : null}</li>)}</ul>
       <Link to="/docs#records">How jobs count</Link>

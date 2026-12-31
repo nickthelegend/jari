@@ -105,11 +105,22 @@ describe("the record", () => {
 });
 
 import snapshot from "../fixtures/work-stakes.json";
-import { type Stake, publishedWork } from "../../src/index.js";
+import { type CourtJob, type Stake, customerFacts, workIncome, publishedWork } from "../../src/index.js";
 
 // court.stakes on testnet for the four published ids, 2026-12-31. No server or event replay.
 const stakes = snapshot.rows.flatMap((s) => s ? [{ ...s, stake: BigInt(s.stake), held: BigInt(s.held), free: BigInt(s.free), leaving: BigInt(s.leaving), lost: BigInt(s.lost) }] : []);
 describe("whole and small jobs together", () => {
+  it("counts distinct settled addresses across limits and whole jobs, including a repeat payer", () => {
+    const stake = { ...stakes[1], owner: O, running: 1, undecided: 1 };
+    const b = books({ channels: [channel(0, { settled: PRICE }), channel(1, { status: "Open" }), channel(2, { refunded: PRICE })] });
+    const jobs = ["quiet", "accepted"].map((end, i) => ({ owner: O, agent: stake.agent, id: String(i), end, payer: i ? "second" : "P0", price: PRICE } as CourtJob));
+    const income = workIncome(b, O, "Proofreader", stake, [...jobs, jobs[0]]);
+    const facts = customerFacts({ owner: O, payments: income.payments, incomeComplete: income.complete, histories: {} });
+    const rec = jobsRecord(MARKET, O, "Proofreader", b, null, NOW, 0, stake, jobs);
+    expect(facts.customers).toBe(2);
+    expect(rec).toMatchObject({ hired: 7, taken: 4, unscored: 5, done: 2, payers: facts.customers, paid: 3n * PRICE, back: PRICE });
+    expect(jobsRecord(MARKET, O, "Proofreader", b, null, NOW, 0, stake, jobs.slice(1)).payers).toBeNull();
+  });
   it("keeps the recorded loss and payments visible without any owner's receipts", () => {
     const [watcher, reviewer] = stakes;
     const offline = (s: Stake) => jobsRecord(MARKET, s.owner, publishedWork(s.owner).find((a) => a.agent === s.agent)!.name, books(), null, NOW, 0, s);

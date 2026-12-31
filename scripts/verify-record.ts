@@ -15,7 +15,7 @@
  * Ends with 0 when everything agrees, 1 when something is wrong, and 2 when some calls can't be seen and the rest agrees.
  */
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { FeedHistory, LUCK, RECORD, Role, agentOfPlan, agentsOf, connect, foldEvents, fromUnits, jobPapers, jobsRecord, luckOf, marketBooks, nodeInfo, outcome, readAgent, readCalls, recallCalls, savedRecord, sealOf, signedReceipt, startOf, workId, wholeFrom, type Call, type CallList } from "../packages/sdk/src/index.ts";
+import { FeedHistory, LUCK, RECORD, Role, agentOfPlan, agentsOf, connect, foldEvents, fromUnits, jobPapers, jobsRecord, settledJobs, luckOf, marketBooks, nodeInfo, outcome, readAgent, readCalls, recallCalls, savedRecord, sealOf, signedReceipt, startOf, workId, wholeFrom, type Call, type CallList } from "../packages/sdk/src/index.ts";
 import { OWNER, copyOf, readDeployment } from "./lib.ts";
 
 const d = readDeployment();
@@ -118,9 +118,9 @@ if (!agents.length && !ids.size) throw new Error(`${owner} has no agent on Stell
 for (const [id, name] of ids) {
   const stake = await jari.court?.stakeOf(owner, id);
   const papers = info?.owner === owner ? await ownersAnswer(() => jobPapers(at!, id)) : null;
-  const r = jobsRecord(jari.market.id, owner, name, books, papers, undefined, undefined, stake);
+  const r = jobsRecord(jari.market.id, owner, name, books, papers, undefined, undefined, stake, stake?.done ? await settledJobs(jari).catch(() => []) : [], jari.deployment.tokens.usdc);
   if (!r.hired && !r.whole) continue;
-  console.log(`\n${name}: hired ${r.hired} ${r.hired === 1 ? "time" : "times"} by ${r.payers} ${r.payers === 1 ? "wallet" : "wallets"}, paid ${fromUnits(r.paid)} USDC, ${fromUnits(r.back)} USDC came back`);
+  console.log(`\n${name}: hired ${r.hired} ${r.hired === 1 ? "time" : "times"} (${r.unscored} unscored), ${r.payers === null ? "payments unavailable" : `${r.payers} paying addresses, paid ${fromUnits(r.paid)} USDC`}, market refunded ${fromUnits(r.back)} USDC`);
   if (r.read || r.whole) {
     console.log(`  ${r.done} done, ${r.failures} failed, ${r.read ? r.silent + " without an answer" : "small jobs unavailable"}, ${fromUnits(r.lost)} USDC lost from stake`);
     console.log(`  ${r.share === null ? "too early to tell" : `${r.share} of 100 done`}`);

@@ -1,14 +1,14 @@
 /** What Stellar says about paying addresses. No receipts or owner-supplied flags. */
 import { StrKey } from "@stellar/stellar-sdk";
 import { OURS, type Jari } from "./deployments.js";
-import { Role } from "./types.js";
+export { indexOf, packagedArchive } from "./income.js";
 import { sv } from "./scval.js";
 import { fromUnits } from "./network.js";
-import { agentOfPlan, marketBooks, type MarketBooks } from "./jobs.js";
+import { workIncome, marketBooks, type MarketBooks } from "./jobs.js";
 import type { AgentRecord } from "./record.js";
 import type { Stake } from "./court.js";
-import { combine, settlements, validArchive, type Archive } from "./customer-events.js";
-import saved from "./settlements.json" with { type: "json" };
+import { paidAmount } from "./customer-events.js";
+import { sharedIndex, settledJobs } from "./income.js";
 
 // Friendbot creates unrelated testnet wallets. Verified by test/record-customers.ts.
 // Add public faucets here by verified funding address, never by starting balance.
@@ -109,7 +109,7 @@ export function customerFacts(input: {
   const sums = new Map<string, { amount: bigint; tx?: string }>();
   let total = 0n, largest = 0n;
   for (const { payer, amount, tx } of payments) {
-    if (amount <= 0n) continue;
+    if (!paidAmount(amount)) continue;
     const previous = sums.get(payer);
     const sum = (previous?.amount ?? 0n) + amount;
     sums.set(payer, { amount: sum, tx: tx ?? previous?.tx });
@@ -192,48 +192,6 @@ function history(url: string, address: string) {
   return page;
 }
 
-export const packagedArchive = (c: Jari): Archive | null => validArchive(c, saved) ? saved : null;
-
-// As on the page, use our published owner's registry address. A missing listing,
-// a slow lookup or an older server must not make the package unusable.
-async function publishedArchive(c: Jari): Promise<Archive | null> {
-  const signal = AbortSignal.timeout(1500);
-  const load = async () => {
-    const info = await c.registry.get(OURS[0], Role.Provider);
-    if (signal.aborted || info?.who !== OURS[0] || !info.endpoint.startsWith("https://")) return null;
-    const url = info.endpoint.replace(/\/$/, "") + "/settlements";
-    const response = await fetch(url, { signal, redirect: "error", credentials: "omit" });
-    if (!response.ok || Number(response.headers.get("content-length")) > 2_000_000) return null;
-    const value = await response.json();
-    return validArchive(c, value) ? value : null;
-  };
-  return Promise.race([
-    load().catch(() => null),
-    new Promise<null>((resolve) => signal.addEventListener("abort", () => resolve(null), { once: true })),
-  ]);
-}
-
-// The ids locate ledger entries. Always read the money and parties from those entries.
-export async function indexOf(c: Jari) {
-  const [{ oldestLedger, latestLedger }, remote] = await Promise.all([c.chain.server.getHealth(), publishedArchive(c)]);
-  let prior = packagedArchive(c);
-  if (prior && prior.through > latestLedger) prior = null;
-  // Stellar's public nodes can be some ledgers behind the one our server asked.
-  if (remote && remote.through <= latestLedger + 100 && (!prior || (remote.through > prior.through && remote.from <= prior.from))) prior = remote;
-  const from = Math.max((prior?.through ?? 0) + 1, oldestLedger);
-  const recent = await settlements(c, from, latestLedger);
-  const index = combine(prior, recent);
-  return { ...index, latestLedger };
-}
-const indexes = new WeakMap<Jari, { until: number; result: ReturnType<typeof indexOf> }>();
-function sharedIndex(c: Jari) {
-  const hit = indexes.get(c);
-  if (hit && hit.until > Date.now()) return hit.result;
-  const result = indexOf(c);
-  indexes.set(c, { until: Date.now() + TTL, result });
-  return result;
-}
-
 /** Paid test USDC, grouped by payer. An open limit, an unclaimed period, a refund or a
  * lost vote pays nothing. Unlabelled transfers can't be attributed from the chain. */
 export async function readCustomers(c: Jari, a: CustomerAgent): Promise<CustomerReport> {
@@ -245,30 +203,11 @@ export async function readCustomers(c: Jari, a: CustomerAgent): Promise<Customer
   const facts = (incomeComplete: boolean) => customerFacts({ owner, wallet: validRecord ? trading.signer : undefined, payments, histories, operators, incomeComplete });
   try {
     // Court lookups need the index and stake, but needn't wait for all the market books.
-    const work = Promise.all([a.stake ?? c.court?.stakeOf(owner, id), sharedIndex(c)]).then(async ([stake, index]) => ({
-      stake, index, jobs: stake?.done && c.court ? await c.court.jobs(Object.keys(index.jobs)).catch(() => null) : [],
-    }));
-    const [books, { stake, index, jobs }] = await Promise.all([a.books ?? marketBooks(c), work]);
-    const plans = new Set(books.plans.filter((p) => p.provider === owner && agentOfPlan(p.name) === name).map((p) => p.id));
-    const token = c.deployment.tokens.usdc;
-    let complete = trading === undefined || !!validRecord;
-    for (const ch of books.channels) {
-      if (ch.payee !== owner || ch.token !== token || !ch.settled) continue;
-      if (ch.plan === null) {
-        if (!plans.size) complete = false;
-      } else if (plans.has(ch.plan)) payments.push({ payer: ch.payer, amount: ch.settled, tx: index.market["channel" + ch.id] });
-    }
-    for (const sub of books.subs) {
-      if (sub.provider !== owner || sub.token !== token || !plans.has(sub.plan)) continue;
-      const amount = sub.pricePerPeriod * BigInt(Object.keys(sub.claimed).length);
-      if (amount) payments.push({ payer: sub.subscriber, amount, tx: index.market["sub" + sub.id] });
-    }
-    if (stake?.done && c.court) {
-      if (!jobs) return facts(false);
-      const paid = jobs.filter((j) => j && j.owner === owner && j.agent === id && (j.end === "accepted" || j.end === "quiet" || j.end === "done"));
-      if (paid.length !== stake.done) complete = false;
-      for (const j of paid) if (j) payments.push({ payer: j.payer, amount: j.price, tx: index.jobs[j.id] });
-    }
+    const [books, stake, index] = await Promise.all([a.books ?? marketBooks(c), a.stake ?? c.court?.stakeOf(owner, id), sharedIndex(c)]);
+    const jobs = stake?.done ? await settledJobs(c).catch(() => []) : [];
+    const income = workIncome(books, owner, name, stake, jobs, c.deployment.tokens.usdc, index, id);
+    payments.push(...income.payments);
+    let complete = income.complete && (trading === undefined || !!validRecord);
     if (trading && c.gain && c.deployment.contracts.gain) {
       if (!validRecord) return facts(false);
       const ids = index.rents.filter((r) => r.owner === owner && r.n === trading.n);

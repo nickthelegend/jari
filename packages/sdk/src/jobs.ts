@@ -13,7 +13,10 @@
 import { Keypair, StrKey, hash } from "@stellar/stellar-sdk";
 import { call } from "./ask.js";
 import archive from "./work-history.json" with { type: "json" };
-import type { Stake } from "./court.js";
+import { settledJobs } from "./income.js";
+import type { CustomerPayment } from "./customers.js";
+import { paidAmount, type Archive } from "./customer-events.js";
+import type { CourtJob, Stake } from "./court.js";
 import { OURS, type Jari } from "./deployments.js";
 import { payRef, type AnswerReceipt, type Ending, type NodeInfo } from "./seat.js";
 import type { Channel, Plan, Sub } from "./types.js";
@@ -117,7 +120,13 @@ export interface JobsRecord {
   read: boolean;
   /** From Stellar: how often it was hired, by how many different wallets, what it was paid, and what came back. */
   hired: number;
-  payers: number;
+  payers: number | null;
+  limits: number;
+  seats: number;
+  taken: number;
+  /** Hires with no scored outcome. A seat or limit can also have many answers. */
+  unscored: number;
+  wholePaid: bigint;
   paid: bigint;
   back: bigint;
   /** Accepted receipts, deduplicated by job. Whole jobs never come from this list. */
@@ -147,13 +156,40 @@ export interface JobsRecord {
   since: number | null;
 }
 
+/** Positive USDC settlements, independently of receipt availability. Stake
+ * counters cover taken jobs even after events expire. Never infer a payer
+ * from a counter, or count an unused deposit as income. */
+export function workIncome(books: MarketBooks, owner: string, name: string, whole: Stake | null | undefined,
+  jobs: (CourtJob | null)[], token?: string, index?: Archive, id = whole?.agent) {
+  const plans = new Set(books.plans.filter((p) => p.provider === owner && agentOfPlan(p.name) === name).map((p) => p.id));
+  const limits = books.channels.filter((c) => c.payee === owner && (!token || c.token === token) && c.plan !== null && plans.has(c.plan));
+  const seats = books.subs.filter((s) => s.provider === owner && (!token || s.token === token) && plans.has(s.plan));
+  const payments: CustomerPayment[] = [];
+  for (const c of limits) if (paidAmount(c.settled)) payments.push({ payer: c.payer, amount: c.settled, tx: index?.market["channel" + c.id] });
+  for (const s of seats) {
+    const amount = s.pricePerPeriod * BigInt(Object.keys(s.claimed).length);
+    if (paidAmount(amount)) payments.push({ payer: s.subscriber, amount, tx: index?.market["sub" + s.id] });
+  }
+  const paid = new Set<string>();
+  let wholePaid = 0n;
+  for (const j of jobs) {
+    if (!j || !paidAmount(j.price) || j.owner !== owner || j.agent !== id || paid.has(j.id) || !["accepted", "quiet", "done"].includes(j.end ?? "")) continue;
+    paid.add(j.id);
+    wholePaid += j.price;
+    payments.push({ payer: j.payer, amount: j.price, tx: index?.jobs[j.id] });
+  }
+  const taken = whole ? whole.done + whole.failed + whole.late + whole.running + whole.undecided : 0;
+  const unnamed = !plans.size && books.channels.some((c) => c.payee === owner && (!token || c.token === token) && c.plan === null && c.settled > 0n);
+  return { limits, seats, payments, taken, wholePaid, complete: !unnamed && paid.size === (whole?.done ?? 0) };
+}
+
 /**
  * The record of one agent. Its papers may come from anywhere: a receipt that the owner didn't sign, that names another
  * agent or that belongs to nobody who paid this owner is left out. `null`: they couldn't be read.
  */
-export function jobsRecord(market: string, owner: string, name: string, books: MarketBooks, papers: JobPapers | null, now = Math.floor(Date.now() / 1000), from = RECEIPTS_FROM, whole: Stake | null = null): JobsRecord {
+export function jobsRecord(market: string, owner: string, name: string, books: MarketBooks, papers: JobPapers | null, now = Math.floor(Date.now() / 1000), from = RECEIPTS_FROM, whole: Stake | null = null, settled: (CourtJob | null)[] = [], token?: string): JobsRecord {
   if (whole && whole.owner !== owner) throw new Error("The stake belongs to another owner.");
-  const mine = new Set(books.plans.filter((p) => p.provider === owner && agentOfPlan(p.name) === name).map((p) => p.id));
+  const income = workIncome(books, owner, name, whole, settled, token);
   const channels = new Map(books.channels.filter((c) => c.payee === owner).map((c) => [String(c.id), c]));
   const subs = new Map(books.subs.filter((s) => s.provider === owner).map((s) => [String(s.id), s]));
 
@@ -165,9 +201,8 @@ export function jobsRecord(market: string, owner: string, name: string, books: M
   const jobs = [...good.values()];
   const byChannel = group(jobs);
 
-  // a limit is this agent's when its plan says so, or, for one without a plan, when a receipt does
-  const limits = [...channels.values()].filter((c) => (c.plan === null ? byChannel.has(String(c.id)) : mine.has(c.plan)));
-  const seats = [...subs.values()].filter((s) => mine.has(s.plan));
+  // Money is attributed by plan. An owner cannot redirect it with a receipt.
+  const { limits, seats } = income;
   const unused = new Map((papers?.unused ?? []).map((u) => [u.channel, u]));
   const unanswered: string[] = [];
   let unexplained = 0;
@@ -201,14 +236,21 @@ export function jobsRecord(market: string, owner: string, name: string, books: M
     const ago = today - Math.floor(Date.parse(r.at) / 86_400_000);
     if (ago >= 0 && ago < 14) days[13 - ago]++;
   }
+  const scored = new Set(jobs.filter((r) => ["finished", "error", "refused"].includes(r.ending)).map((r) =>
+    "channel" in r.pay ? "c" + r.pay.channel : "s" + r.pay.sub));
+  for (const id of unanswered) scored.add("c" + id);
+  const unscored = limits.filter((c) => !scored.has("c" + c.id)).length + seats.filter((s) => !scored.has("s" + s.id)).length
+    + (whole?.running ?? 0) + (whole?.undecided ?? 0);
   const starts = [...limits.map((c) => Number(c.createdAt)), ...seats.map((s) => Number(s.createdAt))];
   return {
     owner,
     name,
     read: papers !== null,
-    hired: limits.length + seats.length,
-    payers: new Set([...limits.map((c) => c.payer), ...seats.map((s) => s.subscriber)]).size,
-    paid: limits.reduce((a, c) => a + c.settled, 0n) + seats.reduce((a, s) => a + s.pricePerPeriod * BigInt(Object.keys(s.claimed).length), 0n),
+    hired: limits.length + seats.length + income.taken,
+    limits: limits.length, seats: seats.length, taken: income.taken, unscored,
+    payers: income.complete ? new Set(income.payments.map((p) => p.payer)).size : null,
+    paid: income.payments.reduce((a, p) => a + p.amount, 0n),
+    wholePaid: income.wholePaid,
     back: limits.reduce((a, c) => a + c.refunded, 0n) + seats.reduce((a, s) => a + s.refunded, 0n),
     receipts: jobs,
     unanswered,
@@ -237,7 +279,7 @@ function group(jobs: JobReceipt[]) {
 
 /** Best first: the ones with enough jobs by their share, then by how many wallets hired them; the early ones after them. */
 export const byRecord = (a: JobsRecord, b: JobsRecord) =>
-  Number(b.share !== null) - Number(a.share !== null) || (b.share ?? 0) - (a.share ?? 0) || b.payers - a.payers || (b.done - (b.whole?.done ?? 0)) - (a.done - (a.whole?.done ?? 0)) || (a.name < b.name ? -1 : 1);
+  Number(b.share !== null) - Number(a.share !== null) || (b.share ?? 0) - (a.share ?? 0) || (b.payers ?? -1) - (a.payers ?? -1) || (b.done - (b.whole?.done ?? 0)) - (a.done - (a.whole?.done ?? 0)) || (a.name < b.name ? -1 : 1);
 
 export interface RankedAgent extends JobsRecord {
   /** Its folder's name, as its owner's server calls it. */
@@ -264,19 +306,20 @@ export function publishedWork(owner: string): WorkAgent[] {
 
 /** A single batch of ledger reads. Missing receipts and a failed court read are different:
  * the former leaves known court outcomes, the latter must never turn into zero failures. */
-export async function workRecords(c: Pick<Jari, "market" | "court">, agents: WorkAgent[], books = marketBooks(c)): Promise<RankedAgent[]> {
+export async function workRecords(c: Jari, agents: WorkAgent[], books = marketBooks(c)): Promise<RankedAgent[]> {
   const all = [...new Map(agents.map((a) => [a.owner + "/" + a.agent, a])).values()];
   const [b, stakes, papers] = await Promise.all([
     books,
     c.court?.stakes(all),
     Promise.all(all.map((a) => a.url ? jobPapers(a.url, a.agent).catch(() => null) : null)),
   ]);
+  const paid = stakes?.some((s) => s?.done) ? await settledJobs(c).catch(() => []) : [];
   return all.map(({ agent, url, owner, name }, i) => ({
-    agent, url, ...jobsRecord(c.market.id, owner, name, b, papers[i], undefined, undefined, stakes?.[i]),
+    agent, url, ...jobsRecord(c.market.id, owner, name, b, papers[i], undefined, undefined, stakes?.[i], paid, c.deployment.tokens.usdc),
   })).sort(byRecord);
 }
 
-export async function rankings(c: Pick<Jari, "market" | "court">, owners: { url: string; info: Pick<NodeInfo, "owner" | "agents"> }[]): Promise<RankedAgent[]> {
+export async function rankings(c: Jari, owners: { url: string; info: Pick<NodeInfo, "owner" | "agents"> }[]): Promise<RankedAgent[]> {
   const listed = owners.flatMap(({ url, info }) => info.agents.filter((a) => !a.trades).map((a) => ({ url, owner: info.owner, agent: a.id, name: a.name })));
   return workRecords(c, [...OURS.flatMap(publishedWork), ...listed]);
 }

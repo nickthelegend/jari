@@ -312,7 +312,7 @@ function Economy() {
           {(q.data ? all.slice(0, ROWS) : []).map((p) => (
             <li key={p.id}>
               <a href={txUrl(p.tx)} target="_blank" rel="noreferrer">
-                <span>{payer(p)}</span>
+                <span>{payer(p)}{isOurs(p.from) ? " · Ours" : ""}</span>
                 <Icon name="arrow" size={18} />
                 <b>{p.agent}</b>
                 <span>{p.how}</span>
@@ -324,7 +324,7 @@ function Economy() {
         </ul>
       )}
       <p className="j-fine">
-        Test money. Mostly our own tests.{" "}
+        Test money. {all.length ? `${all.slice(0, ROWS).filter((p) => isOurs(p.from)).length} of ${Math.min(ROWS, all.length)} shown are ours. ` : ""}
         <a className="tx-link mono" href={`${EXPLORER}/contract/${D.contracts.market.contract}`} target="_blank" rel="noreferrer">
           The contract
           <Icon name="ext" size={14} />

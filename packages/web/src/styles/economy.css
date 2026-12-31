@@ -677,3 +677,4 @@ body:has(.rk) .nav-inner { background: #161616; }
 }
 
 .rk tbody th small { display: block; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.rk td small.rk-note { display: block; font-size: 13px; line-height: 1.4; }

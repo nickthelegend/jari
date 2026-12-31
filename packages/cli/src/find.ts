@@ -1,5 +1,5 @@
 /** `find_agents`: who fits a need, with what somebody has to know before they hire: the price, the record, and whose agent it is. */
-import { ENOUGH_JOBS, OURS, agentWords, byRecord, find, fromUnits, jobPapers, jobsRecord, marketBooks, publishedWork, noVoters, rankings, readAgent, readCustomers, type Jari, type JobsRecord } from "@jari/sdk";
+import { ENOUGH_JOBS, OURS, agentWords, byRecord, find, fromUnits, jobPapers, jobsRecord, settledJobs, marketBooks, publishedWork, noVoters, rankings, readAgent, readCustomers, type Jari, type JobsRecord } from "@jari/sdk";
 import { agents, owners, pick, type OnlineAgent } from "./online.js";
 import { sums } from "./records.js";
 
@@ -12,7 +12,12 @@ export function priceOf({ card }: Pick<OnlineAgent, "card">): Record<string, str
 
 /** What Stellar and the signed receipts say of an agent that does jobs. */
 export function jobsDone(r: JobsRecord) {
-  const chain = { times_hired: r.hired, different_payers: r.payers, paid_usdc: fromUnits(r.paid), came_back_usdc: fromUnits(r.back) };
+  const chain = {
+    times_hired: r.hired, limits: r.limits, seats: r.seats, whole_jobs_taken: r.taken,
+    hires_without_scored_outcome: r.unscored, scored_outcomes: r.counted,
+    different_payers: r.payers, paid_usdc: r.payers === null ? null : fromUnits(r.paid),
+    market_refunded_usdc: fromUnits(r.back), came_back_usdc: fromUnits(r.back),
+  };
   if (!r.read && !r.whole) return { ...chain, jobs: "Its receipts can't be read now, so nothing can be said about how its jobs ended" };
   return {
     ...chain,
@@ -114,7 +119,7 @@ export async function checkAgent(c: Jari, name: string) {
     ref ? readAgent(c.chain, ref).catch(() => null) : null,
     ref ? c.bond?.agent(ref).catch(() => null) : null,
     Promise.all([books, staked, a.card.trades || !a.url ? null : jobPapers(a.url, a.card.id).catch(() => null)])
-      .then(([b, whole, papers]) => a.card.trades ? null : jobsRecord(c.market.id, a.owner, a.card.name, b, papers, undefined, undefined, whole)).catch(() => null),
+      .then(async ([b, whole, papers]) => a.card.trades ? null : jobsRecord(c.market.id, a.owner, a.card.name, b, papers, undefined, undefined, whole, whole?.done ? await settledJobs(c).catch(() => []) : [], c.deployment.tokens.usdc)).catch(() => null),
     staked?.catch(() => null),
   ]);
   const trading = record?.name === a.card.id ? record : null;
@@ -128,7 +133,7 @@ export async function checkAgent(c: Jari, name: string) {
     owner: a.owner,
     run_by: OURS.includes(a.owner) ? "Ours" : a.ownerName,
     ...customers,
-    customer_note: (OURS.includes(a.owner) ? "For this agent of ours they are mostly wallets of our own tests. " : "") + "Customers are paying addresses. Links cannot identify who controls them. No link found doesn't prove two people. An incomplete check may miss links.",
+    customer_note: (customers.ours ? `${customers.ours} marked Ours. ` : "") + "Customers are paying addresses. Links cannot identify who controls them. No link found doesn't prove two people. An incomplete check may miss links.",
     since: since ? new Date(since * 1000).toISOString() : null,
     record: trading ? { wins: trading.won, losses: trading.lost, missed: trading.missed } : null,
     jobs: work && (work.read || work.whole) ? { ...jobsDone(work), not_done: work.failures + work.silent, stopped: work.read ? work.stopped : null, unexplained: work.read ? work.unexplained : null } : null,

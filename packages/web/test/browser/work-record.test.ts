@@ -70,7 +70,7 @@ it("agrees on all three pages, including a cold visit without the owner", async 
       const expected = `/agents/${OURS[0]}/${agent}`;
       await page.waitForFunction((href) => document.querySelector(".fp-grid a")?.getAttribute("href") === href, expected);
       await field.press("Enter");
-      await page.waitForURL("**/agents?goal=1&*");
+      await page.waitForURL("**/agents");
       await page.waitForFunction((href) => document.querySelector(".ag-grid a")?.getAttribute("href") === href, expected);
       expect(await page.title()).toBe("Agents | Jari");
     }
