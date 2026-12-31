@@ -6,6 +6,8 @@ import { changed, clearPending, pendingKey, recovering, verdict, type Pending } 
 import { hasPaid, limitOf, reconcileChats, refreshLimits, refreshSubs, refreshWallet, wallet } from "../data/seat";
 import { refreshGains } from "../data/gain";
 
+const CONFIRMED = "Stellar confirmed your payment.";
+
 function watch(update: () => void) {
   const events = [changed, "pageshow", "storage"];
   events.forEach((e) => window.addEventListener(e, update));
@@ -19,6 +21,12 @@ export function Recovery({ children }: { children: ReactNode }) {
   const key = pendingKey(wallet().publicKey(), pathname);
   const saved = useSyncExternalStore(watch, () => JSON.stringify(recovering(key)));
   const [notice, setNotice] = useState("");
+  // Good news leaves by itself. Anything else stays until the page is left.
+  useEffect(() => {
+    if (notice !== CONFIRMED) return;
+    const t = setTimeout(() => setNotice(""), 8_000);
+    return () => clearTimeout(t);
+  }, [notice]);
   useEffect(() => {
     if (saved === "null") return;
     const attempt: Pending = JSON.parse(saved);
@@ -64,7 +72,7 @@ export function Recovery({ children }: { children: ReactNode }) {
         live = false;
         clearPending(key, attempt);
         if (to) void go(to, { replace: true });
-        else setNotice(status === "paid" ? "Stellar confirmed your payment." : status === "failed" ? "Payment failed on Stellar." : status === "unknown" ? "Stellar history unavailable. Check your wallet before retrying." : "Payment expired. Check your wallet before retrying.");
+        else setNotice(status === "paid" ? CONFIRMED : status === "failed" ? "Payment failed on Stellar." : status === "unknown" ? "Stellar history unavailable. Check your wallet before retrying." : "Payment expired. Check your wallet before retrying.");
         window.dispatchEvent(new Event(changed));
       } catch {
         // Even after confirmation, wait for the wallet read to catch up.
@@ -82,5 +90,5 @@ export function Recovery({ children }: { children: ReactNode }) {
     };
   }, [key, saved, go]);
   if (saved !== "null") return <p className="j-page wrap" role="status">Checking your payment</p>;
-  return <>{notice && <p className="wrap j-fine" role="status">{notice}</p>}{children}</>;
+  return <>{notice && <p className="j-noted" data-leaves={notice === CONFIRMED ? "" : undefined} role="status">{notice}</p>}{children}</>;
 }

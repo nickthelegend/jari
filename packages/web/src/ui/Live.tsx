@@ -34,7 +34,7 @@ function Path({ c, marks }: { c: CallMessage; marks: PriceMark[] }) {
   const from = v[0] ?? 0;
   // a quiet hour stays quiet: the box is never less than a fifth of a percent high
   const most = Math.max(from * 0.001, ...v.map((p) => Math.abs(p - from))) * 1.15;
-  const x = (at: number) => ((at - c.startsAt) / (c.endsAt - c.startsAt)) * (w - 16) + 2;
+  const x = (at: number) => ((at - c.startsAt) / (c.endsAt - c.startsAt)) * (w - 14) + 7;
   const y = (p: number) => h / 2 - ((p - from) / most) * (h / 2 - 8);
   const line = marks.map((m, i) => `${i ? "L" : "M"}${x(m.at).toFixed(1)} ${y(v[i]).toFixed(1)}`).join("");
   const last = marks.at(-1);
