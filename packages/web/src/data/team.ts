@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { fromUnits, toUnits, type Ending } from "@jari/sdk";
+import { Dropped } from "./purchase";
 import { pageOf } from "./paymentPage";
 import { errText } from "./chain";
 import { store } from "./local";
@@ -118,7 +119,7 @@ export async function giveWork(limit: string, asked: Asked[], step: (s: Step) =>
             await settle(id, i, l.channel);
             patchPart(id, i, { state: answerState(receipt.ending) });
           } catch (e) {
-            patchPart(id, i, { state: "failed", error: errText(e) });
+            patchPart(id, i, { state: "failed", error: e instanceof Dropped || page?.signal.aborted ? "Work interrupted." : errText(e) });
             // what arrived is paid, and the rest comes back. If that fails too, the button stays
             if (!page?.signal.aborted) await settle(id, i, l.channel).catch(() => {});
           }
@@ -127,7 +128,7 @@ export async function giveWork(limit: string, asked: Asked[], step: (s: Step) =>
       );
     } catch (e) {
       if (!i) throw e;
-      patchPart(id, i, { state: "failed", error: errText(e) });
+      patchPart(id, i, { state: "failed", error: e instanceof Dropped || page?.signal.aborted ? "Work interrupted." : errText(e) });
     }
   }
   await Promise.all(busy);
@@ -139,6 +140,14 @@ export async function settleLate(id: string, i: number) {
   const p = teams.find((t) => t.id === id)?.parts[i];
   if (!p?.channel) return;
   await settle(id, i, p.channel);
+  save();
+}
+/** Read settlements even if we missed the owner's response. Never restart work. */
+export function reconcileTeams() {
+  for (const t of teams) t.parts.forEach((p, i) => {
+    const closed = p.channel && limitOf(p.channel)?.closed;
+    if (closed && p.paid === undefined) patchPart(t.id, i, { paid: closed.paid, back: closed.back, settleTx: closed.hash });
+  });
   save();
 }
 export { chatKey };

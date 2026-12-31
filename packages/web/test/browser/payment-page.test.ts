@@ -47,6 +47,9 @@ it("never sends a disconnected purchase after going online on another page", asy
       await button.click();
       await page.getByText("You're offline. Nothing was paid.", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Try again", exact: true }).waitFor();
+      await page.context().setOffline(false);
+      await page.getByText("Back online. Nothing was paid.", { exact: true }).waitFor();
+      expect(sent).toEqual([]);
       await page.locator(".nav-links").getByText("Rankings").click();
       await page.waitForURL("**/rankings");
       await page.context().setOffline(false);

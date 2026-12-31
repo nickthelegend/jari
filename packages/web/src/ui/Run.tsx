@@ -61,7 +61,7 @@ export function useRun(): Running {
       setBusy(false);
       setError(why);
       setSteps([]);
-      if (page.hashes.size) {
+      if (page.hashes.size && !page.release) {
         // Read only. A submitted transaction cannot be recalled, even if we left mid-send.
         void checkSent([...page.hashes]).then((message) => {
           if (now.current === mine) setError(message);
@@ -87,6 +87,11 @@ export function useRun(): Running {
       if (now.current === mine) setBusy(false);
     }
   };
+  useEffect(() => {
+    const online = () => setError((e) => e === "You're offline. Nothing was paid." ? "Back online. Nothing was paid." : e);
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, []);
   useEffect(() => {
     setSlow(false);
     if (!busy) return;

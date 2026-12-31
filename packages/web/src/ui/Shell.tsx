@@ -1,3 +1,5 @@
+import { reconcileChats, refreshLimits, refreshSubs, refreshWallet } from "../data/seat";
+import { reconcileTeams } from "../data/team";
 import { Recovery } from "./Recovery";
 import { guardClick } from "./press";
 /** App shell: a floating island nav (the name, the links with a gliding pill, the wallet), a tab bar on a phone, route fade and the footer. */
@@ -111,6 +113,29 @@ export function pageTitle(path: string, search: string) {
 }
 
 export function Layout() {
+  useEffect(() => {
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      clearTimeout(timer);
+      if (!navigator.onLine) return;
+      void refreshWallet();
+      void refreshSubs().catch(() => {});
+      try {
+        await refreshLimits();
+        reconcileChats();
+        reconcileTeams();
+      } catch {
+        if (live) timer = setTimeout(check, 4000);
+      }
+    };
+    window.addEventListener("online", check);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      window.removeEventListener("online", check);
+    };
+  }, []);
   const loc = useLocation();
   useEffect(() => { document.title = `${pageTitle(loc.pathname, loc.search)} | Jari`; }, [loc.pathname, loc.search]);
   useEffect(() => {

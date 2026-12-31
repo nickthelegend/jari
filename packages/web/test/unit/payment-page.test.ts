@@ -46,3 +46,18 @@ it("never claims nothing moved once a transaction might have been sent", () => {
   expect(() => p.check()).toThrow("Payment status unknown");
   expect([...p.hashes]).toEqual(["submitted"]);
 });
+
+import { interruptedCost, type Limit } from "../../src/data/seat";
+it("separates a signature for one answer from a whole limit's settlement", () => {
+  const t = { cost: "10000", limit: "1" };
+  expect(interruptedCost(t, { channel: "1" } as Limit)).toBe("0.001 USDC signed for this answer. Limit still open.");
+  expect(interruptedCost(t, { closed: { paid: "30000", back: "470000" } } as Limit)).toContain("Limit settled: 0.003 USDC. Refunded: 0.047 USDC.");
+});
+it("forgets a confirmed send before a later interruption", () => {
+  const page = new PaymentPage(() => {}, () => {});
+  page.check(["settled"]);
+  page.shown();
+  page.committed = true;
+  page.stop(true);
+  expect(page.signal.reason.message).not.toContain("unknown");
+});

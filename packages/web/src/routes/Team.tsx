@@ -88,9 +88,10 @@ function Row({ seats, on, onLook, onAdd, onDrop, parts }: { seats: { key: number
 function Slip({ w }: { w: Work }) {
   const sum = (k: "paid" | "back") => w.parts.reduce((n, p) => n + BigInt(p[k] ?? 0), 0n);
   const [error, setError] = useState<string | null>(null);
+  const outstanding = w.parts.some((p) => p.channel && p.paid === undefined);
   return (
     <section className="tm-slip" aria-label="Receipt">
-      <h2>{w.over ? usd(sum("paid"), 4) : "…"}</h2>
+      <h2>{w.over && !outstanding ? usd(sum("paid"), 4) : "…"}</h2>
       <p>of {w.limit} USDC</p>
       <ul>
         {w.parts.map((p, i) => (
@@ -110,8 +111,8 @@ function Slip({ w }: { w: Work }) {
           </li>
         ))}
       </ul>
-      {w.over ? <p>{pays(sum("back"))} USDC came back.</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
+      {w.over && !outstanding ? <p>{pays(sum("back"))} USDC came back.</p> : null}
+      {error && outstanding ? <p role="alert">{error}</p> : null}
     </section>
   );
 }
@@ -215,7 +216,7 @@ export function Team() {
     <div className="j-page wrap tm">
       <h1 className="j-h1">One job, up to five agents.</h1>
       {open ? (
-        <><Working key={open.id} w={open} rows={rows} onNew={() => setLook(null)} />{doing.error ? <p className="j-warn" role="alert">{doing.error}</p> : null}</>
+        <Working key={open.id} w={open} rows={rows} onNew={() => setLook(null)} />
       ) : now ? (
         <>
           <Row seats={seats.map((s) => ({ key: s.key, face: faceOfRow(s.row), name: s.row.card.name }))} on={seats.indexOf(now)} onLook={(i) => (setOn(i), field.current?.focus({ preventScroll: true }))} onAdd={seats.length < MOST && !busy ? () => add(true) : undefined} onDrop={busy ? undefined : (i) => (setSeats(seats.filter((_, j) => j !== i)), setOn(0))} />

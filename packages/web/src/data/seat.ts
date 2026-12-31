@@ -14,6 +14,7 @@ import { journal, pendingKey, type PurchaseKind } from "./pending";
 import { buy } from "./purchase";
 import { localKey, store } from "./local";
 import { D } from "./recorded";
+import { usd } from "./format";
 import { refreshNodes, type AgentRow } from "./nodes";
 
 const USDC = TESTNET.usdc.sac;
@@ -407,7 +408,11 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
   set({ chats: { ...state.chats, [key]: [...(state.chats[key] ?? []), turn] } });
   const step = (s: Step) => patchTurn(key, id, (t) => ({ steps: t.steps.some((x) => x.id === s.id) ? t.steps.map((x) => (x.id === s.id ? s : x)) : [...t.steps, s] }));
   const page = new PaymentPage(step, (message) => {
-    patchTurn(key, id, { state: "failed", error: { code: "failed", message } });
+    patchTurn(key, id, (t) => ({
+      state: "failed",
+      error: { code: "interrupted", message },
+      steps: t.steps.filter((s) => s.ok !== undefined),
+    }));
     if (page.hashes.size) void refreshLimits().catch(() => {});
   });
   conversations.set(key, page);
@@ -457,7 +462,7 @@ export async function askAgent(r: AgentRow, text: string, limitUsdc: string) {
     patchTurn(key, id, { state: "done", receipt, cost: receipt.cost });
   } catch (e) {
     if (page.signal.aborted) return;
-    const code = e instanceof AskError ? e.code : tooDear(e) ? "dear" : "failed";
+    const code = !navigator.onLine ? "interrupted" : e instanceof AskError ? e.code : tooDear(e) ? "dear" : "failed";
     // a limit the owner's side has closed is no use any more: say so, and read the chain
     if (code === "channel_not_open" || code === "channel_closed") await refreshLimits().catch(() => {});
     patchTurn(key, id, (t) => ({ state: "failed", error: { code, message: errText(e) }, steps: t.steps.map((s) => (s.ok === undefined ? { ...s, ok: false } : s)) }));
@@ -514,3 +519,21 @@ export function marksOf(t: Turn): { marks: Mark[]; sep: string; open: boolean }[
 
 // ---------------------------------------------------------------- the owner's own computer
 export const getModel = (url: string) => call(`${url}/model`, {}).then(() => refreshNodes());
+
+/** Signatures cover a cumulative channel balance. Don't report that entire
+ * balance as the charge for an interrupted answer. */
+export function interruptedCost(t: Pick<Turn, "cost" | "limit">, l?: Limit) {
+  if (!l) return t.limit ? "Check your limit in Wallet." : "Answer interrupted. No new charge signed.";
+  const signed = `${usd(t.cost, 7)} USDC signed for this answer.`;
+  return signed + (l.closed ? ` Limit settled: ${usd(l.closed.paid, 7)} USDC. Refunded: ${usd(l.closed.back, 7)} USDC.` : " Limit still open.");
+}
+
+export function reconcileChats() {
+  for (const [key, turns] of Object.entries(state.chats)) {
+    for (const t of turns) {
+      if (t.error?.code !== "interrupted" && !t.error?.message.startsWith("You're offline.")) continue;
+      const l = t.limit ? limitOf(t.limit) : undefined;
+      patchTurn(key, t.id, { error: { code: "checked", message: interruptedCost(t, l) } });
+    }
+  }
+}

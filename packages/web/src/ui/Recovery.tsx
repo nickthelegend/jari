@@ -3,7 +3,7 @@ import { scValToNative } from "@stellar/stellar-sdk";
 import { useLocation, useNavigate } from "react-router";
 import { P, forget } from "../data/chain";
 import { changed, clearPending, pendingKey, recovering, verdict, type Pending } from "../data/pending";
-import { hasPaid, refreshLimits, refreshSubs, refreshWallet, wallet } from "../data/seat";
+import { hasPaid, reconcileChats, refreshLimits, refreshSubs, refreshWallet, wallet } from "../data/seat";
 import { refreshGains } from "../data/gain";
 
 function watch(update: () => void) {
@@ -45,7 +45,10 @@ export function Recovery({ children }: { children: ReactNode }) {
           } else if (kind === "gain") {
             const mine = await refreshGains();
             if (id && !mine.some((m) => String(m.rental.k) === id)) return;
-          } else if (kind === "limit") await refreshLimits();
+          } else if (kind === "limit") {
+            await refreshLimits();
+            reconcileChats();
+          }
           else if (typeof kind === "object") to = `/work/${kind.job}`;
           else if (kind === "start" && id) to = `/split/${id}`;
           forget("work:mine", "court:orders", "split:all");
