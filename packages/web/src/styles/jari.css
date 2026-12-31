@@ -30,7 +30,8 @@ main:has(.btn[aria-busy="true"]) { overflow-anchor: none; }
 .j-wallet { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: var(--ink); color: #020202; font-size: 15px; font-weight: 640; white-space: nowrap; }
 .j-wallet:hover { background: #fff; }
 .j-tabs { display: none; }
-@media (max-width: 1099px) { .nav-links { display: flex; } }
+/* here the middle of the bar is no longer free: the links stand between the name and the search */
+@media (max-width: 1099px) { .nav-links { display: flex; position: static; transform: none; margin: 0 auto; } }
 @media (max-width: 899px) { .nav-net { display: none; } .nav-link { padding: 0 14px; } }
 @media (max-width: 767px) {
   .nav-links { display: none; }
