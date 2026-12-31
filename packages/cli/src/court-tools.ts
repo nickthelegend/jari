@@ -10,6 +10,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { COURT, JariError, Role, TESTNET, courtJobId, courtNow, courtTerms, drandSignature, drandTime, fromUnits, spendCalls, textHash, toUnits, type BudgetClient, type CourtClient, type CourtJob, type Hex, type Jari } from "@jari/sdk";
 import { readJson, writeJson } from "@jari/node/files";
 import { agents, pick } from "./online.js";
+import type { TalkLog } from "./talk-log.js";
 
 /** What these tools need of the buyer. */
 export interface Spender {
@@ -18,6 +19,9 @@ export interface Spender {
   readonly dir: string;
   /** The agent's key, and the budget it spends from. */
   readonly spender: { key: Keypair; budget: BudgetClient };
+  /** Where `jari talk` reads what is said and paid. */
+  readonly log?: TalkLog;
+  readonly who?: string;
 }
 /** Written down before a payment is sent, so that one whose answer got lost is found again and not paid twice. */
 interface Hired {
@@ -96,6 +100,7 @@ export async function hire(b: Spender, a: { agent?: unknown; job?: unknown; reas
   try {
     const tx = await draft.pay(() => null);
     put(b, { ...h, tx: tx.hash });
+    b.log?.add(b.who ?? "Your AI", { kind: "job", to: card.name, text, usdc: fromUnits(t.price), stake: fromUnits(t.part), tx: tx.hash });
     return {
       job_id: h.id,
       agent: who.id,
@@ -173,7 +178,11 @@ async function mustHave(b: Spender, v: unknown): Promise<CourtJob> {
 const mover = (j: CourtJob, b: Spender) => {
   if (j.person !== b.spender.key.publicKey()) throw new Error("Somebody else ordered this job, and only they can decide about it.");
 };
-const outcome = async (b: Spender, id: Hex, tx: string) => ({ ...(await settled(b, id)), transaction: tx, link: link(tx) });
+const outcome = async (b: Spender, id: Hex, tx: string) => {
+  const now = await settled(b, id);
+  b.log?.add(b.who ?? "Your AI", { kind: "note", text: now.state, tx });
+  return { ...now, transaction: tx, link: link(tx) };
+};
 /** The public server can be a moment behind the transaction that was just sent. */
 async function settled(b: Spender, id: Hex) {
   const j = await courtOf(b.c).job(id);

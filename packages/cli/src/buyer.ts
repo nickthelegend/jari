@@ -24,6 +24,7 @@ import { buyCall } from "./one-call.js";
 import { HERE, agents, owners, pick, type OnlineAgent } from "./online.js";
 import { prepare, readable } from "./rules.js";
 import { ownLine } from "./own-line.js";
+import { TalkLog } from "./talk-log.js";
 
 const REFUND_WAIT = 3600n;
 export const NO_RUNNER = `No Runner is online. Jari's public server has none; your own starts with "pnpm jari start agents/runner" in a copy of github.com/nickthelegend/jari. Nothing was paid.`;
@@ -120,12 +121,23 @@ export interface BoughtCall {
   purse_usdc: string;
 }
 const usd = (v: bigint | string) => fromUnits(BigInt(v));
+/** Stellar refused it at the door because of another transaction of the same account. */
+export const NOT_TAKEN = /bad.?seq|TRY_AGAIN_LATER/i;
+/** What a Runner is asked, in short: the command, and not the files. */
+const runs = (program: string) => {
+  const p = JSON.parse(program) as Program;
+  return `Run "${p.run}" with ${Object.keys(p.files).length} files`;
+};
 const left = (l: Limit) => BigInt(l.deposit) - BigInt(l.calls) * BigInt(l.unitPrice);
 
 export class Buyer {
   private readonly file: string;
   /** Where the books are. The keys lie there too. */
   private readonly running = new Map<string, Running>();
+  /** What is said and paid, for `jari talk`. */
+  readonly log: TalkLog;
+  /** Who speaks here, as the screen shows it: over MCP it is the program that called. */
+  who = "Your AI";
   constructor(
     readonly c: Jari,
     readonly dir = resolve(localDir(), "buyer"),
@@ -135,6 +147,11 @@ export class Buyer {
     private readonly ownerSession = false,
   ) {
     this.file = resolve(dir, "buyer.json");
+    this.log = new TalkLog(dir);
+  }
+  /** Whether there is a budget to pay from. */
+  get ready(): boolean {
+    return Boolean(this.saved);
   }
   /** Read from the file each time: Claude Code and a terminal may use the same budget at once. */
   private get saved(): Saved | null {
@@ -360,7 +377,17 @@ export class Buyer {
     const a = pick(await agents(this.c, true), id);
     // without a key there is no purse either: the message about the money says what to do
     const key = existsSync(resolve(this.dir, "agent.secret")) ? this.key("agent") : Keypair.random();
-    const { call: m, paid, tx } = await buyCall(this.c, a, key, toUnits(max));
+    const run = randomUUID().slice(0, 8);
+    const line = (step: "asks" | "wants" | "pays" | "gives" | "no", text: string, more: { usdc?: string; tx?: string } = {}) => ({ kind: "x402" as const, id: run, to: a.card.name, step, text, ...more });
+    const say = (...x: Parameters<typeof line>) => this.log.add(this.who, line(...x));
+    say("asks", "Your next sealed call, please.");
+    const { call: m, paid, tx } = await buyCall(this.c, a, key, toUnits(max), (step, amount) =>
+      step === "wants" ? say(step, `Call ${amount.call} costs ${usd(amount.usdc)} USDC. It is sealed on Stellar already.`, { usdc: usd(amount.usdc) }) : say(step, `${usd(amount.usdc)} USDC, signed for this call only.`),
+    ).catch((e: Error) => {
+      this.log.fail(this.who, e, line("no", e.message));
+      throw e;
+    });
+    say("gives", `${m.coin} ${m.up ? "up" : "down"}, ${(Number(m.size) / 1e7).toFixed(2)} USD, from ${new Date(m.startsAt * 1000).toISOString().slice(11, 16)} to ${new Date(m.endsAt * 1000).toISOString().slice(11, 16)} UTC${m.why ? `\n${m.why}` : ""}`, { usdc: paid === null ? "0" : usd(paid), ...(tx ? { tx } : {}) });
     const at = (secs: number) => new Date(secs * 1000).toISOString();
     return {
       agent: a.id,
@@ -433,9 +460,9 @@ export class Buyer {
     if (deposit < BigInt(a.card.unitPrice)) throw new Error(`${a.card.runs ? "One second costs" : "Ten words cost"} ${usd(a.card.unitPrice)} USDC, so a limit has to be at least that.`);
     const draft = await this.prepareLimit(a, deposit, reason, ask, context);
     const spend = () => draft.pay(String);
-    // another program on this computer may have used the same number: then this one was never taken, and can be sent again
+    // another program on this computer may use the same number, or have one on its way: then this one was never taken, and can be sent again
     const again = async (e: Error, tries: number): Promise<Awaited<ReturnType<typeof spend>>> => {
-      if (!tries || !/bad.?seq/i.test(e.message)) throw e;
+      if (!tries || !NOT_TAKEN.test(e.message)) throw e;
       await new Promise((r) => setTimeout(r, 6000));
       return spend().catch((x: Error) => again(x, tries - 1));
     };
@@ -455,6 +482,7 @@ export class Buyer {
       ...(work ? { work } : {}),
     };
     this.change((s) => s.limits.push(l));
+    this.log.add(this.who, { kind: "limit", to: a.card.name, usdc: usd(deposit), tx: tx.hash });
     return l;
   }
   private payer = (l: Limit) => ({ channel: l.channel, commitKey: commitKeyFromSeed(Buffer.from(l.seed, "hex")), unitPrice: BigInt(l.unitPrice), calls: l.calls });
@@ -473,6 +501,17 @@ export class Buyer {
     if (a.card.maxChars && question.length > a.card.maxChars) throw new Error(`${a.card.name} takes up to ${a.card.maxChars} characters; this is ${question.length}. Nothing was sent.`);
     const r: Running = { id: randomUUID().slice(0, 8), limit, text: "", steps: [], seconds: a.card.runs ? 0 : null, wake: [], asking: undefined as unknown as Asking };
     const change = () => r.wake.splice(0).forEach((w) => w());
+    this.log.add(this.who, { kind: "ask", id: r.id, to: a.card.name, text: r.seconds === null ? question : runs(question), price: usd(limit.unitPrice), by: r.seconds === null ? "ten words" : "second" });
+    // the screen gets what is new a few times a second, and all of it when an earlier part changed
+    let [shown, late]: [string, ReturnType<typeof setTimeout> | undefined] = ["", undefined];
+    const spent = () => (r.receipt ? usd(r.receipt.cost) : usd(BigInt(r.seconds ?? Math.floor(countWords(r.text) / 10)) * BigInt(limit.unitPrice)));
+    const show = () => {
+      clearTimeout(late);
+      late = undefined;
+      const more = r.text.startsWith(shown) ? { add: r.text.slice(shown.length) } : { all: r.text };
+      shown = r.text;
+      this.log.add(this.who, { kind: "words", id: r.id, ...more, words: countWords(r.text), paid: spent() });
+    };
     // an agent that corrects a text goes through it part by part
     const parts: { source: string; sep: string; fixed: string }[] = [];
     r.asking = ask({
@@ -489,7 +528,10 @@ export class Buyer {
       },
       onEvent: (e) => {
         if (e.type === "second" && r.seconds !== null) r.seconds = e.n;
-        if (e.type === "tool" && e.ok !== undefined) r.steps.push(e.denied ? `${e.note}: refused, ${e.denied}` : e.note);
+        if (e.type === "tool" && e.ok !== undefined) {
+          r.steps.push(e.denied ? `${e.note}: refused, ${e.denied}` : e.note);
+          this.log.add(this.who, { kind: "did", id: r.id, note: r.steps.at(-1)! });
+        }
         if (e.type === "tree") r.tree = readTree(e.tree) ?? r.tree;
         if (e.type === "part") parts.push({ source: e.source, sep: e.sep, fixed: "" });
         if (e.type === "text") {
@@ -497,6 +539,7 @@ export class Buyer {
           r.text = parts.length ? joinParts(parts, false) : r.text + e.delta;
           if (maxWords && countWords(r.text) >= maxWords) r.asking.stop();
         }
+        if (e.type === "text" || e.type === "second") late ??= setTimeout(show, 120);
         change();
       },
     });
@@ -505,10 +548,15 @@ export class Buyer {
         r.receipt = d.receipt;
         r.agreed = d.agreed;
         r.text = parts.length ? joinParts(parts, d.receipt.ending === "finished") : d.text || r.text;
+        show();
+        const { ending, words } = d.receipt;
+        this.log.add(this.who, { kind: "end", id: r.id, state: ending === "finished" ? "finished" : "stopped", words, paid: spent(), ...(d.agreed ? { signed: true } : {}), ...(ending === "limit" ? { error: "The limit ran out here." } : {}) });
         change();
       },
       (e: Error) => {
         r.error = e.message;
+        show();
+        this.log.add(this.who, { kind: "end", id: r.id, state: "failed", words: countWords(r.text), paid: spent(), error: e.message });
         change();
       },
     );
@@ -602,6 +650,7 @@ export class Buyer {
       },
     );
     this.patch(l.channel, (x) => (x.closed = closed));
+    this.log.add(this.who, { kind: "back", to: l.name, paid: usd(closed.paid), back: usd(closed.back), ...(closed.hash ? { tx: closed.hash } : {}) });
     return closed;
   }
 }

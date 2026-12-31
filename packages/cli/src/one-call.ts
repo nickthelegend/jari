@@ -43,8 +43,10 @@ export async function offer(c: Jari, a: Seller): Promise<{ need: PaymentRequired
 }
 
 /** Pays for the call that is on sale, and never more than `max`. A call this wallet has already is read again for free. */
-export async function buyCall(c: Jari, a: Seller, key: Keypair, max: bigint): Promise<Bought> {
+export async function buyCall(c: Jari, a: Seller, key: Keypair, max: bigint, say: (step: "wants" | "pays", what: { call: number; usdc: string }) => void = () => {}): Promise<Bought> {
   const { need, terms, sale } = await offer(c, a);
+  const what = { call: sale.call, usdc: terms.amount };
+  say("wants", what);
   const again = async () => (await seeCalls({ url: a.url, info: a.info, agent: a.card.id, key, one: { who: key.publicKey(), call: sale.call } })).calls[0];
   const had = await again().catch((e: Error) => {
     if (e instanceof AskError && e.code === "not_bought") return null;
@@ -58,6 +60,7 @@ export async function buyCall(c: Jari, a: Seller, key: Keypair, max: bigint): Pr
   const signer = new ExactStellarScheme(createEd25519Signer(key.secret(), X402_NETWORK), { url: c.chain.net.rpcUrl, horizonUrl: c.chain.net.horizonUrl });
   const payment = encodePaymentSignatureHeader({ ...(await signer.createPaymentPayload(need.x402Version, terms)), accepted: terms, resource: need.resource });
 
+  say("pays", what);
   const got = await get(a, payment).catch(() => null);
   // it may be paid, and the answer lost: whoever paid can ask for the call again
   if (!got || got.body?.code === "unsure") {

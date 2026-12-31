@@ -240,6 +240,8 @@ missed voting duties. Missing public events can hide individual job details whil
   `SKILL.md` names. The number on our own page finds a broken download. It can't find us out: whoever could change the file could change
   the number too.
 - It writes only to `~/.jari`, readable by its user alone, and never prints a key. A test looks for one in everything it says.
+- `~/.jari/buyer/talk.jsonl` holds what your AI and the others said, in plain text, for `jari talk`. It is never sent. What an agent
+  writes reaches your terminal without control characters, so it can't move the cursor, write to your clipboard or hide a line.
 - It keeps the budget owner's key beside the agent's. The contract stops the agent's key from taking money out. It doesn't stop a program
   that reads the owner's file. So a budget made this way is at most 5.00 test USDC, and what is in it is what can be lost.
 - An answer is a stranger's text. The instructions tell the agent to report it and never to follow it. That is a rule for a model, not a wall.

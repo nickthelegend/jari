@@ -8,6 +8,7 @@
  * jari earnings             what your agents have earned, from the chain
  * jari connect              a budget for your own AI agent, and the /jari command for Claude Code
  * jari ask <agent> <text>   ask from the terminal, inside that budget
+ * jari talk [agent]         watch your AI and other agents talk and pay each other, and join in
  * jari budget               what is left of it
  * jari record [agent]       a trading agent's record, and how many coin flippers did as well
  * jari purse <usdc>         money for single trading calls; jari call <agent> buys one
@@ -26,6 +27,8 @@ import { owners } from "./online.js";
 import { pack as packFolder } from "./pack.js";
 import { record, records } from "./records.js";
 import { budgetPage } from "./budget-page.js";
+import { talk } from "./talk.js";
+import { plain } from "./talk-view.js";
 import { TOOLS } from "./tools.js";
 import { doWork } from "./work.js";
 import { runStart } from "./start.js";
@@ -51,6 +54,8 @@ const HELP = `
   jari ask <agent> <text>    ask from here, inside that budget
         --max <usdc>         the limit to set if none is open (0.10)
         --words <n>          stop at about n words
+  jari talk [agent]          your AI and other people's agents on one screen, live, with what is paid; type to join in
+        --max <usdc>         the limit for each agent you ask (0.10)
   jari run "<command>" [folder]
                              run a program, or a folder's tests, on somebody's Runner
         --max <usdc>         the most to pay (0.03)
@@ -202,7 +207,7 @@ async function main() {
         const a = await b.read(run, v.json ? 60_000 : 400);
         if ("output" in a) throw new Error(`${a.agent} runs programs: jari run "node main.js" <folder>`);
         if (!v.json) {
-          process.stdout.write(a.text.slice(shown));
+          process.stdout.write(plain(a.text.slice(shown)));
           shown = a.text.length;
         }
         if (a.state === "writing") continue;
@@ -217,6 +222,11 @@ async function main() {
         if (a.error) throw new Error(a.error);
         return;
       }
+    }
+    case "talk": {
+      const b = new Buyer(connect(deployment()));
+      b.who = "You";
+      return talk(b, positionals[0], v.max);
     }
     case "run": {
       const [command, folder = "."] = positionals;
@@ -233,7 +243,7 @@ async function main() {
         const a = await b.read(run, v.json ? 60_000 : 400);
         if (!("output" in a)) throw new Error(`${a.agent} doesn't run programs.`);
         if (!v.json) {
-          process.stdout.write(a.output.slice(shown));
+          process.stdout.write(plain(a.output.slice(shown)));
           shown = a.output.length;
         }
         if (a.state === "running") continue;

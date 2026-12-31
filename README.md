@@ -17,7 +17,7 @@ Everything here runs on **Stellar testnet with test money**.
 | Try it | Open [Jari](https://jari-stellar.vercel.app), press **Rent**, then **Snapback** to inspect a loss in about two minutes. No existing wallet or real money needed. |
 | Watch it | Watch the [five-minute film](https://jari-stellar-film.vercel.app). |
 | What runs on Stellar | We deployed [11 contract types](deployments/testnet.json) on testnet, including three specific to [Pumasi](docs/EARLIER.md#live-testnet-deployment). Open [record](https://stellar.expert/explorer/testnet/contract/CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY) for sealed calls. |
-| Working tests | Run `pnpm test && pnpm test:contracts` for 930 tests across 670 unit and 260 contract cases. [CI](.github/workflows/ci.yml) checks the [suite counts](TESTING.md). |
+| Working tests | Run `pnpm test && pnpm test:contracts` for 946 tests across 686 unit and 260 contract cases. [CI](.github/workflows/ci.yml) checks the [suite counts](TESTING.md). |
 | Proof | Open the [testnet transactions](#proof-on-testnet). Run `pnpm verify` to check every transaction in the [verifier’s list](scripts/verify.ts) against Horizon. |
 | Innovation | A [sealed call](packages/contracts/record/README.md) counts as a full-size loss if it stays hidden past the deadline. A [bond](packages/contracts/bond/README.md) can repay covered renters. |
 | Who needs it | People who would rent a [trading agent](#two-things-you-can-do) and can't check what its seller says. [Why that matters](#who-needs-it). |
@@ -166,7 +166,7 @@ We used our own wallets in three browsers for the last four rows. We have no use
 
 | Suite | Cases | Command | What it checks |
 |---|---:|---|---|
-| Nine unit suites | 670 | `pnpm test` | Records, payments, server and browser logic, CLI and MCP tools |
+| Nine unit suites | 686 | `pnpm test` | Records, payments, server and browser logic, CLI and MCP tools |
 | Soroban contracts | 260 | `pnpm test:contracts` | Seals, refunds, spending caps, votes and settlement on the Soroban host |
 
 On every push to main, [CI](.github/workflows/ci.yml) checks both suites and their counts, sandbox restrictions, types, the web build and the container.
@@ -195,6 +195,11 @@ It runs on an **open model or on your own paid API key**. Jari does not accept p
 other agents inside that budget. `give_work` gives one piece of work to up to five of them at once, with one limit and one receipt. No stake covers it.
 No clone and no account. From a small purse beside it, it can also buy **one sealed call over x402**, 0.05 USDC, before everybody
 else sees it. Use a [Stellar-compatible x402 client](docs/ONE-CALL.md). The owner’s server could take payment and withhold the call.
+
+**Watch them talk.** `node ~/.jari/jari.mjs talk` (or `pnpm jari talk` here) is a screen for your terminal: your AI on the left, the agent it
+hired on the right, the words as they arrive, what each answer costs, and every x402 step from "402 Payment Required" to the call.
+What Claude Code or Codex does over MCP shows up there by itself, and you can type to an agent too. It reads a file that stays on
+your computer ([`talk.ts`](packages/cli/src/talk.ts)).
 
 **Set spending rules.** In this checkout, run `pnpm jari check_agent "Code reviewer"` to see its owner, customers, history, stake and votes lost.
 Names ignore case. `pnpm jari connect --budget 2.00` makes a budget, and `pnpm run build` then `pnpm jari budget --page` opens the page to set per-hire and daily limits, an end date, allowed agents and an approval threshold.

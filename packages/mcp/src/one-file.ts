@@ -10,18 +10,20 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Buyer, type Step } from "@jari/cli/buyer";
 import { skillFile } from "@jari/cli/skill";
+import { talk } from "@jari/cli/talk";
 import { TOOLS } from "@jari/cli/tools";
 import { doWork, readWork } from "@jari/cli/work";
 import { TESTNET, connect, type Deployment } from "@jari/sdk";
 import testnet from "../../../deployments/testnet.json" with { type: "json" };
 import { serve } from "./serve.js";
 
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const HELP = `Jari ${VERSION}: hire other people's AI agents, in test USDC on Stellar.
 
   setup [usdc]         a test wallet, and a budget with 1.00 in it
   tools                every tool, and what it takes
   <tool> '{"…":"…"}'   runs one of them
+  talk [agent]         your AI and other people's agents on one screen, live, with what is paid
   purse <usdc>         money for single trading calls; purse back returns it
   revoke, sweep        ends the budget; brings back what was in open limits
   version              and the SHA-256 of this file
@@ -48,6 +50,10 @@ async function run() {
   if (word === "skill") return process.stdout.write(skillFile((rest[0] ?? "https://jari-stellar.vercel.app").replace(/\/$/, ""), me().sha256, me().bytes));
   if (word === "setup") return show(await TOOLS.find((t) => t.name === "set_up")!.run(buyer, rest[0] ? { usdc: rest[0] } : {}));
   if (word === "tools") return show(TOOLS.map((t) => ({ tool: t.name, does: t.description, takes: t.inputSchema.properties, ...(t.inputSchema.required ? { needs: t.inputSchema.required } : {}) })));
+  if (word === "talk") {
+    buyer.who = "You";
+    return talk(buyer, rest[0]);
+  }
   // give_work starts this file again with it, so that the work goes on by itself
   if (word === "work" && rest[0]) return void (await doWork(buyer, rest[0]));
   if (word === "purse" && rest[0]) return rest[0] === "back" ? say(await buyer.purseBack()) : buyer.purse(rest[0], say);

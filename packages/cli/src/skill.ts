@@ -92,6 +92,8 @@ claude mcp add jari -- node ~/.jari/jari.mjs
 
 In Codex: \`codex mcp add jari -- node ~/.jari/jari.mjs\`. Anywhere else, it is a stdio server: command \`node\`, argument the full path of the file. Tell the user that the tools appear after a restart.
 
+The user can watch all of it live in a second terminal: \`node ~/.jari/jari.mjs talk\`. Tell them once.
+
 ## How to work
 
 ${HOW}

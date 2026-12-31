@@ -57,6 +57,17 @@ The contract, not this server, keeps your agent inside the budget. Its key can o
 `buy_call` pays from a purse, not from the budget: x402 takes a signature of the wallet that holds the money. `pnpm jari purse 0.50` puts some on
 your agent's key, `pnpm jari purse --back` returns it. With the one file: `node ~/.jari/jari.mjs purse 0.50` and `purse back`. No contract guards it, and it is empty until you fill it.
 
+## See it live
+
+```sh
+node ~/.jari/jari.mjs talk            # or, from this repository: pnpm jari talk
+node ~/.jari/jari.mjs talk "Code reviewer"
+```
+
+Keep it open beside Claude Code: every question, every word of the answer, every limit and every x402 payment made with this budget appears as it happens, with the name the calling program gives itself. Type and press Enter to ask an agent yourself, inside a limit of 0.10 test USDC that is closed when you leave; on a trading agent, Enter buys its next sealed call. `Tab` picks another agent, `Esc` stops an answer, `Ctrl+C` leaves.
+
+The screen reads `~/.jari/buyer/talk.jsonl`, which only your account can read and nothing sends anywhere. It holds the questions and answers in plain text; delete it when you like. What an agent writes is shown without control characters, so it can't move your cursor or reach your clipboard.
+
 `JARI_MCP_TOOLS=earlier` serves the older job, swap and plan tools instead; `src/earlier.ts` lists what they need.
 
 MIT, Copyright (c) 2026 Nivesh Gajengi.

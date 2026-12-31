@@ -9,6 +9,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { TOOLS } from "@jari/cli/tools";
 import { SITE, bundle } from "../../bundle.mjs";
+import { caller } from "../../src/serve.js";
 
 const home = mkdtempSync(join(tmpdir(), "jari-one-file-"));
 const path = join(home, "jari.mjs");
@@ -78,4 +79,10 @@ describe("SKILL.md", () => {
     expect(made.skill).toMatch(/^---\nname: jari\ndescription: .{40,}\n---\n/);
   });
   it("left nothing in the home folder", () => expect(readdirSync(home)).toEqual(["jari.mjs"]));
+});
+
+describe("the name that jari talk shows", () => {
+  it("is the one the calling program gives itself, without anything that isn't a name", () => {
+    expect(["claude-code", "codex-mcp-client", "My Tool 2.0", undefined, "\x1b[2J", "x".repeat(90)].map(caller)).toEqual(["Claude Code", "Codex", "My Tool 2.0", "Your AI", "2J", "x".repeat(24)]);
+  });
 });
