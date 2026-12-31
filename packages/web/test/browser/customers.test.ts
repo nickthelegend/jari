@@ -29,7 +29,10 @@ it("opens customer evidence on demand without changing rank, then checks the sam
     const before = await order();
     expect(calls).toHaveLength(0);
     const tall = (await row.boundingBox())!.height;
-    await check.click();
+    // The same button changes from Check to Hide. The second click must
+    // leave the replacement action untouched, just like a vote warning.
+    await check.dblclick();
+    await row.getByRole("button", { name: /^Hide customers/ }).waitFor();
     const expected = await readCustomers(connect(D), agent);
     expect(expected.customers).toBeGreaterThan(0);
     const proof = expected.details.flatMap((d) => d.evidence).find((e) => e.kind === "ours")!;

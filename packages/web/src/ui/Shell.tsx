@@ -46,7 +46,7 @@ function Links({ className }: { className: string }) {
 
 function Nav() {
   return (
-    <header className="nav">
+    <header className="nav" onClickCapture={guardClick}>
       <div className="nav-inner">
         <Logo />
         <Links className="nav-links" />
