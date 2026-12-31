@@ -1,0 +1,104 @@
+[
+  {
+    "rule": "js/clear-text-storage-of-sensitive-data",
+    "file": "packages/web/src/data/local.ts",
+    "count": 1,
+    "why": "A throwaway testnet key, made in this browser and kept there on purpose, so that a visitor can try the app without a wallet. It never holds real money and is never sent anywhere."
+  },
+  {
+    "rule": "js/command-line-injection",
+    "file": "packages/mcp/record-work.ts",
+    "count": 1,
+    "why": "A script we start by hand. It runs the install line from our own page, to record that it works."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/agent/src/content.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/agent/src/mint.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/agent/src/workers.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/cli/src/connect.ts",
+    "count": 1,
+    "why": "A command somebody runs in a folder of their own, with their own rights. It reads or writes only there."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/cli/src/init.ts",
+    "count": 1,
+    "why": "A command somebody runs in a folder of their own, with their own rights. It reads or writes only there."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/cli/src/pack.ts",
+    "count": 1,
+    "why": "A command somebody runs in a folder of their own, with their own rights. It reads or writes only there."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/node/src/jobs.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/node/src/owner.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/sdk/test/record-settlements.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "scripts/deploy-trading.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "scripts/env.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/insecure-temporary-file",
+    "file": "packages/node/src/voters.ts",
+    "count": 1,
+    "why": "An empty file that says the voters are alive. It holds nothing, and it lies in the voters' own container."
+  },
+  {
+    "rule": "js/path-injection",
+    "file": "packages/cli/src/budget-page.ts",
+    "count": 2,
+    "why": "The path has to be one of three names or match a pattern without slashes, the server listens on this computer only, and it answers only its own address."
+  },
+  {
+    "rule": "js/polynomial-redos",
+    "file": "packages/node/src/agents.ts",
+    "count": 1,
+    "why": "The name of the agent's own folder on the computer it runs on. Runs of dashes are already down to one."
+  },
+  {
+    "rule": "js/remote-property-injection",
+    "file": "packages/agent/src/server.ts",
+    "count": 1,
+    "why": "The headers are a fixed object. What comes from outside is the status number and the body."
+  }
+]

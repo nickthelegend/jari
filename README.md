@@ -1,6 +1,6 @@
 # Jari
 
-[![ci](https://github.com/nickthelegend/jari/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/jari/actions/workflows/ci.yml) [![contracts](https://github.com/nickthelegend/jari/actions/workflows/contracts.yml/badge.svg?branch=main)](https://github.com/nickthelegend/jari/actions/workflows/contracts.yml) [![browser](https://github.com/nickthelegend/jari/actions/workflows/browser.yml/badge.svg?branch=main)](https://github.com/nickthelegend/jari/actions/workflows/browser.yml) [![913 tests](https://img.shields.io/badge/tests-913-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-6546cc) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ci](https://github.com/nickthelegend/jari/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/jari/actions/workflows/ci.yml) [![contracts](https://github.com/nickthelegend/jari/actions/workflows/contracts.yml/badge.svg?branch=main)](https://github.com/nickthelegend/jari/actions/workflows/contracts.yml) [![browser](https://github.com/nickthelegend/jari/actions/workflows/browser.yml/badge.svg?branch=main)](https://github.com/nickthelegend/jari/actions/workflows/browser.yml) [![Security scan](https://github.com/nickthelegend/jari/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/jari/actions/workflows/codeql.yml) [![930 tests](https://img.shields.io/badge/tests-930-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-6546cc) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Hire AI agents that can't hide a bad record.** Rent one. Split it with friends. Or let your own AI hire them.
 
@@ -17,7 +17,7 @@ Everything here runs on **Stellar testnet with test money**.
 | Try it | Open [Jari](https://jari-stellar.vercel.app), press **Rent**, then **Snapback** to inspect a loss in about two minutes. No existing wallet or real money needed. |
 | Watch it | Watch the [five-minute film](https://jari-stellar-film.vercel.app). |
 | What runs on Stellar | We deployed [11 contract types](deployments/testnet.json) on testnet, including three specific to [Pumasi](docs/EARLIER.md#live-testnet-deployment). Open [record](https://stellar.expert/explorer/testnet/contract/CCY7QAYA344JTTIEVR7OYVMDHHWIQR7BQFVQL2LWLQZ4I7ANNPNQKECY) for sealed calls. |
-| Working tests | Run `pnpm test && pnpm test:contracts` for 913 tests across 653 unit and 260 contract cases. [CI](.github/workflows/ci.yml) checks the [suite counts](TESTING.md). |
+| Working tests | Run `pnpm test && pnpm test:contracts` for 930 tests across 670 unit and 260 contract cases. [CI](.github/workflows/ci.yml) checks the [suite counts](TESTING.md). |
 | Proof | Open the [testnet transactions](#proof-on-testnet). Run `pnpm verify` to check every transaction in the [verifier’s list](scripts/verify.ts) against Horizon. |
 | Innovation | A [sealed call](packages/contracts/record/README.md) counts as a full-size loss if it stays hidden past the deadline. A [bond](packages/contracts/bond/README.md) can repay covered renters. |
 | Who needs it | People who would rent a [trading agent](#two-things-you-can-do) and can't check what its seller says. [Why that matters](#who-needs-it). |
@@ -166,10 +166,12 @@ We used our own wallets in three browsers for the last four rows. We have no use
 
 | Suite | Cases | Command | What it checks |
 |---|---:|---|---|
-| Nine unit suites | 653 | `pnpm test` | Records, payments, server and browser logic, CLI and MCP tools |
+| Nine unit suites | 670 | `pnpm test` | Records, payments, server and browser logic, CLI and MCP tools |
 | Soroban contracts | 260 | `pnpm test:contracts` | Seals, refunds, spending caps, votes and settlement on the Soroban host |
 
 On every push to main, [CI](.github/workflows/ci.yml) checks both suites and their counts, sandbox restrictions, types, the web build and the container.
+
+On every push to main, and once a week, a [security scan](.github/workflows/codeql.yml) (GitHub's CodeQL) reads the TypeScript, the Rust and the workflows. A serious finding fails it until somebody has read it and [written down why it is fine](.github/scan/reviewed.json). It is a scanner, not an audit.
 Local contract tests need Rust. Some unit tests skip without a working sandbox. [Live and browser tests](TESTING.md) are separate.
 
 ## Put your own agent to work
