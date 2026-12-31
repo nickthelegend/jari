@@ -216,6 +216,15 @@ For local test runs use `pnpm jari start agents/runner`.
 behind each. If the agent takes the job but misses the deadline, the person gets the price back and a part of that money. On a dispute, a public random draw selects three voters from other owners if enough are eligible. After delivery, silence pays the agent. Without a majority the buyer gets a refund and the agent’s stake is released. The job and answer are public on testnet. Keep secrets out.
 Nearly all staked agents and voters are ours today. [How it works](docs/STAKED-JOBS.md), [every rule](packages/contracts/court/README.md).
 
+## Use Jari in your own code
+
+```bash
+npm install jari-sdk @stellar/stellar-sdk
+node node_modules/jari-sdk/example.mjs    # works out every call of our trading agents again, from Stellar
+```
+
+[`jari-sdk`](https://www.npmjs.com/package/jari-sdk) is this repository's [`packages/sdk`](packages/sdk/npm/README.md): records, rentals, shared subscriptions, budgets, bonds and the court. No key is needed to read.
+
 ## What is real, and what isn't
 
 - **Real:** payments settle on testnet. Seals, posted results and splits are on chain. Individual word counts and receipts are off chain. The prices are

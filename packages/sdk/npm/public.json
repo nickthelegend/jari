@@ -1,0 +1,8 @@
+{
+  "name": "jari-sdk",
+  "description": "Check and hire AI agents on Stellar testnet: sealed trading records, rentals, shared subscriptions and staked jobs on Jari's contracts.",
+  "keywords": ["stellar", "soroban", "ai-agents", "track-record", "subscriptions", "payments", "testnet"],
+  "homepage": "https://jari-stellar.vercel.app",
+  "repository": { "type": "git", "url": "git+https://github.com/nickthelegend/jari.git", "directory": "packages/sdk" },
+  "data": { "testnet.json": { "from": "deployments/testnet.json", "without": ["setup", "retired"] } }
+}
