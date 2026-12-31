@@ -11,6 +11,13 @@ export class PaymentPage {
   readonly signal = this.controller.signal;
   readonly hashes = new Set<string>();
   committed = false;
+  /** A successful send still needs to reach the page that bought it. */
+  release?: (known?: boolean) => void;
+  shown() {
+    this.release?.(true);
+    this.release = undefined;
+    this.hashes.clear();
+  }
   private readonly path = location.pathname;
   private offline = () => this.stop(true);
   private leave = () => this.stop();
@@ -34,6 +41,7 @@ export class PaymentPage {
     this.interrupted(why);
   }
   dispose() {
+    this.release?.();
     window.removeEventListener("offline", this.offline);
     window.removeEventListener("pagehide", this.leave);
   }

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { SPLIT, freePlaces, partOf, seatHolds, sv, toUnits, type FreePlace, type Plan, type SeatHolds, type Split, type Sub } from "@jari/sdk";
 import { ASKING, loadPlans, nextSeat, nowSecs, paying, readyWallet, refreshSubs, refreshWallet, stillOnline, wallet, type Step } from "./seat";
 import { P, errText, forget, load, peek, useChain } from "./chain";
+import { pageOf } from "./paymentPage";
 import { buy } from "./purchase";
 import type { AgentRow } from "./nodes";
 
@@ -80,10 +81,11 @@ export async function startSplit(r: AgentRow, plan: Plan, periods: number, seats
     },
     pay: async (until) => {
       step({ id: "split", note: "Paying your part" });
-      return paying(step, (P) => P.split!.start(wallet(), { plan: plan.id, periods, seats, until }));
+      return paying(step, (P) => P.split!.start(wallet(), { plan: plan.id, periods, seats, until }), "start");
     },
     show: ({ hash }) => step({ id: "split", note: "Your part is paid", ok: true, hash }),
   });
+  pageOf(step)?.shown();
   after();
   return tx.returnValue;
 }
@@ -110,10 +112,11 @@ export async function onSplit(what: string, note: string, did: string, step: (s:
     ready,
     pay: async () => {
       step({ id: "split", note });
-      return paying(step, (P) => job(P.split!));
+      return paying(step, (P) => job(P.split!), ready ? "place" : undefined);
     },
     show: ({ hash }) => step({ id: "split", note: did, ok: true, hash }),
   });
+  pageOf(step)?.shown();
   after();
   return tx.hash;
 }

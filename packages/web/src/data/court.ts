@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { COURT, JariError, courtJobId, courtNow, courtTerms, drandSignature, drandTime, savedWorkIds, textHash, type CourtEnd, type CourtJob, type CourtStep, type CourtWords, type Hex, type Stake } from "@jari/sdk";
 import { P, forget, forgetPrefix, load, useChain } from "./chain";
 import { store } from "./local";
+import { pageOf } from "./paymentPage";
 import { buy } from "./purchase";
 import { D, runs } from "./recorded";
 import type { AgentRow } from "./nodes";
@@ -179,7 +180,7 @@ export async function order(o: Order, step: (s: Step) => void): Promise<Hex> {
       const due = (terms.due ||= nowSecs() + o.answerIn);
       const until = (terms.until ||= due + o.sayIn);
       sent.set(what, terms.id);
-      const tx = await paying(step, (P) => P.court!.hire(wallet(), { owner: row.owner.address, agent: row.card.id, price, text, due, until, salt: terms.salt })).catch(async (e) => {
+      const tx = await paying(step, (P) => P.court!.hire(wallet(), { owner: row.owner.address, agent: row.card.id, price, text, due, until, salt: terms.salt }), { job: terms.id }).catch(async (e) => {
         // sent and not seen, or sent twice: the ledger knows whether this job is there
         if (await court().job(terms.id).catch(() => null)) return { hash: "" };
         if (e instanceof JariError && e.detail.name === "TooFew") throw new Error("Fewer than three voters are there right now, so the contract takes no job. Nothing was paid.");
@@ -189,6 +190,7 @@ export async function order(o: Order, step: (s: Step) => void): Promise<Hex> {
     },
     show: ({ hash }) => step({ id: "hire", note: "Paid. The contract holds it", ok: true, ...(hash && { hash }) }),
   });
+  pageOf(step)?.shown();
   sent.delete(what);
   remember({ id: got.id, owner: row.owner.address, agent: row.card.id, text, price: String(price), at: nowSecs() });
   forget("work:mine", "court:orders");

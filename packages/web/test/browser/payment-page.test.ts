@@ -78,3 +78,37 @@ it("never sends a disconnected purchase after going online on another page", asy
     await site.close();
   }
 }, 360_000);
+
+it("gates Rent across reload until Stellar rules out an unsent attempt", async () => {
+  const port = await freePort();
+  const site = await preview({ preview: { host: "localhost", port, strictPort: true } });
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    const page = await browser.newPage({ baseURL: `http://localhost:${port}` });
+    page.setDefaultTimeout(60_000);
+    await page.goto(`/traders/${OURS[0]}/laggard`);
+    await page.locator(".j-wallet").click();
+    const address = await page.locator(".j-purse-a a").getAttribute("title");
+    // A local journal entry with an unsubmitted hash. Use the real RPC for expiry.
+    await page.evaluate((wallet) => {
+      const hash = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(`jari.pending.v1/${wallet}/${location.pathname}`, JSON.stringify({ kind: "seat", hashes: [hash], until: Math.floor(Date.now() / 1000) - 120 }));
+    }, address);
+    let resume!: () => void;
+    const hold = new Promise<void>((resolve) => { resume = resolve; });
+    await page.route("**/*", async (route) => {
+      if (route.request().postData()?.includes('"getTransaction"')) await hold;
+      await route.continue();
+    });
+    await page.reload();
+    await page.getByText("Checking your payment", { exact: true }).waitFor();
+    const rent = page.getByRole("button", { name: /^Rent, / });
+    expect(await rent.count()).toBe(0);
+    resume();
+    await page.getByText(/Payment expired/).waitFor();
+    await rent.first().waitFor();
+  } finally {
+    await browser.close();
+    await site.close();
+  }
+}, 150_000);

@@ -1,3 +1,4 @@
+import { Recovery } from "./Recovery";
 import { guardClick } from "./press";
 /** App shell: a floating island nav (the name, the links with a gliding pill, the wallet), a tab bar on a phone, route fade and the footer. */
 import { useEffect } from "react";
@@ -131,7 +132,7 @@ export function Layout() {
       </a>
       <Nav />
       <main id="main" onClickCapture={guardClick}>
-        <RouteFade />
+        <Recovery key={loc.pathname}><RouteFade /></Recovery>
       </main>
       {/* a conversation fills the screen, and its message box takes the tab bar's place on a phone */}
       {loc.pathname.startsWith("/chat") ? null : (

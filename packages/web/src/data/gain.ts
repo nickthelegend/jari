@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { JariError, inRental, nextCall, standing, startOf, type AgentRef, type GainAgent, type GainEnd, type GainRental, type Offer, type Standing, type Trades } from "@jari/sdk";
 import { P } from "./chain";
 import type { AgentRow } from "./nodes";
+import { pageOf } from "./paymentPage";
 import { buy } from "./purchase";
 import { gainRuns } from "./recorded";
 import { hasPaid, nowSecs, paying, readyWallet, refreshWallet, stillOnline, wallet, type Step } from "./seat";
@@ -130,7 +131,7 @@ export async function rentWithOffer(r: AgentRow, ref: Ref, offer: Offer, step: (
     },
     pay: async (terms) => {
       step({ id: "seat", note: "Renting it" });
-      return paying(step, (P) => P.gain!.rent(wallet(), { owner: ref.owner, n: ref.n, offer: terms })).catch((e) => {
+      return paying(step, (P) => P.gain!.rent(wallet(), { owner: ref.owner, n: ref.n, offer: terms }), "gain").catch((e) => {
         throw e instanceof JariError && SAYS[e.detail.name ?? ""] ? new Error(SAYS[e.detail.name!]) : e;
       });
     },
@@ -138,7 +139,7 @@ export async function rentWithOffer(r: AgentRow, ref: Ref, offer: Offer, step: (
   });
   hasPaid();
   // it is paid: a server that is silent now mustn't make this look like a payment that failed
-  await refreshGains().catch(() => {});
+  await refreshGains().then(() => pageOf(step)?.shown(), () => {});
   void refreshWallet();
 }
 /** The owner's program sends the rent back by itself. This is for when that is off, or slow. */

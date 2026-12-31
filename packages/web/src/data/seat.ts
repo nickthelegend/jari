@@ -10,6 +10,7 @@ import {
 } from "@jari/sdk";
 import { P, errText } from "./chain";
 import { PaymentPage, pageOf } from "./paymentPage";
+import { journal, pendingKey, type PurchaseKind } from "./pending";
 import { buy } from "./purchase";
 import { localKey, store } from "./local";
 import { D } from "./recorded";
@@ -156,17 +157,27 @@ export async function readyWallet(need: bigint, step: (s: Step) => void) {
 }
 
 /** A step that Stellar charges for. If the wallet can't pay for it, it gets more test XLM first, and the list of steps says so. */
-export async function paying<T>(step: (s: Step) => void, job: (client: Jari) => Promise<T>): Promise<T> {
+export async function paying<T>(step: (s: Step) => void, job: (client: Jari) => Promise<T>, kind?: PurchaseKind): Promise<T> {
   const page = pageOf(step);
   page?.check();
-  const client = page ? clients(P.deployment, P.chain.guarded(page.check)) : P;
+  const attempt = page && kind ? journal(pendingKey(wallet().publicKey(), location.pathname), kind, page.signal) : null;
+  const client = page ? clients(P.deployment, P.chain.guarded((hashes, until) => {
+    page.check();
+    attempt?.beforeSend(hashes, until);
+    if (attempt) page.release = attempt.release;
+    page.check(hashes);
+  })) : P;
   let more = false;
   const mine = (client.chain.onTopUp = () => {
     more = true;
     step({ id: "xlm", note: "Getting more test XLM" });
   });
   try {
-    const got = await job(client);
+    const got = await job(client).catch((e) => {
+      if (e instanceof JariError && !e.detail.unsure) attempt?.release(true);
+      throw e;
+    });
+    if (page) page.hashes.clear();
     try {
       if (more) step({ id: "xlm", note: "More test XLM", ok: true });
     } catch {
@@ -229,11 +240,12 @@ export function setLimit(r: AgentRow, usdc: string, step: (s: Step) => void): Pr
       // only this key can use or close the limit, so it is saved before the money goes
       set({ opening: [opening, ...state.opening.filter((o) => o.seed !== seed)] });
       save();
-      const tx = await paying(step, (P) => P.market.openChannel(wallet(), limitTerms(r, deposit, commitPublicKeyHex(commitKeyFromSeed(key)))));
+      const tx = await paying(step, (P) => P.market.openChannel(wallet(), limitTerms(r, deposit, commitPublicKeyHex(commitKeyFromSeed(key)))), "limit");
       return opened(opening, String(tx.returnValue), tx.hash);
     },
     show: (l) => {
       step({ id: "limit", note: `${usdc} USDC limit`, ok: true, ...(l.openTx && { hash: l.openTx }) });
+      pageOf(step)?.shown();
       void refreshWallet();
     },
   });
@@ -307,7 +319,9 @@ export async function refreshLimits() {
 export async function refreshSubs() {
   const me = wallet().publicKey();
   const [all, splits] = await Promise.all([P.market.allSubs(), P.split ? P.split.mine(me) : []]);
-  set({ all, splits, subs: all.filter((s) => s.subscriber === me || splits.some((x) => x.sub === s.id && x.state === "running")) });
+  const subs = all.filter((s) => s.subscriber === me || splits.some((x) => x.sub === s.id && x.state === "running"));
+  set({ all, splits, subs });
+  return subs;
 }
 /** The split behind a subscription, when this wallet only has a part of it. */
 export const sharedBy = (s: Seat, sub: Sub): Split | null => s.splits.find((x) => x.sub === sub.id) ?? null;
@@ -349,7 +363,7 @@ export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: 
     },
     pay: async (cover) => {
       step({ id: "seat", note: trades ? "Renting it" : "Taking your seat" });
-      return paying(step, (P) => (cover ? P.bond!.rent(wallet(), { ...cover, plan: plan.id, periods }) : P.market.subscribe(wallet(), plan.id, periods))).catch((e) => {
+      return paying(step, (P) => (cover ? P.bond!.rent(wallet(), { ...cover, plan: plan.id, periods }) : P.market.subscribe(wallet(), plan.id, periods)), "seat").catch((e) => {
         throw e instanceof JariError && e.detail.name === "NoCover" ? new Error("Someone was faster, and its stake covers no more rentals now. Nothing was paid.") : e;
       });
     },
@@ -357,7 +371,7 @@ export async function subscribe(r: AgentRow, plan: Plan, periods: number, step: 
   });
   hasPaid();
   // it is paid: a server that is silent now mustn't make this look like a payment that failed
-  await refreshSubs().catch(() => {});
+  await refreshSubs().then(() => pageOf(step)?.shown(), () => {});
   void refreshWallet();
   void refreshNodes();
   return hash;
