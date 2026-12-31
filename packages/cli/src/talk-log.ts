@@ -3,7 +3,7 @@
  * thing said, done or paid, in a file beside the budget's books that only your account on this computer can read. Every
  * program that uses the budget writes to it, so a terminal sees what Claude Code does. Nothing is sent anywhere.
  */
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readSync, renameSync, statSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readSync, renameSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 export type Said =
@@ -56,13 +56,20 @@ export function reader(file: string): () => Line[] {
   let at = 0;
   let rest = Buffer.alloc(0);
   return () => {
-    const size = existsSync(file) ? statSync(file).size : 0;
-    // it was put away, and a new one begins
-    if (size < at) [at, rest] = [0, Buffer.alloc(0)];
-    if (size === at) return [];
-    const more = Buffer.alloc(size - at);
-    const fd = openSync(file, "r");
+    let fd: number;
     try {
+      fd = openSync(file, "r");
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") return []; // nothing was said yet
+      throw e;
+    }
+    let more: Buffer;
+    try {
+      const { size } = fstatSync(fd);
+      // it was put away, and a new one begins
+      if (size < at) [at, rest] = [0, Buffer.alloc(0)];
+      if (size === at) return [];
+      more = Buffer.alloc(size - at);
       at += readSync(fd, more, 0, more.length, at);
     } finally {
       closeSync(fd);
