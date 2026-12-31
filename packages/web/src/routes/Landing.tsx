@@ -73,7 +73,7 @@ function Hero() {
     .slice(0, CELLS).map((c) => ({ ...c, fits: true }));
   const none = Boolean(ready && fits && !fits.length);
   const slots = ordered.length ? [...ordered, { fits: !fits }] : Array.from({ length: 8 }, () => ({ fits: true }));
-  const search = (e: FormEvent) => (e.preventDefault(), void go(q.trim() ? `/agents?goal=1&q=${encodeURIComponent(q.trim())}` : "/agents"));
+  const search = (e: FormEvent) => (e.preventDefault(), void go("/agents", { state: { goal: q } }));
   return (
     <section className="fp-hero wrap">
       <h1>
@@ -108,7 +108,7 @@ function Hero() {
         {ordered.length
           ? ordered.map((c, i) => (
               <motion.li key={c.key} layout transition={{ type: "spring", stiffness: 340, damping: 36 }} data-dim={c.fits ? undefined : ""}>
-                <Link to={c.to} className="fp-cell">
+                <Link to={c.to} state={{ goal: q }} className="fp-cell">
                   <Chair who={c.face.who} off={c.face.off} small eager={i < 4} />
                   <b>{c.name}</b>
                   <span>{c.job}</span>

@@ -4,7 +4,7 @@ import { WorkRecord, RecordJobs } from "../ui/WorkRecord";
 import { useRankings } from "../data/books";
 import { Customers } from "../ui/Customers";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { newCallWithin, nextCall, seatsLeft, toUnits, type Plan, type Reach } from "@jari/sdk";
 import { Chair, Composer, Meter, Pick, Seats, State, priceOf, sitter } from "../ui/Seat";
 import { Icon, TxLink, Whose } from "../ui/primitives";
@@ -235,7 +235,7 @@ export const Most = ({ usdc, fee }: { usdc?: string; fee?: bigint | null }) => (
 function AskOnce({ r }: { r: AgentRow }) {
   const seat = useSeat();
   const go = useNavigate();
-  const [text, setText] = useState("");
+  const [text, setText] = useState<string>(useLocation().state?.goal ?? "");
   const [limit, setLimit] = useState(usual(r.card));
   const mine = seatWith(seat, r);
   const open = openLimit(seat, r);
@@ -276,7 +276,8 @@ function Deal({ r }: { r: AgentRow }) {
   const terms = useTerms(false);
   const full = seatsLeft(r.card.seats) === 0;
   const [picked, pick] = useState<(typeof WAYS)[number][0] | null>(null);
-  const way = r.card.wordOnly ? "once" : (picked ?? (full || openLimit(seat, r) ? "once" : "seat"));
+  const goal = useLocation().state?.goal;
+  const way = r.card.wordOnly ? "once" : (picked ?? (goal?.trim() || full || openLimit(seat, r) ? "once" : "seat"));
   if (seatWith(seat, r))
     return (
       <>
@@ -297,6 +298,7 @@ function Deal({ r }: { r: AgentRow }) {
 
 export function AgentPage() {
   const { owner = "", agent = "" } = useParams();
+  const entry = useLocation().key;
   const n = useNodes();
   useEffect(() => {
     void refreshSubs().catch(() => {});
@@ -361,7 +363,7 @@ export function AgentPage() {
             </p>
           ) : null}
           {card.state === "online" ? (
-            <Deal r={r} />
+            <Deal key={entry} r={r} />
           ) : card.state === "offline" ? (
             <>
               <div className="j-need">

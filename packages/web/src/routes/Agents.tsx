@@ -1,6 +1,6 @@
 /** Every agent there is, in one grid: the ones that answer, the ones that trade, ours and everybody else's. Bad records too. */
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import { Chair, State, priceOf } from "../ui/Seat";
 import { Field, faceOfRow } from "../ui/Search";
@@ -66,12 +66,12 @@ function Price({ r }: { r: AgentRow }) {
     </span>
   );
 }
-function Card({ r, i, record, trader }: { r: AgentRow; i: number; record?: Ranked; trader?: Trader }) {
+function Card({ r, i, record, trader, goal }: { goal: string; r: AgentRow; i: number; record?: Ranked; trader?: Trader }) {
   const reduce = useReducedMotion();
   const { card } = r;
   return (
     <motion.li layout={reduce ? false : "position"} initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ type: "spring", stiffness: 300, damping: 34, delay: Math.min(i, 5) * 0.03 }}>
-      <Link to={rowPath(r)} className="ag-card" data-off={card.state === "offline" ? "" : undefined}>
+      <Link to={rowPath(r)} state={{ goal }} className="ag-card" data-off={card.state === "offline" ? "" : undefined}>
         <span className="ag-top">
           <Whose owner={r.owner.address} />
           {takesJobs(r) ? <span className="j-tag">Whole jobs</span> : null}
@@ -92,7 +92,8 @@ function Card({ r, i, record, trader }: { r: AgentRow; i: number; record?: Ranke
 export function Agents() {
   const n = useNodes();
   const [params, setParams] = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
+  const goal = useLocation().state?.goal;
+  const [q, setQ] = useState<string>(goal ?? params.get("q") ?? "");
   const [kind, setKind] = useState<Kind>("All");
   const owner = params.get("owner");
   const every = everyRow(n);
@@ -101,7 +102,7 @@ export function Agents() {
   const [away, setAway] = useState(false);
   const mine = every.filter((r) => !owner || r.owner.address === owner);
   const asked = useSettled(q);
-  const fit = asked.trim() && params.has("goal") ? goalAgents(asked, mine, ranks.data) : agentsFor(asked, mine);
+  const fit = asked.trim() && (goal || params.has("goal")) ? goalAgents(asked, mine, ranks.data) : agentsFor(asked, mine);
   const kinds = KINDS.map((k) => [k, k === "All" ? fit.length : fit.filter((r) => kindOf(r) === k).length] as const).filter(([k]) => k === "All" || every.some((r) => kindOf(r) === k));
   const shown = fit.filter((r) => kind === "All" || kindOf(r) === kind);
   const silent = n.owners.filter((o) => !o.info);
@@ -131,7 +132,7 @@ export function Agents() {
         <ul className="ag-grid">
           <AnimatePresence initial={false} mode="popLayout">
             {shown.map((r, i) => (
-              <Card key={rowPath(r)} r={r} i={i} record={recordFor(ranks.data, r)} trader={traders.find((t) => t.ref.owner === r.owner.address && t.row?.card.id === r.card.id)} />
+              <Card goal={q} key={rowPath(r)} r={r} i={i} record={recordFor(ranks.data, r)} trader={traders.find((t) => t.ref.owner === r.owner.address && t.row?.card.id === r.card.id)} />
             ))}
             {asked || kind !== "All" || owner ? null : (
               <motion.li key="yours" layout={false}>

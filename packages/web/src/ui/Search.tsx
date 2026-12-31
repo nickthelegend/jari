@@ -11,7 +11,7 @@ export const ASKS = ["check my code", "fix my English", "who lost money"];
 /** Our own agents have a chair of their own; one of somebody else's that is only called like them doesn't get it. */
 export const faceOfRow = (r: NonNullable<Found["row"]>) => ({ ...sitter(r.card), ...(isOurs(r.owner.address) ? {} : { who: "other" }) });
 
-export function Hit({ f, id, on = false, onGo }: { f: Found; id?: string; on?: boolean; onGo?: () => void }) {
+export function Hit({ f, id, on = false, onGo, goal }: { goal: string; f: Found; id?: string; on?: boolean; onGo?: () => void }) {
   const inside = (
     <>
       {f.row || f.who ? <Chair {...faceOfRow((f.row ?? f.who)!)} small /> : <i aria-hidden="true"><Icon name={f.kind === "Transactions" ? "chain" : f.kind === "Owners" ? "wallet" : "check"} size={20} /></i>}
@@ -29,7 +29,7 @@ export function Hit({ f, id, on = false, onGo }: { f: Found; id?: string; on?: b
       {inside}
     </a>
   ) : (
-    <Link to={f.to!} {...p}>
+    <Link to={f.to!} state={f.row ? { goal } : null} {...p}>
       {inside}
     </Link>
   );
@@ -74,7 +74,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
     };
   }, []);
   useEffect(() => setAt(0), [q]);
-  const all = () => (onClose(), void go(`/search?q=${encodeURIComponent(q.trim())}`));
+  const all = () => (onClose(), void go("/search", { state: { goal: q } }));
   const keys = (e: KeyboardEvent) => {
     // the browser would only empty the field, and close at the second press
     if (e.key === "Escape") return e.preventDefault(), onClose();
@@ -106,7 +106,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
                     <h3 aria-hidden="true">
                       {k} {n > EACH ? <span>{n}</span> : null}
                     </h3>
-                    {shown.map((f, i) => (f.kind === k ? <Hit key={f.key} f={f} id={`${id}-${i}`} on={i === at} onGo={onClose} /> : null))}
+                    {shown.map((f, i) => (f.kind === k ? <Hit goal={q} key={f.key} f={f} id={`${id}-${i}`} on={i === at} onGo={onClose} /> : null))}
                   </div>
                 );
               })}

@@ -1,21 +1,19 @@
-/** /search?q=: everything that fits, by kind. The address holds the question, so a search can be sent to somebody. */
+/** Read shared search links. Keep new searches in this history entry. */
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { ASKS, Field, Hit, Nothing } from "../ui/Search";
 import { KINDS, useFound, useSettled, type Kind } from "../data/search";
 
 const FIRST = 8;
 export function Find() {
   const [params, setParams] = useSearchParams();
-  const asked = params.get("q") ?? "";
+  const asked: string = useLocation().state?.goal ?? params.get("q") ?? "";
   const [q, setQ] = useState(asked);
   const [more, setMore] = useState<Partial<Record<Kind, number>>>({});
   const said = useSettled(q);
-  // a link inside the page changes the address; typing changes it too, a moment later
   useEffect(() => setQ(asked), [asked]);
   useEffect(() => {
-    if (said !== asked && said === q) setParams(said.trim() ? { q: said } : {}, { replace: true });
-    // only what was typed moves the address
+    if (said !== asked && said === q) setParams({}, { replace: true, state: { goal: said } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [said]);
   const { found, busy, wrong } = useFound(said);
@@ -44,7 +42,7 @@ export function Find() {
               </h2>
               <div>
                 {mine.slice(0, n).map((f) => (
-                  <Hit key={f.key} f={f} />
+                  <Hit goal={q} key={f.key} f={f} />
                 ))}
                 {mine.length > n ? (
                   <button type="button" className="fs-all" onClick={() => setMore({ ...more, [k]: n + 24 })}>
