@@ -19,7 +19,8 @@ export const CREDIT_UNITS = 3;
 
 /** Words that have fully arrived: a word still being written has no space after it yet. */
 export function wordsArrived(text: string): number {
-  return text.match(/\S+(?=\s)/g)?.length ?? 0;
+  // every word but the last one if nothing follows it, counted in one walk through the text
+  return countWords(text) - (/\S$/.test(text) ? 1 : 0);
 }
 export function countWords(text: string): number {
   return text.match(/\S+/g)?.length ?? 0;

@@ -152,7 +152,9 @@ export function markEdits(original: string, fixed: string, whole = original): Ma
 
 /** The marks of an answer that was stopped mid-part: what the model never reached stays as the person wrote it. */
 export function markUnfinished(original: string, fixed: string, whole = original): Mark[] {
-  const marks = markEdits(original, fixed.replace(/\S+$/, ""), whole);
+  let end = fixed.length;
+  while (end > 0 && /\S/.test(fixed[end - 1])) end--; // without the word that was still being written
+  const marks = markEdits(original, fixed.slice(0, end), whole);
   const last = marks[marks.length - 1];
   if (last && last.kind !== "same" && last.from.length > last.to.length) marks[marks.length - 1] = { kind: "same", text: last.from };
   return marks;

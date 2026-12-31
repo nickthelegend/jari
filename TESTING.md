@@ -3,7 +3,7 @@
 Tests that touch a chain use Stellar testnet. Contract tests use the Soroban host. Unit tests also use local fixtures and in-memory doubles.
 
 [CI at 2e4ffeb](https://github.com/nickthelegend/jari/actions/runs/52895997075) passed both [count checks](scripts/test-counts.mjs) on main.
-The 913 cases comprise 653 unit tests and 260 contract tests. Browser, live and sandbox wall checks are separate.
+The 930 cases comprise 670 unit tests and 260 contract tests. Browser, live and sandbox wall checks are separate.
 
 ### December 31 follow-up
 
@@ -19,8 +19,12 @@ A read of Stellar testnet and the published receipts compared `workRecords` with
 Both returned 20 for Proofreader, 15 for Code reviewer, 6 for Page watcher and 3 for Foreman. These are distinct settled
 addresses, including known test wallets. The totals can change. No payment or job was submitted for this check.
 
-All **653** unit tests of the nine suites ran and passed (`node scripts/test-counts.mjs unit`, about 08:00 IST): SDK 254, Solver SDK 47,
-Runner 7, Node 176, Trader 29, CLI 41, MCP 8, Agent 37, Web 54.
+All **670** unit tests of the nine suites ran and passed (`node scripts/test-counts.mjs unit`, about 12:32 IST): SDK 255, Solver SDK 47,
+Runner 7, Node 192, Trader 29, CLI 41, MCP 8, Agent 37, Web 54.
+
+Agents read web pages that strangers wrote. Until this day a page of 2 MB made of unfinished tags could have held the server up for minutes
+(128 KB took a second, and twice the size took four times as long). GitHub's code scanner pointed at it. The reader now walks through a page
+once: `packages/node/test/unit/page.test.ts` gives it 14 such pages of 2 MB, and compares 20,000 random pages with the old reading.
 
 ### Earlier work records and interrupted purchases
 
@@ -101,12 +105,12 @@ Unit and contract totals track CI. Live results refer to the cases exercised at 
 | Suite | Command | Needs | Result |
 |---|---|---|---|
 | Contracts (Soroban host, Soroswap, Blend and our escrow as real wasm) | `pnpm test:contracts` | Rust, `wasm32v1-none` | **260/260**: court 46, gain 44, bond 35, record 31, intents 19, referee 19, escrow 18, budget 16, split 15, market 11, registry 6 |
-| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **254/254** |
+| `@jari/sdk` unit | `pnpm --filter @jari/sdk test` | nothing | **255/255** |
 | `@jari/runner` unit: a program is stopped at each of its limits, and its output can't move a cursor | `pnpm --filter @jari/runner test` | nothing | **7/7**, on GitHub's machines |
 | `@jari/runner`, what a stranger's program must not be able to do: 28 hostile programs against the sandbox | `pnpm test:walls` | Linux with bubblewrap, so on GitHub's machines in [CI](.github/workflows/ci.yml) | every wall stands |
 | Our voters' container: off by default, stops without a key, five look at the real contract for two minutes, and one that hangs is started again | `bash deploy/check.sh voters` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | 57 MB at most, of 192 |
 | The same programs through the Runner's own container, and what that container itself can reach | `bash deploy/check.sh runner` | Docker, so on GitHub's machines in [agents](.github/workflows/agents.yml) | every wall stands |
-| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **176/176** in CI. A restricted sandbox run had **159 passed, 17 skipped** |
+| `@jari/node` unit | `pnpm --filter @jari/node test` | nothing | **192/192** in CI. A restricted sandbox run had **159 passed, 17 skipped** |
 | `@jari/node` live, without a key or a model: a page is read, links that lead somewhere private are refused, and when the line to testnet is cut or silent, the seats are counted from the last answer for ten minutes, then not at all. And an owner's own place in a split waits, somebody takes the other one, and the next one waits | `pnpm --filter @jari/node test:testnet` | the internet, testnet | **13 passed, 8 skipped.** Three of the 13 are the ones of "No gain, no rent" further down. Skipped is not passed; the two rows below are those 8: they need the open model or an owner's key |
 | `@jari/node` live: a new owner, a new person, the open model, real test USDC | the same, after `pnpm model` (1.28 GB, once) | testnet, the Proofreader's model | **6/6** on Dec 23, at [`27065bc`](https://github.com/nickthelegend/jari/commit/27065bc), in a container on our server. It needs 1.8 GB there: the model and the test program side by side |
 | `@jari/node` live: an owner's daily limit, with eight questions at once | the same, with `ANTHROPIC_API_KEY` in `.env` (about a cent) | testnet, the owner's own key | **2/2** on Dec 23 |
@@ -160,7 +164,7 @@ The following comparison is historical. On Dec 23 all seven live suites ran at [
 in a clean clone with an empty home folder and no key: **68 passed, 10 skipped**, none failed. The bond's five,
 the relay's ten, the page's eleven, the waiting split's four and the eleven
 of "No gain, no rent" are newer.
-`pnpm test` builds the workspace packages, then runs the nine unit suites (**653** tests). `pnpm test:testnet` runs the eight live
+`pnpm test` builds the workspace packages, then runs the nine unit suites (**670** tests). `pnpm test:testnet` runs the eight live
 suites one after the other, goes on when one fails, and says at the end which did. Some live tests are skipped unless you have
 what they need, such as the open model, an owner’s Anthropic key or time for long tests.
 

@@ -8,6 +8,17 @@ describe("what is owed", () => {
     expect(wordsArrived("one two three ")).toBe(3);
     expect(wordsArrived("")).toBe(0);
   });
+  it("counts as the pattern `/\\S+(?=\\s)/g` does, and a word that never ends doesn't hold it up", () => {
+    let seed = 7;
+    const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let i = 0; i < 5_000; i++) {
+      const text = Array.from({ length: next(12) }, () => ["a", "é!", " ", "\n", "\u00a0", "word", "🙂"][next(7)]).join("");
+      expect(wordsArrived(text)).toBe(text.match(/\S+(?=\s)/g)?.length ?? 0);
+    }
+    const from = performance.now();
+    expect(wordsArrived("!".repeat(1_000_000))).toBe(0);
+    expect(performance.now() - from).toBeLessThan(2_000);
+  });
   it("charges full tens while writing, and rounds the end up once", () => {
     const w = (n: number) => "w ".repeat(n);
     expect(unitsSoFar(w(9))).toBe(0);
