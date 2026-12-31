@@ -21,7 +21,12 @@ it("counts a lost vote and paid work consistently, even without the owner", asyn
     if (agent === "watcher") expect(offline.failures).toBeGreaterThan(0);
     else expect(offline.done).toBeGreaterThan(0);
     const result = await checkAgent(c, owner + "/" + agent);
+    expect(row.payers).toBeGreaterThan(0);
+    expect(result.customers).toBe(row.payers);
+    expect(row.hired).toBe(row.limits + row.seats + row.taken);
     expect(result.jobs).toMatchObject({
+      times_hired: row.hired, different_payers: row.payers, whole_jobs_taken: row.taken,
+      hires_without_scored_outcome: row.unscored, market_refunded_usdc: fromUnits(row.back),
       done: row.done, failed: row.failures, no_answer: row.read ? row.silent : null,
       stake_lost_usdc: fromUnits(row.lost), small_jobs_available: row.read,
     });
