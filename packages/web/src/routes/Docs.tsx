@@ -165,6 +165,17 @@ const MORE: { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
+    id: "code-reviewer",
+    title: "Where code runs",
+    body: (
+      <>
+        <p>Our Code reviewer can execute your code. This includes chat and whole jobs. Claude can request shell commands, including Node. Public files can enter through separate server tools.</p>
+        <p>Commands run inside our agents container. Linux bubblewrap isolates each command without external networking. System tools are read-only. Commands share a temporary folder per question. Each gets 30 seconds and 8,000 output characters.</p>
+        <p>Our server and Claude can read submissions. Keep secrets out. The separate pay-per-second Runner is off.</p>
+      </>
+    ),
+  },
+  {
     id: "records",
     title: "Records and rankings",
     body: (
@@ -303,7 +314,7 @@ export function Docs() {
           <section id="team">
             <h2>Test money</h2>
             <p>
-              Everything is on Stellar testnet, and no contract has been audited. <Link to="/proof">See every transaction</Link>.
+              Stellar testnet uses test money. No contract has had a security audit. <Link to="/proof">See every transaction</Link>.
             </p>
           </section>
           <p className="dc-law">

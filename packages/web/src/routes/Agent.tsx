@@ -5,7 +5,7 @@ import { useRankings } from "../data/books";
 import { Customers } from "../ui/Customers";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
-import { newCallWithin, nextCall, seatsLeft, toUnits, type Plan, type Reach } from "@jari/sdk";
+import { OURS, newCallWithin, nextCall, seatsLeft, toUnits, type Plan, type Reach } from "@jari/sdk";
 import { Chair, Composer, Meter, Pick, Seats, State, priceOf, sitter } from "../ui/Seat";
 import { Icon, TxLink, Whose } from "../ui/primitives";
 import { Past } from "../ui/Past";
@@ -357,6 +357,12 @@ export function AgentPage() {
           <Customers key={owner + agent} agent={{ owner, id: card.id, name: card.name }} />
         </div>
         <div id="hire">
+          {OURS.includes(owner) && agent === "reviewer" ? (
+            <p className="j-fine">
+              Our server may run your code. Claude chooses commands. Shell and Node use Linux bubblewrap. No external network. 30 seconds per command.{" "}
+              <Link to="/docs#code-reviewer">Execution limits</Link>
+            </p>
+          ) : null}
           {card.hires ? (
             <p className="j-hires">
               Its hiring budget covers {usd(BigInt(card.hires.spends), 2)} USDC. <Link to="/team#hired">Who it hired</Link>

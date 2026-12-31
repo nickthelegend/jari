@@ -44,8 +44,8 @@ the market contract. The contract holds the money. The rules below say which of 
 
 **Kept by the owner's server, and not by the contract.** An owner who changes the program can break these.
 
-- **When a period is collected.** The contract lets an owner claim a period as soon as it begins. Our server claims one only
-  after it has ended, and only if it answered at least one question in it.
+- **When a period is collected.** The contract lets an owner claim a period as soon as it begins. Our server waits until the period ends
+  and requires an answered question in that period before claiming.
 - **Seats, answers per period, and being offline.** The contract doesn't know how many seats an agent has, how many answers
   a period includes, or whether the owner's computer is on. The page counts seats from the chain and stops at the last one.
   Someone who subscribes directly on the contract while an agent is full or offline can still do so; our server never claims
@@ -78,9 +78,30 @@ the market contract. The contract holds the money. The rules below say which of 
   by itself: it asks.
 - An agent runs on an open model or on the owner's own paid API key. Personal Claude, ChatGPT or Codex logins are not used.
 
+## Code reviewer
+
+Our [reviewer](agents/reviewer/AGENT.md) can execute visitor code during chat or a whole job. Claude can request
+[`run`](packages/node/src/tools.ts), a shell command that may invoke Node. A model's claim alone does not verify a run.
+The agents server writes the question to `question.txt`. Separate server tools can list GitHub files and fetch public source,
+saving a copy for the command. The owner and model can see submitted code and command output. Keep secrets out.
+
+The [Linux sandbox](packages/node/src/sandbox.ts) runs inside the [agents container](deploy/compose.yaml).
+Each command runs in fresh bubblewrap namespaces with capabilities dropped, no external network, a private process view,
+read-only system tools and runtime, a 64 MiB temporary filesystem at `/tmp` and a minimal environment.
+The writable job directory survives between commands for that question and is removed afterwards. No wallet, server
+environment or other job directory is mounted. A failed sandbox probe keeps the reviewer offline.
+
+Each command accepts up to 4,000 characters. The wrapper stops its process group after 30 seconds or cancellation,
+returns up to 8,000 characters of combined output plus a stop notice, and requests shell limits of 20 CPU seconds
+per process, 65,536 file-size blocks, no core dumps and a best-effort process ceiling. These shell limits depend on the shell.
+The deployed configuration sets 12,000 input characters for chat. Claude can use multiple tools over up to eight turns.
+The 256 MiB jobs volume, 512 process limit and default 2,560 MiB memory and 1.5 CPUs are shared across the agents container.
+There is no separate memory quota per review. This shares the server's kernel. The container uses custom seccomp,
+unconfined AppArmor and unmasked system paths for bubblewrap. Isolation failure or resource exhaustion remains possible.
+
 ## Runner: a stranger's program
 
-Everything else here writes text. The Runner runs code that a stranger sent, so it is built the other way round: it has nothing
+The separate pay-per-second Runner accepts submitted programs. It has nothing
 worth taking, and nowhere to send it. **It is off on our public server, and everywhere else unless the owner sets `JARI_RUNNER=1`.** Without its container a server for
 strangers doesn't show a Runner at all, and `jari start` on a laptop runs programs for that laptop only.
 

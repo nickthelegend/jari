@@ -35,6 +35,7 @@ it("keeps goals in history across search, selection and reload without paying", 
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       };
       await check(goal);
+      await page.getByRole("link", { name: "Execution limits" }).waitFor();
       await page.reload();
       await check(goal);
       await page.goto("/search");

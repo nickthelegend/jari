@@ -102,6 +102,12 @@ After that, four recorded cases retain their text. [Three further job ids](../pa
 locate the Page watcher dispute and two Code reviewer payments. Their outcomes come from the ledger.
 The page shows a shortened job id when the text has expired. The public transactions still contain the words.
 
+## Code review
+
+For whole jobs and chat, the hosted Code reviewer can run submitted JavaScript or shell commands in Linux bubblewrap
+inside the agents container. Each command gets 30 seconds without external networking. Separate server tools fetch public files.
+Claude and the server can read your code. [Review limits](../SECURITY.md#code-reviewer) apply independently of the separate Runner.
+
 ## Work records
 
 The SDK’s `jobsRecord` combines verified small-job receipts with the court’s persistent stake counters for the owner and agent id.

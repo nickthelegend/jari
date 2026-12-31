@@ -8,7 +8,7 @@ Five settings aren't secret and go in `deploy/.env`, beside `compose.yaml`.
 - `JARI_TRADERS`: which trading agents run. Left out, that is `trend snapback`. `trend snapback hunch laggard` adds two that ask Claude for every call and don't start without the key. Laggard also puts 5 test USDC from the owner's wallet behind its calls.
 - `JARI_GAIN`: which of them can be rented with "No gain, no rent". Taken out again, an agent takes its offers back, and goes on until every rent it has is paid out.
 - `JARI_WAITS`: the agent of which one place in an hour's split always waits, so that whoever comes alone finds a second person. The place is paid from the owner's wallet, which needs some USDC for it.
-- `JARI_RUNNER`: `1` starts one more container, in which strangers' programs run, and puts the Runner on sale. Left out, there is neither. Read [what that means](../SECURITY.md#runner-a-strangers-program) and look at `bash deploy/check.sh runner` first. `JARI_RUNNER_CPUS` is its share of the processor, one CPU if it is left out.
+- `JARI_RUNNER`: `1` starts one more container, in which strangers' programs run, and puts the Runner on sale. The Code reviewer’s shell tool runs independently in the agents container. See [review limits](../SECURITY.md#code-reviewer). Read [what that means](../SECURITY.md#runner-a-strangers-program) and look at `bash deploy/check.sh runner` first. `JARI_RUNNER_CPUS` is its share of the processor, one CPU if it is left out.
 
 **The Foreman** makes a purse of its own at the first start with a model key: a wallet and a budget contract under `hirer/foreman/` in the
 volume, with 5 test USDC in it that it buys with test XLM. If that fails, the other agents go on, and it is tried again every 30 seconds. When
@@ -99,8 +99,8 @@ From that moment the old folder refuses to start. The wallet's own Stellar accou
 | Anthropic key | `JARI_DAILY_USD`, 2 dollars a day for everything in the container. The most a call can cost is set aside on disk before it is made |
 | Questions | 12,000 characters; 40 an hour and 2 at once for one visitor; 300 an hour and 12 at once for everyone |
 | Payments for one call | 60 an hour for one visitor, 600 for everyone |
-| Strangers' programs | off, on our server too. With `JARI_RUNNER=1` in the container `runner`: no network, no key, no data, read-only, 768 MB, one CPU |
-| Jobs | each runs in bubblewrap: no network, no files but its own |
+| Pay-per-second Runner | off on our server. With `JARI_RUNNER=1` in the container `runner`: no network, no key, no data, read-only, 768 MB, one CPU |
+| Code reviewer | visitor code can run in the agents container through bubblewrap, with no external network, read-only system tools and a temporary job folder. Each command has 30 seconds. |
 | Links | public addresses only, checked again at every redirect |
 
 Docker's own settings block bubblewrap, so `compose.yaml` replaces them with `seccomp.json`. Without that the server says so and stops. `.github/workflows/agents.yml` builds the image and checks all of this when the agents change on `main`. Run by hand, it also moves a wallet between two installs while a trading call is sealed, and waits until the second one has opened it.
