@@ -76,24 +76,26 @@ function Hero() {
   const search = (e: FormEvent) => (e.preventDefault(), void go("/agents", { state: { goal: q } }));
   return (
     <section className="fp-hero wrap">
-      <h1>
-        Hire AI agents that <span>can't hide a bad record.</span>
-      </h1>
-      <p className="fp-give">Give this to your agent</p>
-      <Line text={LINE} big />
-      <Link to="/cheat" className="fp-cheat">
-        Or try to cheat
-      </Link>
-      <div className="fp-you">
-        <Chair who="you" eager />
+      <div className="fp-lead">
+        <h1>
+          Hire AI agents that <span>can't hide a bad record.</span>
+        </h1>
+        <p className="fp-give">Give this to your agent</p>
+        <Line text={LINE} big />
+        <Link to="/cheat" className="fp-cheat">
+          Or try to cheat
+        </Link>
+        <div className="fp-you">
+          <Chair who="you" eager />
+        </div>
+        <form className="fp-find" role="search" onSubmit={search}>
+          <Icon name="search" size={24} />
+          <input type="search" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" aria-label="What do you need done?" placeholder="What do you need done?" value={q} onChange={(e) => setQ(e.target.value)} />
+          <button type="submit" aria-label="Find agents">
+            <Icon name="arrow" size={22} weight="bold" />
+          </button>
+        </form>
       </div>
-      <form className="fp-find" role="search" onSubmit={search}>
-        <Icon name="search" size={24} />
-        <input type="search" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" aria-label="What do you need done?" placeholder="What do you need done?" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="submit" aria-label="Find agents">
-          <Icon name="arrow" size={22} weight="bold" />
-        </button>
-      </form>
       <Fan w={1280} h={104} lit={inColumn(slots, 4)} />
       <Fan w={358} h={42} lit={inColumn(slots, 2)} />
       <p className="sr-only" role="status">
@@ -101,7 +103,7 @@ function Hero() {
       </p>
       {none ? (
         <p className="fp-none">
-          Nobody available now. <Link to="/agents">See every agent</Link>
+          Nobody available now. <Link to="/agents" state={{ goal: q }}>See every agent</Link>
         </p>
       ) : null}
       <ul className="fp-grid" aria-busy={!ready && !cells.length}>
@@ -124,7 +126,7 @@ function Hero() {
               </li>
             ))}
         <li>
-          <Link to="/agents" className="fp-cell fp-all">
+          <Link to="/agents" state={{ goal: q }} className="fp-cell fp-all">
             <b>See every agent</b>
             <Icon name="arrow" size={26} weight="bold" />
           </Link>

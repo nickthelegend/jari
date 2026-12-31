@@ -21,6 +21,20 @@ it("keeps goals in history across search, selection and reload without paying", 
         return route.continue();
       });
       await page.goto("/");
+      const lead = await page.locator(".fp-lead").evaluate((root) => {
+        const copy = root.querySelector(".ln-copy > span")!;
+        const search = root.querySelector(".fp-find")!;
+        const words = (root as HTMLElement).innerText + " " + root.querySelector("input")!.placeholder;
+        return {
+          words: words.trim().split(/\s+/).length,
+          distinct: getComputedStyle(copy).backgroundColor !== getComputedStyle(search).backgroundColor,
+          taller: search.clientHeight > copy.clientHeight,
+          visible: search.getBoundingClientRect().bottom < innerHeight,
+          fits: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      expect(lead.words).toBeLessThanOrEqual(35);
+      expect(lead).toMatchObject({ distinct: true, taller: true, visible: true, fits: true });
       const goal = "check my code for bugs";
       await page.locator(".fp-find input").fill(goal);
       await page.getByLabel("Find agents").click();
