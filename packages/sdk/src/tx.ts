@@ -158,6 +158,12 @@ export function isBusy(e: unknown): boolean {
   return [429, 502, 503, 504].includes(response?.status as number) || /queue full|queue limit|retry later|too many requests|(status code|HTTP) (429|502|503|504)\b|timeout of \d+ ?ms|timed out|due to timeout|fetch failed|failed to fetch|network error|socket|ECONNRESET/i.test(text);
 }
 
+/** One ledger, and a little more. */
+const LEDGER_MS = 6000;
+/** A simulation, so nothing was sent, that didn't find a contract or its data. The public RPC's nodes can be a ledger apart. */
+export const isMissing = (d?: { stage?: string; code?: number; raw?: string }): boolean =>
+  d?.stage === "simulation" && d.code === undefined && /Error\(Storage, MissingValue\)/.test(d.raw ?? "");
+
 /** Retry reads that the RPC was too busy to take. Never used for sending a transaction. */
 export async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
   for (let i = 0; ; i++) {
@@ -326,6 +332,7 @@ export class Chain {
    * it is simulated and sent again. A contract's own refusal is never retried.
    * A fee that ran short is simulated again and sent once more with three times the margin.
    * A wallet that can't pay for the call gets more test XLM first, and the call is simulated again.
+   * A contract made a moment ago may be missing on the node that answers: it is asked again twice, seconds later.
    */
   async submit<T = xdr.ScVal>(source: Keypair, op: xdr.Operation, opts: SubmitOptions<T> = {}): Promise<Submitted<T>> {
     return this.once(`${source.publicKey()} ${op.toXDR("base64")}`, (p) => this.submitting(source, op, opts, p)).catch((e) => {
@@ -336,6 +343,7 @@ export class Chain {
     const t0 = Date.now();
     let margin = opts.feeMargin ?? FEE_MARGIN;
     let short = false;
+    let missing = 0;
     for (let i = 0; ; i++) {
       try {
         return await this.submitOnce(source, op, opts, t0, margin, p);
@@ -349,6 +357,10 @@ export class Chain {
           if (short) throw e;
           short = true;
           margin = 3n * FEE_MARGIN;
+          continue;
+        }
+        if (isMissing(d) && missing++ < 2) {
+          await new Promise((r) => setTimeout(r, LEDGER_MS));
           continue;
         }
         if (!d || d.stage !== "chain" || !d.ledger || d.code !== undefined || i >= 5) throw e;

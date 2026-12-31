@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Account, FeeBumpTransaction, Keypair, Operation, SorobanDataBuilder, Transaction, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
-import { FEE_FLOOR, FEE_LIMIT, FEE_MARGIN, TESTNET, feeFor, hashesOf, isFeeShort, payWith } from "../../src/index.js";
+import { FEE_FLOOR, FEE_LIMIT, FEE_MARGIN, Chain, JariError, TESTNET, feeFor, hashesOf, isFeeShort, payWith } from "../../src/index.js";
 
 const XLM = 10_000_000n;
 const ran = (r: xdr.InvokeHostFunctionResult) => [xdr.OperationResult.opInner(xdr.OperationResultTr.invokeHostFunction(r))];
@@ -70,5 +70,31 @@ describe("a fee that ran short", () => {
   it("and inside a fee bump too", () => {
     expect(isFeeShort(bumped(-5))).toBe(true);
     expect(isFeeShort(bumped(-2))).toBe(false);
+  });
+});
+
+describe("a contract made a moment ago", () => {
+  const failing = (stage: string, raw: string, code?: number) => {
+    const chain = new Chain(TESTNET);
+    const tries = vi.fn(async () => {
+      if (tries.mock.calls.length < 3) throw new JariError("fund: " + raw, { stage, raw, code } as never);
+      return { hash: "h" };
+    });
+    (chain as any).submitOnce = tries;
+    return { tries, sent: chain.submit(payer, Operation.invokeContractFunction({ contract: TESTNET.xlm, function: "decimals", args: [] })) };
+  };
+  it("is asked for again when the node didn't have it yet, and nothing else is", async () => {
+    vi.useFakeTimers();
+    try {
+      const late = failing("simulation", "HostError: Error(Storage, MissingValue)");
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await late.sent).toEqual({ hash: "h" });
+      expect(late.tries).toHaveBeenCalledTimes(3);
+      const refused = failing("simulation", "HostError: Error(Contract, #7)", 7);
+      await expect(refused.sent).rejects.toThrow("#7");
+      expect(refused.tries).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
