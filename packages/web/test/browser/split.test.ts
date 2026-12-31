@@ -175,8 +175,14 @@ describe("splitting a trading agent", () => {
     await eve.unroute(/friendbot/);
     await press(eve, "Try again");
     await eve.waitForURL(/\/split\/\d+$/, { timeout: 180_000 });
+    // the page looks every 6 seconds: it finds the split gone before Stellar's answer about the payment back is in
+    await eve.route(/soroban-testnet/, async (r) => {
+      if (/"getTransaction"/.test(r.request().postData() ?? "")) await new Promise((ok) => setTimeout(ok, 15_000));
+      await r.continue().catch(() => {});
+    });
     await press(eve, /^Leave/);
     await says(eve, "USDC is back");
+    await eve.unrouteAll({ behavior: "ignoreErrors" });
   }, 300_000);
 
   it("somebody on a phone finds the free place without the link, and it is full for both", async () => {

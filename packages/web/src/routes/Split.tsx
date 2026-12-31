@@ -255,7 +255,7 @@ interface Took {
   usdc: bigint;
   hash: string;
 }
-function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook: (t: Took) => void }) {
+function SplitView({ d, again, onTake, onTook }: { d: Shared; again: () => void; onTake: () => void; onTook: (t: Took) => void }) {
   const n = useNodes();
   const seat = useSeat();
   const now = useNow();
@@ -271,7 +271,7 @@ function SplitView({ d, again, onTook }: { d: Shared; again: () => void; onTook:
   const name = nameFor(s, r, plan);
   const link = location.origin + splitPath(s.id);
   /** Money that comes back: leaving, a split that didn't fill, or a share after a cancel. */
-  const take = (usdc: bigint, note: string, did: string) => void doing.run(async (step) => onTook({ usdc, hash: await onSplit(`${s.id}/take`, note, did, step, (c) => c.take(wallet(), s.id)) }));
+  const take = (usdc: bigint, note: string, did: string) => (onTake(), void doing.run(async (step) => onTook({ usdc, hash: await onSplit(`${s.id}/take`, note, did, step, (c) => c.take(wallet(), s.id)) })));
   const act = (job: (step: (s: Step) => void) => Promise<unknown>) => void doing.run(async (step) => (await job(step), again()));
   // two buttons stand here at once, and only the pressed one says what it does
   const [pressed, press] = useState("");
@@ -453,6 +453,7 @@ export function SplitPage() {
   const { id = "" } = useParams();
   const { data, error, again } = useSplit(id);
   const [took, setTook] = useState<(Took & { id: string }) | null>(null);
+  const leaving = useRef<{ id: string; d: Shared } | null>(null);
   // this page is shorter than the one it follows
   useEffect(() => void (took && window.scrollTo(0, 0)), [took]);
   if (took?.id === id)
@@ -468,7 +469,9 @@ export function SplitPage() {
         </div>
       </div>
     );
-  if (data) return <SplitView d={data} again={again} onTook={(t) => setTook({ ...t, id })} />;
+  // The last one to leave takes the split with them. The next look finds none, often before the payment back is confirmed: what they left stays until it is.
+  const seen = data ?? (data === null && leaving.current?.id === id ? leaving.current.d : null);
+  if (seen) return <SplitView d={seen} again={again} onTake={() => void (leaving.current = { id, d: seen })} onTook={(t) => setTook({ ...t, id })} />;
   return (
     <div className="j-page wrap">
       <div className="j-none">
