@@ -79,7 +79,7 @@ export const State = ({ s, starting = false }: { s: AgentCard["state"]; starting
 /** Contract units per ten words, said the way a person thinks of it. */
 export const per100 = (unitPrice: string) => usd(BigInt(unitPrice) * 10n, 4);
 /** What an agent takes for its work, and for how much of it: words, or a program's time. */
-export const priceOf = (card: Pick<AgentCard, "unitPrice" | "runs">): [string, string] => (card.runs ? [usd(BigInt(card.unitPrice) * 60n, 4), "minute"] : [per100(card.unitPrice), "100 words"]);
+export const priceOf = (card: Pick<AgentCard, "unitPrice" | "runs">): [string, string] => (card.runs ? [usd(BigInt(card.unitPrice) * 60n, 4), "minute"] : [per100(card.unitPrice), "100 words · counted in tens"]);
 
 // ---------------------------------------------------------------- the message box
 export function Composer(p: {

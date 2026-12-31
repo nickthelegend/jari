@@ -7,7 +7,7 @@ import { sums } from "./records.js";
 export function priceOf({ card }: Pick<OnlineAgent, "card">): Record<string, string> {
   if (card.trades) return card.trades.one ? { usdc_per_call: fromUnits(BigInt(card.trades.one)) } : {};
   if (card.runs) return { usdc_per_second: fromUnits(BigInt(card.unitPrice)) };
-  return { usdc_per_100_words: fromUnits(BigInt(card.unitPrice) * 10n) };
+  return { usdc_per_100_words: fromUnits(BigInt(card.unitPrice) * 10n), billing: "Ten-word blocks. Finished answers round up." };
 }
 
 /** What Stellar and the signed receipts say of an agent that does jobs. */

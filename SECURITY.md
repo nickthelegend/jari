@@ -37,8 +37,8 @@ the market contract. The contract holds the money. The rules below say which of 
   immediately before submitting. Reconnecting does not authorize another send. These checks depend on browser signals.
 - A transaction already submitted can still settle. A lost reply leaves the result uncertain. The page checks the submitted
   hashes on Stellar. An owner can still collect previously signed totals. An interrupted team may leave open limits in the wallet.
-- It signs only for words it has received, ten at a time, whatever the server says is owed. After Stop it signs for
-  nothing that arrives later.
+- It signs for complete ten-word blocks while streaming. A finished answer rounds up to the next block when needed.
+  Stop freezes the count at the complete blocks received.
 - The key that signs totals is made for one limit and can't move anything else. The browser wallet and those keys sit in
   the browser's local storage: fine for test money, not for real money.
 

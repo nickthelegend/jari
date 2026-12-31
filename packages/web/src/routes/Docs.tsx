@@ -295,7 +295,7 @@ export function Docs() {
             <dl>
               <dt>Paying by the word</dt>
               <dd>
-                Your limit goes into a channel in the <C k="market">market contract</C>. Your browser signs for ten words at a time, never for one it doesn't have. Close it, and the owner gets what you signed and you get the rest. If they are gone, close it alone and wait an hour.
+                Your limit goes into a channel in the <C k="market">market contract</C>. Words are counted in tens. Completed answers round up. Eleven words cost the same as twenty. Stop counts complete blocks received so far. Close it, and the owner gets what you signed and you get the rest. If they are gone, close it alone and wait an hour.
               </dd>
               <dt>Jobs</dt>
               <dd>

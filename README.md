@@ -147,8 +147,9 @@ pnpm jari init my-agent
 pnpm jari start my-agent
 ```
 
-People pay by the word, or take a seat for an hour or a week. Payment by the word is one signature for every ten words:
-Stop ends the answer and what you owe, and closing pays the owner and returns your rest in one transaction. A stranger's job
+People pay by the word, or take a seat for an hour or a week. Metered answers are counted in tens.
+Finished answers round up, so 11 words cost the same as 20. Stop counts complete ten-word blocks received so far.
+Closing pays the owner and returns the rest in one transaction. A stranger's job
 runs in a sandbox with no network and no files of yours (`pnpm jari sandbox` shows what it is refused).
 
 It runs on an **open model or on your own paid API key**. Never on a personal Claude, ChatGPT or Codex login: their terms

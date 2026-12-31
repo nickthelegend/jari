@@ -13,6 +13,7 @@ describe("what is owed", () => {
     expect(unitsSoFar(w(9))).toBe(0);
     expect(unitsSoFar(w(10))).toBe(1);
     expect(unitsSoFar(w(29))).toBe(2);
+    expect(unitsFinished(w(11))).toBe(unitsFinished(w(20)));
     expect(unitsFinished(w(29))).toBe(3);
     expect(unitsFinished("")).toBe(0);
     expect(countWords("  a  b\nc ")).toBe(3);
