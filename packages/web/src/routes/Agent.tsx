@@ -359,7 +359,7 @@ export function AgentPage() {
         <div id="hire">
           {OURS.includes(owner) && agent === "reviewer" ? (
             <p className="j-fine">
-              Our server may run your code. Claude chooses commands. Shell and Node use Linux bubblewrap. No external network. 30 seconds per command.{" "}
+              Our server may run your code, sealed off.{" "}
               <Link to="/docs#code-reviewer">Execution limits</Link>
             </p>
           ) : null}

@@ -133,7 +133,7 @@ export async function checkAgent(c: Jari, name: string) {
     owner: a.owner,
     run_by: ourWallets(c.deployment).has(a.owner) ? "Ours" : a.ownerName,
     ...customers,
-    customer_note: (customers.ours ? `${customers.ours} marked Ours. ` : "") + "Customers are paying addresses. Links cannot identify who controls them. No link found doesn't prove two people. An incomplete check may miss links.",
+    customer_note: (OURS.includes(a.owner) ? "For this agent of ours they are mostly wallets of our own tests. " : "") + (customers.ours ? `${customers.ours} are marked Ours. ` : "") + "Customers are paying addresses. Links cannot identify who controls them. No link found doesn't prove two people. An incomplete check may miss links.",
     since: since ? new Date(since * 1000).toISOString() : null,
     record: trading ? { wins: trading.won, losses: trading.lost, missed: trading.missed } : null,
     jobs: work && (work.read || work.whole) ? { ...jobsDone(work), not_done: work.failures + work.silent, stopped: work.read ? work.stopped : null, unexplained: work.read ? work.unexplained : null } : null,

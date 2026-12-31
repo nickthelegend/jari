@@ -38,7 +38,7 @@ it("opens customer evidence on demand without changing rank, then checks the sam
     const proof = expected.details.flatMap((d) => d.evidence).find((e) => e.transactions.length)!; // "Ours" can stand alone, from our list
     const evidence = `.j-customers a[href="${txUrl(proof.transactions[0])}"]`;
     await more.locator(evidence).waitFor();
-    await more.getByText(`${expected.customers} customers · ${expected.ours} Ours`).waitFor();
+    await more.getByText(`${expected.customers} customers, mostly our own tests`).waitFor();
     expect(await row.locator('[data-h="Payers"]').evaluate((el) => el.firstChild?.textContent)).toBe(String(expected.customers));
     expect(await more.locator(".j-customers li").count()).toBe(expected.customers);
     // The agent's own numbers stay where they were, right above.

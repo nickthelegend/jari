@@ -326,7 +326,7 @@ function Economy() {
         </ul>
       )}
       <p className="j-fine">
-        Test money. {all.length ? `${all.slice(0, ROWS).filter((p) => isOurs(p.from)).length} of ${Math.min(ROWS, all.length)} shown are ours. ` : ""}
+        Test money. Mostly our own tests.{" "}
         <a className="tx-link mono" href={`${EXPLORER}/contract/${D.contracts.market.contract}`} target="_blank" rel="noreferrer">
           The contract
           <Icon name="ext" size={14} />
